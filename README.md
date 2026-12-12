@@ -29,7 +29,7 @@ and no frameworks.
 | Education | `education.html` | Academic history with modules and subjects |
 | Photography | `photography.html` | Wildlife photography gallery with a lightbox |
 | Socials | `socials.html` | Links to all my profiles and contact channels |
-| Lyrics | `lyrics/index.html` | Private tool, not linked or indexed: full-screen Spotify lyrics for a tablet |
+| Lyrical | `lyrical/index.html` | Private tool, not linked or indexed: full-screen Spotify lyrics for a tablet. The old `lyrics/` address only forwards here (Spotify sign-in still returns to it) |
 
 ## Structure
 
@@ -51,7 +51,8 @@ and no frameworks.
 ├── education.html
 ├── photography.html
 ├── socials.html
-├── lyrics/           # private full-screen lyrics screen (noindex, not in the sitemap)
+├── lyrical/          # Lyrical, the private full-screen lyrics screen (noindex, not in the sitemap)
+├── lyrics/           # old address: forwards to lyrical/ (Spotify sign-in returns here)
 ├── shared.css          # shared tokens, nav, footer, rail, timeline, reset
 ├── shared.js           # mobile menu and on-page rail highlighting
 ├── 404.html            # served by GitHub Pages for unknown addresses

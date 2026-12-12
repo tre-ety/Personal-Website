@@ -3,7 +3,7 @@
    injected here. Accessibility: a modal <dialog> (the page behind is inert), Tab is kept inside, Esc closes,
    the input is an ARIA combobox over a listbox, and a live region reads out how many results match.
    Writing posts are read from /writing on first open, so a newly published post appears without edits here.
-   The private /lyrics/ tool is deliberately never listed. */
+   The private /lyrical/ tool (and the old /lyrics/ address that forwards to it) is deliberately never listed. */
 (function () {
   'use strict';
   if (window.sitePalette) return;

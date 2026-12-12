@@ -1,4 +1,4 @@
-// Lyrical: the lyrics screen's behaviour. Loaded by /lyrics/index.html as a classic script (not a module), so
+// Lyrical: the lyrics screen's behaviour. Loaded by /lyrical/index.html as a classic script (not a module), so
 // its functions are page globals, which the test scripts in _not-for-repo/lyrics-tests rely on. Kept in its own
 // file so the Content Security Policy needs no 'unsafe-inline' for scripts.
 'use strict';
@@ -46,10 +46,13 @@ const store = {
 function clientId() { return store.get(KEY.clientId) || DEFAULT_CLIENT_ID; }
 let editingClientId = false;
 
-function redirectUri() {
-  // Normalise so /lyrics/ and /lyrics/index.html register as the same URI.
-  return location.origin + location.pathname.replace(/index\.html$/, '');
-}
+// Lyrical lives at /lyrical/, but Spotify still sends sign-ins back to the old address /lyrics/ (the redirect URI
+// registered in the Spotify dashboard). /lyrics/ forwards straight here with the code, so sign-in works without a
+// dashboard change. If https://<site>/lyrical/ is ever added there, this can become the page's own path again.
+const SPOTIFY_RETURN_PATH = '/lyrics/';
+function redirectUri() { return location.origin + SPOTIFY_RETURN_PATH; }
+// This page's own clean address (/lyrical/ and /lyrical/index.html are the same page).
+function pagePath() { return location.pathname.replace(/index\.html$/, ''); }
 
 /* ---------- Spotify sign-in (Authorization Code with PKCE, no server needed) ---------- */
 function randomString(len) {
@@ -104,7 +107,7 @@ function saveTokens(data, previousRefresh, previousScope) {
 async function handleCallback() {
   const q = new URLSearchParams(location.search);
   if (!q.has('code') && !q.has('error')) return false;
-  history.replaceState(null, '', redirectUri());
+  history.replaceState(null, '', pagePath());
   if (q.get('error')) throw new Error('Spotify sign-in was cancelled or refused (' + q.get('error') + ').');
   if (q.get('state') !== store.get(KEY.state)) throw new Error('Sign-in check failed (state mismatch). Please try again.');
   const data = await tokenRequest({
@@ -3346,5 +3349,5 @@ async function main() {
   // A rotation fires several resize events: rebuild once per frame, not once per event.
   window.addEventListener('resize', relayout);
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/lyrics/sw.js', { scope: '/lyrics/' }).catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/lyrical/sw.js', { scope: '/lyrical/' }).catch(() => {});
 main();

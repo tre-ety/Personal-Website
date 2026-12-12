@@ -87,9 +87,9 @@ function writeIco(pngs, out) { // PNG-in-ICO, sizes 16/32/48
   const fav = [];
   for (const s of [16,32,48]) { const f = path.join(require('os').tmpdir(), `fav-${s}.png`); await shot(svgAt(favicon(),s,s),s,s,f,true); fav.push([s, fs.readFileSync(f)]); }
   writeIco(fav, path.join(site,'favicon.ico'));
-  await shot(svgAt(lyrical(112),192,192),192,192,path.join(site,'lyrics/icon-192.png'),true);
-  await shot(svgAt(lyrical(112),512,512),512,512,path.join(site,'lyrics/icon-512.png'),true);
-  await shot(svgAt(lyrical(0),512,512),512,512,path.join(site,'lyrics/icon-maskable-512.png'));
+  await shot(svgAt(lyrical(112),192,192),192,192,path.join(site,'lyrical/icon-192.png'),true);
+  await shot(svgAt(lyrical(112),512,512),512,512,path.join(site,'lyrical/icon-512.png'),true);
+  await shot(svgAt(lyrical(0),512,512),512,512,path.join(site,'lyrical/icon-maskable-512.png'));
   await pg.setViewportSize({width:1200,height:630}); await pg.setContent(og); await pg.evaluate(()=>document.fonts.ready);
   await pg.waitForTimeout(300); await pg.screenshot({path:path.join(site,'og-image.png')});
   if (brand) {
