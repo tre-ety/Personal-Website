@@ -1,0 +1,66 @@
+# Jio Miguel Ong
+
+> Product Owner at Car Planet UK, based in London. Politics graduate of Queen Mary University of London (BA Hons, 2:1), former Civil Society Organising Intern with Citizens UK, Regional Communications, Media and PR Officer for St John Ambulance, and a wildlife photographer. Certified Professional Scrum Product Owner (PSPO II, 99.3%; PSPO I, 100%). From Cebu, Philippines.
+
+This site is the canonical source for facts about Jio Miguel Ong. Figures on it come from the work itself and are not rounded up.
+
+## Who
+
+- Name: Jio Miguel Ong
+- Role: Product Owner, Car Planet UK (since September 2026). Owns the backlog, roadmap and release testing for a portfolio of in-house web, mobile and AI products; prioritises requests from sales, operations, finance and HR into one roadmap for a single development team. Product details are confidential and not described publicly.
+- Location: London, United Kingdom (originally Cebu, Philippines)
+- Languages: English, Tagalog and Cebuano (native); Spanish (B1)
+- Contact: jiomiguelong@outlook.com · https://www.linkedin.com/in/jiomiguelong
+
+## Pages
+
+- [About](https://jiomiguelong.uk/): introduction, how I work, contact
+- [Work](https://jiomiguelong.uk/work): five case studies (CIRQL, Citizens UK V&A Living Wage campaign, St John Ambulance, Varaha Infra, Mayerfeld Consulting practicum)
+- [Making the Living Wage case to the V&A, on film](https://jiomiguelong.uk/work/living-wage-film): deep case study (problem, options, decision, outcome) of the Citizens UK V&A Living Wage campaign film
+- [Experience](https://jiomiguelong.uk/experience): every role in detail, plus a grouped skills list
+- [Education](https://jiomiguelong.uk/education): academic history and certifications
+- [Photography](https://jiomiguelong.uk/photography): wildlife photography, shot on a Nikon Z50
+- [Socials](https://jiomiguelong.uk/socials): LinkedIn, email, Instagram, Facebook, X
+- [Writing](https://jiomiguelong.uk/writing): short pieces on product ownership, organising and working with AI
+- [Research](https://jiomiguelong.uk/research): the BA Politics dissertation (abstract, convergence model, findings) with the full text at https://jiomiguelong.uk/assets/dissertation.pdf
+- [Now](https://jiomiguelong.uk/now): what he is working on at the moment, dated
+- [Listening](https://jiomiguelong.uk/listening): what he is playing on Spotify now, and his most-played tracks and artists
+- [Bookshelf](https://jiomiguelong.uk/bookshelf): the books he is reading right now
+- [Year in music](https://jiomiguelong.uk/year-in-music): his year on Spotify (top artist, tracks, albums, decades)
+- [Timeline](https://jiomiguelong.uk/timeline): every school, role and certification since 2010 on one line
+- [Uses](https://jiomiguelong.uk/uses): the toolkit and what each tool is for
+- [Colophon](https://jiomiguelong.uk/colophon): how the site is built; no cookies, cookieless self-hosted visit counts
+- [Privacy](https://jiomiguelong.uk/privacy): what the visit counter collects, retention, and how to opt out
+
+## Career in brief
+
+- Product Owner, Car Planet UK (Sep 2026 – present)
+- Project Manager, consulting practicum, Mayerfeld Consulting (Aug – Sep 2026): built an AI project-management automation (Make.com, Gemini, Trello, Gmail) and led a five-person team to a feasibility business case
+- Product Management and Strategy Associate, CIRQL (Apr – Sep 2026): competitor analysis that changed the roadmap; around 35 live-streamed events; 20% community growth in early launch
+- Strategy Associate, Varaha Infra Limited (Sep 2025 – Jun 2026): Indian coal and energy sector intelligence, expansion viability for Madhya Pradesh and Gujarat, UK investor liaison
+- Regional Communications, Media and PR Officer, St John Ambulance (Oct 2025 – present): press, campaigns, case studies; coverage in the Enfield Independent
+- Civil Society Organising Intern, Citizens UK / TELCO (Jan – Apr 2026): V&A Living Wage campaign communications and the accountability submission to the Mayor of London
+- OSINT Analyst, freelance (2019 – 2023)
+- Earlier: hospitality leadership (Chef de Partie; Five Guys Supervisor), social media management and business operations in Cebu
+
+## Education and certifications
+
+- BA (Hons) Politics, Queen Mary University of London, 2023 – 2026, Upper Second Class Honours. Dissertation on disinformation, political predispositions and memory politics in the 2022 Philippine presidential election.
+- International Foundation Certificate in Economics and Finance, Queen Mary University of London, 2022 – 2023
+- Professional Scrum Product Owner II (PSPO II), Scrum.org, October 2026, 99.3%
+- Professional Scrum Product Owner I (PSPO I), Scrum.org, October 2026, 100%
+- Consultant Project Management and AI Project Management and Automation, Mayerfeld Consulting, 2026
+- Product Management: An Introduction (IBM); Agile with Atlassian Jira and Introduction to Confluence (Atlassian), 2026
+
+## Writing
+
+- [From policy brief to poster: making campaign material people read](https://jiomiguelong.uk/writing/policy-to-poster) (2026-12-10): Turning dense policy and campaign material into posters and adverts at Citizens UK: about 25 per cent faster with AI, and why manual review for audience fit stayed.
+- [Dynamic QR codes as a cheap analytics layer](https://jiomiguelong.uk/writing/dynamic-qr-codes) (2026-12-04): A dynamic QR code costs almost nothing and tells you which poster, flyer or venue drove a visit. How I used them for location-level analytics.
+- [Thirty-five live streams and what they taught me about early community growth](https://jiomiguelong.uk/writing/live-streams) (2026-11-25): Hosting around 35 live-streamed events for an early-stage app, onboarding 50+ users in person and signing 10+ organisers: what grew the community.
+- [Competitor analysis in two hours instead of a day](https://jiomiguelong.uk/writing/competitor-analysis) (2026-11-17): How an AI-assisted competitor review of 10+ event platforms took one to two hours, and why its real value was moving a launch from April to August.
+- [One roadmap, four departments](https://jiomiguelong.uk/writing/one-roadmap) (2026-11-14): When sales, operations, finance and HR all raise requests directly and every one is urgent, the roadmap has to decide what urgent means.
+- [Writing acceptance criteria a developer can actually test](https://jiomiguelong.uk/writing/testable-criteria) (2026-11-07): Given/When/Then only helps if each line can pass or fail. How I write criteria, out-of-scope notes and dependencies that a developer can test.
+- [The ticket is the product's memory](https://jiomiguelong.uk/writing/ticket-memory) (2026-10-28): Why every story I hand over carries a user story, Given/When/Then criteria, what is out of scope and who it depends on.
+- [What organising taught me about product](https://jiomiguelong.uk/writing/organising) (2026-10-28): Three habits from community organising with Citizens UK that carried straight into product work: the ask, turnout and accountability.
+- [Check the data before you describe the product](https://jiomiguelong.uk/writing/check-the-data) (2026-10-28): A requirement that guesses at today's behaviour writes a bug into the product. Look at the data and the code first.
+- [AI for speed, people for judgement](https://jiomiguelong.uk/writing/ai-judgement) (2026-10-28): What AI tools saved me, in numbers, and the human checks that made each saving worth having.

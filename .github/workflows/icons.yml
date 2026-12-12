@@ -1,0 +1,44 @@
+# Keeps every logo and icon in step with the design (Jio's standing rule, 12 Dec 2026).
+# When shared.css (the colour tokens) or the icon script changes on main, this regenerates favicon.svg,
+# favicon.ico, the home-screen icon, og-image.png and the Lyrical icons, and commits them back to main.
+# It also copies the design tokens into lyrics/site-tokens.css, which Lyrical's controls use (12 Dec 2026).
+name: Regenerate icons from the design
+on:
+  push:
+    branches: [main]
+    paths: [shared.css, .github/icons/**, .github/tokens/**, .github/workflows/icons.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: icons
+  cancel-in-progress: false
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright and Chromium
+        run: |
+          cd "$RUNNER_TEMP" && npm init -y >/dev/null && npm i playwright@1 >/dev/null
+          npx --prefix "$RUNNER_TEMP" playwright install --with-deps chromium
+      - name: Render icons
+        run: NODE_PATH="$RUNNER_TEMP/node_modules" node .github/icons/make_icons.js .
+      - name: Copy the design tokens to Lyrical
+        run: node .github/tokens/site_tokens.js .
+      - name: Commit if anything changed
+        run: |
+          if git diff --quiet; then echo "Icons and Lyrical tokens already match the design."; exit 0; fi
+          if ! git diff --quiet -- lyrics/icon-192.png; then
+            # The installed Lyrical app caches icon-192.png: bump its cache so it fetches the new one.
+            n=$(grep -o "lyrics-shell-v[0-9]*" lyrics/sw.js | grep -o "[0-9]*$")
+            sed -i "s/lyrics-shell-v$n/lyrics-shell-v$((n+1))/" lyrics/sw.js
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/favicon.svg favicon.ico assets/apple-touch-icon.png og-image.png lyrics/icon-192.png lyrics/icon-512.png lyrics/icon-maskable-512.png lyrics/site-tokens.css lyrics/sw.js
+          git commit -m "Icons and Lyrical tokens regenerated from shared.css"
+          git pull --rebase origin main && git push origin HEAD:main

@@ -1,0 +1,1931 @@
+{
+  "updated": "12 December 2026",
+  "reading": [
+    {
+      "title": "How to Win Friends and Influence People",
+      "author": "Dale Carnegie",
+      "summary": "Carnegie’s 1936 guide to getting on with people: take a real interest in others, hold back criticism, make people feel valued and win agreement without arguing."
+    },
+    {
+      "title": "The Art of Logic: How to Make Sense in a World that Doesn’t",
+      "author": "Eugenia Cheng",
+      "summary": "A mathematician shows how logic works, where it breaks down, and how to use it alongside emotion to argue more clearly about real-world issues."
+    },
+    {
+      "title": "How to Talk to Anyone: 92 Little Tricks for Big Success in Relationships",
+      "author": "Leil Lowndes",
+      "summary": "Ninety-two short techniques for first impressions, small talk and coming across as confident, from body language to how you listen."
+    },
+    {
+      "title": "Business Adventures: Twelve Classic Tales from the World of Wall Street",
+      "author": "John Brooks",
+      "summary": "Twelve long New Yorker pieces from the 1960s on corporate wins and disasters, including the Ford Edsel flop and the rise of Xerox."
+    },
+    {
+      "title": "Influence: The Psychology of Persuasion",
+      "author": "Robert B. Cialdini",
+      "summary": "Explains the core principles behind persuasion, such as reciprocity, social proof, authority and scarcity, and how to notice when they are being used on you."
+    },
+    {
+      "title": "Think Faster, Talk Smarter: How to Speak Successfully When You’re Put on the Spot",
+      "author": "Matt Abrahams",
+      "summary": "A Stanford communication lecturer’s methods for speaking well off the cuff: calm the nerves, drop perfectionism, listen first and use simple structures."
+    },
+    {
+      "title": "The 48 Laws of Power",
+      "author": "Robert Greene",
+      "summary": "Forty-eight rules for gaining and keeping power, each illustrated with stories of courtiers, generals, artists and con artists from history."
+    },
+    {
+      "title": "Diplomacy",
+      "author": "Henry Kissinger",
+      "summary": "Kissinger’s history of statecraft from Richelieu to the end of the Cold War, setting European balance-of-power realism against American idealism."
+    },
+    {
+      "title": "Seeking Wisdom: From Darwin to Munger",
+      "author": "Peter Bevelin",
+      "summary": "Draws on Charles Darwin, Charlie Munger, Warren Buffett and others to explain why people make poor judgements and how to think more clearly."
+    },
+    {
+      "title": "Don’t Believe Everything You Think: Why Your Thinking Is the Beginning & End of Suffering",
+      "author": "Joseph Nguyen",
+      "summary": "Argues that most suffering comes from over-thinking rather than from events, and that letting thoughts pass leaves room for calm and clarity."
+    },
+    {
+      "title": "If Nietzsche Were a Narwhal: What Animal Intelligence Reveals About Human Stupidity",
+      "author": "Justin Gregg",
+      "summary": "An animal cognition researcher compares people with other species to ask whether human intelligence actually makes us better off."
+    },
+    {
+      "title": "Thinking About Thinking: Impossible Thoughts and Complicated Feelings",
+      "author": "Grant Snider",
+      "summary": "A collection of short comics by the cartoonist Grant Snider about the habits, worries and odd turns of the thinking mind."
+    },
+    {
+      "title": "The Hitchhiker’s Guide to the Galaxy (illustrated edition)",
+      "author": "Douglas Adams, illustrated by Chris Riddell",
+      "summary": "Arthur Dent escapes the demolition of Earth with his alien friend Ford Prefect and sets off on an absurd tour of the galaxy; this edition adds Chris Riddell’s drawings."
+    },
+    {
+      "title": "Une rose et un balai",
+      "author": "Michel Simonet",
+      "summary": "A street sweeper in Fribourg, Switzerland, reflects on his work, his city and the people he meets, finding dignity and joy in a humble job."
+    }
+  ],
+  "favourites": [],
+  "read": [],
+  "university": [
+    {
+      "year": "Third year (2025–26)",
+      "items": [
+        {
+          "ref": "Arugay, Aries A. (2022) ‘Stronger Social Media Influence in the 2022 Philippine Elections’, ISEAS Perspective, 2022(33). Singapore: ISEAS – Yusof Ishak Institute.",
+          "summary": "Argues that social media became the main battleground of the 2022 Philippine elections, with campaigns and influencers using it to shape voter perceptions more than traditional media did.",
+          "module": "POL318 Dissertation",
+          "url": "https://www.iseas.edu.sg/articles-commentaries/iseas-perspective/2022-33-stronger-social-media-influence-in-the-2022-philippine-elections/"
+        },
+        {
+          "ref": "Arugay, Aries A. and Baquisal, Justin Keith A. (2022) ‘Mobilized and Polarized: Social Media and Disinformation Narratives in the 2022 Philippine Elections’, Pacific Affairs, 95(3), pp. 549–573.",
+          "summary": "Traces the disinformation narratives that circulated online during the 2022 campaign and shows how they mobilised supporters while deepening political polarisation.",
+          "module": "POL318 Dissertation",
+          "url": "https://pacificaffairs.ubc.ca/perspectives/mobilized-and-polarized-social-media-and-disinformation-narratives-in-the-2022-philippine-elections/"
+        },
+        {
+          "ref": "Arugay, Aries A. and Mendoza, Maria Elize H. (2024) ‘Digital Autocratisation and Electoral Disinformation in the Philippines’, ISEAS Perspective, 2024(53), 16 July. Singapore: ISEAS – Yusof Ishak Institute.",
+          "summary": "Frames electoral disinformation as part of a wider ‘digital autocratisation’ in the Philippines, where online manipulation erodes democratic accountability between elections as well as during them.",
+          "module": "POL318 Dissertation",
+          "url": "https://www.iseas.edu.sg/articles-commentaries/iseas-perspective/2024-53-digital-autocratisation-and-electoral-disinformation-in-the-philippines/"
+        },
+        {
+          "ref": "Bradshaw, Samantha and Howard, Philip N. (2019) The Global Disinformation Order: 2019 Global Inventory of Organised Social Media Manipulation. Oxford: Oxford Internet Institute, University of Oxford.",
+          "summary": "Surveys 70 countries and finds organised ‘cyber troops’ running computational propaganda campaigns in each, documenting the tools, budgets and strategies governments and parties use.",
+          "module": "POL318 Dissertation"
+        },
+        {
+          "ref": "Della Porta, Donatella (2008) “Comparative analysis: case-oriented versus variable-oriented research”, in Della Porta, Donatella and Keating, Michael (eds.) Approaches and Methodologies in the Social Sciences: A Pluralist Perspective (Cambridge: Cambridge University Press), 198-222.",
+          "summary": "Compares case-oriented and variable-oriented research designs in comparative politics, setting out the trade-offs between depth on a few cases and generalisation across many.",
+          "module": "POL318 Dissertation"
+        },
+        {
+          "ref": "Dulay, Dean, Hicken, Allen, Menon, Anil and Holmes, Ronald (2023) ‘Continuity, History, and Identity: Why Bongbong Marcos Won the 2022 Philippine Presidential Election’, Pacific Affairs, 96(1), pp. 85–104.",
+          "summary": "Uses survey data to argue that Marcos Jr won through voters’ wish for continuity with Duterte, favourable memories of the Marcos era and regional identity, rather than disinformation alone.",
+          "module": "POL318 Dissertation"
+        },
+        {
+          "ref": "Gianan, Emy Ruth D. (2020) ‘Disinformation trends in Southeast Asia: Comparative case studies on Indonesia, Myanmar, and the Philippines’, JATI: Journal of Southeast Asian Studies, 25(1), pp. 27–54.",
+          "summary": "Compares disinformation patterns in Indonesia, Myanmar and the Philippines, showing how local politics, platforms and state actors shape the spread of false information across the region.",
+          "module": "POL318 Dissertation",
+          "url": "https://jati.um.edu.my/article/view/24643"
+        },
+        {
+          "ref": "Howard, Philip N., Woolley, Samuel C. and Calo, Ryan (2018) ‘Algorithms, bots, and political communication in the US 2016 election: The challenge of automated political communication for election law and administration’, Information, Communication & Society, 21(11), pp. 1575–1591.",
+          "summary": "Examines how bots and automated accounts were used during the 2016 US election and argues that election law is poorly equipped to regulate automated political communication.",
+          "module": "POL318 Dissertation"
+        },
+        {
+          "ref": "Kasuya, Yuko, Miwa, Hirofumi, Mori, Kota and Ogura, Ikuma (2024) ‘Disinformation and the Victory of Ferdinand Marcos Jr. in the 2022 Philippine Presidential Election’, SAIL/CSIS Working Paper, January.",
+          "summary": "Tests whether exposure to disinformation actually changed votes in 2022, using survey experiments to weigh its effect against other drivers of support for Marcos Jr.",
+          "module": "POL318 Dissertation",
+          "url": "https://www.csis.or.jp/wp-content/uploads/2024/01/2401_kasuya_disinformation.pdf"
+        },
+        {
+          "ref": "Keating, Michael (2008) “Culture and social science”, in Della Porta, Donatella and Keating, Michael (eds.) Approaches and Methodologies in the Social Sciences: A Pluralist Perspective (Cambridge: Cambridge University Press), 99-117.",
+          "summary": "Argues that culture is a legitimate explanatory variable in social science and sets out how researchers can study it without falling into vague or circular explanations.",
+          "module": "POL318 Dissertation"
+        },
+        {
+          "ref": "Laclau, Ernesto (2005) On Populist Reason (London: Verso).",
+          "summary": "Laclau’s theory of populism as a political logic: ‘the people’ is constructed by linking unmet demands into a chain of equivalence against a common enemy, held together by ‘empty signifiers’.",
+          "module": "POL318 Dissertation"
+        },
+        {
+          "ref": "Mendoza, Gabrielle Ann S., Deinla, Imelda B., Domingo, Cristine L. C. and Yap, Jurel K. (2024) ‘Coattailing for Regime Continuity?: Unraveling Duterte’s Legacy in Marcos Jr.’s 2022 Electoral Victory’, Journal of Current Southeast Asian Affairs, 42(3), pp. 328–349.",
+          "summary": "Argues that Marcos Jr rode on Duterte’s popularity and networks, presenting his victory as a continuation of the Duterte regime rather than a clean break.",
+          "module": "POL318 Dissertation",
+          "url": "https://journals.sagepub.com/doi/full/10.1177/18681034241251783"
+        },
+        {
+          "ref": "Ong, Jonathan Corpus (2022) ‘Philippine Elections 2022: The Dictator’s Son and the Discourse around Disinformation’, Contemporary Southeast Asia, 44(3), pp. 396–403.",
+          "summary": "Questions the easy story that ‘fake news won the election’, arguing that blaming disinformation can hide deeper grievances and the failures of liberal opposition campaigns.",
+          "module": "POL318 Dissertation",
+          "url": "https://muse.jhu.edu/article/870294"
+        },
+        {
+          "ref": "Ong, Jonathan Corpus and Cabañes, Jason Vincent A. (2018) Architects of Networked Disinformation: Behind the Scenes of Troll Accounts and Fake News Production in the Philippines. Newton Tech4Dev Network.",
+          "summary": "An insider study of the PR strategists, influencers and paid fake-account operators behind Philippine political disinformation, showing it as a professionalised, hierarchical industry.",
+          "module": "POL318 Dissertation",
+          "url": "https://www.newtontechfordev.com/wp-content/uploads/2018/02/Architects-of-Networked-Disinformation.pdf"
+        },
+        {
+          "ref": "Prior, Helder (2021) ‘Digital Populism and Disinformation in “Post-Truth” Times’, Communication & Society, 34(4), pp. 49–64.",
+          "summary": "Explores how populist leaders use social media to bypass traditional media, and how this feeds a ‘post-truth’ environment where emotion and identity outweigh facts.",
+          "module": "POL318 Dissertation",
+          "url": "https://revistas.unav.edu/index.php/communication-and-society/article/view/41296"
+        },
+        {
+          "ref": "Talamayan, Fernan and Candelaria, John Lee (2025) ‘Populist Desires, Nostalgic Narratives: The Marcos Golden Age Myth and Manipulation of Collective Memories on YouTube’, Asian Journal of Political Science, 33(1), pp. 55–73.",
+          "summary": "Analyses YouTube content that recasts martial law as a ‘golden age’, showing how nostalgic historical revisionism fed populist support for the Marcos family.",
+          "module": "POL318 Dissertation",
+          "url": "https://www.tandfonline.com/doi/full/10.1080/02185377.2025.2517892"
+        },
+        {
+          "ref": "Alexander, Jennifer and Fernandez, Kandyce (2021) ‘The Impact of Neoliberalism on Civil Society and Nonprofit Advocacy’, Nonprofit Policy Forum, 12(2), pp. 367–394.",
+          "summary": "Argues that market logics, contracting and funding pressures have pushed nonprofits towards service delivery and away from advocacy, weakening civil society’s democratic voice.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Ambikaipaker, Mohan (2015) ‘Liberal Exceptions: Violent Racism and Routine Anti-Racist Failure in Britain’, Ethnic and Racial Studies, 38(12), pp. 2055–2070.",
+          "summary": "Shows how British institutions treat racist violence as an exception to a tolerant norm, a framing that routinely fails victims and leaves structural racism unaddressed.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Barghouti, Mustafa (2024) ‘Liberation and the Left’, in Natanel, Katherine (ed.) Palestine in a World on Fire. London: Verso.",
+          "summary": "A Palestinian political leader’s reflection on the relationship between the Palestinian liberation struggle and the international left, and what solidarity should mean in practice.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Chatterton, Paul, Featherstone, David and Routledge, Paul (2012) ‘Articulating Climate Justice in Copenhagen: Antagonism, the Commons, and Solidarity’, Antipode, 45(3), pp. 602–620.",
+          "summary": "Uses the 2009 Copenhagen climate summit protests to show how climate justice movements built solidarity around antagonism to market solutions and ideas of the commons.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Giddens, Anthony (1998) The Third Way: The Renewal of Social Democracy. Cambridge: Polity Press.",
+          "summary": "The intellectual case for New Labour’s ‘Third Way’: a social democracy that accepts markets and globalisation while renewing civil society, responsibility and social investment.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Heery, Edmund, Hann, Deborah and Nash, David (2017) ‘The Living Wage Campaign in the UK’, Employee Relations, 39(6), pp. 785–802.",
+          "summary": "Charts how the UK Living Wage campaign grew from community organising into a voluntary accreditation scheme, and why employers sign up.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Jaffe, Sarah (2021) ‘It’ll Take a Movement: Organizing at Amazon after Bessemer’, New Labor Forum, 30(3), pp. 52–57.",
+          "summary": "Reflects on the failed 2021 union vote at Amazon’s Bessemer warehouse and argues that winning at Amazon needs broad movement-building, not one-site elections.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Living Wage Foundation (2025) Media: Key Information and Statistics. London: Living Wage Foundation.",
+          "summary": "The Living Wage Foundation’s headline figures on the real Living Wage rates, accredited employers and the number of workers who have received pay rises.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change",
+          "url": "https://www.livingwage.org.uk/media-key-information-and-statistics"
+        },
+        {
+          "ref": "Prashad, Vijay (2012) The Poorer Nations: A Possible History of the Global South. London: Verso.",
+          "summary": "A history of how the Global South’s project for a fairer world order was undermined by debt, neoliberalism and the IMF, and where new alternatives might come from.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Rolston, Bill (2009) ‘“The Brothers on the Walls”: International Solidarity and Irish Political Murals’, Journal of Black Studies, 39(3), pp. 446–470.",
+          "summary": "Studies Northern Irish murals that depict struggles elsewhere, from Palestine to Black America, as a visual language of international solidarity.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Sealey-Huggins, Leon (2016) ‘Depoliticised Activism? Ambivalence and Pragmatism at the COP16’.",
+          "summary": "Draws on the 2010 UN climate talks in Cancún (COP16) to examine how activists working around the negotiations became ambivalent and pragmatic, and what that did to the politics of their demands.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Smiles, Tom and Edwards, Gareth A. S. (2021) ‘How Does Extinction Rebellion Engage with Climate Justice? A Case Study of XR Norwich’, Local Environment, 26(12), pp. 1445–1460.",
+          "summary": "A local case study finding that Extinction Rebellion Norwich engaged with climate justice unevenly, with tensions between its tactics and the concerns of marginalised groups.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Wills, Jane (2008) ‘Making Class Politics Possible: Organizing Contract Cleaners in London’, International Journal of Urban and Regional Research, 32(2), pp. 305–323.",
+          "summary": "Shows how London Citizens organised outsourced, largely migrant cleaners, combining community and labour organising to win the London Living Wage.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Wills, Jane (2009) ‘Subcontracting and Its Challenge to Labor’, Labor Studies Journal, 34(4), pp. 441–460.",
+          "summary": "Argues that subcontracting fragments workplaces and weakens unions, and that community-based organising offers labour a way back in.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Wills, Jane (2009) ‘The Living Wage’, Soundings: A Journal of Politics and Culture, 42, pp. 33–46.",
+          "summary": "Makes the case for the living wage as a practical way to tackle in-work poverty and rebuild civic politics in London.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Wills, Jane, Kakpo, Nathalie and Begum, Rutha (2009) The Business Case for the Living Wage: The Story of the Cleaning Service at Queen Mary, University of London. London: Queen Mary, University of London.",
+          "summary": "Evaluates Queen Mary’s decision to bring cleaners in-house on the Living Wage, finding better service quality and staff morale at modest extra cost.",
+          "module": "POL332 Civil Society: Activism, Democracy and Social Change"
+        },
+        {
+          "ref": "Ataç, Ilker, Rygiel, Kim and Stierl, Maurice (2016) ‘Introduction: The Contentious Politics of Refugee and Migrant Protest and Solidarity Movements: Remaking Citizenship from the Margins’, Citizenship Studies, 20(5), pp. 527–544.",
+          "summary": "Introduces a special issue on refugee and migrant protest, arguing that people without formal citizenship remake what citizenship means through their own political action.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Bauder, Harald and Juffs, Lorelle (2020) ‘“Solidarity” in the Migration and Refugee Literature: Analysis of a Concept’, Journal of Ethnic and Migration Studies, 46(1), pp. 46–65.",
+          "summary": "Maps how ‘solidarity’ is used in migration research and distinguishes its different meanings, from charity and rights-based support to shared political struggle.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Casas-Cortes, Maribel, Cobarrubias, Sebastian and Pickles, John (2015) ‘Riding Routes and Itinerant Borders: Autonomy of Migration and Border Externalization’, Antipode, 47(4), pp. 894–914.",
+          "summary": "Argues that the EU’s externalised borders move along migration routes, and that migrants’ own mobility drives how these borders are reshaped.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Davies, Thom, Isakjee, Arshad, Mayblin, Lucy and Turner, Joe (2021) ‘Channel Crossings: Offshoring Asylum and the Afterlife of Empire in the Dover Strait’, Ethnic and Racial Studies, 44(13), pp. 2307–2327.",
+          "summary": "Reads the UK’s response to small-boat crossings through colonial history, arguing that offshoring asylum continues imperial patterns of control.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "De Genova, Nicholas (2016) ‘The European Question: Migration, Race, and Postcoloniality in Europe’, Social Text, 34(3), pp. 75–102.",
+          "summary": "Argues that Europe’s ‘migrant crisis’ is really a question about European identity, race and the continent’s unresolved colonial past.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "De Genova, Nicholas (2018) ‘The “Migrant Crisis” as Racial Crisis: Do Black Lives Matter in Europe?’, Ethnic and Racial Studies, 41(10), pp. 1765–1782.",
+          "summary": "Argues that deaths at Europe’s borders reveal a racial order in which Black and brown lives are treated as expendable.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "De Genova, Nicholas (ed.) (2017) The Borders of Europe: Autonomy of Migration, Tactics of Bordering. Durham, NC: Duke University Press.",
+          "summary": "An edited collection on the 2015 ‘crisis’ that treats migrants’ movement as a force in its own right, with borders reacting to it rather than simply controlling it.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Dyer, Henry, Taylor, Diane and Syal, Rajeev (2024) ‘Home Office Immigration Database Errors Hit More than 76,000 People’, The Guardian, 14 March.",
+          "summary": "Reports on errors in a Home Office immigration database that wrongly recorded people’s status, with knock-on effects on their right to work, rent and travel.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "El-Enany, Nadine (2020) (B)ordering Britain: Law, Race and Empire. Manchester: Manchester University Press.",
+          "summary": "Argues that British immigration law is a continuation of empire, built to keep the wealth taken from colonies in Britain and the colonised out.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Gower, Melanie (2025) Unauthorised Migration: Timeline and Overview of UK–French Cooperation. House of Commons Library Research Briefing CBP-9681, 6 July.",
+          "summary": "A parliamentary briefing setting out the history of UK–French agreements and funding aimed at stopping unauthorised Channel crossings.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Griffiths, Melanie and Yeo, Colin (2021) ‘The UK’s Hostile Environment: Deputising Immigration Control’, Critical Social Policy, 41(4), pp. 521–544.",
+          "summary": "Shows how the hostile environment turns landlords, employers, banks and the NHS into immigration enforcers, spreading border control into everyday life.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Hill, Amelia and Taylor, Diane (2019) ‘Right to Rent Scheme Ruled Incompatible with Human Rights Law’, The Guardian, 1 March.",
+          "summary": "Reports the High Court ruling that the Right to Rent scheme causes landlords to discriminate against people who look or sound foreign.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Jeraj, Samir (2025) ‘Right to Rent: Peers to Discuss Scrapping Anti-Immigrant Housing Policy’, Hyphen, 2 May.",
+          "summary": "Reports on a House of Lords debate about abolishing Right to Rent checks and the evidence that the policy drives housing discrimination.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Mainwaring, Cetta and Cook, Maria Lorena (2019) ‘Immigration Detention: An Anglo Model’, Migration Studies, 7(4), pp. 455–476.",
+          "summary": "Compares detention in the UK, US and Australia and identifies a shared ‘Anglo model’ of large-scale, privatised and often indefinite detention.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Molnar, Petra (2019) ‘Technology on the Margins: AI and Global Migration Management from a Human Rights Perspective’, Cambridge International Law Journal, 8(2), pp. 305–330.",
+          "summary": "Warns that AI, biometrics and automated decision-making in border control are being tested on migrants with little oversight, risking serious rights violations.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Mountz, Alison (2020) ‘The Island within the Archipelago’, in The Death of Asylum: Hidden Geographies of the Enforcement Archipelago. Minneapolis: University of Minnesota Press, pp. 1–32.",
+          "summary": "Introduces Mountz’s argument that states use islands and offshore sites to keep asylum seekers out of reach of legal protection, slowly hollowing out asylum.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Narita, Kanako (2023) ‘An Infrastructural Approach to the Digital Hostile Environment’, Journal of Global Ethics, 19(3), pp. 294–306.",
+          "summary": "Looks at the data systems behind the UK hostile environment and argues that the infrastructure itself produces exclusion and harm.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Ould Moctar, Hassan (2024) The EU–Mauritania Partnership: Whose Priorities? ECRE Working Paper No. 21. Brussels: European Council on Refugees and Exiles.",
+          "summary": "Examines the 2024 EU–Mauritania migration deal and argues it serves European border priorities over the rights of migrants and Mauritanians.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Pineau, Elizabeth, Piper, Elizabeth and Macaskill, Andrew (2025) ‘Starmer, Macron Unveil Migration Deal, Plans for Ukraine’, Reuters, 10 July.",
+          "summary": "News report on the UK–France ‘one in, one out’ returns pilot for Channel crossings, announced during Macron’s state visit.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Scheel, Stephan and Tazzioli, Martina (2022) ‘Who Is a Migrant? Abandoning the Nation-State Point of View in the Study of Migration’, Migration Politics, 1(1), 002.",
+          "summary": "Argues that the category ‘migrant’ is produced by state practices, and that researchers should study how people are made into migrants rather than take the label as given.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Weitzberg, Keren (2020) ‘Machine-Readable Refugees’, London Review of Books Blog, 14 September.",
+          "summary": "On how biometric registration systems for refugees echo colonial identification regimes and can be turned against the people they record.",
+          "module": "POL334 Migration and Belonging"
+        },
+        {
+          "ref": "Abinales, Patricio N. and Amoroso, Donna J. (2017) State and Society in the Philippines, 2nd ed. Lanham, MD: Rowman & Littlefield.",
+          "summary": "A standard history of the Philippines from pre-colonial times to the present, told through the long struggle between a weak central state and powerful local elites.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "ABS-CBN News (2025) ‘COA Flags DOH for Delayed, Unimplemented Health-Facilities Projects in 2023’, 6 January.",
+          "summary": "Reports audit findings that the Department of Health left funded health-facility projects delayed or unfinished.",
+          "module": "POL381 Politics of Southeast Asia",
+          "url": "https://www.abs-cbn.com/news/nation/2025/1/6/coa-flags-doh-for-delayed-unimplemented-health-facilities-projects-in-2023-1234"
+        },
+        {
+          "ref": "ABS-CBN News (2025) ‘COA Flags over ₱300 Million More “Ghost” Flood Projects in Bulacan’, 25 October.",
+          "summary": "News report on Commission on Audit findings of paid-for flood-control projects in Bulacan that were never built.",
+          "module": "POL381 Politics of Southeast Asia",
+          "url": "https://www.abs-cbn.com/news/regions/2025/10/25/coa-flags-over-p300m-more-ghost-flood-projects-in-bulacan-1148"
+        },
+        {
+          "ref": "Arugay, Aries A. and Encinas-Franco, Jean (eds.) (2024) Games, Changes, and Fears: The Philippines from Duterte to Marcos Jr. Singapore: ISEAS – Yusof Ishak Institute.",
+          "summary": "Short expert essays on Philippine politics, economy and foreign policy across the transition from Duterte to Marcos Jr.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Ba, Alice D. and Kuik, Cheng-Chwee (2018) ‘Southeast Asia and China: Engagement and Constrainment’, in Ba, A. D. and Beeson, M. (eds.) Contemporary Southeast Asia: The Politics of Change, Contestation, and Adaptation, 3rd ed. London: Palgrave Macmillan, pp. 229–247.",
+          "summary": "Explains how Southeast Asian states engage China economically while hedging against its power, mixing cooperation with efforts to constrain it.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Bello, Walden, Martinez, Bianca and Baladad, Raphael (2024) ‘The Marcos-Duterte Dynastic Regime in the Philippines: How Long Will It Last?’, Social Research and Review Journal, 47(2).",
+          "summary": "Argues that the Marcos–Duterte alliance was a marriage of dynastic convenience and assesses how long it could hold as the two families’ interests diverged.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Calimbahin, Cleo Anne A. and Guia, Lisandro Tomas F. (2024) ‘A Quixotic Quest? Electoral and Political Reforms from Duterte to Marcos Jr.’, in Arugay, A. A. and Encinas-Franco, J. (eds.) Games, Changes, and Fears: The Philippines from Duterte to Marcos Jr. Singapore: ISEAS, pp. 176–179.",
+          "summary": "Assesses electoral and political reform efforts under Duterte and Marcos Jr and why they repeatedly stall.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Commission on Audit (2021) COA Clarification on Audit Findings of DOH COVID-19 Funds. Quezon City: Commission on Audit.",
+          "summary": "The audit body’s statement on its findings about the Department of Health’s handling of COVID-19 funds, including deficiencies in spending and documentation.",
+          "module": "POL381 Politics of Southeast Asia",
+          "url": "https://www.coa.gov.ph/coa-clarification-on-audit-findings-of-doh-covid-19-funds/"
+        },
+        {
+          "ref": "Freedom House (2025) Freedom in the World 2025: Philippines. Washington, D.C.: Freedom House.",
+          "summary": "Freedom House’s annual country report rating the Philippines ‘Partly Free’, covering elections, media freedom, rule of law and civil liberties.",
+          "module": "POL381 Politics of Southeast Asia",
+          "url": "https://freedomhouse.org/country/philippines"
+        },
+        {
+          "ref": "Go, Julius Rocky R. (2024) ‘The Changing Local Political Dynamics during the COVID-19 Pandemic: The Philippine Experience under Duterte (and Marcos Jr.)’, in Arugay, A. A. and Encinas-Franco, J. (eds.) Games, Changes, and Fears. Singapore: ISEAS, pp. 181–183.",
+          "summary": "Looks at how the pandemic shifted power between national and local governments in the Philippines.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Hayton, Bill (2014) The South China Sea: The Struggle for Power in Asia. New Haven, CT: Yale University Press.",
+          "summary": "A history of the South China Sea disputes, explaining the competing claims, the role of nationalism and why the sea matters to regional order.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Heydarian, Richard Javad (2025) ‘The Philippines’ Dynastic Democracy’, Journal of Democracy, 36(3), pp. 146–155.",
+          "summary": "Argues that Philippine democracy has become a contest between dynasties, as shown by the Marcos–Duterte split and the 2025 midterms.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Hutchcroft, Paul D. (1991) ‘Oligarchs and Cronies in the Philippine State: The Politics of Patrimonial Plunder’, World Politics, 43(3), pp. 414–450.",
+          "summary": "A classic account of the Philippines as a ‘booty capitalist’ state, where oligarchs plunder state resources and a weak bureaucracy cannot stop them.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Jones, Lee and Hameiri, Shahar (2020) Debunking the Myth of ‘Debt-Trap Diplomacy’: How Recipient Countries Shape China’s Belt and Road Initiative. Research Paper. London: Chatham House.",
+          "summary": "Uses Sri Lanka and Malaysia to show that BRI projects are driven largely by recipient governments, undermining the idea of deliberate Chinese ‘debt traps’.",
+          "module": "POL381 Politics of Southeast Asia",
+          "url": "https://www.chathamhouse.org/2020/08/debunking-myth-debt-trap-diplomacy"
+        },
+        {
+          "ref": "Kuik, Cheng-Chwee (ed.) (2021) ‘Southeast Asian Responses to China’s Belt and Road Initiative’, Part I, special issue of Asian Perspective, 45(2). Baltimore, MD: Johns Hopkins University Press.",
+          "summary": "A special issue examining how individual Southeast Asian governments have negotiated BRI projects to serve their own domestic and strategic goals.",
+          "module": "POL381 Politics of Southeast Asia",
+          "url": "https://muse.jhu.edu/issue/44263"
+        },
+        {
+          "ref": "Lechner, Alex M., Tan, Chee Meng, Tritto, Angela, Horstmann, Alexander, Teo, Hoong Chen, Owen, John R. and Campos-Arceiz, Ahimsa (2019) The Belt and Road Initiative: Environmental Impacts in Southeast Asia. Trends in Southeast Asia 18. Singapore: ISEAS.",
+          "summary": "Assesses the environmental risks of BRI infrastructure in Southeast Asia, from biodiversity loss to weak environmental governance.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Lim, Guanie (2019) China’s Investment in ASEAN: Paradigm Shift or Hot Air? GRIPS Discussion Paper 19-04. Tokyo: National Graduate Institute for Policy Studies.",
+          "summary": "Asks whether Chinese investment has really transformed ASEAN economies and finds the picture more modest and uneven than the headlines suggest.",
+          "module": "POL381 Politics of Southeast Asia",
+          "url": "https://ideas.repec.org/p/ngi/dpaper/19-04.html"
+        },
+        {
+          "ref": "Loughlin, Neil (2025) ‘Is Chinese Investment Driving Authoritarianism? Evidence from the First Decade of the Belt and Road in Southeast Asia’, Comparative Politics, 57(4), pp. 505–528.",
+          "summary": "Tests whether BRI investment pushes Southeast Asian states towards authoritarianism and finds domestic politics matter more than Chinese money.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Mobley, Terry (2019) ‘The Belt and Road Initiative: Insights from China’s Backyard’, Strategic Studies Quarterly, 13(3), pp. 52–72.",
+          "summary": "Examines BRI in Southeast Asia from a strategic perspective, weighing China’s influence-building against local pushback.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "O’Neill, Daniel C. (2018) Dividing ASEAN and Conquering the South China Sea: China’s Financial Power Projection. Hong Kong: Hong Kong University Press.",
+          "summary": "Argues that China uses investment and aid to divide ASEAN members and weaken collective resistance to its South China Sea claims.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Pulse Asia Research (2025) ‘Corruption Perceptions Survey, 2025’, reported in the Philippine Daily Inquirer, 20 September.",
+          "summary": "Survey findings on how Filipinos perceive corruption across government institutions in 2025.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Purdey, Jemma, Teehankee, Julio C. and Thompson, Mark R. (2018) ‘House of Clans: Political Dynasties in the Legislature’, in Thompson, M. R. and Batalla, E. V. C. (eds.) Routledge Handbook of the Contemporary Philippines. London: Routledge.",
+          "summary": "Measures how dominant political families are in the Philippine Congress and why dynasties persist.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Quimpo, Nathan Gilbert (2009) ‘The Philippines: predatory regime, growing authoritarian features’, The Pacific Review, 22(3), pp. 335–353.",
+          "summary": "Argues that the Arroyo-era Philippines had become a ‘predatory regime’, where corruption, electoral fraud and violence were taking on authoritarian features.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Ramos, Charmaine G. (2021) ‘The Return of Strongman Rule in the Philippines: Neoliberal Roots and Developmental Implications’, Geoforum, 124, pp. 310–319.",
+          "summary": "Links Duterte’s rise to the failures of neoliberal development, arguing that inequality and insecurity made strongman rule appealing.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Rodan, Garry and Baker, Jacqui (2020) ‘Explaining Political Regimes in Southeast Asia: A Modes of Participation Framework’, in Carroll, T., Hameiri, S. and Jones, L. (eds.) The Political Economy of Southeast Asia, 4th ed. Cham: Palgrave Macmillan.",
+          "summary": "Sets out a ‘modes of participation’ framework explaining Southeast Asian regimes by how states allow, channel or block different forms of political participation.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Strangio, Sebastian (2020) In the Dragon’s Shadow: Southeast Asia in the Chinese Century. New Haven, CT: Yale University Press.",
+          "summary": "A country-by-country account of how Southeast Asian states manage life next to a rising China, balancing dependence with autonomy.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Tadem, Teresa S. Encarnacion and Tadem, Eduardo C. (2016) ‘Political dynasties in the Philippines: Persistent patterns, perennial problems’, South East Asia Research, 24(3), pp. 328–340.",
+          "summary": "Shows how political dynasties dominate Philippine politics at every level and why reforms to curb them keep failing.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Thompson, Mark R. (2023) The Philippines: From ‘People Power’ to Democratic Backsliding. Cambridge: Cambridge University Press.",
+          "summary": "A short history of Philippine democracy from the 1986 People Power revolt to the Duterte years, explaining why the country slid back towards illiberal, strongman rule.",
+          "module": "POL381 Politics of Southeast Asia"
+        },
+        {
+          "ref": "Thompson, Mark R. and Batalla, Eric Vincent C. (eds.) (2018) Routledge Handbook of the Contemporary Philippines. Abingdon: Routledge.",
+          "summary": "A wide-ranging reference volume on the modern Philippines, with chapters on its politics, economy, society, culture and foreign relations by leading specialists.",
+          "module": "POL381 Politics of Southeast Asia"
+        }
+      ]
+    },
+    {
+      "year": "Second year (2024–25)",
+      "items": [
+        {
+          "ref": "Abrahamsen, Rita and Williams, Michael C. (2009) ‘Security Beyond the State: Global Security Assemblages in International Politics’, International Political Sociology, 3(1), pp. 1–17.",
+          "summary": "Shows how private security firms now work alongside states and international bodies, forming ‘global security assemblages’ that blur the line between public and private power.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Bigo, Didier and Walker, R.B.J. (2007) ‘Political Sociology and the Problem of the International’, Millennium: Journal of International Studies, 35(3), pp. 725–739.",
+          "summary": "Argues that international relations should borrow from political sociology, studying the practices of real actors rather than treating ‘the international’ as a separate realm.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Carr, Edward Hallett (1940) The Twenty Years’ Crisis 1919–1939: An Introduction to the Study of International Relations (London: Macmillan).",
+          "summary": "A founding text of realism that attacks interwar idealism, arguing that ignoring power led the League of Nations era towards a second world war.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Cooper, Anna Julia (2022) ‘Woman versus the Indian’, in Owens, Patricia, Rietzler, Katharina, Hutchings, Kimberly and Dunstan, Sarah C. (eds.) Women’s International Thought: Towards a New Canon. Cambridge: Cambridge University Press, pp. 477–479.",
+          "summary": "An extract from Cooper’s 1892 essay challenging white women’s campaigns that excluded Black and Native Americans, linking race, gender and empire.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Doty, Roxanne Lynn (1996) Imperial Encounters: The Politics of Representation in North-South Relations (Minneapolis: University of Minnesota Press).",
+          "summary": "Examines how the United States and Britain represented the Philippines and Kenya in colonial and post-colonial encounters, showing how language about the ‘South’ justified Northern power.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Enloe, Cynthia (2014) ‘Gender Makes the World Go Round: Where Are the Women?’, in Bananas, Beaches and Bases: Making Feminist Sense of International Politics. 2nd edn. Berkeley: University of California Press.",
+          "summary": "Opens Enloe’s classic by asking where women are in world politics, and shows that their often invisible work underpins diplomacy, trade and war.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Garey, Julie (2019) “The 1999 Kosovo Intervention”, Springer Nature, 15 June.",
+          "summary": "An account of NATO’s 1999 bombing campaign over Kosovo, launched without UN Security Council approval, and the debate it sparked over humanitarian intervention.",
+          "module": "POL251",
+          "url": "https://link.springer.com/chapter/10.1007/978-3-030-13675-8_3"
+        },
+        {
+          "ref": "Herz, John H. (1950) ‘Idealist Internationalism and the Security Dilemma’, World Politics, 2(2), pp. 157–180.",
+          "summary": "Coins the ‘security dilemma’: when states arm to feel safe, they make others feel less safe, feeding a cycle of insecurity.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Joshi, Shashank (2018) “Authoritarian Challenges to the Liberal Order”, Tony Blair Institute for Global Change, 21 June.",
+          "summary": "Assesses how authoritarian powers such as China and Russia challenge the rules-based liberal international order, and what democracies can do in response.",
+          "module": "POL251",
+          "url": "https://institute.global/insights/geopolitics-and-security/authoritarian-challenges-liberal-order"
+        },
+        {
+          "ref": "Morgenthau, Hans J. (1948) Politics Among Nations: The Struggle for Power and Peace, 4th edition (New York: Alfred A. Knopf).",
+          "summary": "The classic statement of classical realism, arguing that international politics is a struggle for power rooted in human nature and that states act on national interest.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Owens, Patricia, Rietzler, Katharina, Hutchings, Kimberly and Dunstan, Sarah C. (eds.) (2022) ‘Anna Julia Cooper’, in Women’s International Thought: Towards a New Canon. Cambridge: Cambridge University Press, pp. 157–160.",
+          "summary": "An editors’ introduction to Anna Julia Cooper, the Black American educator and thinker, placing her work on race and empire in the history of international thought.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Owens, Patricia, Rietzler, Katharina, Hutchings, Kimberly and Dunstan, Sarah C. (eds.) (2022) ‘Virginia Woolf’, in Women’s International Thought: Towards a New Canon. Cambridge: Cambridge University Press, pp. 497–502.",
+          "summary": "An editors’ introduction to Virginia Woolf as an international thinker, focusing on her links between patriarchy, militarism and war.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Ruggie, John Gerard (1998) ‘What Makes the World Hang Together? Neo-utilitarianism and the Social Constructivist Challenge’, International Organization, 52(4), pp. 855–885.",
+          "summary": "Sets out the constructivist case that shared ideas, identities and norms, not just material interests, shape how states behave.",
+          "module": "POL251",
+          "url": "https://www.jstor.org/stable/2601360"
+        },
+        {
+          "ref": "Sarkar, Benoy Kumar (1922) The Futurism of Young Asia, and Other Essays on the Relations Between the East and the West (Berlin: J. Springer).",
+          "summary": "A collection of essays by the Bengali scholar Sarkar challenging Western ideas of Asian backwardness and arguing for Asia’s modern, forward-looking future.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Shilliam, Robbie (2011) ‘The Perilous but Unavoidable Terrain of the Non-West’, in Shilliam, R. (ed.) International Relations and Non-Western Thought. London: Routledge.",
+          "summary": "Introduces a volume on non-Western thought, arguing that IR must engage with thinkers outside the West despite the risks of treating them as exotic.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Tickner, J. Ann and Sjoberg, Laura (eds.) (2011) Feminism and International Relations: Conversations about the Past, Present and Future. Abingdon: Routledge.",
+          "summary": "Feminist IR scholars look back on two decades of the field and debate where gender analysis of world politics should go next.",
+          "module": "POL251"
+        },
+        {
+          "ref": "United Nations Security Council (2000) “Security Council Resolution 1325 (2000) [on Women and Peace and Security]”, S/RES/1325(2000), 31 October.",
+          "summary": "The landmark Security Council resolution recognising women’s role in preventing and resolving conflict and calling for their protection and participation in peace processes.",
+          "module": "POL251",
+          "url": "https://undocs.org/S/RES/1325(2000)"
+        },
+        {
+          "ref": "Waltz, Kenneth N. (2010) Theory of International Politics (Reading, MA: Addison-Wesley).",
+          "summary": "The founding text of neorealism, arguing that the anarchic structure of the international system, not leaders or regimes, drives how states behave.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Wendt, Alexander (1992) ‘Anarchy is What States Make of It: The Social Construction of Power Politics’, International Organization, 46(2), pp. 391–425.",
+          "summary": "Argues that anarchy does not force states into self-help; whether they compete or cooperate depends on the identities and expectations they build through interaction.",
+          "module": "POL251",
+          "url": "https://www.jstor.org/stable/2706858"
+        },
+        {
+          "ref": "Woolf, Virginia (2022) ‘Extract from Three Guineas’, in Owens, Patricia, Rietzler, Katharina, Hutchings, Kimberly and Dunstan, Sarah C. (eds.) Women’s International Thought: Towards a New Canon. Cambridge: Cambridge University Press, pp. 497–512.",
+          "summary": "An extract from Woolf’s 1938 essay answering how war can be prevented, which ties militarism to patriarchy and women’s exclusion from education and the professions.",
+          "module": "POL251"
+        },
+        {
+          "ref": "Zarakol, Ayşe (2010) After Defeat: How the East Learned to Live with the West (Cambridge: Cambridge University Press)",
+          "summary": "Studies how Turkey, Japan and Russia responded to military defeat by adopting Western standards, and how the stigma of being ‘behind’ shaped their foreign policies.",
+          "module": "POL251",
+          "url": "https://doi.org/10.1017/CBO9780511921421"
+        },
+        {
+          "ref": "Akande, Dapo (2018) “The Legality of the UK’s Air Strikes on the Assad Government in Syria”, University of Oxford, 16 April.",
+          "summary": "A legal opinion arguing that the 2018 UK strikes on Syrian government targets after a chemical attack lacked a clear basis in international law.",
+          "module": "POL259",
+          "url": "https://d3n8a8pro7vhmx.cloudfront.net/campaigncountdown/pages/2243/attachments/original/1523875290/Akande_Opinion_UK_Government's_Legal_Position_on_Syria_Strike_April_2018.pdf?1523875290"
+        },
+        {
+          "ref": "Alter, Karen J. (2014) The New Terrain of International Law: Courts, Politics, Rights. Princeton: Princeton University Press.",
+          "summary": "Charts the spread of international courts since the Cold War and shows how they now shape domestic and international politics by giving litigants new leverage.",
+          "module": "POL259",
+          "url": "https://www.jstor.org/stable/j.ctt5hhs2t"
+        },
+        {
+          "ref": "Borda, A. (2024) “Applications for Arrest Warrants in the Situation in Palestine: In Defence of the Legal Process”, EJIL:Talk!, 2 July.",
+          "summary": "Defends the ICC Prosecutor’s 2024 applications for arrest warrants in the situation in Palestine, arguing the legal process should be allowed to run.",
+          "module": "POL259",
+          "url": "https://www.ejiltalk.org/applications-for-arrest-warrants-in-the-situation-in-palestine-in-defence-of-the-legal-process/"
+        },
+        {
+          "ref": "Branch, Adam (2005) ‘American Morality over International Law: Origins in UN Military Interventions, 1991–1995’, Constellations, 12(1).",
+          "summary": "Argues that early-1990s UN interventions let the US put its own moral claims above international law, laying ground for later unilateral action.",
+          "module": "POL259",
+          "url": "https://onlinelibrary.wiley.com/doi/epdf/10.1111/j.1351-0487.2005.00405.x"
+        },
+        {
+          "ref": "Brunk, Ingrid (2022) “International Law and the Russian Invasion of Ukraine”, LAWFARE, 25 February.",
+          "summary": "A quick legal explainer on how Russia’s 2022 invasion of Ukraine breaches the UN Charter’s ban on the use of force, and which legal routes exist in response.",
+          "module": "POL259",
+          "url": "https://www.lawfaremedia.org/article/international-law-and-russian-invasion-ukraine"
+        },
+        {
+          "ref": "Craven, Matthew, Marks, Susan, Simpson, Gerry and Wilde, Ralph (2004) ‘We are Teachers of International Law’, Leiden Journal of International Law, 17(2).",
+          "summary": "A short statement by international law academics reflecting on their responsibility after the 2003 invasion of Iraq, which many considered unlawful.",
+          "module": "POL259",
+          "url": "https://eprints.lse.ac.uk/24083/1/__libfile_REPOSITORY_Content_Simpson"
+        },
+        {
+          "ref": "Dancy, Geoff, Marchesi, B., Montal, F., and Sikkink, Kathryn (2015) “The ICC’s deterrent impact – what the evidence shows”, Open Global Rights, 3 February.",
+          "summary": "Reviews evidence that the International Criminal Court can deter atrocities, especially where states have ratified the Rome Statute and face investigations.",
+          "module": "POL259",
+          "url": "https://www.openglobalrights.org/iccs-deterrent-impac/"
+        },
+        {
+          "ref": "Gissel, Line Engbo (2015) ‘Justice Tides: How and When Levels of ICC Involvement Affect Peace Processes’, International Journal of Transitional Justice, 9(3).",
+          "summary": "Compares cases to show that the ICC’s effect on peace talks depends on how deeply it is involved and when, rather than simply helping or harming.",
+          "module": "POL259",
+          "url": "https://www.researchgate.net/publication/282428384_Justice_Tides_How_and_When_Levels_of_ICC_Involvement_Affect_Peace_Processes"
+        },
+        {
+          "ref": "Gowan, Peter (2003) ‘US : UN’, New Left Review, 24, November–December.",
+          "summary": "Argues that the United States treats the UN as a tool of its own power, using it when helpful and sidelining it when not, as over Iraq.",
+          "module": "POL259",
+          "url": "https://newleftreview.org/issues/ii24/articles/peter-gowan-us-un"
+        },
+        {
+          "ref": "Hathaway, Oona (2023) “How the Erosion of U.S. War Powers Constraints Has Eroded International Law Constraints on the Use of Force”, Yale Law School, 22 May.",
+          "summary": "Argues that the weakening of Congress’s war powers at home has helped erode international legal limits on the use of force.",
+          "module": "POL259",
+          "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4456054"
+        },
+        {
+          "ref": "Labuda, Patryk I. (2023) ‘Beyond Rhetoric: Interrogating the Eurocentric Critique of International Criminal Law’s Selectivity in the Wake of the 2022 Ukraine Invasion’, Leiden Journal of International Law.",
+          "summary": "Tests the claim that international criminal law targets only the Global South, using the response to Russia’s invasion of Ukraine to separate rhetoric from evidence.",
+          "module": "POL259",
+          "url": "https://www.cambridge.org/core/journals/leiden-journal-of-international-law/article/beyond-rhetoric-interrogating-the-eurocentric-critique-of-international-criminal-laws-selectivity-in-the-wake-of-the-2022-ukraine-invasion/BD9D81E2CFA79A7930769DD0F18BBA63"
+        },
+        {
+          "ref": "Mahmoud, K. (2024) “Editorial #37: All Are Equal, but Some Are More Equal than Others”, Völkerrechtsblog, 26 July.",
+          "summary": "An editorial on double standards in international law, arguing that rules are applied unequally depending on who breaks them.",
+          "module": "POL259",
+          "url": "https://voelkerrechtsblog.org/de/editorial-37-all-are-equal-but-some-are-more-equal-than-others/"
+        },
+        {
+          "ref": "Mamdani, Mahmood and Moreno Ocampo, Luis (2016) ‘Is the ICC biased against African countries?’, YouTube, 12 October.",
+          "summary": "A recorded debate between the scholar Mamdani and the ICC’s first Prosecutor on whether the court’s focus on African cases reflects bias.",
+          "module": "POL259",
+          "url": "https://www.youtube.com/watch?v=1XHyJYOYZDk"
+        },
+        {
+          "ref": "McCormick, Evan D. (2018) “Policy Roundtable: Reagan and Latin America”, The Texas National Security Review, 18 December.",
+          "summary": "A roundtable of historians reassessing Reagan’s policies in Latin America, including Central American interventions and the push for democracy.",
+          "module": "POL259",
+          "url": "https://tnsr.org/roundtable/policy-roundtable-reagan-and-latin-america/"
+        },
+        {
+          "ref": "McGlinchey, Stephen (2017) ‘Getting Started with International Relations’, E-International Relations, 3 January.",
+          "summary": "A beginner’s introduction to what international relations studies, who its main actors are and why it matters.",
+          "module": "POL259",
+          "url": "https://www.e-ir.info/2017/01/03/getting-started-with-international-relations/"
+        },
+        {
+          "ref": "Milanovic, Marko (2017) “Illegal But Legitimate?”, EJIL:Talk!, 10 April.",
+          "summary": "Asks whether the 2017 US missile strikes on Syria could be illegal but still legitimate, and warns of the risks of that argument.",
+          "module": "POL259",
+          "url": "https://www.ejiltalk.org/illegal-but-legitimate/"
+        },
+        {
+          "ref": "Miéville, China (2006) “China Miéville: what’s the point of international law?”, Socialist Worker, 12 August.",
+          "summary": "An interview in which Miéville sets out his Marxist view that international law is shaped by capitalism and imperial power, so cannot be neutral.",
+          "module": "POL259",
+          "url": "https://socialistworker.co.uk/features/china-mieville-what-s-the-point-of-international-law/"
+        },
+        {
+          "ref": "Orford, Anne (2018) ‘Trump v. the Law’, London Review of Books blog, 18 April.",
+          "summary": "Argues that Trump’s attacks on international law expose tensions that were already present in how the US used legal rules.",
+          "module": "POL259",
+          "url": "https://www.lrb.co.uk/blog/2018/april/trump-v-the-law"
+        },
+        {
+          "ref": "Reidy, Eric (2023) “How have Israel and Hamas broken the laws of war?”, The New Humanitarian, 17 October.",
+          "summary": "An explainer on the laws of war and the ways Israel and Hamas were accused of breaching them in the first days of the October 2023 war.",
+          "module": "POL259",
+          "url": "https://www.thenewhumanitarian.org/interview/2023/10/17/how-have-israel-and-hamas-broken-laws-war"
+        },
+        {
+          "ref": "Sands, Philippe (2006) ‘Lawless World – The Bush Administration and Iraq: Issues of International Legality and Criminality’, Hastings International and Comparative Law Review, 29.",
+          "summary": "Sets out Sands’s case that the 2003 Iraq war and related US and UK policies broke international law, and asks who could be held criminally responsible.",
+          "module": "POL259",
+          "url": "https://repository.uclawsf.edu/hastings_international_comparative_law_review/vol29/iss3/1/"
+        },
+        {
+          "ref": "Thakur, Ramesh and Weiss, Thomas G. (2015) “Chapter 27 Global Law and Global Governance: The UN’s Role in Filling Gaps”, Oxford Academic, 20 April.",
+          "summary": "Discusses how the UN helps fill gaps in global governance by creating and spreading international law and norms.",
+          "module": "POL259"
+        },
+        {
+          "ref": "Vinjamuri, Leslie (2016) ‘The International Criminal Court and the Paradox of Authority’, Law and Contemporary Problems, 79(1), pp. 275–287.",
+          "summary": "Argues that the ICC’s authority depends on political support it often lacks, so its attempts to assert independence can weaken it.",
+          "module": "POL259",
+          "url": "https://scholarship.law.duke.edu/lcp/vol79/iss1/10"
+        },
+        {
+          "ref": "Vinjamuri, Leslie and Snyder, Jack (2015) “To prevent atrocities, count on politics first, law later”, openDemocracy, 12 May.",
+          "summary": "Argues that preventing atrocities depends first on political deals and power, with legal accountability working best once stability is secured.",
+          "module": "POL259",
+          "url": "https://www.opendemocracy.net/en/openglobalrights-openpage/to-prevent-atrocities-count-on-politics-first-law-late/"
+        },
+        {
+          "ref": "Blaine, Mahdi (2016) Frantz Fanon’s Contribution to Postcolonial Criticism, Literariness, 7 April.",
+          "summary": "An overview of Fanon’s ideas on colonial violence, national culture and identity, and how they shaped postcolonial criticism.",
+          "module": "POL264 Modern Political Thought 2",
+          "url": "https://literariness.org/2016/04/07/frantz-fanon-s-contribution-to-postcolonial-criticism/"
+        },
+        {
+          "ref": "Fanon, Frantz (1965) The Wretched of the Earth. Translated by Constance Farrington, with a preface by Jean-Paul Sartre.",
+          "summary": "Fanon’s analysis of decolonisation, arguing that colonialism rests on violence and that liberation must remake the colonised society, not just change its rulers.",
+          "module": "POL264 Modern Political Thought 2"
+        },
+        {
+          "ref": "Hamilton, Amy (1993) ‘Insurgent Black Intellectual Life: bell hooks and Cornel West break bread’, Off Our Backs, 23(7), pp. 1–3.",
+          "summary": "A review of bell hooks and Cornel West’s book of dialogues on Black intellectual life, highlighting their call for engaged, insurgent thinking.",
+          "module": "POL264 Modern Political Thought 2"
+        },
+        {
+          "ref": "Rawls, John (1971) A Theory of Justice. Original edn. Cambridge, MA: Belknap Press of Harvard University Press.",
+          "summary": "Proposes ‘justice as fairness’: principles people would choose behind a veil of ignorance, guaranteeing equal liberties and allowing inequality only when it helps the worst off.",
+          "module": "POL264 Modern Political Thought 2"
+        },
+        {
+          "ref": "Young, Iris Marion (1990) ‘The Ideal of Impartiality and the Civic Public’, in Justice and the Politics of Difference. Princeton: Princeton University Press.",
+          "summary": "Criticises the ideal of an impartial, universal public, arguing that it hides privileged perspectives and silences groups who differ.",
+          "module": "POL264 Modern Political Thought 2"
+        },
+        {
+          "ref": "Young, Iris Marion (2011) Justice and the Politics of Difference. Princeton: Princeton University Press.",
+          "summary": "Argues that justice is about oppression and domination, not only distribution, and sets out five ‘faces of oppression’ that politics must address.",
+          "module": "POL264 Modern Political Thought 2"
+        },
+        {
+          "ref": "Bernhagen, Patrick and Trani, Benedetta (2012) ‘Interest Group Mobilization and Lobbying Patterns in Britain: A Newspaper Analysis’, Interest Groups & Advocacy, 1(1).",
+          "summary": "Uses newspaper coverage to map which interest groups lobby in Britain and finds business groups dominate visible lobbying.",
+          "module": "POL284",
+          "url": "https://doi.org/10.1057/iga.2012.2"
+        },
+        {
+          "ref": "Bouwen, Pieter (2004) ‘Exchanging Access Goods for Access: A Comparative Study of Business Lobbying in the European Union Institutions’, European Journal of Political Research, 43(3), pp. 337–369.",
+          "summary": "Argues that EU institutions grant access to business lobbyists in exchange for the information they need, so the type of information a group offers decides where it gets in.",
+          "module": "POL284",
+          "url": "https://doi.org/10.1111/j.1475-6765.2004.00157.x"
+        },
+        {
+          "ref": "Cleary, Matthew R. and Öztürk, Aykut (2020) ‘When Does Backsliding Lead to Breakdown? Uncertainty and Opposition Strategies in Democracies at Risk’, Perspectives on Politics.",
+          "summary": "Argues that how oppositions respond to would-be autocrats, through institutional or extreme tactics, shapes whether backsliding ends in full democratic breakdown.",
+          "module": "POL284",
+          "url": "https://www.cambridge.org/core/journals/perspectives-on-politics/article/when-does-backsliding-lead-to-breakdown-uncertainty-and-opposition-strategies-in-democracies-at-risk/CAD0F0CE20DB506CB88678609D776579"
+        },
+        {
+          "ref": "Clift, Ben (2021) Comparative Political Economy: States, Markets and Global Capitalism, 2nd edition (London: Bloomsbury Academic).",
+          "summary": "A textbook on how states and markets interact in different capitalist economies, covering models of capitalism, globalisation and crises.",
+          "module": "POL284"
+        },
+        {
+          "ref": "Curran, James, Iyengar, Shanto, Brink Lund, Anker and Salovaara-Moring, Inka (2009) ‘Media System, Public Knowledge and Democracy: A Comparative Study’, European Journal of Communication, 24(1), pp. 5–26.",
+          "summary": "Compares four countries and finds that public service broadcasting systems leave citizens better informed about public affairs than market-driven ones.",
+          "module": "POL284",
+          "url": "https://doi.org/10.1177/0267323108098943"
+        },
+        {
+          "ref": "Dür, Andreas and Mateo, Gemma (2013) ‘Gaining Access or Going Public? Interest Group Strategies in Five European Countries’, European Journal of Political Research, 52(5), pp. 660–686.",
+          "summary": "Shows that business groups favour quiet ‘inside’ lobbying while citizen groups go public, and explains why resources and group type shape those choices.",
+          "module": "POL284",
+          "url": "https://doi.org/10.1111/1475-6765.12012"
+        },
+        {
+          "ref": "Esping-Andersen, Gøsta (1990) The Three Worlds of Welfare Capitalism. Cambridge: Polity Press.",
+          "summary": "Classifies welfare states into liberal, conservative and social democratic types, based on how far they free people from dependence on the market.",
+          "module": "POL284"
+        },
+        {
+          "ref": "Gandhi, Jennifer, Noble, Ben and Svolik, Milan W. (2020) ‘Legislatures and Legislative Politics Without Democracy’, Comparative Political Studies, 53(9).",
+          "summary": "Reviews why authoritarian regimes keep legislatures and how those bodies help dictators share power, gather information and co-opt opponents.",
+          "module": "POL284",
+          "url": "https://journals.sagepub.com/doi/epub/10.1177/0010414020919930"
+        },
+        {
+          "ref": "Hall, Peter A. and Soskice, David (2001) Varieties of Capitalism: The Institutional Foundations of Comparative Advantage (Oxford: Oxford University Press).",
+          "summary": "Distinguishes liberal market economies such as the US and UK from coordinated market economies such as Germany, showing how institutions give each a different competitive edge.",
+          "module": "POL284"
+        },
+        {
+          "ref": "Hooghe, Liesbet and Marks, Gary (2017) ‘Cleavage Theory Meets Europe’s Crises: Lipset, Rokkan, and the Transnational Cleavage’, Journal of European Public Policy, 25(1), pp. 109–135.",
+          "summary": "Argues that Europe’s recent crises created a new transnational divide over integration, immigration and national identity that has reshaped party systems.",
+          "module": "POL284"
+        },
+        {
+          "ref": "Lorenz-Spreen, Philipp, Oswald, Lisa, Lewandowsky, Stephan and Hertwig, Ralph (2023) ‘A Systematic Review of Worldwide Causal and Correlational Evidence on Digital Media and Democracy’, Nature Human Behaviour, 7, pp. 74–101.",
+          "summary": "Reviews nearly 500 studies and finds digital media helps participation and information but is also linked to falling trust, more polarisation and populism.",
+          "module": "POL284",
+          "url": "https://doi.org/10.1038/s41562-022-01460-1"
+        },
+        {
+          "ref": "Newton, Kenneth and van Deth, Jan W. (2005) Foundations of Comparative Politics. Cambridge: Cambridge University Press.",
+          "summary": "An introductory textbook comparing democracies’ institutions, parties, interest groups and political behaviour.",
+          "module": "POL284"
+        },
+        {
+          "ref": "O’Neil, Patrick H., Fields, Karl J. and Share, Don (2023) Cases in Comparative Politics, 8th edition (New York: W. W. Norton).",
+          "summary": "A comparative politics textbook presenting country case studies, from established democracies to authoritarian states, through a common framework.",
+          "module": "POL284"
+        },
+        {
+          "ref": "Rothstein, Bo (2001) ‘Social Capital in the Social Democratic Welfare State’, Politics & Society, 29(2), pp. 207–241.",
+          "summary": "Uses Sweden to argue that universal welfare institutions build social trust rather than eroding it.",
+          "module": "POL284"
+        },
+        {
+          "ref": "Sieberer, Ulrich (2011) ‘The Institutional Power of Western European Parliaments: A Multidimensional Analysis’, West European Politics, 34(4).",
+          "summary": "Measures parliamentary power across Western Europe on several separate dimensions and shows that parliaments strong in one area can be weak in another.",
+          "module": "POL284",
+          "url": "https://www.tandfonline.com/doi/full/10.1080/01402382.2011.572389"
+        },
+        {
+          "ref": "Snegovaya, Maria and McGlynn, J. (2024) ‘Dissecting Putin’s Regime Ideology’, Post-Soviet Affairs.",
+          "summary": "Breaks down the ideology of Putin’s regime, tracing its conservative, nationalist and anti-Western ideas and how they are used to justify power.",
+          "module": "POL284",
+          "url": "https://www.tandfonline.com/doi/full/10.1080/1060586X.2024.2386838"
+        },
+        {
+          "ref": "Tannenberg, Marcus, Bernhard, Michael, Gerschewski, Johannes, Lührmann, Anna and von Soest, Christian (2020) ‘Claiming the Right to Rule: Regime Legitimation Strategies from 1900 to 2019’, European Political Science Review.",
+          "summary": "Introduces new data on how regimes justify their rule, through ideology, leaders, procedures or performance, across 120 years.",
+          "module": "POL284",
+          "url": "https://www.cambridge.org/core/journals/european-political-science-review/article/claiming-the-right-to-rule-regime-legitimation-strategies-from-1900-to-2019/6394D262B708B6199B115DFFEE11BE7C"
+        },
+        {
+          "ref": "Vantaggiato, Francesca Pia (2020) ‘Regulatory Relationships Across Levels of Multilevel Governance Systems: From Collaboration to Competition’, Governance, 33(1), pp. 173–189.",
+          "summary": "Examines how regulators at different levels of government relate to each other, and when cooperation gives way to competition.",
+          "module": "POL284",
+          "url": "https://doi.org/10.1111/gove.12409"
+        }
+      ]
+    },
+    {
+      "year": "First year (2023–24)",
+      "items": [
+        {
+          "ref": "Alon, Titan, Kim, Minki, Lagakos, David and VanVuren, Mitchell (2020) ‘How Should Policy Responses to the COVID-19 Pandemic Differ in the Developing World?’, NBER Working Paper 27273.",
+          "summary": "Models COVID-19 lockdowns and finds that broad shutdowns save fewer lives and cost more in poorer countries, which have younger populations and fewer resources.",
+          "module": "BUS101",
+          "url": "https://www.nber.org/papers/w27273"
+        },
+        {
+          "ref": "Armenio, S., Bergantino, A.S., Intini, M. and Morone, A. (2022) ‘Cheaper or Eco-Friendly Cars: What Do Consumers Prefer? An Experimental Study on Individual and Social Preferences’, Ecological Economics.",
+          "summary": "An experiment testing whether car buyers choose cheaper cars or greener ones, and how social preferences affect that choice.",
+          "module": "BUS101",
+          "url": "https://www.sciencedirect.com/science/article/abs/pii/S0921800921003827"
+        },
+        {
+          "ref": "Bambra, Clare, Riordan, Ryan, Ford, John and Matthews, Fiona (2020) ‘The COVID-19 Pandemic and Health Inequalities’, Journal of Epidemiology and Community Health, 74(11), pp. 964–968.",
+          "summary": "Shows how COVID-19 hit disadvantaged groups hardest and warns that the pandemic and its response would widen existing health inequalities.",
+          "module": "BUS101",
+          "url": "https://jech.bmj.com/content/74/11/964"
+        },
+        {
+          "ref": "Bond, Vince (2023) ‘New Jeep Leader to Face Sales, EV Challenges; COO of Stellantis South America to Join Brand’, Automotive News.",
+          "summary": "News report on Jeep’s new chief executive and the falling sales and electric vehicle transition the brand faced.",
+          "module": "BUS101"
+        },
+        {
+          "ref": "Boudette, Neal E. and Davenport, Coral (2021) ‘G.M. Will Sell Only Zero-Emission Vehicles by 2035’, The New York Times, January.",
+          "summary": "Reports General Motors’ pledge to phase out petrol and diesel cars and light trucks by 2035, a landmark in the industry’s shift to electric.",
+          "module": "BUS101"
+        },
+        {
+          "ref": "Carmo, M., Donadone, J.C. and Sacomano, M. (2019) ‘Financialization in the Automotive Industry: Shareholders, Managers, and Salaries’, Journal of Economic Issues.",
+          "summary": "Examines how financialisation in the car industry put shareholder returns first and how that affected managers’ pay and workers’ wages.",
+          "module": "BUS101",
+          "url": "https://www.tandfonline.com/doi/abs/10.1080/00213624.2019.1646609"
+        },
+        {
+          "ref": "Cassell, C. H. et al., 2022. Global Responses to the COVID-19 Pandemic.",
+          "summary": "Compares how countries responded to the COVID-19 pandemic, from lockdowns and testing to vaccination.",
+          "module": "BUS101",
+          "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9745249/"
+        },
+        {
+          "ref": "Cho, Ray Lee-Ting, Liu, John S. and Ho, Mei Hsiu-Ching (2021) ‘The Development of Autonomous Driving Technology: Perspectives from Patent Citation Analysis’, Transport Reviews.",
+          "summary": "Traces how self-driving technology has developed by following patent citations, identifying the key technical paths and companies.",
+          "module": "BUS101",
+          "url": "https://www.tandfonline.com/doi/abs/10.1080/01441647.2021.1879310"
+        },
+        {
+          "ref": "Creutzig, Felix et al. (2018) ‘Towards Demand-Side Solutions for Mitigating Climate Change’, Nature Climate Change, 8, pp. 260–263.",
+          "summary": "Argues that changing how people use energy, travel and consume could cut emissions substantially and deserves as much attention as supply-side technology.",
+          "module": "BUS101",
+          "url": "https://www.nature.com/articles/s41558-018-0121-1"
+        },
+        {
+          "ref": "Cullen, Walter, Gulati, Gautam and Kelly, Brendan D. (2020) ‘Mental Health in the COVID-19 Pandemic’, QJM: An International Journal of Medicine, 113(5), pp. 311–312.",
+          "summary": "A short commentary on the pandemic’s strain on mental health and the need to protect people already living with mental illness.",
+          "module": "BUS101",
+          "url": "https://academic.oup.com/qjmed/article/113/5/311/5813733"
+        },
+        {
+          "ref": "Desson, Zachary, Weller, Elisabeth, McMeekin, Peter and Ammi, Mehdi (2020) ‘An Analysis of the Policy Responses to the COVID-19 Pandemic in France, Belgium, and Canada’, Health Policy and Technology, 9(4).",
+          "summary": "Compares the early COVID-19 policies of three countries and how their timing and strictness differed.",
+          "module": "BUS101",
+          "url": "https://www.sciencedirect.com/science/article/pii/S2211883720300940"
+        },
+        {
+          "ref": "Diffenbaugh, Noah S. and Burke, Marshall (2019) ‘Global Warming Has Increased Global Economic Inequality’, Proceedings of the National Academy of Sciences, 116(20), pp. 9808–9813.",
+          "summary": "Estimates that warming since 1960 has held back growth in hot, poor countries and boosted some cool, rich ones, widening the gap between them.",
+          "module": "BUS101",
+          "url": "https://www.pnas.org/doi/abs/10.1073/pnas.1816020116"
+        },
+        {
+          "ref": "Doll, Scooter (2023) ‘Here’s Every Electric Vehicle That Currently Qualifies for the US Federal Tax Credit’, Electrek.",
+          "summary": "A running list of electric cars eligible for the US federal EV tax credit after the Inflation Reduction Act changed the rules.",
+          "module": "BUS101",
+          "url": "https://electrek.co/2023/10/11/which-electric-vehicles-still-qualify-for-us-federal-tax-credit/"
+        },
+        {
+          "ref": "Dua, André, Jain, Nitika, Mahajan, Deepa and Velasco, Yassir (2020) ‘COVID-19’s Effect on Jobs at Small Businesses in the United States’, McKinsey & Company.",
+          "summary": "Estimates how many US small business jobs were put at risk by COVID-19 and which sectors and workers were most exposed.",
+          "module": "BUS101",
+          "url": "https://www.mckinsey.com/~/media/McKinsey/Industries/Social%20Sector/Our%20Insights/COVID%2019s%20effect%20on%20jobs%20at%20small%20businesses%20in%20the%20United%20States/COVID-19s-effect-on-jobs-at-small-businesses-in-the-United-States.pdf"
+        },
+        {
+          "ref": "Editorial Board EV Market Reports, 2023. Competition Heats Up as Automakers Embrace EVs.",
+          "summary": "Reports on growing competition in the electric vehicle market as established carmakers commit to EVs.",
+          "module": "BUS101",
+          "url": "https://evmarketsreports.com/competition-heats-up-as-automakers-embrace-evs/"
+        },
+        {
+          "ref": "European Commission (2020) ‘Questions and Answers: A New Circular Economy Action Plan for a Cleaner and More Competitive Europe’. Brussels: European Commission.",
+          "summary": "Explains the EU’s 2020 plan to make products last longer, be repaired and recycled, and to cut waste across their life cycle.",
+          "module": "BUS101",
+          "url": "https://ec.europa.eu/commission/presscorner/detail/en/qanda_20_419"
+        },
+        {
+          "ref": "European Parliamentary Research Service (2016) Planned Obsolescence: Exploring the Issue. Brussels: European Parliament.",
+          "summary": "A briefing on products designed to fail early, the evidence for it, and the policy options the EU could use to extend product lifespans.",
+          "module": "BUS101",
+          "url": "https://www.europarl.europa.eu/thinktank/en/document/EPRS_BRI(2016)581999"
+        },
+        {
+          "ref": "Ferrari, T. (2022) M&A Operations in the Automotive Sector: Industry Analysis and Covid-19 Impact. The Stellantis Case. Thesis, LUISS Guido Carli University, Rome.",
+          "summary": "Analyses mergers and acquisitions in the car industry, focusing on the 2021 merger of PSA and Fiat Chrysler that created Stellantis and the impact of COVID-19.",
+          "module": "BUS101",
+          "url": "https://tesi.luiss.it/32453/"
+        },
+        {
+          "ref": "Figueira, J.A.C. (2022) Equity Valuation of Ford Motor Company. Thesis, ISCTE – University Institute of Lisbon.",
+          "summary": "An equity research report estimating what Ford Motor Company’s shares are worth.",
+          "module": "BUS101",
+          "url": "https://repositorio.iscte-iul.pt/handle/10071/26966"
+        },
+        {
+          "ref": "Gorner, Marine and Paoli, Leonardo (2021) ‘How Global Electric Car Sales Defied Covid-19 in 2020’, International Energy Agency commentary, 28 January.",
+          "summary": "Shows that global electric car sales rose sharply in 2020 even as the overall car market shrank, led by Europe.",
+          "module": "BUS101",
+          "url": "https://www.iea.org/commentaries/how-global-electric-car-sales-defied-covid-19-in-2020"
+        },
+        {
+          "ref": "Gouveia, P.H.C.G. de (2021) Equity Research – Stellantis N.V. Thesis, University of Lisbon.",
+          "summary": "An equity research report valuing Stellantis N.V., the carmaker formed in 2021.",
+          "module": "BUS101",
+          "url": "https://www.repository.utl.pt/handle/10400.5/23928"
+        },
+        {
+          "ref": "Guetta-Jeanrenaud, Lionel, Poitiers, Niclas and Veugelers, Reinhilde (2021) ‘A World Divided: Global Vaccine Trade and Production’, Bruegel.",
+          "summary": "Maps where COVID-19 vaccines were made and where they went, showing how production concentrated in a few rich economies and left poorer countries waiting.",
+          "module": "BUS101"
+        },
+        {
+          "ref": "Halper, Evan (2023) ‘EV Makers’ Use of Chinese Suppliers Raises Concerns About Forced Labor’, The Washington Post.",
+          "summary": "Reports on concerns that electric vehicle supply chains rely on Chinese suppliers linked to forced labour in Xinjiang.",
+          "module": "BUS101",
+          "url": "https://www.washingtonpost.com/business/interactive/2023/electric-vehicles-forced-labor-china/"
+        },
+        {
+          "ref": "He, Feng, Deng, Yu and Li, Weina (2020) ‘Coronavirus Disease 2019: What We Know?’, Journal of Medical Virology, 92(7), pp. 719–725.",
+          "summary": "An early review of what was known about COVID-19 in 2020: the virus, how it spreads, its symptoms and treatment.",
+          "module": "BUS101",
+          "url": "https://onlinelibrary.wiley.com/doi/full/10.1002/jmv.25766"
+        },
+        {
+          "ref": "Huber, Matthew T. (2022) Climate Change as Class War: Building Socialism on a Warming Planet. London: Verso.",
+          "summary": "Argues that climate change is driven by capitalist control of production, and that a working-class movement, not middle-class lifestyle change, is needed to tackle it.",
+          "module": "BUS101"
+        },
+        {
+          "ref": "Kalogiannidis, S., 2020. Covid Impact on Small Business.",
+          "summary": "Looks at how the COVID-19 pandemic hit small businesses through closures, lost revenue and cash flow problems.",
+          "module": "BUS101",
+          "url": "https://www.researchgate.net/profile/Stavros-Kalogiannidis/publication/347524972_Covid_Impact_on_Small_Business/links/5fe101a0299bf14088331a61/Covid-Impact-on-Small-Business.pdf"
+        },
+        {
+          "ref": "Katiyar, A.A. (2021) Equity Research Report on Ford Motor Company: Looking for a ‘Charger’. Thesis, Universidade Nova de Lisboa.",
+          "summary": "An equity research report valuing Ford and asking what could re-energise the company, including its electric vehicle plans.",
+          "module": "BUS101",
+          "url": "https://run.unl.pt/handle/10362/122855"
+        },
+        {
+          "ref": "Kemp, John (2021) ‘Economic Obstacles to Rollout of Electric Vehicles’, Reuters.",
+          "summary": "A column on the economic barriers to mass electric car adoption, such as upfront cost, charging and batteries.",
+          "module": "BUS101",
+          "url": "https://www.reuters.com/business/energy/economic-obstacles-rollout-electric-vehicles-kemp-2021-08-26/"
+        },
+        {
+          "ref": "Khetrapal, Sonalini and Bhatia, Rajesh (2020) ‘Impact of COVID-19 Pandemic on Health System & Sustainable Development Goal 3’, Indian Journal of Medical Research, 151(5), pp. 395–399.",
+          "summary": "Argues that COVID-19 disrupted routine health services and set back progress towards the UN goal on health and well-being.",
+          "module": "BUS101",
+          "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7530436/"
+        },
+        {
+          "ref": "Maital, Shlomo and Barzani, Ella (2020) The Global Economic Impact of COVID-19: A Summary of Research. Haifa: Samuel Neaman Institute for National Policy Research.",
+          "summary": "Summarises early research on the pandemic’s economic damage, from falling output and trade to unemployment.",
+          "module": "BUS101",
+          "url": "https://www.neaman.org.il/EN/Files/Global%20Economic%20Impact%20of%20COVID-19_20200322163553.399.pdf"
+        },
+        {
+          "ref": "Mehdi, Ali and Moerenhout, Tom (2023) The IRA and the US Battery Supply Chain: Background and Key Drivers. New York: Center on Global Energy Policy, Columbia University.",
+          "summary": "Explains how the Inflation Reduction Act aims to build a US battery supply chain and reduce reliance on China.",
+          "module": "BUS101",
+          "url": "https://www.energypolicy.columbia.edu/publications/the-ira-and-the-us-battery-supply-chain-background-and-key-drivers/"
+        },
+        {
+          "ref": "Mejia, Rojelio, Hotez, Peter and Bottazzi, Maria Elena (2020) ‘Global COVID-19 Efforts as the Platform to Achieving the Sustainable Development Goals’, Current Tropical Medicine Reports, 7, pp. 99–103.",
+          "summary": "Argues that the global COVID-19 response could be used to push forward the Sustainable Development Goals, especially in poorer countries.",
+          "module": "BUS101",
+          "url": "https://link.springer.com/article/10.1007/s40475-020-00209-y"
+        },
+        {
+          "ref": "Mey, Alex (2021) ‘Utility-Scale Batteries and Pumped Storage Return About 80% of the Electricity They Store’, Today in Energy. Washington, DC: U.S. Energy Information Administration.",
+          "summary": "A short data note showing that grid batteries and pumped hydro storage give back roughly 80% of the energy put into them.",
+          "module": "BUS101",
+          "url": "https://www.eia.gov/todayinenergy/detail.php?id=46756"
+        },
+        {
+          "ref": "Mishra, M. K., 2020. The World after COVID-19 and its impact on Global Economy.",
+          "summary": "Considers how the world economy might change after COVID-19, from trade and supply chains to growth and employment.",
+          "module": "BUS101",
+          "url": "https://www.econstor.eu/handle/10419/215931"
+        },
+        {
+          "ref": "Mukarram, Mohammad (2020) ‘Impact of COVID-19 on the UN Sustainable Development Goals (SDGs)’, Strategic Analysis, 44(3), pp. 253–258.",
+          "summary": "Assesses how the pandemic threatened progress on the Sustainable Development Goals, particularly on poverty, health and education.",
+          "module": "BUS101",
+          "url": "https://www.tandfonline.com/doi/full/10.1080/09700161.2020.1788363"
+        },
+        {
+          "ref": "Oxfam (2015) Extreme Carbon Inequality. Oxfam Media Briefing, 2 December.",
+          "summary": "Finds that the richest 10% of people produce around half of global consumption emissions, while the poorest half produce about a tenth.",
+          "module": "BUS101",
+          "url": "https://www-cdn.oxfam.org/s3fs-public/file_attachments/mb-extreme-carbon-inequality-021215-en.pdf"
+        },
+        {
+          "ref": "RMI (2023) Electric Vehicle Regulations & Laws: A Primer for Decision Makers.",
+          "summary": "A guide for policymakers to the laws and regulations that can speed up electric vehicle adoption.",
+          "module": "BUS101",
+          "url": "https://cleantechnica.com/2023/08/03/electric-vehicle-regulations-laws-a-primer-for-decision-makers/"
+        },
+        {
+          "ref": "Singhal, Tanu (2020) ‘A Review of Coronavirus Disease-2019 (COVID-19)’, Indian Journal of Pediatrics, 87(4), pp. 281–286.",
+          "summary": "An early medical review of COVID-19 covering the virus, transmission, symptoms, diagnosis and treatment.",
+          "module": "BUS101",
+          "url": "https://link.springer.com/article/10.1007/s12098-020-03263-6"
+        },
+        {
+          "ref": "The Story of Stuff Project (2009) The Story of Stuff [film]. Presented by Annie Leonard.",
+          "summary": "A short animated film following goods from extraction to disposal, and arguing that our consumer economy is unsustainable.",
+          "module": "BUS101",
+          "url": "https://www.youtube.com/watch?v=9GorqroigqM"
+        },
+        {
+          "ref": "The Story of Stuff Project (2010) The Story of Electronics [film]. Presented by Annie Leonard.",
+          "summary": "A short animated film on how electronics are designed to be replaced quickly and the toxic waste this creates.",
+          "module": "BUS101",
+          "url": "https://www.youtube.com/watch?v=sW_7i6T_H78&t=9s"
+        },
+        {
+          "ref": "U.S. Bureau of Economic Analysis, 2023. Real Motor Vehicle Output, Chained Dollars.",
+          "summary": "US government data on the inflation-adjusted value of motor vehicle output over time.",
+          "module": "BUS101",
+          "url": "https://apps.bea.gov/iTable/?reqid=19&step=3&isuri=1&nipa_table_list=273&categories=survey"
+        },
+        {
+          "ref": "UN Environment Programme (2020) ‘Bridging the Gap – The Role of Equitable Low-Carbon Lifestyles’, in Emissions Gap Report 2020, Chapter 6. Nairobi: UNEP.",
+          "summary": "Shows how much lifestyle emissions differ between rich and poor and argues that the wealthiest must cut their consumption most.",
+          "module": "BUS101",
+          "url": "https://wedocs.unep.org/handle/20.500.11822/34432"
+        },
+        {
+          "ref": "Wiedmann, Thomas, Lenzen, Manfred, Keyßer, Lorenz T. and Steinberger, Julia K. (2020) ‘Scientists’ Warning on Affluence’, Nature Communications, 11, 3107.",
+          "summary": "Argues that the consumption of the world’s affluent is the strongest driver of environmental damage, and that technology alone cannot solve it.",
+          "module": "BUS101",
+          "url": "https://www.nature.com/articles/s41467-020-16941-y"
+        },
+        {
+          "ref": "World Health Organization (2020) Coronavirus Disease 2019 (COVID-19): Situation Report 73. Geneva: WHO.",
+          "summary": "A daily WHO update from early April 2020 with case counts and guidance on the spread of COVID-19.",
+          "module": "BUS101",
+          "url": "https://iris.who.int/bitstream/handle/10665/331686/nCoVsitrep02Apr2020-eng.pdf"
+        },
+        {
+          "ref": "Ali, Abbas J. (1993) ‘Decision-Making Style, Individualism, and Attitudes toward Risk of Arab Executives’, International Studies of Management & Organization, 23(3), pp. 53–73.",
+          "summary": "A survey of Arab executives exploring how their decision-making styles relate to individualism and attitudes to risk.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Allen, Amy (2021) ‘Feminist Perspectives on Power’, in Zalta, Edward N. (ed.) Stanford Encyclopedia of Philosophy.",
+          "summary": "An overview of how feminist thinkers have understood power, as domination, as resource and as empowerment.",
+          "module": "POL105",
+          "url": "https://plato.stanford.edu/archives/win2021/entries/feminist-power/"
+        },
+        {
+          "ref": "Bachrach, P. and Baratz, M.S., 1962. Two Faces of Power. The American Political Science Review, 56(4), pp.947-952.",
+          "summary": "Argues that power has a second face: beyond winning decisions, it includes keeping some issues off the agenda altogether.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Bachrach, P. and Baratz, M.S., 1963. Decisions and Nondecisions: An Analytical Framework. The American Political Science Review, 57(3), pp.632-642.",
+          "summary": "Develops the idea of ‘nondecisions’, showing how power can work by stopping demands from ever reaching decision-makers.",
+          "module": "POL105",
+          "url": "http://www.jstor.org/stable/1952568"
+        },
+        {
+          "ref": "Bachrach, P. and Baratz, M.S., 1975. Power and Poverty: Theory and Practice. New York: Oxford University Press.",
+          "summary": "Applies the theory of nondecisions to anti-poverty politics in Baltimore, showing how those in power kept the poor’s demands off the agenda.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Bendoly, E. and Bachrach, D.G., 2003. A process-based model for priority convergence in multi-period group decision-making. European Journal of Operational Research, 148, pp.534–545.",
+          "summary": "Proposes a model for how group members’ priorities can converge over several rounds of decision-making.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Butler, R.J., Astley, W.G., Hickson, D.J., Mallory, G., and Wilson, D.C., 1979. Strategic Decision-Making: Concepts of Content and Process. International Studies of Management & Organization, Winter, 9(4), pp.5-36. Published by: Taylor & Francis, Ltd.",
+          "summary": "Separates the content of strategic decisions from the process of making them, and shows how both shape organisational outcomes.",
+          "module": "POL105",
+          "url": "https://www.jstor.org/stable/40396845"
+        },
+        {
+          "ref": "Capella, A.C.N., 2016. Agenda-setting policy: strategies and agenda denial mechanisms. Organizações & Sociedade, 23(79), pp.675-691.",
+          "summary": "Discusses how policy agendas are set and the strategies used to deny issues a place on them.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Child, John, Elbanna, Said and Rodrigues, Suzana (2010) ‘The political aspects of strategic decision making’, in Nutt, P. C. and Wilson, D. C. (eds.) Handbook of Decision Making. Chichester: Wiley.",
+          "summary": "Examines the political side of strategic decisions in organisations, including power, conflict and bargaining between interests.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Dahl, Robert A. (1957) ‘The Concept of Power’, Behavioral Science, 2(3), pp. 201–215.",
+          "summary": "Defines power as A getting B to do something B would not otherwise do, and sets out how to measure it.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Debnam, G., 1975. Nondecisions and Power: The Two Faces of Bachrach and Baratz. American Political Science Review, Sep. 1975, Vol. 69, No. 3 (Sep., 1975), pp. 889-899.",
+          "summary": "Critiques Bachrach and Baratz’s idea of nondecisions, questioning whether it can be observed and tested.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Dryzek, John S. and Dunleavy, Patrick (2009) Theories of the Democratic State. Basingstoke: Palgrave Macmillan.",
+          "summary": "Compares the main theories of the state in democracies, including pluralism, elitism, Marxism and newer critical approaches.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Ferdinand, P., Garner, R., & Lawson, S. (2018). Politics. Oxford: Oxford University Press.",
+          "summary": "An introductory politics textbook covering political ideas, institutions and processes around the world.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Hackett, Ursula (2021) Brilliant Essays. London: Red Globe Press (Macmillan Study Skills).",
+          "summary": "A study guide on how to plan, argue and write strong academic essays.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Heywood, Andrew (2019) Politics. 5th edn. London: Red Globe Press.",
+          "summary": "A widely used introduction to politics, covering key concepts, ideologies, institutions and global politics.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Howe, Brendan (2010) ‘Between Normality and Uniqueness: Unwrapping the Enigma of Japanese Security Policy Decision-Making’, Modern Asian Studies, 44(6), pp. 1313–1336.",
+          "summary": "Explains why Japan’s security policy decisions are often seen as unique, and argues they are more normal than they first appear.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Kamuzora, Peter (2006) ‘Non-decision making in occupational health policies in developing countries’, International Journal of Occupational and Environmental Health, 12(1), pp. 65–71.",
+          "summary": "Shows how occupational health issues in developing countries are kept off policy agendas through nondecision-making.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Kuruvilla, Shyama and Dorstewitz, Philipp (2010) ‘There is no “point” in decision-making: a model of transactive rationality for public policy and administration’, Policy Sciences, 43, pp. 263–287.",
+          "summary": "Argues that policy decisions are not single moments but ongoing processes, proposing a model of ‘transactive rationality’.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Lukes, Steven (1974) Power: A Radical View. London: Macmillan.",
+          "summary": "Adds a third dimension of power: shaping people’s very wants and beliefs so that conflict never arises.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Maguire, Moira, Reynolds, Ann E. and Delahunt, Brid (2020) ‘Reading to Be: The Role of Academic Reading in Emergent Academic and Professional Student Identities’, Journal of University Teaching & Learning Practice, 17(2).",
+          "summary": "Explores how academic reading helps students develop their identities as scholars and future professionals.",
+          "module": "POL105",
+          "url": "https://ro.uow.edu.au/cgi/viewcontent.cgi?article=2197&context=jutlp"
+        },
+        {
+          "ref": "Marsh, David and Stoker, Gerry (eds.) (2010) Theory and Methods in Political Science. 3rd edn. Basingstoke: Palgrave Macmillan.",
+          "summary": "Introduces the main theoretical approaches and research methods used in political science.",
+          "module": "POL105"
+        },
+        {
+          "ref": "McCalla-Chen, D., 2000. Towards an Understanding of the Concept of Non-Decision Making and its Manifestation in the School Sector. Educational Management & Administration, 28(1), pp.33–46.",
+          "summary": "Applies the idea of nondecision-making to schools, showing how some issues are kept out of school decision-making.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Park, Sanghee (2021) ‘Politics or Bureaucratic Failures? Understanding the Dynamics of Policy Failures in Democratic Governance’, Korean Journal of Policy Studies, 36(3), pp. 25–36.",
+          "summary": "Asks whether policy failures in democracies stem from politics or from bureaucratic failures, and how the two interact.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Savigny, Heather and Marsden, Lee (2011) Doing Political Science and International Relations: Theories in Action. Basingstoke: Palgrave Macmillan.",
+          "summary": "Introduces political science and IR theories by applying each to real-world cases.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Vijge, Marjanneke (2009) An explanation of the non-decisions on the reform of the international environmental governance system. MSc thesis, Wageningen University.",
+          "summary": "Explains why proposed reforms of global environmental governance were repeatedly not decided upon, using the idea of nondecisions.",
+          "module": "POL105"
+        },
+        {
+          "ref": "Achiume, E. Tendayi (2019) ‘Migration as Decolonization’, Stanford Law Review, 71(6), pp. 1509–1574.",
+          "summary": "Argues that migrants from former colonies have a right to enter former colonial powers, as a form of decolonisation.",
+          "module": "POL106",
+          "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3330353"
+        },
+        {
+          "ref": "Anderson, Bridget, Sharma, Nandita and Wright, Cynthia (2012) ‘We Are All Foreigners: No Borders as a Practical Political Project’, in Nyers, Peter and Rygiel, Kim (eds.) Citizenship, Migrant Activism and the Politics of Movement. Abingdon: Routledge.",
+          "summary": "Makes the case for a world without border controls as a practical political goal, not a utopian dream.",
+          "module": "POL106",
+          "url": "https://www.taylorfrancis.com/chapters/edit/10.4324/9780203125113-4/foreigners-bridget-anderson-nandita-sharma-cynthia-wright"
+        },
+        {
+          "ref": "Bain, William (2019) 'Continuity and Change in International Relations 1919–2019', International Relations, 33(2): 132–141.",
+          "summary": "Reviews a century of international relations as a discipline, asking what has changed and what has stayed the same since 1919.",
+          "module": "POL106"
+        },
+        {
+          "ref": "Brown, Chris (2019) Understanding International Relations, 5th ed. London: Red Globe Press.",
+          "summary": "An updated introduction to international relations, covering its theories and key issues in world politics.",
+          "module": "POL106"
+        },
+        {
+          "ref": "Brown, Chris and Ainley, Kirsten (2009) Understanding International Relations. 4th edn. Basingstoke: Palgrave Macmillan.",
+          "summary": "An introductory textbook on international relations theory and key issues in world politics.",
+          "module": "POL106",
+          "url": "https://eprints.lse.ac.uk/24253/"
+        },
+        {
+          "ref": "Cooper, Luke (2021) Authoritarian Contagion: The Global Threat to Democracy. Bristol: Bristol University Press.",
+          "summary": "Argues that authoritarianism is spreading globally through linked crises in democracies and the influence of authoritarian states.",
+          "module": "POL106"
+        },
+        {
+          "ref": "Cunningham, Hilary (2004) ‘Nations Rebound?: Crossing Borders in a Gated Globe’, Identities: Global Studies in Culture and Power, 11(3).",
+          "summary": "Explores how borders are being reinforced in a globalised world, creating a ‘gated globe’ where some move freely and others cannot.",
+          "module": "POL106",
+          "url": "https://www.tandfonline.com/doi/abs/10.1080/10702890490493527"
+        },
+        {
+          "ref": "Elliott-Cooper, Adam (2021) Black Resistance to British Policing. Manchester: Manchester University Press.",
+          "summary": "Traces Black communities’ resistance to racist policing in Britain, from the 1970s to today.",
+          "module": "POL106"
+        },
+        {
+          "ref": "Ferris, Elizabeth G. and Martin, Susan F. (2019) ‘The Global Compacts on Refugees and for Safe, Orderly and Regular Migration: Introduction to the Special Issue’, International Migration, 57(6), pp. 5–18.",
+          "summary": "Introduces the two UN global compacts of 2018 on refugees and migration, and what they can and cannot achieve.",
+          "module": "POL106",
+          "url": "https://onlinelibrary.wiley.com/doi/abs/10.1111/imig.12668"
+        },
+        {
+          "ref": "Harman, Sophie et al. (2021) ‘Global Vaccine Equity Demands Reparative Justice — Not Charity’, BMJ Global Health, 6, e006504.",
+          "summary": "Argues that unequal vaccine distribution reflects colonial patterns, and that rich countries owe redress rather than charity.",
+          "module": "POL106",
+          "url": "https://gh.bmj.com/content/6/6/e006504.info"
+        },
+        {
+          "ref": "Mearsheimer, John (2022) 'The Causes and Consequences of the Ukraine Crisis', The National Interest, 23 June.",
+          "summary": "Mearsheimer argues that the West, through NATO expansion, bears much of the blame for the war in Ukraine.",
+          "module": "POL106"
+        },
+        {
+          "ref": "Moore, Jason (2019) 'Who is Responsible for the Climate Crisis? It's not the Failure of a Species, it's the Failure of a System', Maize Magazine.",
+          "summary": "Argues that the climate crisis is the product of capitalism, not of humanity as a whole.",
+          "module": "POL106"
+        },
+        {
+          "ref": "Pasquetti, Silvia and Sanyal, Romola (eds.) (2020) Displacement: Global Conversations on Refuge. Manchester: Manchester University Press.",
+          "summary": "A collection of short essays on displacement and refuge, comparing experiences across countries.",
+          "module": "POL106"
+        },
+        {
+          "ref": "Rumford, Chris (2006) ‘Theorizing Borders’, European Journal of Social Theory, 9(2), pp. 155–169.",
+          "summary": "Argues that borders are no longer just at the edges of states but are spread through society and experienced differently by different people.",
+          "module": "POL106",
+          "url": "https://journals.sagepub.com/doi/10.1177/1368431006063330"
+        },
+        {
+          "ref": "Schewel, Kerilyn (2019) ‘Understanding Immobility: Moving Beyond the Mobility Bias in Migration Studies’, International Migration Review, 54(2), pp. 328–355.",
+          "summary": "Argues that migration studies overlook people who stay put, and that understanding immobility is as important as explaining movement.",
+          "module": "POL106",
+          "url": "https://journals.sagepub.com/doi/10.1177/0197918319831952"
+        },
+        {
+          "ref": "Smith, Michael Peter and Guarnizo, Luis Eduardo (2009) ‘Global Mobility, Shifting Borders and Urban Citizenship’, Tijdschrift voor Economische en Sociale Geografie, 100(5), pp. 610–622.",
+          "summary": "Explores how migrants practise citizenship in cities, across shifting borders and beyond the nation-state.",
+          "module": "POL106",
+          "url": "https://www.researchgate.net/publication/46541365_Global_Mobility_Shifting_Borders_and_Urban_Citizenship"
+        },
+        {
+          "ref": "Snyder, Timothy (2022) 'Ukraine Holds the Future: The War Between Democracy and Nihilism', Foreign Affairs, 101(5).",
+          "summary": "Snyder argues that Ukraine’s fight against Russia is a war between democracy and nihilism, with global stakes.",
+          "module": "POL106"
+        },
+        {
+          "ref": "Tharoor, Shashi (2016) Inglorious Empire: What the British Did to India. Harlow: Penguin Books.",
+          "summary": "A forceful account of the damage British rule did to India, challenging the idea that the empire was benign.",
+          "module": "POL106"
+        },
+        {
+          "ref": "Wolford, Wendy (2021) 'The Plantationocene: A Lusotropical Contribution to the Theory', Annals of the American Association of Geographers, 111(6): 1622–1639.",
+          "summary": "Develops the idea of the ‘Plantationocene’, drawing on Brazil to show how plantation systems shaped the modern world.",
+          "module": "POL106"
+        },
+        {
+          "ref": "Worth, Owen (2019) Morbid Symptoms: The Global Rise of the Far Right. London: Zed Books.",
+          "summary": "Explains the global rise of the far right as a symptom of the crisis of neoliberalism.",
+          "module": "POL106"
+        },
+        {
+          "ref": "Burzlaff, Jan (2020) ‘The Holocaust and Slavery? Working Towards A Comparative History of Genocide and Mass Violence’, Journal of Genocide Research, 22(3), pp. 354–366.",
+          "summary": "Argues for comparing the Holocaust with slavery and other mass violence, to understand genocide more broadly.",
+          "module": "POL109"
+        },
+        {
+          "ref": "Gordon, Michelle (2015) ‘Colonial Violence and Holocaust Studies’, Holocaust Studies, 21(4).",
+          "summary": "Examines how Holocaust studies has engaged with colonial violence, and what comparisons can reveal.",
+          "module": "POL109",
+          "url": "https://www.tandfonline.com/doi/full/10.1080/17504902.2015.1066152"
+        },
+        {
+          "ref": "Jessen, Tyler D., Ban, Natalie C., Claxton, Nicholas XEMŦOLTW and Darimont, Chris T. (2021) ‘Contributions of Indigenous Knowledge to ecological and evolutionary understanding’, Frontiers in Ecology and the Environment, 20(2), pp. 93–101.",
+          "summary": "Shows how Indigenous knowledge has added to scientific understanding of ecology and evolution.",
+          "module": "POL109"
+        },
+        {
+          "ref": "Kelley, Sean M. (2019) ‘DB or not DB: Writing the history of the slave trade to North America in the era of the database’, History Compass, 17(5).",
+          "summary": "Discusses how databases have changed the history of the slave trade to North America, and their limits.",
+          "module": "POL109"
+        },
+        {
+          "ref": "Kühne, Thomas (2013) ‘Colonialism and the Holocaust: Continuities, Causations, and Complexities’, Journal of Genocide Research, 15(3), pp. 339–362.",
+          "summary": "Weighs the evidence for links between German colonial violence and the Holocaust, arguing the connections are real but complex.",
+          "module": "POL109",
+          "url": "https://www.tandfonline.com/doi/full/10.1080/14623528.2013.821229"
+        },
+        {
+          "ref": "Lawson, Tom (2015) ‘Coming to Terms with the Past: Reading and Writing Colonial Genocide in the Shadow of the Holocaust’, Holocaust Studies.",
+          "summary": "Examines how colonial genocides have been written about in the shadow of the Holocaust.",
+          "module": "POL109",
+          "url": "https://www.tandfonline.com/doi/abs/10.1080/17504902.2014.11439099"
+        },
+        {
+          "ref": "Lower, Wendy Morgan (2007) ‘From Berlin to Babi Yar: The Nazi War Against the Jews, 1941–1944’, Journal of Religion & Society, 9.",
+          "summary": "Traces how the Nazi war against the Jews escalated from Berlin to the mass shootings at Babi Yar.",
+          "module": "POL109"
+        },
+        {
+          "ref": "Mishra, Pankaj (2024) ‘Memory Failure: Germany’s Commitment to Israel’, London Review of Books, 46(1), 4 January.",
+          "summary": "Mishra argues that Germany’s Holocaust memory has turned into unconditional support for Israel, with troubling results.",
+          "module": "POL109"
+        },
+        {
+          "ref": "Nelson, Vicky, Derrett, Sarah and Wyeth, Emma (2021) ‘Indigenous perspectives on concepts and determinants of flourishing in a health and well-being context: a scoping review protocol’, BMJ Open, 11, e045893.",
+          "summary": "A protocol for a review of Indigenous ideas of flourishing and well-being in health.",
+          "module": "POL109"
+        },
+        {
+          "ref": "Zidny, Robby, Sjöström, Jesper and Eilks, Ingo (2020) ‘A Multi-Perspective Reflection on How Indigenous Knowledge and Related Ideas Can Improve Science Education for Sustainability’, Science & Education, 29, pp. 145–185.",
+          "summary": "Reflects on how Indigenous knowledge can improve science education for sustainability.",
+          "module": "POL109"
+        },
+        {
+          "ref": "Burke, Edmund (1987) Reflections on the Revolution in France. Edited by J.G.A. Pocock. Indianapolis: Hackett.",
+          "summary": "Burke’s 1790 attack on the French Revolution, defending tradition, gradual reform and inherited institutions against abstract rights.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Crosland, A. (1957) ‘The Transfer of Economic Power’, The Economic Journal, 67(266), p. 314.",
+          "summary": "A short 1957 Economic Journal piece on how economic power was being transferred in the post-war economy.",
+          "module": "POL110",
+          "url": "https://academic.oup.com/ej/article-abstract/67/266/314/5248660"
+        },
+        {
+          "ref": "Dobson, Andrew (2007) Green Political Thought. 4th edn. Abingdon: Routledge.",
+          "summary": "Sets out ecologism as a political ideology in its own right, distinct from environmentalism, and compares it with liberalism, socialism and feminism.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Eccleshall, Robert (2001) ‘The Doing of Conservatism’, in Freeden, Michael (ed.) Reassessing Political Ideologies: The Durability of Dissent. London: Routledge.",
+          "summary": "Argues that conservatism is best understood through what conservatives actually do in politics, defending hierarchy and property, rather than through abstract principles.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Hayek, F.A. (2006) The Road to Serfdom. London: Routledge Classics.",
+          "summary": "Warns that central economic planning, however well meant, concentrates power and leads step by step towards tyranny.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Hobhouse, L.T. (1998) Liberalism. Kitchener: Batoche Books.",
+          "summary": "A founding text of ‘new liberalism’ arguing that real freedom needs the state to tackle poverty and inequality, not just to leave people alone.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Huntington, Samuel (1957) 'Conservatism as an Ideology', American Political Science Review, 51(2): 454–73.",
+          "summary": "Argues that conservatism is a ‘situational’ ideology that defends existing institutions when they are threatened, rather than a fixed set of beliefs.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Mill, John Stuart (2003) On Liberty. Edited by David Bromwich and George Kateb. New Haven: Yale University Press.",
+          "summary": "Mill’s defence of individual freedom, setting out the harm principle: society may only restrict someone’s liberty to prevent harm to others.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Mill, John Stuart (2010) Considerations on Representative Government. Cambridge: Cambridge University Press.",
+          "summary": "Argues that representative democracy is the best form of government because it protects interests and develops citizens’ abilities, while guarding against majority tyranny.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Monbiot, George (2017) ‘How Do We Get Out of This Mess?’, The Guardian, 9 September.",
+          "summary": "Argues that neoliberalism and the old left have both failed, and calls for a new politics built on community and shared resources.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Mándi, T. (2004) ‘Conservatism as an Ideology Revisited: The Case of Neoconservatism’.",
+          "summary": "Revisits Huntington’s idea of conservatism as a situational ideology and tests it against American neoconservatism.",
+          "module": "POL110",
+          "url": "https://www.semanticscholar.org/paper/Conservatism-as-an-Ideology-Revisited%3A-The-Case-of-M%C3%A1ndi/3a955c0f016aca16f6b1e147a2e17fd7a1e0c49b"
+        },
+        {
+          "ref": "Oakeshott, Michael (1962) 'On Being Conservative', in Rationalism in Politics and Other Essays. London: Methuen.",
+          "summary": "Oakeshott describes the conservative disposition as a preference for the familiar and the present over untested change.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Pateman, Carole (1988) The Sexual Contract. Cambridge: Polity Press.",
+          "summary": "Argues that the social contract rests on a hidden sexual contract that gave men power over women, so liberal freedom was built on women’s subordination.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Phillips, Anne (2004) ‘Defending equality of outcome’, Journal of Political Philosophy, 12(1), pp. 1–19.",
+          "summary": "Argues that equality of opportunity is not enough, and that unequal outcomes between groups are evidence of injustice.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Renan, E., 2018. ‘What is a Nation?’ in What Is a Nation? and Other Political Writings, ed. M. F. N. Giglioli. New York; Chichester, West Sussex: Columbia University Press, pp. 247–263.",
+          "summary": "Renan’s 1882 lecture arguing that a nation is not defined by race, language or religion but by shared memory and the will to live together.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Robin, Corey (2018) The Reactionary Mind: Conservatism from Edmund Burke to Donald Trump. 2nd edn. New York: Oxford University Press.",
+          "summary": "Argues that conservatism is at heart a reaction against movements that challenge hierarchy, from Burke to Trump.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Taylor, Charles (1960) ‘What’s Wrong with Capitalism?’, New Left Review, I/2.",
+          "summary": "An early New Left essay arguing that capitalism’s problems lie not only in poverty but in how it shapes people’s lives and values.",
+          "module": "POL110",
+          "url": "https://newleftreview.org/issues/i2/articles/charles-taylor-what-s-wrong-with-capitalism"
+        },
+        {
+          "ref": "Wolff, Jonathan (2006) ‘Who Should Rule?’, in An Introduction to Political Philosophy. Revised edn. Oxford: Oxford University Press, pp. 62–104.",
+          "summary": "Weighs the classic arguments for and against democracy, from Plato’s doubts to Mill and Rousseau.",
+          "module": "POL110"
+        },
+        {
+          "ref": "Aziz, A. and Richardson, J. (2023) London’s Low Pay Landscape 2023. London: Living Wage Foundation, March.",
+          "summary": "Maps how many Londoners earn below the London Living Wage, and which sectors, places and groups are most affected.",
+          "module": "POL113",
+          "url": "https://www.livingwage.org.uk/sites/default/files/2023-03/London%27s%20low%20pay%20landscape%202023.pdf"
+        },
+        {
+          "ref": "Baldwin, B. (2004) ‘Docs That Make a Difference: The Politics of Political Documentaries’, Documentary (International Documentary Association).",
+          "summary": "Examines how political documentaries try to change minds and influence politics.",
+          "module": "POL113",
+          "url": "https://www.documentary.org/feature/docs-make-difference-politics-political-documentaries"
+        },
+        {
+          "ref": "Bolton, Matthew (2017) How to Resist: Turn Protest to Power. London: Bloomsbury.",
+          "summary": "A practical guide by a community organiser at Citizens UK on how ordinary people can build power and win campaigns.",
+          "module": "POL113"
+        },
+        {
+          "ref": "David, R. (2023) ‘Power, Secrecy, and the Politics of Hypocrisy’, Asia News Network.",
+          "summary": "Explores the links between power, secrecy and hypocrisy in politics.",
+          "module": "POL113",
+          "url": "https://asianews.network/power-secrecy-and-the-politics-of-hypocrisy/"
+        },
+        {
+          "ref": "Evan, T. and Holý, V. (2023) ‘Cultural Diversity and Its Impact on Governance’, arXiv:2112.11563.",
+          "summary": "Looks at how cultural diversity affects how organisations and societies are governed.",
+          "module": "POL113",
+          "url": "https://ar5iv.labs.arxiv.org/html/2112.11563"
+        },
+        {
+          "ref": "Forgas, Joseph P., Jussim, Lee and Van Lange, Paul A.M. (eds.) (2016) The Social Psychology of Morality. New York: Routledge.",
+          "summary": "Brings together psychologists on how people form moral judgements, and why they often fail to act on them.",
+          "module": "POL113",
+          "url": "https://www.taylorfrancis.com/books/edit/10.4324/9781315644189/social-psychology-morality-joseph-forgas-paul-van-lange-lee-jussim"
+        },
+        {
+          "ref": "Gotora, E. and Hall, T. (2022) ‘From Accredited Employer to Living Wage Champion’, Wonkhe, 22 November.",
+          "summary": "A blog on how a university moved from simply paying the Living Wage to actively championing it.",
+          "module": "POL113",
+          "url": "https://wonkhe.com/blogs/from-accredited-employer-to-living-wage-champion/"
+        },
+        {
+          "ref": "Green, Duncan (2017) ‘Book Review: How to Resist: Turn Protest to Power, by Matthew Bolton’, From Poverty to Power (Oxfam blog), 5 September.",
+          "summary": "A review of Matthew Bolton’s How to Resist, weighing its practical advice on community organising.",
+          "module": "POL113",
+          "url": "https://frompoverty.oxfam.org.uk/book-review-how-to-resist-turn-protest-to-power-by-matthew-bolton/"
+        },
+        {
+          "ref": "Khan, A. (2021) ‘Rosa Parks and Abdul Durrant: Creating Change in Different Ways, at Different Times and in Different Parts of the World’, Citizens UK, 14 October.",
+          "summary": "Compares Rosa Parks with Abdul Durrant, the cleaner whose campaign helped start the London Living Wage, as examples of ordinary people creating change.",
+          "module": "POL113",
+          "url": "https://www.citizensuk.org/about-us/news/rosa-parks-and-abdul-durrant-creating-change-in-different-ways-at-different-times-and-in-different-parts-of-the-world/"
+        },
+        {
+          "ref": "Khan, Sabba (2021) The Roles We Play. Oxford: Myriad Editions.",
+          "summary": "A graphic memoir about a British Pakistani woman navigating the roles expected of her in family and culture.",
+          "module": "POL113"
+        },
+        {
+          "ref": "King, J. (2020) ‘Workers at Tate & Lyle Sugars Get Pay Boost as Company Gains Living Wage Employer Status’, Newham Recorder, 13 November.",
+          "summary": "News report on Tate & Lyle Sugars’ workers receiving a pay rise when the company became an accredited Living Wage employer.",
+          "module": "POL113",
+          "url": "https://www.newhamrecorder.co.uk/news/21414551.workers-tate-lyle-sugars-get-pay-boost-company-gains-living-wage-employer-status/"
+        },
+        {
+          "ref": "Living Wage Foundation (2023) ‘Why Low Pay is a Racial Justice Issue’, 17 October.",
+          "summary": "Shows that Black and minority ethnic workers are more likely to be in low pay, and argues the Living Wage is part of racial justice.",
+          "module": "POL113",
+          "url": "https://www.livingwage.org.uk/news/why-low-pay-racial-justice-issue"
+        },
+        {
+          "ref": "Meyer, Erin (2014) The Culture Map: Breaking Through the Invisible Boundaries of Global Business. New York: PublicAffairs.",
+          "summary": "A guide to how cultures differ in communicating, giving feedback, deciding and trusting, to help people work across them.",
+          "module": "POL113",
+          "url": "https://erinmeyer.com/books/the-culture-map/"
+        },
+        {
+          "ref": "Pope, S. (2023) ‘New Campaigns Announced After Listening to 10,500 People’, Citizens UK (Peterborough), 2 March.",
+          "summary": "Announces the new campaigns Peterborough Citizens chose after listening to 10,500 local people about their concerns.",
+          "module": "POL113",
+          "url": "https://www.citizensuk.org/chapters/peterborough/peterborough-news/10500-local-voices-heard/"
+        },
+        {
+          "ref": "Royal Docks London. (2018, October 29). A history of the Royal Docks.",
+          "summary": "A short history of the Royal Docks in east London, from their Victorian boom to decline and regeneration.",
+          "module": "POL113",
+          "url": "https://www.royaldocks.london/articles/a-history-of-the-royal-docks"
+        },
+        {
+          "ref": "Schulz, J.W. (2017) ‘Hypocrisy as a Challenge to Christian Belief’, Religious Studies.",
+          "summary": "Discusses how hypocrisy among believers poses a challenge to Christian faith.",
+          "module": "POL113",
+          "url": "https://www.cambridge.org/core/journals/religious-studies/article/abs/hypocrisy-as-a-challenge-to-christian-belief/B035CABDC4FC1A1CFE95C107AE81158F"
+        },
+        {
+          "ref": "Sherman, Jeremy E. (2017) ‘The Root of All Hypocrisy’, Psychology Today.",
+          "summary": "Argues that hypocrisy stems from a universal tendency to hold others to standards we do not apply to ourselves.",
+          "module": "POL113",
+          "url": "https://www.psychologytoday.com/us/blog/ambigamy/201709/the-root-all-hypocrisy"
+        },
+        {
+          "ref": "Sissons, Paul, Dewson, Sara, Martin, Rachel and Carta, Elena (2010) Understanding Worklessness in Newham: Final Report. London Borough of Newham, September.",
+          "summary": "Researches why so many people in Newham were out of work and what barriers stopped them finding jobs.",
+          "module": "POL113",
+          "url": "https://www.newham.gov.uk/downloads/file/552/research-worklessness"
+        },
+        {
+          "ref": "Stewart, M. (2023) ‘Neil Jameson obituary’, The Guardian, 14 May.",
+          "summary": "An obituary of Neil Jameson, founder of Citizens UK, who brought community organising to Britain and helped start the Living Wage campaign.",
+          "module": "POL113",
+          "url": "https://www.theguardian.com/society/2023/may/14/neil-jameson-obituary"
+        },
+        {
+          "ref": "Taliano, M. (2023) ‘Western Duplicity and the War in Ukraine’, Global Research.",
+          "summary": "Argues that Western governments acted with duplicity over the war in Ukraine.",
+          "module": "POL113",
+          "url": "https://www.globalresearch.ca/western-duplicity-war-ukraine/5810973"
+        },
+        {
+          "ref": "The Times of India (2023) ‘Hypocrisy of Politics Exposed on Stage’.",
+          "summary": "A report on Isabella Thoburn College’s annual day in Lucknow, where a stage performance satirised hypocrisy in politics.",
+          "module": "POL113",
+          "url": "https://timesofindia.indiatimes.com/city/lucknow/hypocrisy-of-politics-exposed-on-stage-isabella-thoburn-college-annual-day-celebration/articleshow/105506837.cms"
+        },
+        {
+          "ref": "UEL Communications Team (2021) ‘Students Celebrate Living Wage Anniversary’, University of East London, 12 November.",
+          "summary": "Reports on University of East London students marking an anniversary of the Living Wage campaign at the university.",
+          "module": "POL113",
+          "url": "https://uel.ac.uk/about-uel/news/2021/november/students-celebrate-living-wage-anniversary"
+        }
+      ]
+    },
+    {
+      "year": "Foundation year (2022–23)",
+      "items": [
+        {
+          "ref": "Brohi, H. et al., 2016. Strategic Marketing Plan of Nike.",
+          "summary": "A strategic marketing plan analysing Nike’s market position, competitors and marketing mix.",
+          "module": "Business",
+          "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2760631"
+        },
+        {
+          "ref": "Dvořáková, E. (2015) Selling Beauty: The Business Plan of a Czech Beauty Salon. Thesis, Tomas Bata University in Zlín.",
+          "summary": "A business plan for opening a beauty salon in the Czech Republic, covering market research, marketing and finances.",
+          "module": "Business",
+          "url": "https://digilib.k.utb.cz/bitstream/handle/10563/37557/dvo%20%C3%A1kov%C3%A1_2016_dp.pdf?sequence=1"
+        },
+        {
+          "ref": "McDonald, Malcolm, Frow, Pennie and Payne, Adrian (2011) Marketing Plans for Services: A Complete Guide. 3rd edn. Chichester: John Wiley & Sons.",
+          "summary": "A step-by-step guide to writing marketing plans for service businesses, with tools and examples.",
+          "module": "Business"
+        },
+        {
+          "ref": "Vuong, H. P., 2014. Practical marketing plan for a hair beauty business: case: Studio-K hair salon, Ho Chi Minh City, Vietnam.",
+          "summary": "A practical marketing plan for a hair salon in Ho Chi Minh City, Vietnam.",
+          "module": "Business",
+          "url": "https://www.theseus.fi/bitstream/handle/10024/80951/Vuong_Phuong.pdf?sequence=1&isAllowed=y"
+        },
+        {
+          "ref": "Acemoglu, Daron (2021) ‘AI’s Future Doesn’t Have to Be Dystopian’, Boston Review.",
+          "summary": "Argues that AI is being steered towards automating jobs and surveillance, and that policy can redirect it towards technology that helps workers.",
+          "module": "ELSS",
+          "url": "https://www.bostonreview.net/forum/ais-future-doesnt-have-to-be-dystopian/"
+        },
+        {
+          "ref": "Arora, Punit and Stephen, Sarah Lilian (2022) ‘In Defense of Capitalism: Modern Slavery Would Be Much Worse Without It’, Business & Society.",
+          "summary": "Argues, against critics, that capitalism has reduced modern slavery and that conditions would be worse without it.",
+          "module": "ELSS"
+        },
+        {
+          "ref": "Avis, William (2020) Key Drivers of Modern Slavery. K4D Helpdesk Report. Brighton: Institute of Development Studies.",
+          "summary": "A rapid evidence review of what drives modern slavery, including poverty, conflict, discrimination and weak governance.",
+          "module": "ELSS"
+        },
+        {
+          "ref": "Banerjee, Subhabrata Bobby (2021) ‘Modern Slavery Is an Enabling Condition of Global Neoliberal Capitalism: Commentary on Modern Slavery in Business’, Business & Society, 60(2), pp. 415–419.",
+          "summary": "A short commentary arguing that modern slavery is not a flaw in global capitalism but one of the conditions that makes it work.",
+          "module": "ELSS"
+        },
+        {
+          "ref": "Bryson, Joanna J. (2019) ‘The Past Decade and Future of AI’s Impact on Society’, in Towards a New Enlightenment? A Transcendent Decade. Madrid: BBVA OpenMind.",
+          "summary": "Reviews how AI changed society in the 2010s and argues for regulation to manage its effects on privacy, inequality and power.",
+          "module": "ELSS",
+          "url": "https://www.bbvaopenmind.com/en/articles/the-past-decade-and-future-of-ais-impact-on-society/"
+        },
+        {
+          "ref": "Elliott, David and Soifer, Eldon (2022) ‘AI Technologies, Privacy, and Security’, Frontiers in Artificial Intelligence, 5.",
+          "summary": "Discusses the privacy and security risks of AI and how they might be managed.",
+          "module": "ELSS",
+          "url": "https://www.frontiersin.org/articles/10.3389/frai.2022.826737/full"
+        },
+        {
+          "ref": "Frank, Morgan R. et al. (2019) ‘Toward Understanding the Impact of Artificial Intelligence on Labor’, Proceedings of the National Academy of Sciences, 116(14), pp. 6531–6539.",
+          "summary": "Argues that we lack the data to predict AI’s effect on jobs and sets out what researchers need to measure.",
+          "module": "ELSS",
+          "url": "https://www.pnas.org/doi/10.1073/pnas.1900949116"
+        },
+        {
+          "ref": "Landman, Todd and Silverman, Bernard W. (2019) ‘Globalization and Modern Slavery’, Politics and Governance, 7(4), pp. 275–290.",
+          "summary": "Uses data across countries to show how globalisation is linked to the prevalence of modern slavery.",
+          "module": "ELSS"
+        },
+        {
+          "ref": "LeBaron, Genevieve (2021) ‘The Role of Supply Chains in the Global Business of Forced Labour’, Journal of Supply Chain Management, 57(2), pp. 29–42.",
+          "summary": "Shows how the structure of global supply chains creates demand for forced labour and lets businesses profit from it.",
+          "module": "ELSS"
+        },
+        {
+          "ref": "LeBaron, Genevieve, Kyritsis, Penelope, Thibos, Cameron and Howard, Neil (2019) ‘Confronting the root causes of forced labour: globalisation and the rise of supply chains’, openDemocracy, 19 March.",
+          "summary": "Argues that forced labour is rooted in how global supply chains are organised, so corporate codes of conduct alone cannot end it.",
+          "module": "ELSS"
+        },
+        {
+          "ref": "Moore, Phoebe V. (2020) ‘Artificial Intelligence in the Workplace: What is at Stake for Workers?’, in Work in the Age of Data. Madrid: BBVA OpenMind.",
+          "summary": "Examines how AI is used to monitor and manage workers, and what that means for their rights and well-being.",
+          "module": "ELSS",
+          "url": "https://www.bbvaopenmind.com/en/articles/artificial-intelligence-in-workplace-what-is-at-stake-for-workers/"
+        },
+        {
+          "ref": "Nair, Chandran (2016) ‘The Developed World Is Missing the Point About Modern Slavery’, Time, 20 June.",
+          "summary": "Argues that rich countries treat modern slavery as a distant problem while their consumption and supply chains help sustain it.",
+          "module": "ELSS"
+        },
+        {
+          "ref": "New, Stephen John (2015) ‘Modern slavery and the supply chain: the limits of corporate social responsibility?’, Supply Chain Management: An International Journal, 20(6), pp. 697–707.",
+          "summary": "Argues that corporate social responsibility has clear limits in tackling slavery in supply chains.",
+          "module": "ELSS"
+        },
+        {
+          "ref": "Selenko, Eva et al. (2022) ‘Artificial Intelligence and the Future of Work: A Functional-Identity Perspective’, Current Directions in Psychological Science, 31(3).",
+          "summary": "Argues that how AI is introduced at work affects not just tasks but workers’ sense of identity, which can be strengthened or threatened.",
+          "module": "ELSS",
+          "url": "https://journals.sagepub.com/doi/10.1177/09637214221091823"
+        },
+        {
+          "ref": "Aysan, Ahmet Faruk, Sadriu, Bekim and Topuz, Hasan (2020) ‘Blockchain Futures in Cryptocurrencies, Trade and Finance: A Preliminary Assessment’.",
+          "summary": "An early assessment of how blockchain could change cryptocurrencies, trade and finance.",
+          "module": "Independent Study Project"
+        },
+        {
+          "ref": "Banerjee, R., 2023. What can cryptocurrencies ensure for economic development of third-world countries.",
+          "summary": "Asks what cryptocurrencies can offer the economic development of poorer countries.",
+          "module": "Independent Study Project"
+        },
+        {
+          "ref": "Bhimani, Alnoor, Hausken, Kjell and Arif, Sameen (2022) ‘Do National Development Factors Affect Cryptocurrency Adoption?’, Technological Forecasting and Social Change.",
+          "summary": "Tests whether a country’s level of development explains how widely its people adopt cryptocurrency.",
+          "module": "Independent Study Project"
+        },
+        {
+          "ref": "Detrick, M., 2019. Benefits of Cryptocurrency in Developing Countries.",
+          "summary": "Sets out the potential benefits of cryptocurrency for developing countries, such as cheaper remittances and access to finance.",
+          "module": "Independent Study Project",
+          "url": "https://www.financewhile.com/benefits-of-cryptocurrency-in-developing-countries/"
+        },
+        {
+          "ref": "HarvardGEO, 2021. History of Cryptocurrencies.",
+          "summary": "An overview of the history of cryptocurrencies, from early digital cash to Bitcoin and beyond.",
+          "module": "Independent Study Project",
+          "url": "https://www.harvardgeo.org/history-of-cryptocurrency/"
+        },
+        {
+          "ref": "Holtmeier, Malte and Sandner, Philipp (2019) The Impact of Crypto Currencies on Developing Countries. Frankfurt: Frankfurt School Blockchain Center.",
+          "summary": "Examines how cryptocurrencies could help developing countries, for example with remittances, inflation and unbanked populations, and the risks involved.",
+          "module": "Independent Study Project"
+        },
+        {
+          "ref": "Jackson, E., 2022. CRYPTOCURRENCY AND ITS BENEFITS IN DEVELOPING NATIONS.",
+          "summary": "Argues that cryptocurrency can bring financial benefits to developing nations.",
+          "module": "Independent Study Project",
+          "url": "https://www.beemoneysavvy.com/cryptocurrency-benefits-in-developing-nations/"
+        },
+        {
+          "ref": "Koirala, B., 2021. 16 Advantages and Disadvantages of Cryptocurrency.",
+          "summary": "Lists the main advantages and disadvantages of cryptocurrency.",
+          "module": "Independent Study Project",
+          "url": "https://honestproscons.com/advantages-and-disadvantages-of-cryptocurrency/"
+        },
+        {
+          "ref": "Kuepper, Justin (2022) ‘What Is a Developing Country?’, The Balance.",
+          "summary": "Explains what makes a country ‘developing’ and the measures used to classify countries.",
+          "module": "Independent Study Project",
+          "url": "https://www.thebalancemoney.com/what-is-a-developing-country-1978982"
+        },
+        {
+          "ref": "MenaFN, 2023. The Future Of Cryptocurrency Adoption: What To Expect.",
+          "summary": "Looks ahead at how cryptocurrency adoption might grow.",
+          "module": "Independent Study Project",
+          "url": "https://menafn.com/1105640842/The-Future-Of-Cryptocurrency-Adoption-What-To-Expect"
+        },
+        {
+          "ref": "MenaFN, 2023. The Future Of Cryptocurrency Regulation: What You Need To Know.",
+          "summary": "An overview of where cryptocurrency regulation might head.",
+          "module": "Independent Study Project",
+          "url": "https://menafn.com/1105718087/The-Future-Of-Cryptocurrency-Regulation-What-You-Need-To-Know"
+        },
+        {
+          "ref": "Mirror, 2021. How is cryptocurrency boosting economy of developing countries?.",
+          "summary": "Discusses how cryptocurrency might support economic growth in developing countries.",
+          "module": "Independent Study Project",
+          "url": "https://www.standardmedia.co.ke/branding-voice/article/2001405483/blockchain-tech-and-developing-countries-problems"
+        },
+        {
+          "ref": "Pathiranage, H.S.K. (2020) ‘The Inefficiencies of Bitcoins in Developing Countries’, Applied Economics Letters.",
+          "summary": "Argues that Bitcoin has serious inefficiencies as money in developing countries.",
+          "module": "Independent Study Project",
+          "url": "https://www.tandfonline.com/doi/abs/10.1080/13504851.2020.1757610?journalCode=rael20"
+        },
+        {
+          "ref": "ResearchFDI, 2022. THE RISING POPULARITY OF CRYPTOCURRENCIES IN DEVELOPING COUNTRIES.",
+          "summary": "Explores why cryptocurrencies have grown popular in developing countries.",
+          "module": "Independent Study Project"
+        },
+        {
+          "ref": "Rodgers, T. (2023) ‘Is Cryptocurrency a Good Investment?’, The Times Money Mentor.",
+          "summary": "Weighs whether cryptocurrency is a good investment, given its risks and volatility.",
+          "module": "Independent Study Project",
+          "url": "https://www.thetimes.co.uk/money-mentor/article/cryptocurrency-good-investment/"
+        },
+        {
+          "ref": "Rodgers, T. and Smith, H. (2023) ‘How Does Cryptocurrency Work?’, The Times Money Mentor.",
+          "summary": "An explainer on how cryptocurrency and blockchain work.",
+          "module": "Independent Study Project",
+          "url": "https://www.thetimes.co.uk/money-mentor/article/how-cryptocurrency-works/"
+        },
+        {
+          "ref": "Rosic, Ameer (2022) ‘7 Amazing Benefits of Cryptocurrency: A New Digital Economy’, Due.",
+          "summary": "Sets out what supporters see as the main benefits of cryptocurrency.",
+          "module": "Independent Study Project",
+          "url": "https://due.com/blog/7-amazing-benefits-cryptocurrency-new-digital-economy/"
+        },
+        {
+          "ref": "Sandner, P., 2020. The Impact of Crypto Currencies on Developing Countries.",
+          "summary": "Examines the potential impact of cryptocurrencies on developing countries.",
+          "module": "Independent Study Project",
+          "url": "https://resources.experfy.com/fintech/the-impact-of-crypto-currencies-on-developing-countries/"
+        },
+        {
+          "ref": "Siwisa, S. and Kern, S. (2021) ‘Why We Need New Rules and Tools for Cryptocurrencies’, World Economic Forum.",
+          "summary": "Argues that cryptocurrencies need new rules and regulatory tools to manage their risks.",
+          "module": "Independent Study Project",
+          "url": "https://www.weforum.org/agenda/2021/07/new-rules-tools-cryptocurrencies/"
+        },
+        {
+          "ref": "Smith, N., 2021. 6 Benefits of Cryptocurrency to the Global Economic Structure.",
+          "summary": "Lists the ways cryptocurrency might benefit the global economy.",
+          "module": "Independent Study Project",
+          "url": "https://pmcaonline.org/benefits-of-cryptocurrency-to-global-economic-structure/"
+        },
+        {
+          "ref": "UNCTAD (2022) All That Glitters Is Not Gold: The High Cost of Leaving Cryptocurrencies Unregulated. Geneva: UNCTAD.",
+          "summary": "Warns that unregulated cryptocurrencies expose developing countries to financial instability and capital flight, and calls for regulation.",
+          "module": "Independent Study Project",
+          "url": "https://unctad.org/publication/all-glitters-not-gold-high-cost-leaving-cryptocurrencies-unregulated"
+        },
+        {
+          "ref": "UNCTAD (2022) Public Payment Systems in the Digital Era: Responding to the Financial Stability and Security-Related Risks of Cryptocurrencies. Geneva: UNCTAD.",
+          "summary": "Argues that public digital payment systems can reduce demand for risky cryptocurrencies in developing countries.",
+          "module": "Independent Study Project",
+          "url": "https://unctad.org/publication/public-payment-systems-digital-era-responding-financial-stability-and-security-related"
+        },
+        {
+          "ref": "UNCTAD (2022) The Cost of Doing Too Little Too Late: How Cryptocurrencies Can Undermine Domestic Resource Mobilization in Developing Countries. Geneva: UNCTAD.",
+          "summary": "Argues that cryptocurrencies can help people avoid tax and move money abroad, draining developing countries of resources.",
+          "module": "Independent Study Project",
+          "url": "https://unctad.org/publication/cost-doing-too-little-too-late-how-cryptocurrencies-can-undermine-domestic-resource"
+        },
+        {
+          "ref": "UNCTAD (2022) ‘UNCTAD Spells Out Actions to Curb Cryptocurrencies in Developing Countries’. Geneva: UNCTAD.",
+          "summary": "A press release summarising UNCTAD’s recommended measures to curb cryptocurrency risks in developing countries.",
+          "module": "Independent Study Project",
+          "url": "https://unctad.org/news/unctad-spells-out-actions-curb-cryptocurrencies-developing-countries"
+        },
+        {
+          "ref": "White, K., Goel, A. and Waliczek, S. (2022) ‘Cryptocurrency Regulation: Where Are We Now, and Where Are We Going?’, World Economic Forum.",
+          "summary": "Reviews the state of cryptocurrency regulation and where it is heading.",
+          "module": "Independent Study Project",
+          "url": "https://www.weforum.org/agenda/2022/03/where-is-cryptocurrency-regulation-heading/"
+        },
+        {
+          "ref": "WorldCoin, 2022. History of Cryptocurrency: The Idea, Journey, and Evolution.",
+          "summary": "Traces the history of cryptocurrency from early ideas to today’s market.",
+          "module": "Independent Study Project",
+          "url": "https://worldcoin.org/articles/history-of-cryptocurrency"
+        }
+      ]
+    }
+  ]
+}

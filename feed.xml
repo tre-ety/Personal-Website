@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/css" href="/feed.css"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel>
+  <html:script xmlns:html="http://www.w3.org/1999/xhtml" src="/feed.js" defer="defer"/>
+  <title>Jio Miguel Ong: Writing</title>
+  <link>https://jiomiguelong.uk/writing</link>
+  <atom:link href="https://jiomiguelong.uk/feed.xml" rel="self" type="application/rss+xml"/>
+  <description>Short pieces on product ownership, organising, research and working with AI.</description>
+  <language>en-GB</language>
+  <managingEditor>jiomiguelong@outlook.com (Jio Miguel Ong)</managingEditor>
+  <lastBuildDate>Thu, 10 Dec 2026 09:00:00 +0000</lastBuildDate>
+  <image><url>https://jiomiguelong.uk/assets/apple-touch-icon.png</url><title>Jio Miguel Ong: Writing</title><link>https://jiomiguelong.uk/writing</link></image>
+  <item>
+    <title>From policy brief to poster: making campaign material people read</title>
+    <link>https://jiomiguelong.uk/writing/policy-to-poster</link>
+    <guid isPermaLink="true">https://jiomiguelong.uk/writing/policy-to-poster</guid>
+    <pubDate>Thu, 10 Dec 2026 09:00:00 +0000</pubDate>
+    <category>Organising</category>
+    <description>Turning dense policy and campaign material into posters and adverts at Citizens UK: about 25 per cent faster with AI, and why manual review for audience fit stayed.</description>
+    <content:encoded><![CDATA[<p>At Citizens UK I worked across a broad set of East London campaigns: the Living Wage, Living Hours, temporary accommodation, ESOL provision, air quality and youth safety. Each had serious policy material behind it, and very little of it was written for the parent at the school gate, the worshipper after a service or the student between lectures. Those were the people the campaigns needed.</p>
+<p>So part of my job was to take more than ten pieces of existing policy and campaign material and turn them into posters, adverts and other public-facing formats. With AI tools helping to draft and restructure, the work went about 25 per cent faster. The review after every draft is what made it worth doing.</p>
+<p><strong>Find the ask.</strong> A policy brief explains a problem thoroughly. A poster has to get one person to do one thing: come to an assembly, sign a pledge, ask their employer a question. I always started by finding that single ask and building the rest around it. AI was good at producing compact options from long documents, but I did not hand over the choice of which ask mattered for which audience.</p>
+<p><strong>Write for the room it will hang in.</strong> The same campaign needed different words for a mosque noticeboard, a university corridor and a trade union newsletter. Material written for everyone reads slightly wrong everywhere. Tailoring it to each setting, and checking with people who knew those settings, is what got it read and not just seen.</p>
+<p><strong>Keep the facts traceable.</strong> Shortening policy is risky, because each simplification can drift into something that is no longer true. Every figure and claim on a finished piece had to trace back to the source material, and anything that could not be traced came out.</p>
+<p><strong>Review for audience fit, by a person, every time.</strong> This step could not be compressed. A model can make text shorter and clearer, but it cannot tell you that a phrase will land badly with a particular community, or that an image sends the wrong signal. People who knew the audiences made that call, on every piece, before it went out.</p>
+<p class="aside">The same balance runs through <a href="https://jiomiguelong.uk/writing/ai-judgement">AI for speed, people for judgement</a>: the tool sped up drafting, and people stayed accountable for what was published.</p>
+<p>This carries straight into product work. A requirement, a release note and a campaign poster face the same test: does the person it is for understand what to do next? Getting there faster helps, but only if the result is accurate and written for the right audience.</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>Dynamic QR codes as a cheap analytics layer</title>
+    <link>https://jiomiguelong.uk/writing/dynamic-qr-codes</link>
+    <guid isPermaLink="true">https://jiomiguelong.uk/writing/dynamic-qr-codes</guid>
+    <pubDate>Fri, 04 Dec 2026 09:00:00 +0000</pubDate>
+    <category>Product</category>
+    <description>A dynamic QR code costs almost nothing and tells you which poster, flyer or venue drove a visit. How I used them for location-level analytics.</description>
+    <content:encoded><![CDATA[<p>Physical marketing has an old problem. You put a poster up, a few people visit your site, and you have no idea whether the poster had anything to do with it. At CIRQL, an early-stage events app with no budget for an analytics stack, dynamic QR codes were a cheap answer, and a more useful one than I expected.</p>
+<p>A static QR code points to one fixed address. A dynamic QR code points to a redirect you control, so you can change where it goes after it has been printed, and every scan passes through a place you can count. Give each location its own code and you know which flyer, which venue and which channel people came from.</p>
+<p><strong>One code per place, not per campaign.</strong> A single code on every poster tells you that posters work in general. A separate code for each location tells you which places are worth printing for again, and you can act on that next week.</p>
+<p><strong>Name them before you print them.</strong> A simple naming scheme covering place, channel and date, decided before anything goes to print, is what makes the results readable afterwards.</p>
+<p><strong>Use the redirect to fix mistakes.</strong> Because the destination can change, a printed code is not tied to a page that might later move or break. If a landing page changes, the codes keep working and nothing needs reprinting.</p>
+<p><strong>Count scans, then follow them.</strong> Scans alone measure curiosity. What happens after the scan tells you more: did the person look at an event, sign up, come back? Pairing each code with its landing page let us see the whole short journey instead of only the first step.</p>
+<p>Alongside AI-assisted drafting of the landing page and link-in-bio copy, this approach cut production time by about 50 per cent compared with doing it manually, at a lower cost than an equivalent commercial tool. The copy still needed five revision passes, because the AI drafts contained errors that a person had to catch, but the measurement itself cost close to nothing.</p>
+<p>You do not need a sophisticated stack to make evidence-based decisions about distribution. You need a way to tell one channel from another, decided before you start. A dynamic QR code is a small, unglamorous way to do that, and for a young product it was the right size.</p>
+<p class="aside">Learning from what people actually do also runs through <a href="https://jiomiguelong.uk/writing/live-streams">Thirty-five live streams</a>.</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>Thirty-five live streams and what they taught me about early community growth</title>
+    <link>https://jiomiguelong.uk/writing/live-streams</link>
+    <guid isPermaLink="true">https://jiomiguelong.uk/writing/live-streams</guid>
+    <pubDate>Wed, 25 Nov 2026 09:00:00 +0000</pubDate>
+    <category>Product</category>
+    <description>Hosting around 35 live-streamed events for an early-stage app, onboarding 50+ users in person and signing 10+ organisers: what grew the community.</description>
+    <content:encoded><![CDATA[<p>At CIRQL I produced and hosted around 35 live-streamed events. Over the same period the community grew by about 20 per cent, I onboarded more than 50 new users face to face at live events, and we brought on more than ten event-organiser partners. Those numbers are modest by consumer-app standards, but they are accurate, and I learned more from them than a bigger figure would have taught me.</p>
+<p><strong>Turn up regularly.</strong> Early on it is tempting to treat each stream as a show that has to impress. An audience builds when you show up at times people can predict, with something worth watching. A dependable rhythm gives people a reason to come back; one polished event gives them a reason to watch once.</p>
+<p><strong>Watch people use the product.</strong> Live events put the product in front of real people in real time. Where they got confused, what they asked, which features they ignored: we saw it as it happened. The interface problems we later prioritised, from unclear go-live flows to awkward event selection, are the kind of thing a live audience shows you before any written feedback does.</p>
+<p><strong>Meet people in person.</strong> More than 50 of our users joined because I met them at events and helped them sign up there and then. That does not scale, and early on it does not need to. A conversation is how you learn why someone would or would not use the thing, and that understanding is what makes scalable acquisition work later.</p>
+<p><strong>Bring in supply.</strong> An event-discovery app is only as good as the events on it. Bringing on more than ten organiser partners did as much for growth as any stream, because every organiser brought listings, and listings give a new user a reason to stay. The audience needs something to find.</p>
+<p>At CIRQL, early growth was a loop: put the product in front of people, watch what happens, fix what confuses them, and bring in the supply that makes it worth coming back to. The live streams were the most visible part of that loop, and they worked because the rest of it was running alongside them.</p>
+<p class="aside">The decision that came out of this period, to fix the product before pushing acquisition, is covered in <a href="https://jiomiguelong.uk/writing/competitor-analysis">Competitor analysis in two hours instead of a day</a>.</p>
+<p>Thirty-five streams did not make CIRQL famous. They helped the people using it, and the people building it, understand it better, and at that stage that was worth more.</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>Competitor analysis in two hours instead of a day</title>
+    <link>https://jiomiguelong.uk/writing/competitor-analysis</link>
+    <guid isPermaLink="true">https://jiomiguelong.uk/writing/competitor-analysis</guid>
+    <pubDate>Tue, 17 Nov 2026 09:00:00 +0000</pubDate>
+    <category>Strategy</category>
+    <description>How an AI-assisted competitor review of 10+ event platforms took one to two hours, and why its real value was moving a launch from April to August.</description>
+    <content:encoded><![CDATA[<p>At CIRQL, an early-stage event-discovery app, I needed to know where we stood against the platforms people already used: Eventbrite, Meetup, Ticketmaster UK and more than ten comparable event and campus-social products in all. Building the framework and working through each platform by hand would have taken a full day. With AI assistance, the framework and analysis stage took one to two hours.</p>
+<p>The hours saved matter less to me than what the analysis changed.</p>
+<p><strong>Framework first.</strong> Open ten websites and start taking notes, and you can lose an afternoon. I started by deciding what we were comparing: who each platform is for, how events get listed, how people discover them, what the social side looks like, and what it costs organisers. AI helped me draft and stress-test that framework, and suggested dimensions I had missed. Which dimensions mattered for our users was my call.</p>
+<p><strong>Let the tool gather, then check it.</strong> Once the framework existed, AI tools could fill in much of it quickly. A summary of a competitor is still a claim, though, and some were out of date or simply wrong. I checked every row that would influence a decision against the platform itself. That checking is most of what is left of the original day's work, and it cannot be skipped.</p>
+<p><strong>Look for the gaps.</strong> A table showing who has the most features is not a strategy. We were looking for where the established platforms were weak for the people we wanted to serve, and whether our own product was ready to fill that space.</p>
+<p>That last question was the useful one. The analysis showed differentiation gaps we could own, and it also showed that our app and its interface were not yet strong enough to win users who already had alternatives. So the roadmap changed. <strong>The user-acquisition push moved from April to August</strong>, and the months in between went to application development and UI/UX work.</p>
+<p>That is an uncomfortable recommendation to make in a young company, because acquisition feels like progress and polishing feels like delay. Spending on acquisition before the product can keep the people it attracts is the more expensive mistake, though. A good competitor review should be able to say "not yet" as well as "go".</p>
+<p class="aside">The same principle sits behind <a href="https://jiomiguelong.uk/writing/ai-judgement">AI for speed, people for judgement</a>: the tool compressed the research, and people decided what it meant.</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>One roadmap, four departments</title>
+    <link>https://jiomiguelong.uk/writing/one-roadmap</link>
+    <guid isPermaLink="true">https://jiomiguelong.uk/writing/one-roadmap</guid>
+    <pubDate>Sat, 14 Nov 2026 09:00:00 +0000</pubDate>
+    <category>Product</category>
+    <description>When sales, operations, finance and HR all raise requests directly and every one is urgent, the roadmap has to decide what urgent means.</description>
+    <content:encoded><![CDATA[<p>Every request I receive is urgent, and from where each department sits, that is accurate. Sales, operations, finance and HR all raise requests directly, and one shared development team builds them. If everything is urgent, nothing is, and the roadmap is where that gets settled in public rather than in a corridor.</p>
+<p>The first thing I learned was to treat urgency as a claim to be checked. A request arrives with a deadline attached because the person raising it feels the pain every day, and the pain is real. But the roadmap has to compare pains across departments that never see each other's work, and you cannot rank one feeling against another. So before I rank a request, I turn it into the same few questions.</p>
+<p><strong>Who is blocked, and how often?</strong> A problem that stops one person once a month is different from one that slows a whole team every morning. Writing down how often it happens and how many people it affects turns "this is a nightmare" into something that can sit next to another department's nightmare.</p>
+<p><strong>What happens if we wait?</strong> Some requests carry a real cost of delay: money leaving the business, a legal exposure, a customer who cannot complete a journey. Others are improvements that will be just as valuable in six weeks. Sorting requests into those two groups settles more of the argument than any scoring formula.</p>
+<p><strong>What does it depend on?</strong> A change requested by one department often relies on a rule owned by another. Sequencing those dependencies is often the real priority decision, because if you build the visible screen before the rule behind it is agreed, you build it twice.</p>
+<p><strong>Is this the problem, or a solution to it?</strong> Requests often arrive as solutions: "add a button that does X". Going back to the underlying problem sometimes shows that one change would satisfy two departments at once, which is the cheapest win a shared team can get.</p>
+<p>The second thing I learned is that the explanation matters more than the ranking. A department that drops down the list will accept it far more readily if it can see why, and knows what would move its request back up. So the roadmap also records the reasoning, visible to everyone who raised something, with the trade-offs spelled out.</p>
+<p class="aside">The habit of writing the reasoning down is the same one behind <a href="https://jiomiguelong.uk/writing/ticket-memory">The ticket is the product's memory</a>: decisions that live only in conversations get relitigated.</p>
+<p>None of this removes disagreement, and it should not. Four departments with different goals will pull in different directions, and that tension is how a business notices what matters. My job as product owner is to give it a fair place to happen, and to make sure that when the team starts building, everyone knows why this came first.</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>Writing acceptance criteria a developer can actually test</title>
+    <link>https://jiomiguelong.uk/writing/testable-criteria</link>
+    <guid isPermaLink="true">https://jiomiguelong.uk/writing/testable-criteria</guid>
+    <pubDate>Sat, 07 Nov 2026 09:00:00 +0000</pubDate>
+    <category>Product</category>
+    <description>Given/When/Then only helps if each line can pass or fail. How I write criteria, out-of-scope notes and dependencies that a developer can test.</description>
+    <content:encoded><![CDATA[<p>Most acceptance criteria I have read are hopes. "The page should load quickly." "The user can easily find their booking." "Errors are handled gracefully." None of these can fail, so none of them can pass either. A developer reads them, builds something reasonable, and the argument about whether it is done happens at release, when it costs the most.</p>
+<p>I write every story with Given/When/Then criteria, but the format alone does not make them useful. The test I apply is simple: <strong>could someone who was not in the room read this line and say yes or no?</strong> If the answer depends on taste, the line is not finished.</p>
+<p>So "errors are handled gracefully" becomes something like: Given a customer submits the form with the postcode field empty, When they press Continue, Then the form stays on screen, the postcode field is marked, and a message says what is missing. A tester can check those three things, and a developer can build them without guessing. Writing it also forces me to decide what I want.</p>
+<p>A few habits keep the criteria honest.</p>
+<p><strong>One behaviour per scenario.</strong> A Then line that contains "and also" is usually two scenarios. Split them, and it is obvious when one passes and the other does not.</p>
+<p><strong>Edge cases as well as the happy path.</strong> What happens with no results, a duplicate, a value at the limit, or a user without permission? These cases come back as bugs, so they belong in the story and not in the bug tracker a fortnight later.</p>
+<p><strong>Current behaviour from evidence.</strong> A Given clause is a claim about how the product works today. Before I write one, I check the data or the screen instead of my memory, because a criterion built on a wrong assumption describes the wrong thing precisely.</p>
+<p><strong>What is out of scope.</strong> The most useful line in a story is often the one that says what it will not do: "Out of scope: bulk editing; covered in a later story." Without it, a reasonable developer fills the gap with a reasonable assumption, and two people end up with two versions of the feature in their heads.</p>
+<p><strong>Dependencies.</strong> If the story relies on a rule owned by another team, or a change in another part of the system, it says so. Criteria that cannot be met until someone else ships are not wrong, but nobody should be surprised by them.</p>
+<p>This does not make stories longer for the sake of it. A well-written story is usually quicker to discuss, because the page already answers the questions. Refinement moves from "what did you mean?" to "how big is this?", which is the conversation the team needs to have.</p>
+<p class="aside">This builds on <a href="https://jiomiguelong.uk/writing/ticket-memory">The ticket is the product's memory</a>, which covers why every story carries these parts in the first place.</p>
+<p>It pays off in testing. When I test a release with the people who will use it, I walk through the criteria line by line, and each one holds or it does not. By then "done" means a list of things that are now true.</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>The ticket is the product's memory</title>
+    <link>https://jiomiguelong.uk/writing/ticket-memory</link>
+    <guid isPermaLink="true">https://jiomiguelong.uk/writing/ticket-memory</guid>
+    <pubDate>Wed, 28 Oct 2026 09:00:00 +0000</pubDate>
+    <category>Product</category>
+    <description>Why every story I hand over carries a user story, Given/When/Then criteria, what is out of scope and who it depends on.</description>
+    <content:encoded><![CDATA[<p>In my first eight weeks as a product owner I wrote more than 200 Jira tickets for one shared development team that serves four departments. Sales, operations, finance and HR all raise requests directly, and a backlog that records what each request means is what stops them colliding.</p>
+<p>Every story I hand over has the same four parts. <strong>A user story</strong> says who it is for and why. <strong>Given/When/Then acceptance criteria</strong> make "done" something you can test. <strong>What is out of scope</strong> gets written down, because scope creep rarely arrives as a decision; it usually arrives as an assumption that sounded reasonable at the time. And <strong>the cross-functional dependencies</strong> are listed, so the finance rule that affects an operations screen is visible before anyone builds the screen.</p>
+<p>Big pieces get split into sub-tasks the developers can estimate. At that size the team can commit to a plan. One big ticket would only be a wish.</p>
+<p>The ticket also outlives the conversation. If someone asks in six weeks why a rule works the way it does, the answer is in the ticket, along with who agreed it and what they chose not to do. Written this way, the backlog is the product's memory. Without that, it is a to-do list that forgets.</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>What organising taught me about product</title>
+    <link>https://jiomiguelong.uk/writing/organising</link>
+    <guid isPermaLink="true">https://jiomiguelong.uk/writing/organising</guid>
+    <pubDate>Wed, 28 Oct 2026 09:00:00 +0000</pubDate>
+    <category>Organising</category>
+    <description>Three habits from community organising with Citizens UK that carried straight into product work: the ask, turnout and accountability.</description>
+    <content:encoded><![CDATA[<p>Before product, I organised. With Citizens UK in East London I worked on several asks at once: the Living Wage, Living Hours, temporary accommodation, English language provision, air quality and youth safety. The alliance behind them took in faith institutions, schools, universities, trade unions, councils and grassroots groups. It is the closest thing I know to running a roadmap for a dozen stakeholders who did not choose each other.</p>
+<p>Three habits carried straight over.</p>
+<p><strong>The ask.</strong> In organising, an ask is specific, has a deadline and goes to a named person who can say yes. "Pay the Living Wage" is a slogan. "Will you commit, by this date, to accredit?" is an ask. A good user story needs the same discipline: one change, one owner, one test of done.</p>
+<p><strong>Counting turnout.</strong> For the TELCO and National Delegates Assemblies I managed turnout strategy and delegate tracking, with CRM-style records of who had committed and who had shown up. Release testing with real users works the same way: you count who turned up, and ignore who said they would.</p>
+<p><strong>Accountability in public.</strong> The V&amp;A Living Wage campaign ended with student testimony we scripted, filmed and edited, which went into a formal submission to the Mayor of London at Tower Hamlets Town Hall. A public moment with a decision-maker in the room is the organiser's version of a sprint review. You bring evidence, you ask for a commitment, and you find out whether the work held.</p>
+<p class="aside">The full story is in the <a href="https://jiomiguelong.uk/work#living-wage">Citizens UK case study</a>.</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>Check the data before you describe the product</title>
+    <link>https://jiomiguelong.uk/writing/check-the-data</link>
+    <guid isPermaLink="true">https://jiomiguelong.uk/writing/check-the-data</guid>
+    <pubDate>Wed, 28 Oct 2026 09:00:00 +0000</pubDate>
+    <category>Product</category>
+    <description>A requirement that guesses at today's behaviour writes a bug into the product. Look at the data and the code first.</description>
+    <content:encoded><![CDATA[<p>If a requirement describes how you think the product behaves today and you are wrong, you have written a bug into it. Every ticket that says "currently, the system does X" makes a claim, and if the claim is wrong, the developer will faithfully build the change on top of it.</p>
+<p>So before a ticket describes current behaviour, I query the product's own database and look. It takes minutes. Checking the numbers this way also caught a dashboard whose two panels disagreed with each other, before the dashboard went out.</p>
+<p>I do the same with code. At CIRQL, an early-stage app built in Flutter, Dart and Firebase, I read the codebase with AI assistance before scoping features. That cut scoping time by about a working day, and it meant I could argue feasibility from what the code did instead of what I assumed it did. A product owner does not have to write the code, but they should know what it does.</p>
+<p class="aside">I applied the same rule to research: every figure in my <a href="https://jiomiguelong.uk/research">dissertation</a> was verified by hand, even where AI had done the first pass.</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>AI for speed, people for judgement</title>
+    <link>https://jiomiguelong.uk/writing/ai-judgement</link>
+    <guid isPermaLink="true">https://jiomiguelong.uk/writing/ai-judgement</guid>
+    <pubDate>Wed, 28 Oct 2026 09:00:00 +0000</pubDate>
+    <category>Working with AI</category>
+    <description>What AI tools saved me, in numbers, and the human checks that made each saving worth having.</description>
+    <content:encoded><![CDATA[<p>I use AI tools every day, and I have measured what they save. Triaging and summarising the literature for my dissertation cut the early research stage by about 40 per cent. Turning Citizens UK policy material into posters and adverts went about 25 per cent faster. Drafting landing-page copy at CIRQL took roughly half the production time of writing it by hand, at a lower cost than an equivalent commercial tool.</p>
+<p>Each of those figures depended on a check. I verified the dissertation figures by hand against the sources. The campaign materials kept a manual review for audience fit, because an advert that reads well to a model and wrong to a parent in Tower Hamlets has failed. The CIRQL copy went through five revision passes because the first drafts had AI-introduced errors: inaccurate image generation and phrasing aimed at the wrong reader.</p>
+<p>My rule is that <strong>AI produces the options faster, and people decide and stay accountable.</strong> So when a request came in to let an AI assistant learn from customer call transcripts, the pilot was scoped with legal and data-protection review before a single transcript was used, and deflection was to be measured against a real baseline instead of assumed.</p>
+<p>I want both the speed and the judgement, and I try to be honest about which of the two the machine is supplying.</p>]]></content:encoded>
+  </item>
+</channel>
+</rss>

@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About Jio Miguel Ong</title>
+<meta name="author" content="Jio Miguel Ong">
+<meta name="description" content="Jio Miguel Ong, Product Owner at Car Planet UK in London. Politics graduate of Queen Mary University of London, communicator and community organiser.">
+<meta name="theme-color" content="#FBFAF7">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Jio Miguel Ong">
+<meta property="og:url" content="https://jiomiguelong.uk/">
+<meta property="og:title" content="Jio Miguel Ong — Product Owner, London">
+<meta property="og:description" content="Product Owner at Car Planet UK and Politics graduate of QMUL. I turn research into roadmaps and run campaigns that hold power to account.">
+<meta property="og:image" content="https://jiomiguelong.uk/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Jio Miguel Ong — Product Owner, London">
+<meta name="twitter:image" content="https://jiomiguelong.uk/og-image.png">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="canonical" href="https://jiomiguelong.uk/">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"Person","@id":"https://jiomiguelong.uk/#person","name":"Jio Miguel Ong","url":"https://jiomiguelong.uk/","image":"https://jiomiguelong.uk/og-image.png","jobTitle":"Product Owner","description":"Product Owner at Car Planet UK in London. Politics graduate of Queen Mary University of London, former Civil Society Organising Intern with Citizens UK, and Regional Communications, Media and PR Officer for St John Ambulance. Certified Professional Scrum Product Owner (PSPO I and II).","worksFor":{"@type":"Organization","name":"Car Planet UK"},"alumniOf":{"@type":"CollegeOrUniversity","name":"Queen Mary University of London"},"hasCredential":[{"@type":"EducationalOccupationalCredential","name":"Professional Scrum Product Owner II (PSPO II)","credentialCategory":"certification","recognizedBy":{"@type":"Organization","name":"Scrum.org"}},{"@type":"EducationalOccupationalCredential","name":"Professional Scrum Product Owner I (PSPO I)","credentialCategory":"certification","recognizedBy":{"@type":"Organization","name":"Scrum.org"}},{"@type":"EducationalOccupationalCredential","name":"BA (Hons) Politics","credentialCategory":"degree","recognizedBy":{"@type":"CollegeOrUniversity","name":"Queen Mary University of London"}}],"knowsAbout":["Product ownership","Scrum","Backlog management","Product roadmapping","User stories and acceptance criteria","Competitor and market analysis","Strategic communications","Media relations","Community organising","Public policy analysis","Open-source intelligence","Wildlife photography"],"address":{"@type":"PostalAddress","addressLocality":"London","addressCountry":"GB"},"email":"mailto:jiomiguelong@outlook.com","knowsLanguage":["en","tl","ceb","es"],"sameAs":["https://www.linkedin.com/in/jiomiguelong","https://www.instagram.com/gorjiouss/","https://x.com/surjionn","https://www.facebook.com/gorjiouss/"]},
+{"@type":"WebSite","@id":"https://jiomiguelong.uk/#website","url":"https://jiomiguelong.uk/","name":"Jio Miguel Ong","about":{"@id":"https://jiomiguelong.uk/#person"},"inLanguage":"en-GB"}
+]}
+</script>
+<link rel="preload" href="/assets/fonts/bricolage-grotesque-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="shared.css">
+<style>
+
+  /* ── HERO: name, one line, two buttons and a photo reel; the speck field fills the screen behind it ── */
+  .hero { padding-block: calc(var(--nav-h) + 104px) 80px; text-align: center; position: relative; }
+  /* Fixed to the viewport so it covers the whole screen; z-index -1 keeps it under every section but above
+     the page colour (which body paints on the canvas). Width and height are explicit: a canvas ignores inset. */
+  .speck-field { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+  /* One control for everything that keeps moving: specks, reel and strip */
+  .motion-toggle {
+    position: absolute; top: calc(var(--nav-h) + 16px); right: var(--gutter); z-index: 1;
+    display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px 0 14px;
+    border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink);
+    font-size: var(--t-xs); font-weight: 600; transition: border-color .18s;
+  }
+  .motion-toggle:hover { border-color: var(--ink); }
+  .motion-toggle svg { width: 12px; height: 12px; }
+  .nameplate { font-size: clamp(44px, 8.5vw, 96px); max-width: 14ch; margin: 0 auto 22px; }
+  .hero-lede {
+    font-size: clamp(19px, 2.1vw, 26px);
+    font-weight: 400; line-height: 1.38; letter-spacing: -.012em;
+    color: var(--ink-2);
+    max-width: 44ch; margin: 0 auto 30px;
+    text-wrap: balance;
+  }
+  .hero-lede .hi {
+    color: var(--ink); padding: .04em .3em; border-radius: 3px;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    background: linear-gradient(var(--lead-soft), var(--lead-soft)) left center / 0% 100% no-repeat;
+    animation: mark .6s .5s cubic-bezier(.2,.7,.2,1) forwards;
+  }
+  @keyframes mark { to { background-size: 100% 100%; } }
+  .hero-cta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 56px; }
+  .hero > .nameplate, .hero > .hero-lede, .hero > .hero-cta, .hero > .reel { animation: rise .8s cubic-bezier(.2,.7,.2,1) both; }
+  .hero > .hero-lede { animation-delay: .1s; }
+  .hero > .hero-cta { animation-delay: .18s; }
+  .hero > .reel { animation-delay: .28s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+
+  /* Photo reel: a dark card that crossfades and slowly zooms, with a pause control */
+  .reel {
+    position: relative; margin: 0; width: 100%;
+    aspect-ratio: 16 / 9; max-height: 74vh;
+    border-radius: var(--radius-card); overflow: hidden; background: #0D0B0A;
+    text-align: left; box-shadow: 0 1px 0 var(--line), 0 30px 60px -44px rgba(13,11,10,.45);
+  }
+  .reel img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    opacity: 0; transform: scale(1.07);
+    transition: opacity 1.1s ease-out, transform 8s cubic-bezier(.2,.7,.2,1);
+  }
+  .reel img.on { opacity: 1; transform: scale(1); }
+  .reel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 52%, rgba(13,11,10,.7)); pointer-events: none; }
+  .reel-bar {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 20px 24px; color: #F0EBE3;
+  }
+  .reel-cap { flex: 1 1 220px; min-width: 0; font-size: var(--t-sm); font-weight: 500; }
+  .reel-cap a { color: #F0EBE3; border-bottom: 1px solid rgba(240,235,227,.45); margin-left: 6px; white-space: nowrap; }
+  .reel-cap a:hover { border-color: #F0EBE3; }
+  .reel-dots { display: flex; gap: 2px; }
+  .reel-dot { width: 34px; height: 28px; padding: 0; display: flex; align-items: center; justify-content: center; }
+  .reel-dot::before { content: ''; width: 26px; height: 4px; border-radius: 2px; background: rgba(240,235,227,.35); transition: background-color .2s; }
+  .reel-dot[aria-current="true"]::before { background: #F0EBE3; }
+  .reel-toggle {
+    display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px 0 14px;
+    border-radius: var(--radius-pill); background: #F0EBE3; color: #0D0B0A;
+    font-size: var(--t-sm); font-weight: 600; transition: background-color .18s;
+  }
+  .reel-toggle:hover { background: #fff; }
+  .reel-toggle svg { width: 12px; height: 12px; }
+  .reel :focus-visible { outline-color: #F0EBE3; }
+
+  /* ── MARQUEE: the organisations, drifting sideways ── */
+  .marquee { position: relative; padding: 8px 0 8px; }
+  .mq-window {
+    overflow: hidden;
+    /* names fade out before the pause button (its right edge plus 12px), so none sits under it */
+    --mq-cut: calc(max(var(--gutter), (100% - var(--shell)) / 2 + var(--gutter)) + 48px);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 calc(100% - var(--mq-cut) - 90px), transparent calc(100% - var(--mq-cut)));
+            mask-image: linear-gradient(90deg, transparent, #000 7%, #000 calc(100% - var(--mq-cut) - 90px), transparent calc(100% - var(--mq-cut)));
+  }
+  .mq-track { display: flex; width: max-content; animation: mq 48s linear infinite; }
+  .marquee:hover .mq-track, .marquee.is-paused .mq-track { animation-play-state: paused; }
+  .mq-list { display: flex; gap: 10px; padding-right: 10px; }
+  .mq-item {
+    display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px 0 18px;
+    color: var(--muted); font-size: var(--t-md); font-weight: 500; letter-spacing: -.01em; white-space: nowrap;
+  }
+  .mq-item i { width: 7px; height: 7px; border-radius: 1px; background: var(--dim); flex: none; }
+  .mq-item i.a { background: var(--amber); } .mq-item i.t { background: var(--teal); } .mq-item i.p { background: var(--plum); }
+  .mq-toggle {
+    position: absolute; right: max(var(--gutter), calc((100% - var(--shell)) / 2 + var(--gutter))); top: 50%; transform: translateY(-50%);
+    width: 36px; height: 36px; border-radius: 50%; background: var(--bg); border: 1px solid var(--line-strong);
+    display: flex; align-items: center; justify-content: center; z-index: 1;
+  }
+  .mq-toggle svg { width: 12px; height: 12px; }
+  .mq-toggle .ico-play { display: none; }
+  .marquee.is-paused .mq-toggle .ico-pause { display: none; }
+  .marquee.is-paused .mq-toggle .ico-play { display: block; }
+  @keyframes mq { to { transform: translateX(-50%); } }
+
+  /* ── STATEMENT, typed when it scrolls into view ── */
+  .statement { padding-block: 136px; }
+  .statement p {
+    font-size: clamp(30px, 4vw, 54px); font-weight: 400; line-height: 1.1; letter-spacing: -.035em;
+    max-width: 24ch; text-wrap: balance;
+  }
+
+  /* ── SHOWCASE: the text stays pinned while its card scrolls past ── */
+  .work-frame { padding-block: 96px 24px; }
+  .showcase { padding: 64px 64px 72px; }
+  .sc-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .sc-head .section-title { margin-bottom: 0; }
+  .sc-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 64px; padding: 5vh 0; }
+  .sc-text { position: sticky; top: calc(50vh - 130px); align-self: start; padding: 20px 0; transition: opacity .45s ease-out; }
+  .sc-text h3 { font-size: clamp(28px, 3vw, 42px); font-weight: 440; letter-spacing: -.035em; line-height: 1.04; margin: 14px 0 14px; max-width: 16ch; }
+  .sc-text p { font-size: var(--t-md); line-height: 1.6; color: var(--ink-2); max-width: 42ch; }
+  .sc-text .btn { margin-top: 22px; }
+  .sc-card {
+    position: relative; overflow: hidden;
+    min-height: min(76vh, 620px); border-radius: var(--radius-card);
+    display: flex; align-items: center; justify-content: center; padding: 44px;
+  }
+  .sc-art { width: 100%; max-width: 440px; transition: transform .8s cubic-bezier(.2,.7,.2,1), opacity .8s ease-out; }
+  .showcase.js .sc-text { opacity: .7; }   /* the faintest fade that keeps every line at AA (body text needs 0.67) */
+  .showcase.js .sc-item.is-active .sc-text { opacity: 1; }
+  /* Cards out of focus recede by position and scale; the fade stays slight so their text keeps AA contrast. */
+  .showcase.js .sc-art { opacity: .94; transform: translateY(22px) scale(.96); }
+  .showcase.js .sc-item.is-active .sc-art { opacity: 1; transform: none; }
+  .sc-amber { background: var(--amber); color: #0D0B0A; }
+  .sc-teal  { background: var(--teal); color: #F0EBE3; }
+  .sc-plum  { background: var(--plum); color: #0D0B0A; }
+  .sc-panel { background: var(--bg); border: 1px solid var(--line); color: var(--ink); }
+
+  /* Card art: a story ticket */
+  .ticket { background: #FBFAF7; color: #0D0B0A; border-radius: var(--radius-panel); padding: 22px 24px; box-shadow: 0 30px 60px -30px rgba(13,11,10,.45); }
+  .tk-top { display: flex; justify-content: space-between; gap: 12px; font-size: var(--t-xs); font-weight: 600; color: rgba(13,11,10,.66); margin-bottom: 10px; }
+  .tk-top .tk-ready { color: var(--teal); }
+  .tk-title { font-size: var(--t-lg); font-weight: 600; letter-spacing: -.015em; margin-bottom: 14px; }
+  .ticket dl { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px 12px; font-size: var(--t-sm); line-height: 1.45; }
+  .ticket dt { font-weight: 600; }
+  .ticket dd { color: rgba(13,11,10,.84); }
+  .tk-note { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(13,11,10,.12); font-size: var(--t-xs); color: rgba(13,11,10,.66); }
+  /* Card art: big figures */
+  .figs { display: grid; gap: 26px; }
+  .figs strong { display: block; font-size: clamp(44px, 5.4vw, 72px); font-weight: 400; letter-spacing: -.045em; line-height: 1; }
+  .figs span { display: block; margin-top: 6px; font-size: var(--t-sm); line-height: 1.45; opacity: .88; max-width: 34ch; }
+  /* Card art: press note */
+  .press q { display: block; font-size: clamp(24px, 2.6vw, 34px); font-weight: 440; line-height: 1.2; letter-spacing: -.02em; quotes: none; }
+  .press p { margin-top: 16px; font-size: var(--t-sm); color: rgba(240,235,227,.8); }
+  .press-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .press-chips span { padding: 7px 12px; border-radius: var(--radius-pill); border: 1px solid rgba(240,235,227,.3); font-size: var(--t-xs); font-weight: 600; }
+  /* Card art: the convergence model */
+  .venn svg { width: 100%; height: auto; display: block; }
+  .venn text { font-family: inherit; }
+
+  /* ── SECTIONS ── */
+  .section { padding: 120px 0; border-top: 0; }
+  .section-title { font-size: clamp(32px, 3.6vw, 48px); font-weight: 440; letter-spacing: -.035em; line-height: 1.04; margin-bottom: 40px; }
+
+  /* ── ABOUT ── */
+  .about-prose { max-width: 62ch; }
+  .about-prose p { font-size: var(--t-md); line-height: 1.7; color: var(--ink-2); margin-bottom: 22px; }
+  .about-prose p:last-child { margin-bottom: 0; }
+  .about-prose strong { color: var(--ink); font-weight: 600; }
+  .glance { display: grid; gap: 14px; margin-bottom: 24px; }
+  .glance dt { font-size: var(--t-xs); color: var(--dim); margin-bottom: 2px; }
+  .glance dd { font-size: var(--t-sm); font-weight: 500; color: var(--ink); line-height: 1.35; }
+  .glance-tags { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 20px; border-top: 1px solid var(--line); }
+
+  /* ── HOW I WORK ── */
+  .how-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 56px; }
+  .how { padding-top: 18px; border-top: 1px solid var(--line-2); }
+  .how h3 { font-size: var(--t-xl); font-weight: 480; letter-spacing: -.025em; margin-bottom: 10px; }
+  .how p { font-size: var(--t-md); line-height: 1.65; color: var(--ink-2); max-width: 46ch; }
+  .how-more { margin-top: 10px; }
+  .how-more summary {
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer; list-style: none;
+    font-size: var(--t-sm); font-weight: 600; color: var(--lead-ink);
+    padding: 6px 12px 6px 10px; margin-left: -10px; border-radius: var(--radius-pill);
+    transition: background-color .18s;
+  }
+  .how-more summary::-webkit-details-marker { display: none; }
+  .how-more summary:hover { background: var(--lead-soft); }
+  .how-more summary::before {
+    content: ''; width: 6px; height: 6px; margin-left: 2px;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg); transition: transform .2s;
+  }
+  .how-more[open] summary::before { transform: rotate(45deg); }
+  .how-more p { margin-top: 8px; font-size: var(--t-sm); animation: fadein .35s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* ── CONTACT ── */
+  .contact { padding-block: 128px 136px; }
+  .contact-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: end; }
+  .contact h2 { font-size: var(--t-3xl); margin-bottom: 18px; max-width: 12ch; }
+  .contact-sub { font-size: var(--t-md); color: var(--ink-2); max-width: 46ch; line-height: 1.6; }
+  .contact-actions { display: grid; gap: 10px; min-width: 300px; }
+  .contact-more { margin-top: 8px; font-size: var(--t-sm); color: var(--muted); line-height: 1.6; }
+  .contact-more a { color: var(--ink); border-bottom: 1px solid var(--line-2); transition: border-color .18s; }
+  .contact-more a:hover { border-color: var(--ink); }
+  .copy-email.is-copied { background: #0D0B0A; color: #F0EBE3; border-color: #0D0B0A; }
+
+  /* Lists stagger in as they arrive; without JavaScript they are simply visible */
+  .rev { transform: translateY(10px); }   /* moves only: the text is never hidden (DESIGN, section 5) */
+  .rev.in { transform: none; transition: transform .55s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0ms); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-lede .hi { background-size: 100% 100%; animation: none; }
+    .rev { opacity: 1; transform: none; }
+    .reel img { transform: none !important; }
+    .mq-track { animation: none; width: auto; flex-wrap: wrap; justify-content: center; }
+    .mq-list[aria-hidden="true"], .mq-toggle { display: none; }
+    .mq-window { -webkit-mask-image: none; mask-image: none; }
+    .mq-list { flex-wrap: wrap; justify-content: center; padding: 0 var(--gutter); }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1000px) {
+    .contact-grid { grid-template-columns: 1fr; }
+    .contact-actions { min-width: 0; max-width: 420px; }
+    .sc-item { gap: 36px; }
+  }
+  @media (max-width: 820px) {
+    .hero { padding-block: calc(var(--nav-h) + 56px) 48px; }
+    .motion-toggle { top: calc(var(--nav-h) + 6px); height: 44px; }
+    .nameplate { font-size: clamp(44px, 12vw, 72px); }
+    .hero-cta { margin-bottom: 36px; }
+    .reel { aspect-ratio: 4 / 3; }
+    .reel-bar { padding: 14px 16px; gap: 10px; }
+    .reel-cap { flex-basis: 100%; }
+    .mq-item { height: 42px; }
+    .mq-toggle { width: 44px; height: 44px; }
+    /* the names fade out before the pause button, so none slides underneath it */
+    .mq-window {
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 calc(100% - 120px), transparent calc(100% - 70px));
+              mask-image: linear-gradient(90deg, transparent, #000 7%, #000 calc(100% - 120px), transparent calc(100% - 70px));
+    }
+    .statement { padding-block: 88px; }
+    .work-frame { padding-block: 56px 8px; }
+    .work-frame { padding-inline: 0; }
+    .showcase { padding: 40px var(--gutter) 28px; border-inline: 0; }
+    .sc-item { grid-template-columns: 1fr; gap: 18px; padding: 28px 0; }
+    .sc-text { position: static; padding: 0; }
+    .showcase.js .sc-text { opacity: 1; }
+    .sc-card { min-height: 0; padding: 28px 20px; }
+    .ticket dl { grid-template-columns: 1fr; gap: 2px; }
+    .ticket dd { margin-bottom: 8px; }
+    .section { padding: 80px 0; }
+    .how-grid { grid-template-columns: 1fr; gap: 28px; }
+    .contact { padding-block: 72px 80px; }
+  }
+</style>
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to main content</a>
+
+<nav class="nav" aria-label="Main">
+  <a href="/" class="nav-brand">Jio Miguel Ong</a>
+  <ul class="nav-menu" id="nav-menu">
+    <li><a href="/" class="nav-link" aria-current="page">About</a></li>
+    <li><a href="/work" class="nav-link">Work</a></li>
+    <li><a href="/writing" class="nav-link">Writing</a></li>
+    <li><a href="/experience" class="nav-link">Experience</a></li>
+    <li><a href="/photography" class="nav-link">Photography</a></li>
+    <li><a href="/bookshelf" class="nav-link">Bookshelf</a></li>
+    <li><a href="#contact" class="nav-link nav-cta">Get in touch</a></li>
+  </ul>
+  <div class="nav-end">
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Menu">
+      <svg class="ico-open" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+      <svg class="ico-close" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l10 10M15 5 5 15"/></svg>
+    </button>
+  </div>
+</nav>
+
+<main id="main">
+
+  <section class="hero shell" aria-label="Introduction">
+    <button type="button" class="motion-toggle" hidden><svg viewBox="0 0 12 12" aria-hidden="true" fill="currentColor"><rect x="2" y="1" width="3" height="10" rx="1"/><rect x="7" y="1" width="3" height="10" rx="1"/></svg><span>Pause motion</span></button>
+    <h1 class="display nameplate">Jio Miguel Ong</h1>
+    <p class="hero-lede"><span class="hi">Product Owner at Car Planet UK.</span> Politics graduate and communications officer, from Cebu and based in London.</p>
+    <div class="hero-cta">
+      <a href="#work" class="btn btn-ghost">Selected work</a>
+      <a href="#contact" class="btn btn-lead">Get in touch</a>
+    </div>
+    <figure class="reel" aria-label="Photography reel">
+      <img class="on" src="photos/web/dsc_0597.jpg" srcset="photos/reel/dsc_0597-640.webp 640w, photos/reel/dsc_0597-768.webp 768w, photos/reel/dsc_0597-1024.webp 1024w, photos/reel/dsc_0597-1600.webp 1600w, photos/reel/dsc_0597-1800.webp 1800w" sizes="(min-width: 1200px) 1136px, 92vw" alt="Greylag goose" width="1800" height="1200" fetchpriority="high">
+      <img data-src="photos/web/dsc_1262.jpg" data-srcset="photos/reel/dsc_1262-640.webp 640w, photos/reel/dsc_1262-768.webp 768w, photos/reel/dsc_1262-1024.webp 1024w, photos/reel/dsc_1262-1600.webp 1600w, photos/reel/dsc_1262-1800.webp 1800w" sizes="(min-width: 1200px) 1136px, 92vw" alt="Blue-grey pigeon with a red eye, half-hidden among large leaves" width="1800" height="1200">
+      <img data-src="photos/web/dsc_0652.jpg" data-srcset="photos/reel/dsc_0652-640.webp 640w, photos/reel/dsc_0652-768.webp 768w, photos/reel/dsc_0652-1024.webp 1024w, photos/reel/dsc_0652-1600.webp 1600w, photos/reel/dsc_0652-1800.webp 1800w" sizes="(min-width: 1200px) 1136px, 92vw" alt="Honeybee" width="1800" height="1200">
+      <img data-src="photos/web/dsc_0699.jpg" data-srcset="photos/reel/dsc_0699-640.webp 640w, photos/reel/dsc_0699-768.webp 768w, photos/reel/dsc_0699-1024.webp 1024w, photos/reel/dsc_0699-1600.webp 1600w, photos/reel/dsc_0699-1800.webp 1800w" sizes="(min-width: 1200px) 1136px, 92vw" alt="Pink camellia flower resting on a glossy leaf" width="1800" height="1200">
+      <figcaption class="reel-bar">
+        <span class="reel-cap"><span class="reel-now">Greylag goose</span>. Shot on a Nikon Z50. <a href="/photography">See the gallery</a></span>
+        <span class="reel-dots" hidden>
+          <button type="button" class="reel-dot" aria-label="Show photo 1 of 4" aria-current="true"></button>
+          <button type="button" class="reel-dot" aria-label="Show photo 2 of 4"></button>
+          <button type="button" class="reel-dot" aria-label="Show photo 3 of 4"></button>
+          <button type="button" class="reel-dot" aria-label="Show photo 4 of 4"></button>
+        </span>
+        <button type="button" class="reel-toggle" hidden><svg viewBox="0 0 12 12" aria-hidden="true" fill="currentColor"><rect x="2" y="1" width="3" height="10" rx="1"/><rect x="7" y="1" width="3" height="10" rx="1"/></svg><span>Pause reel</span></button>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="marquee" aria-label="Organisations I have worked and studied with">
+    <div class="mq-window">
+      <div class="mq-track">
+        <ul class="mq-list">
+          <li class="mq-item"><i class="a"></i>Car Planet UK</li>
+          <li class="mq-item"><i class="a"></i>CIRQL</li>
+          <li class="mq-item"><i class="a"></i>Mayerfeld Consulting</li>
+          <li class="mq-item"><i class="a"></i>Varaha Infra</li>
+          <li class="mq-item"><i class="p"></i>Citizens UK</li>
+          <li class="mq-item"><i class="t"></i>St John Ambulance</li>
+          <li class="mq-item"><i class="p"></i>St Luke's Community Centre</li>
+          <li class="mq-item"><i></i>Queen Mary University of London</li>
+          <li class="mq-item"><i></i>Scrum.org</li>
+          <li class="mq-item"><i></i>Ateneo de Cebu</li>
+          <li class="mq-item"><i></i>University of San Jose-Recoletos</li>
+        </ul>
+        <ul class="mq-list" aria-hidden="true">
+          <li class="mq-item"><i class="a"></i>Car Planet UK</li>
+          <li class="mq-item"><i class="a"></i>CIRQL</li>
+          <li class="mq-item"><i class="a"></i>Mayerfeld Consulting</li>
+          <li class="mq-item"><i class="a"></i>Varaha Infra</li>
+          <li class="mq-item"><i class="p"></i>Citizens UK</li>
+          <li class="mq-item"><i class="t"></i>St John Ambulance</li>
+          <li class="mq-item"><i class="p"></i>St Luke's Community Centre</li>
+          <li class="mq-item"><i></i>Queen Mary University of London</li>
+          <li class="mq-item"><i></i>Scrum.org</li>
+          <li class="mq-item"><i></i>Ateneo de Cebu</li>
+          <li class="mq-item"><i></i>University of San Jose-Recoletos</li>
+        </ul>
+      </div>
+    </div>
+    <button type="button" class="mq-toggle" aria-label="Pause the moving list" hidden>
+      <svg class="ico-pause" viewBox="0 0 12 12" aria-hidden="true" fill="currentColor"><rect x="2" y="1" width="3" height="10" rx="1"/><rect x="7" y="1" width="3" height="10" rx="1"/></svg>
+      <svg class="ico-play" viewBox="0 0 12 12" aria-hidden="true" fill="currentColor"><path d="M3 1.5v9l7.5-4.5z"/></svg>
+    </button>
+  </section>
+
+  <section class="statement plate-ink" aria-label="In short">
+    <div class="shell"><p>I turn research into roadmaps, write requirements a developer can test, and keep a human check on everything AI touches.</p></div>
+  </section>
+
+  <section id="work" class="shell work-frame" aria-label="Selected work">
+    <div class="showcase framed">
+    <div class="sc-head">
+      <h2 class="section-title">Selected work</h2>
+      <a href="/work" class="btn btn-ghost">Read the case studies</a>
+    </div>
+
+    <article class="sc-item is-active">
+      <div class="sc-text">
+        <span class="tag tag-amber">Product</span>
+        <h3>One roadmap, written so it can be tested</h3>
+        <p>At Car Planet UK I own the backlog, roadmap and release testing for a portfolio of in-house web, mobile and AI products, with requests from sales, operations, finance and HR in one roadmap. More than 200 tickets in my first eight weeks, every story with Given/When/Then criteria.</p>
+        <a href="/writing/ticket-memory" class="btn btn-ghost">How I write a ticket</a>
+      </div>
+      <div class="sc-card sc-amber">
+        <div class="sc-art ticket">
+          <div class="tk-top"><span>Story</span><span class="tk-ready">Ready for sprint</span></div>
+          <p class="tk-title">Filter events by date</p>
+          <dl>
+            <dt>User story</dt><dd>As a student, I want to filter events by date, so that I only see what I can attend.</dd>
+            <dt>Given</dt><dd>I am on the events list</dd>
+            <dt>When</dt><dd>I choose "This weekend"</dd>
+            <dt>Then</dt><dd>only Saturday and Sunday events are shown</dd>
+            <dt>Out of scope</dt><dd>Saving a filter for next time</dd>
+          </dl>
+          <p class="tk-note">An illustrative example of the format, not a real ticket.</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="sc-item">
+      <div class="sc-text">
+        <span class="tag tag-amber">Strategy</span>
+        <h3>Research that moves a roadmap</h3>
+        <p>At CIRQL, an AI-assisted competitor analysis of more than ten platforms found the gaps that changed the 2026 roadmap. At Varaha Infra, ten months of sector reporting informed leadership's planning and risk assessment.</p>
+        <a href="/work#cirql" class="btn btn-ghost">The CIRQL case study</a>
+      </div>
+      <div class="sc-card sc-amber">
+        <div class="sc-art figs">
+          <div><strong>10+</strong><span>event-discovery and campus-social platforms analysed, including Eventbrite, Meetup and Ticketmaster UK</span></div>
+          <div><strong>1–2 hrs</strong><span>for the analysis stage, against a full day of manual research</span></div>
+          <div><strong>Apr → Aug</strong><span>the user-acquisition push, moved so development and UI/UX work came first</span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="sc-item">
+      <div class="sc-text">
+        <span class="tag tag-plum">Organising</span>
+        <h3>Campaigns that reach a decision-maker</h3>
+        <p>With Citizens UK in East London I delivered the V&amp;A Living Wage campaign's communications end to end, from scripting and filming student testimony to the formal accountability submission to the Mayor of London.</p>
+        <a href="/work#living-wage" class="btn btn-ghost">The Citizens UK case study</a>
+      </div>
+      <div class="sc-card sc-plum">
+        <div class="sc-art figs">
+          <div><strong>Mayor</strong><span>of London, the decision-maker the formal accountability submission went to, at Tower Hamlets Town Hall</span></div>
+          <div><strong>10+</strong><span>campaign events with running orders and speech timings drafted</span></div>
+          <div><strong>~25%</strong><span>faster campaign materials, with every piece reviewed for audience fit</span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="sc-item">
+      <div class="sc-text">
+        <span class="tag tag-teal">Communications</span>
+        <h3>Stories that earn coverage</h3>
+        <p>As Regional Communications, Media and PR Officer for St John Ambulance I draft and place press releases, gather real case studies and work with the national press team on editorial and safeguarding standards.</p>
+        <a href="/work#st-john" class="btn btn-ghost">The St John Ambulance case study</a>
+      </div>
+      <div class="sc-card sc-teal">
+        <div class="sc-art press">
+          <q>Published coverage in the Enfield Independent for National Volunteers' Week.</q>
+          <p>One of the regional and national placements behind first-aid awareness and volunteer recruitment.</p>
+          <div class="press-chips"><span>Press releases</span><span>Case studies</span><span>Broadcast, print and social</span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="sc-item">
+      <div class="sc-text">
+        <span class="tag tag-plum">Research</span>
+        <h3>Why disinformation worked in 2022</h3>
+        <p>My dissertation builds a convergence model of the 2022 Philippine presidential election: disinformation as a conditional catalyst, powerful only where it met prior political commitments and contested historical memory.</p>
+        <a href="/research" class="btn btn-ghost">Read the research</a>
+      </div>
+      <div class="sc-card sc-panel">
+        <div class="sc-art venn">
+          <svg viewBox="0 0 400 360" role="img" aria-label="The convergence model: narrative competition, networked disinformation and memory politics overlap, and the overlap is the conditional catalyst">
+            <g style="mix-blend-mode:multiply">
+              <circle cx="145" cy="135" r="105" fill="#EDB183" opacity=".75"/>
+              <circle cx="255" cy="135" r="105" fill="#1E555C" opacity=".55"/>
+              <circle cx="200" cy="230" r="105" fill="#D4636E" opacity=".6"/>
+            </g>
+            <text x="98" y="105" text-anchor="middle" font-size="15" font-weight="700" fill="#0D0B0A">Narrative</text>
+            <text x="98" y="123" text-anchor="middle" font-size="15" font-weight="700" fill="#0D0B0A">competition</text>
+            <text x="302" y="105" text-anchor="middle" font-size="15" font-weight="700" fill="#0D0B0A">Networked</text>
+            <text x="302" y="123" text-anchor="middle" font-size="15" font-weight="700" fill="#0D0B0A">disinformation</text>
+            <text x="200" y="300" text-anchor="middle" font-size="15" font-weight="700" fill="#0D0B0A">Memory politics</text>
+            <text x="200" y="171" text-anchor="middle" font-size="14" font-weight="700" fill="#0D0B0A">Conditional</text>
+            <text x="200" y="188" text-anchor="middle" font-size="14" font-weight="700" fill="#0D0B0A">catalyst</text>
+          </svg>
+        </div>
+      </div>
+    </article>
+    </div>
+  </section>
+
+  <section id="about" class="section" aria-label="About">
+    <div class="shell rail-layout" style="padding-bottom:0">
+      <aside class="rail">
+        <dl class="glance">
+          <div><dt>Name</dt><dd>Jio Miguel Ong</dd></div>
+          <div><dt>Role</dt><dd>Product Owner, Car Planet UK</dd></div>
+          <div><dt>Based</dt><dd>London, United Kingdom</dd></div>
+          <div><dt>From</dt><dd>Cebu, Philippines</dd></div>
+          <div><dt>Degree</dt><dd>BA (Hons) Politics, 2:1, Queen Mary University of London</dd></div>
+          <div><dt>Certified</dt><dd>Scrum.org PSPO II (99.3%) and PSPO I (100%)</dd></div>
+          <div><dt>Languages</dt><dd>English, Tagalog, Cebuano, Spanish</dd></div>
+        </dl>
+        <div class="glance-tags">
+          <span class="chip chip-amber">Strategy</span>
+          <span class="chip chip-amber">Product</span>
+          <span class="chip chip-teal">Comms</span>
+          <span class="chip chip-plum">Organising</span>
+          <span class="chip">OSINT</span>
+        </div>
+      </aside>
+      <div>
+        <h2 class="section-title">About</h2>
+        <div class="about-prose">
+          <p>I'm a Product Owner in London, working across product, strategy and politics. At <strong>Car Planet UK</strong> I own the backlog, roadmap and release testing for a portfolio of in-house web, mobile and AI products used daily across the business, prioritising requests from sales, operations, finance and HR into one roadmap for a single development team. Before that I was a <strong>Product Management and Strategy Associate at CIRQL</strong>, turning competitor analysis and user feedback into roadmap decisions and working hands-on on growth.</p>
+          <p>That product instinct grew out of a political education. I am a <strong>Politics graduate of Queen Mary University of London</strong>, with Upper Second Class Honours and a dissertation on how disinformation, voter predispositions and contested historical memory shaped the 2022 Philippine presidential election.</p>
+          <p>Alongside this I serve as <strong>Regional Communications, Media and PR Officer</strong> for St John Ambulance, have organised in East London with <strong>Citizens UK</strong>, and spent four years as a freelance <strong>open-source investigator</strong>. I research, build, write, film and organise.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="section" aria-label="How I work">
+    <div class="shell">
+      <h2 class="section-title">How I work</h2>
+      <div class="how-grid">
+        <div class="how">
+          <h3>Write it down before building it</h3>
+          <p>Every story I hand over carries a user story, Given/When/Then acceptance criteria, what is out of scope, and the teams it depends on. Big pieces get split into sub-tasks the developers can estimate.</p>
+          <details class="how-more"><summary>In practice</summary><p>200+ Jira tickets in my first eight weeks at Car Planet UK, with every story written this way and the large pieces broken into sub-tasks the team could estimate.</p></details>
+        </div>
+        <div class="how">
+          <h3>Verify before describing</h3>
+          <p>Before a ticket says what the product does today, I check the product's own data. Guessing at current behaviour is how bugs get written into requirements.</p>
+          <details class="how-more"><summary>In practice</summary><p>At CIRQL I read the app's Flutter, Dart and Firebase code with AI assistance before scoping features, which cut scoping time by about a working day and let me argue feasibility from the code rather than from assumptions.</p></details>
+        </div>
+        <div class="how">
+          <h3>Design first, then build</h3>
+          <p>A redesign starts as a canvas the team can review, and the decisions get captured as a shared design language, so the next module is consistent with the last without anyone re-deciding.</p>
+          <details class="how-more"><summary>In practice</summary><p>At Car Planet UK a redesign went to review as a design canvas before any build, and delivery was re-sequenced design-first after that review.</p></details>
+        </div>
+        <div class="how">
+          <h3>AI for speed, people for judgement</h3>
+          <p>I use AI to compress research, drafting and code reading, and keep a human check on everything it touches: manual verification on the dissertation, review for audience fit on campaign material, and legal and data-protection review before any customer data is used.</p>
+          <details class="how-more"><summary>In practice</summary><p>Dissertation research moved about 40 per cent faster with manual verification throughout. Citizens UK campaign materials came together about 25 per cent faster, with every piece reviewed for audience fit. A call-deflection pilot for an AI assistant was scoped with legal and data-protection review before a single transcript was used.</p></details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="section contact plate-teal" aria-label="Contact">
+    <div class="shell contact-grid">
+      <div>
+        <h2 class="display">Let's build something.</h2>
+        <p class="contact-sub">Open to conversations about product and strategy, communications and campaigns. The fastest way to reach me is email or LinkedIn.</p>
+      </div>
+      <div class="contact-actions">
+        <a href="mailto:jiomiguelong@outlook.com" class="btn btn-lead">Email jiomiguelong@outlook.com</a>
+        <button type="button" class="btn btn-ghost copy-email" data-email="jiomiguelong@outlook.com" aria-live="polite">Copy the address</button>
+        <a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener" class="btn btn-ghost">Connect on LinkedIn</a>
+        <p class="contact-more">Or read the <a href="/experience">full role history</a> and find <a href="/socials">all my channels</a>.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <nav class="shell foot-cols" aria-label="Footer">
+    <div class="fc-brand">
+      <a href="/" class="fc-mark"><img src="/assets/favicon.svg" alt="" width="34" height="34">Jio Miguel Ong</a>
+      <p>Product Owner in London, from Cebu. Product, strategy, organising and communications.</p>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Work</p>
+      <a href="/work">Case studies</a>
+      <a href="/writing">Writing</a>
+      <a href="/research">Research</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Background</p>
+      <a href="/experience">Experience</a>
+      <a href="/education">Education</a>
+      <a href="/timeline">Timeline</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">More</p>
+      <a href="/photography">Photography</a>
+      <a href="/now">Now</a>
+      <a href="/uses">Uses</a>
+      <a href="/colophon">Colophon</a>
+      <a href="/privacy">Privacy</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Elsewhere</p>
+      <a href="mailto:jiomiguelong@outlook.com">Email</a>
+      <a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="/socials">All channels</a>
+    </div>
+  </nav>
+  <div class="shell foot">
+    <span>© 2026 Jio Miguel Ong, London</span>
+    <a href="#main">Back to top</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var IO = 'IntersectionObserver' in window;
+
+  /* Everything that keeps moving (specks, reel, strip) registers here, so one button can stop or restart it all.
+     Its label follows the parts: while any of them is moving it offers to pause. */
+  var PAUSE_ICON = '<rect x="2" y="1" width="3" height="10" rx="1"/><rect x="7" y="1" width="3" height="10" rx="1"/>';
+  var PLAY_ICON = '<path d="M3 1.5v9l7.5-4.5z"/>';
+  var movers = [], allBtn = document.querySelector('.motion-toggle');
+  function anyMoving() { return movers.some(function (m) { return m.moving(); }); }
+  function syncAll() {
+    if (!allBtn) return;
+    var on = anyMoving();
+    allBtn.querySelector('span').textContent = on ? 'Pause motion' : 'Play motion';
+    allBtn.querySelector('svg').innerHTML = on ? PAUSE_ICON : PLAY_ICON;
+  }
+
+  /* Speck field: small dashes in the brand colours drift slowly up the whole screen. Near the pointer
+     they are pushed onto a slowly turning ring and take on colour, like iron filings round a magnet,
+     then drift on when it moves away. Motion is force-based (nothing snaps to a target), so specks never
+     jump across the ring. Still when motion is reduced. */
+  if (window.requestAnimationFrame) {
+    var cv = document.createElement('canvas');
+    cv.className = 'speck-field'; cv.setAttribute('aria-hidden', 'true');
+    document.body.insertBefore(cv, document.body.firstChild);
+    var ctx = cv.getContext('2d'), dots = [], W = 0, H = 0, R = 160, ROUT = 350, running = false, held = false;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var BRAND = [[237, 177, 131], [30, 85, 92], [212, 99, 110]], INK = [13, 11, 10];
+    var P = { x: -1e4, y: -1e4, k: 0, on: false };
+    /* Easter egg: a click or tap flings the nearby specks outwards, then they drift back to a ring round
+       that spot (or round the pointer, if it is still on the page) and carry on as before. B is the spot. */
+    var B = { x: 0, y: 0 }, FLY = 100, BACK = 78;
+    /* Hold to charge (mouse only): pressing and holding on empty hero space pulls the ring in tighter, wider
+       and faster; letting go fires a bigger burst, scaled by how long it was held. CH is the eased charge
+       (0 to 1). At CH = 0 every multiplier below is exactly 1, so the hover ring is unchanged. */
+    var HOLD = null, CH = 0, CHARGE_MS = 1100, HOLD_MIN = 200;
+    /* Rare comet: about one visit in 5 (or with ?comet in the address), once a session, a small comet
+       crosses the hero. If the pointer's ring is on the page it is pulled in, spirals down and pops the
+       ring with a small burst; otherwise it simply crosses and leaves. */
+    var comet = null;
+    /* Speed spin (mouse only, in the hero): a fast flick of the pointer spins the ring up; SPIN eases back
+       to 0 over a few seconds. At SPIN = 0 the ring turns at its normal speed. */
+    var SPIN = 0, lastMove = null;
+    /* Colour egg: typing the arrow-key sequence up up down down left right left right B A gives every resting
+       speck its brand colour (teal, plum or amber) for the rest of the visit; typing it again turns it off. */
+    var BRANDED = false;
+    try { BRANDED = sessionStorage.getItem('brandSpecks') === '1'; } catch (err) {}
+
+    function spawn(x, y) {
+      var c = BRAND[Math.floor(Math.random() * 3)], up = 0.12 + Math.random() * 0.3;
+      return {
+        x: x, y: y, vx: 0, vy: -up, up: up, ph: Math.random() * 6.3, inf: 0,
+        len: 3 + Math.random() * 7, a: Math.random() * Math.PI * 2, va: (Math.random() - 0.5) * 0.006,
+        c: c, ink: Math.random() >= 0.3, o: 0.3 + Math.random() * 0.35,
+        rj: 0.72 + Math.random() * 0.56
+      };
+    }
+    function tint(d) { d.rest = BRANDED || !d.ink ? d.c : INK; d.rs = null; return d; }
+    /* The bitmap always matches the canvas's on-screen size, so specks are never stretched and the ring
+       sits exactly under the pointer. Existing specks are kept on resize; only the count is topped up. */
+    function size() {
+      var w = cv.clientWidth, h = cv.clientHeight;
+      if (!w || !h || (w === W && h === H)) return;
+      W = w; H = h;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      R = Math.max(110, Math.min(200, W * 0.13)); ROUT = R * 2.2;
+      var n = Math.min(600, Math.round(W * H / 3600));
+      while (dots.length < n) dots.push(tint(spawn(Math.random() * W, Math.random() * H)));
+      dots.length = n;
+    }
+    /* Resting specks fade to a quiet texture once the hero has scrolled away, so body text stays easy to
+       read; specks caught in the pointer's ring keep full colour anywhere on the page. */
+    /* The hero's bottom edge is measured on resize and once fonts and images settle, not on every frame:
+       reading layout each frame forced the browser to lay the page out again whenever anything changed. */
+    var hero = document.querySelector('.hero'), heroEnd = 0;
+    function measureHero() { heroEnd = hero ? hero.offsetTop + hero.offsetHeight : H; }
+    function draw() {
+      ctx.clearRect(0, 0, W, H); ctx.lineCap = 'round'; ctx.lineWidth = 2;
+      var end = heroEnd || H, calm = Math.max(0.3, Math.min(1, 1 - 0.7 * (window.scrollY - end * 0.4) / (end * 0.6)));
+      for (var i = 0; i < dots.length; i++) {
+        var d = dots[i], f = d.inf, sp = Math.sqrt(d.vx * d.vx + d.vy * d.vy) || 1;
+        /* blend the speck's own heading with its direction of travel, so ringed specks point round the ring */
+        var hx = Math.cos(d.a) * (1 - f) + d.vx / sp * f, hy = Math.sin(d.a) * (1 - f) + d.vy / sp * f, hl0 = Math.sqrt(hx * hx + hy * hy) || 1;
+        var hl = d.len * (1 + f * 0.5) / 2, dx = hx / hl0 * hl, dy = hy / hl0 * hl;
+        /* most specks are at rest (f = 0): reuse their colour string rather than build one per speck per frame */
+        if (f < 0.002) ctx.strokeStyle = d.rs || (d.rs = 'rgb(' + d.rest[0] + ',' + d.rest[1] + ',' + d.rest[2] + ')');
+        else {
+          var r = Math.round(d.rest[0] + (d.c[0] - d.rest[0]) * f), g = Math.round(d.rest[1] + (d.c[1] - d.rest[1]) * f), b = Math.round(d.rest[2] + (d.c[2] - d.rest[2]) * f);
+          ctx.strokeStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+        }
+        ctx.globalAlpha = d.o * calm + (0.9 - d.o * calm) * f;
+        ctx.beginPath(); ctx.moveTo(d.x - dx, d.y - dy); ctx.lineTo(d.x + dx, d.y + dy); ctx.stroke();
+      }
+      if (comet) drawComet();
+      ctx.globalAlpha = 1;
+    }
+    /* The comet: a plum head with a tapering amber tail of its last few positions. */
+    function drawComet() {
+      var tr = comet.trail, n = tr.length, fade = comet.fade;
+      ctx.strokeStyle = 'rgb(237,177,131)';
+      for (var j = 1; j < n; j++) {
+        var q = j / n;
+        ctx.globalAlpha = 0.9 * q * fade; ctx.lineWidth = 0.8 + 3 * q;
+        ctx.beginPath(); ctx.moveTo(tr[j - 1][0], tr[j - 1][1]); ctx.lineTo(tr[j][0], tr[j][1]); ctx.stroke();
+      }
+      ctx.globalAlpha = fade; ctx.fillStyle = 'rgb(212,99,110)';
+      ctx.beginPath(); ctx.arc(comet.x, comet.y, 3.2, 0, 6.2832); ctx.fill();
+      ctx.lineWidth = 2;
+    }
+    function moveComet() {
+      var c = comet;
+      c.age++;
+      if (c.cx === undefined && P.on && P.k > 0.5) {
+        /* gravity towards the ring: gentle far away, strong close in; captured once it reaches the ring */
+        var gx = P.x - c.x, gy = P.y - c.y, gd = Math.sqrt(gx * gx + gy * gy) || 1, acc = Math.min(1.2, 70 / Math.max(gd, 40));
+        c.vx += gx / gd * acc; c.vy += gy / gd * acc;
+        var sp = Math.sqrt(c.vx * c.vx + c.vy * c.vy); if (sp > 9) { c.vx *= 9 / sp; c.vy *= 9 / sp; }
+        if (gd < R) { c.cx = P.x; c.cy = P.y; c.r0 = gd; c.ang = Math.atan2(c.y - P.y, c.x - P.x); c.spin = 0; }
+      }
+      if (c.cx !== undefined) {
+        /* spiral in over ~0.7 s, following the pointer if it moves, then pop the ring */
+        if (P.on) { c.cx += (P.x - c.cx) * 0.2; c.cy += (P.y - c.cy) * 0.2; }
+        c.spin++;
+        var k = c.spin / 42, rr = c.r0 * (1 - k) * (1 - k);
+        c.ang += 0.12 + 0.25 * k;
+        c.x = c.cx + Math.cos(c.ang) * rr; c.y = c.cy + Math.sin(c.ang) * rr;
+        if (c.spin >= 42) { comet = null; burst(c.cx, c.cy, 0.65); return; }
+      } else { c.x += c.vx; c.y += c.vy; }
+      c.trail.push([c.x, c.y]); if (c.trail.length > 20) c.trail.shift();
+      if (c.age > 40 && (c.x < -60 || c.x > W + 60 || c.y < -60 || c.y > H + 60)) comet = null;
+      else if (c.age > 600) { c.fade -= 0.04; if (c.fade <= 0) comet = null; }
+    }
+    function launchComet() {
+      var fromLeft = Math.random() < 0.5, end = heroEnd || H, sx = fromLeft ? -20 : W + 20, sy = Math.random() * Math.min(H, end) * 0.35;
+      /* aim at the pointer when it is on the page, otherwise across the hero and down */
+      var tx = P.on ? P.x : (fromLeft ? W * 0.8 : W * 0.2), ty = P.on ? P.y : Math.min(H, end) * (0.5 + Math.random() * 0.3);
+      var dx = tx - sx, dy = ty - sy, dl = Math.sqrt(dx * dx + dy * dy) || 1, v = 6.5;
+      comet = { x: sx, y: sy, vx: dx / dl * v, vy: dy / dl * v, trail: [], age: 0, fade: 1 };
+      start();
+    }
+    function step(t) {
+      P.k += ((P.on ? 1 : 0) - P.k) * 0.06;
+      var chT = HOLD && HOLD.mouse ? Math.max(0, Math.min(1, (performance.now() - HOLD.t0 - HOLD_MIN) / CHARGE_MS)) : 0;
+      CH += (chT - CH) * (chT > CH ? 0.12 : 0.08);
+      if (CH < 0.001) CH = 0;
+      SPIN *= 0.99; if (SPIN < 0.005) SPIN = 0;
+      var rk = 1 - 0.45 * CH, rout = ROUT * (1 + 0.35 * CH), sk = (1 + 1.5 * CH) * (1 + SPIN);
+      if (comet) moveComet();
+      for (var i = 0; i < dots.length; i++) {
+        var d = dots[i], w = 0;
+        /* free drift: ease towards a slow upward float with a gentle sideways sway */
+        d.vx += (Math.sin(t * 0.4 + d.ph) * 0.12 - d.vx) * 0.03;
+        d.vy += (-d.up - d.vy) * 0.03;
+        if (d.bt) {
+          /* burst speck: free flight first, then a spring back to the ring with damping that grows as it
+             arrives; it keeps its colour while it is out. Specks that were not flung skip all of this. */
+          if (d.bt < BACK) {
+            var cx = P.on ? P.x : B.x, cy = P.on ? P.y : B.y, bx = d.x - cx, by = d.y - cy, bd = Math.sqrt(bx * bx + by * by) || 1;
+            var ramp = Math.min(1, (BACK - d.bt) / 30), bp = (R * d.rj - bd) * 0.004 * ramp;
+            d.vx += bx / bd * bp; d.vy += by / bd * bp;
+            d.vx *= 1 - 0.05 * ramp; d.vy *= 1 - 0.05 * ramp;
+          }
+          w = Math.min(1, d.bt / 30); d.bt--;
+        }
+        if (P.k > 0.002 && !(d.bt >= BACK)) {
+          var ex = d.x - P.x, ey = d.y - P.y, dq = ex * ex + ey * ey;
+          if (dq < rout * rout && dq > 0.0001) {
+            var dist = Math.sqrt(dq);
+            var s = 1 - dist / rout, ux = ex / dist, uy = ey / dist;
+            var rw = P.k * s * s * (3 - 2 * s);
+            /* a spring towards the ring's radius, a steady sideways push to turn it, and extra damping;
+               rk, sk and rout are 1, 1 and ROUT unless a hold is charging or a flick is spinning */
+            var pull = (R * rk * d.rj - dist) * 0.005 * (1 + 0.6 * SPIN) * rw, spin = 0.1 * sk * rw;
+            d.vx += ux * pull - uy * spin; d.vy += uy * pull + ux * spin;
+            d.vx *= 1 - 0.07 * rw; d.vy *= 1 - 0.07 * rw;
+            if (rw > w) w = rw;
+          }
+        }
+        d.x += d.vx; d.y += d.vy; d.a += d.va;
+        d.inf += (w - d.inf) * 0.1;
+        if (d.y < -12 || d.y > H + 60) { d.x = Math.random() * W; d.y = H + 12; d.vx = 0; d.vy = -d.up; d.inf = 0; d.bt = 0; }
+        if (d.x < -12) { d.x += W + 24; d.bt = 0; } else if (d.x > W + 12) { d.x -= W + 24; d.bt = 0; }
+      }
+    }
+    function tick(now) {
+      if (document.hidden || held) { running = false; return; }
+      step(now / 1000); draw();
+      requestAnimationFrame(tick);
+    }
+    function start() { if (!running && !reduce && !held && !document.hidden) { running = true; requestAnimationFrame(tick); } }
+    function aim(e) {
+      if (e.pointerType === 'mouse' && !held && e.type === 'pointermove') {
+        /* pointer speed in px per ms; anything above 2.5 (a real flick) winds the spin up, to at most 2.8x */
+        if (lastMove && e.timeStamp - lastMove.t > 0 && e.timeStamp - lastMove.t < 100 && e.clientY < (heroEnd || H) - window.scrollY) {
+          var v = Math.sqrt(Math.pow(e.clientX - lastMove.x, 2) + Math.pow(e.clientY - lastMove.y, 2)) / (e.timeStamp - lastMove.t);
+          if (v > 2.5) SPIN = Math.min(1.8, SPIN + (v - 2.5) * 0.15);
+        }
+        lastMove = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+      }
+      P.x = e.clientX; P.y = e.clientY; P.on = true; start();
+    }
+    function release() { P.on = false; }
+    /* The burst: specks within reach of the click get an outward kick (stronger near the centre, a little
+       scattered), so the ring blows apart and reforms. Clicks on links, buttons and form fields, drags,
+       text selection and very fast repeat clicks are ignored; nothing happens while motion is paused. */
+    var downAt = null, lastBurst = 0, HOT = 'a, button, input, select, textarea, label, summary, video, [role="button"], [tabindex], [contenteditable], .reel, p, h1, h2, h3, li';
+    function burst(x, y, pw) {
+      pw = pw || 1;
+      B.x = x; B.y = y;
+      var reach = ROUT * 1.15 * Math.sqrt(pw);
+      for (var i = 0; i < dots.length; i++) {
+        var d = dots[i], ex = d.x - x, ey = d.y - y, dq = ex * ex + ey * ey;
+        if (dq > reach * reach) continue;
+        var dist = Math.sqrt(dq), ang = dist > 4 ? Math.atan2(ey, ex) : Math.random() * 6.3;
+        ang += (Math.random() - 0.5) * 0.7;
+        var v = (4.5 + Math.random() * 5) * (0.55 + 0.45 * (1 - dist / reach)) * pw;
+        d.vx = Math.cos(ang) * v; d.vy = Math.sin(ang) * v; d.bt = FLY;
+      }
+      start();
+    }
+    /* only in the hero, so a tap that stops a scroll further down never throws specks over body text */
+    function inHero(e) {
+      if (e.target && e.target.closest && e.target.closest(HOT)) return false;
+      var heroEl = document.querySelector('.hero');
+      return !!heroEl && e.clientY <= heroEl.getBoundingClientRect().bottom;
+    }
+    function onDown(e) {
+      downAt = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+      HOLD = null;
+      /* charging is for a mouse only: on touch a long press means scroll or the system menu, so a tap stays a tap */
+      if (downAt && !held && e.pointerType === 'mouse' && inHero(e)) { HOLD = { t0: performance.now(), mouse: true }; start(); }
+    }
+    function onMove(e) {
+      if (downAt && Math.abs(e.clientX - downAt.x) + Math.abs(e.clientY - downAt.y) > 12) HOLD = null; /* a drag, not a hold */
+    }
+    function cancelHold() { downAt = null; HOLD = null; }
+    function onUp(e) {
+      var at = downAt, ch = HOLD ? CH : 0; downAt = null; HOLD = null;
+      if (!at || held || !e.isPrimary || Math.abs(e.clientX - at.x) + Math.abs(e.clientY - at.y) > 12) return;
+      if (!inHero(e)) return;
+      var sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      if (e.timeStamp - lastBurst < 300) return;
+      /* a quick click is the normal burst (power 1); a full charge throws the specks about 1.9 times as hard */
+      lastBurst = e.timeStamp; burst(e.clientX, e.clientY, 1 + 0.9 * ch);
+    }
+    size(); measureHero(); draw();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureHero);
+    window.addEventListener('load', measureHero);
+    if (!reduce) {
+      window.addEventListener('pointermove', aim, { passive: true });
+      window.addEventListener('pointerdown', aim, { passive: true });
+      window.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') release(); });
+      window.addEventListener('pointercancel', release);
+      window.addEventListener('pointerdown', onDown, { passive: true });
+      window.addEventListener('pointerup', onUp, { passive: true });
+      window.addEventListener('pointermove', onMove, { passive: true });
+      window.addEventListener('pointercancel', cancelHold);
+      document.addEventListener('mouseout', function (e) { if (!e.relatedTarget) { release(); HOLD = null; } });
+      window.addEventListener('blur', function () { release(); cancelHold(); });
+      window.addEventListener('contextmenu', cancelHold);
+      document.addEventListener('visibilitychange', start);
+      /* the first frame is drawn above; the drift starts once the page has loaded, so it never competes with loading */
+      if (document.readyState === 'complete') start(); else window.addEventListener('load', function () { setTimeout(start, 0); }, { once: true });
+      movers.push({ moving: function () { return !held; }, set: function (on) { held = !on; if (held) HOLD = null; start(); } });
+      /* The comet is rolled once per page load; it waits until the hero is on screen, motion is on and the
+         tab is visible, and gives up after about half a minute. */
+      var forceComet = /[?&]comet\b/.test(location.search), seen = false;
+      try { seen = sessionStorage.getItem('comet') === '1'; } catch (err) {}
+      if (forceComet || (!seen && Math.random() < 0.2)) {
+        var tries = 0;
+        var tryComet = function () {
+          if (!held && !document.hidden && window.scrollY < (heroEnd || H) * 0.5 && W > 0) {
+            try { sessionStorage.setItem('comet', '1'); } catch (err) {}
+            launchComet();
+          } else if (++tries < 15) setTimeout(tryComet, 2000);
+        };
+        setTimeout(tryComet, forceComet ? 1500 : 3000 + Math.random() * 6000);
+      }
+    }
+    window.addEventListener('resize', function () { size(); measureHero(); if (!running) draw(); });
+    var EGG = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'], eggAt = 0;
+    document.addEventListener('keydown', function (e) {
+      var t = e.target, k = (e.key || '').toLowerCase();
+      if (e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName)))) { eggAt = 0; return; }
+      eggAt = k === EGG[eggAt] ? eggAt + 1 : (k === EGG[0] ? 1 : 0);
+      if (eggAt < EGG.length) return;
+      eggAt = 0; BRANDED = !BRANDED;
+      try { sessionStorage.setItem('brandSpecks', BRANDED ? '1' : '0'); } catch (err) {}
+      for (var i = 0; i < dots.length; i++) tint(dots[i]);
+      /* a small cheer from the hero when motion is on; with motion reduced or paused the colours just change */
+      if (BRANDED && !reduce && !held && window.scrollY < (heroEnd || H) * 0.5) burst(W / 2, Math.min(H, heroEnd || H) * 0.45, 0.8);
+      if (!running) draw();
+    });
+    window.addEventListener('scroll', function () { if (!running) draw(); }, { passive: true }); /* still field: redraw for the fade */
+  }
+
+  /* Photo reel: crossfades every six seconds while it is on screen; dots jump, the button pauses. */
+  var reel = document.querySelector('.reel');
+  if (reel) {
+    var imgs = [].slice.call(reel.querySelectorAll('img')), rdots = [].slice.call(reel.querySelectorAll('.reel-dot'));
+    var toggle = reel.querySelector('.reel-toggle'), now = reel.querySelector('.reel-now');
+    var cur = 0, playing = !reduce, seen = true, timer = null;
+    reel.querySelector('.reel-dots').hidden = false; toggle.hidden = false;
+    function load(img, cb) {
+      if (img.dataset.src && !img.getAttribute('src')) { if (img.dataset.srcset) { img.srcset = img.dataset.srcset; } img.src = img.dataset.src; }
+      if (img.complete && img.naturalWidth) cb(); else img.addEventListener('load', cb, { once: true });
+    }
+    function show(i, byUser) {
+      /* announced only when the visitor picks a photo, not on every automatic crossfade */
+      now.setAttribute('aria-live', byUser ? 'polite' : 'off');
+      load(imgs[i], function () {
+        cur = i;
+        imgs.forEach(function (im, j) { im.classList.toggle('on', j === i); });
+        rdots.forEach(function (b, j) { b.setAttribute('aria-current', String(j === i)); });
+        now.textContent = imgs[i].alt;
+        load(imgs[(i + 1) % imgs.length], function () {}); /* warm the next one */
+      });
+    }
+    function setPlaying(p) {
+      playing = p;
+      toggle.querySelector('span').textContent = p ? 'Pause reel' : 'Play reel';
+      toggle.querySelector('svg').innerHTML = p ? PAUSE_ICON : PLAY_ICON;
+      /* the slow zoom lasts eight seconds, so it is held and released with the reel */
+      imgs.forEach(function (im) {
+        if (im.getAnimations) im.getAnimations().forEach(function (a) { if (a.transitionProperty === 'transform') { if (p) a.play(); else a.pause(); } });
+      });
+      restart();
+      syncAll();
+    }
+    function restart() {
+      clearInterval(timer);
+      timer = setInterval(function () { if (playing && seen && !document.hidden) show((cur + 1) % imgs.length); }, 6000);
+    }
+    rdots.forEach(function (b, i) { b.addEventListener('click', function () { show(i, true); restart(); }); });
+    toggle.addEventListener('click', function () { setPlaying(!playing); });
+    if (IO) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; }, { threshold: 0.3 }).observe(reel);
+    setPlaying(playing);
+    movers.push({ moving: function () { return playing; }, set: setPlaying });
+    load(imgs[1], function () {});
+  }
+
+  /* Marquee pause button */
+  var mq = document.querySelector('.marquee'), mqBtn = mq && mq.querySelector('.mq-toggle');
+  if (mqBtn) {
+    mqBtn.hidden = false;
+    var setStrip = function (on) {
+      mq.classList.toggle('is-paused', !on);
+      mqBtn.setAttribute('aria-label', on ? 'Pause the moving list' : 'Play the moving list');
+      syncAll();
+    };
+    mqBtn.addEventListener('click', function () { setStrip(mq.classList.contains('is-paused')); });
+    movers.push({ moving: function () { return !mq.classList.contains('is-paused'); }, set: setStrip });
+  }
+
+  /* Reduced motion already holds everything still, so the button is only shown when something moves */
+  if (allBtn && !reduce) {
+    allBtn.hidden = false;
+    allBtn.addEventListener('click', function () {
+      var on = !anyMoving();
+      movers.forEach(function (m) { m.set(on); });
+      syncAll();
+    });
+  }
+
+  /* Showcase: the item whose card is in the middle of the screen is the active one */
+  var sc = document.querySelector('.showcase');
+  if (sc && IO) {
+    var items = [].slice.call(sc.querySelectorAll('.sc-item'));
+    sc.classList.add('js');
+    var scio = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) items.forEach(function (it) { it.classList.toggle('is-active', it === e.target); }); });
+    }, { rootMargin: '-45% 0px -45% 0px' });
+    items.forEach(function (it) { scio.observe(it); });
+  }
+
+  /* How I work: the four principles stagger in. Only ones below the fold are ever hidden. */
+  if (IO && !reduce) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0.15 });
+    [].forEach.call(document.querySelectorAll('.how'), function (el, i) {
+      if (el.getBoundingClientRect().top > window.innerHeight) {
+        el.style.setProperty('--d', (i * 70) + 'ms'); el.classList.add('rev'); io.observe(el);
+      }
+    });
+  }
+
+  /* Copy the email address, and say so */
+  var copy = document.querySelector('.copy-email');
+  if (copy) {
+    if (!navigator.clipboard) { copy.hidden = true; return; }
+    var label = copy.textContent;
+    function say(text, ok) {
+      copy.textContent = text; copy.classList.toggle('is-copied', ok);
+      setTimeout(function () { copy.textContent = label; copy.classList.remove('is-copied'); }, 1800);
+    }
+    copy.addEventListener('click', function () {
+      navigator.clipboard.writeText(copy.dataset.email)
+        .then(function () { say('Copied', true); })
+        .catch(function () { say('Could not copy', false); });
+    });
+  }
+})();
+</script>
+<script src="shared.js" defer></script>
+</body>
+</html>

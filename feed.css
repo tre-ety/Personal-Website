@@ -1,0 +1,61 @@
+/* Makes /feed.xml readable when someone opens it in a browser. Plain CSS on the XML (no XSLT, which Chrome is
+   removing). Feed readers ignore this file. Tokens copied from shared.css: keep them in step. */
+@namespace atom url(http://www.w3.org/2005/Atom);
+@namespace content url(http://purl.org/rss/1.0/modules/content/);
+
+@font-face {
+  font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 200 800; font-stretch: 75% 100%; font-display: swap;
+  src: url(/assets/fonts/bricolage-grotesque-core.woff2) format('woff2');
+}
+
+rss {
+  display: block; margin: 0; min-height: 100vh;
+  background: #FBFAF7; color: #0D0B0A;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 17px; line-height: 1.6;
+}
+channel { display: block; }
+channel > * { display: none; }
+
+/* Opener: the teal plate, with the feed's title and a note on what this page is */
+channel > title {
+  display: block; background: #1E555C; color: #F0EBE3;
+  padding: 72px max(24px, calc((100vw - 1120px) / 2)) 0;
+  font-size: clamp(40px, 6vw, 72px); font-weight: 420; line-height: 1.02; letter-spacing: -0.02em;
+}
+channel > description {
+  display: block; background: #1E555C; color: rgba(240,235,227,.9);
+  padding: 18px max(24px, calc((100vw - 1120px) / 2)) 64px;
+  font-size: 20px; line-height: 1.5;
+}
+channel > description::after {
+  content: "This page is an RSS feed. To follow the writing, copy this page's address (jiomiguelong.uk/feed.xml) into a feed reader such as Feedly, Inoreader, NetNewsWire or Readwise Reader. New pieces then arrive there on their own. To read a piece here, go to jiomiguelong.uk/writing.";
+  display: block; margin-top: 22px; padding: 16px 18px; max-width: 62ch;
+  border: 1px solid rgba(240,235,227,.3); border-radius: 6px;
+  font-size: 15px; color: #F0EBE3;
+}
+
+/* One card per post */
+item {
+  display: block; margin: 0 auto 14px; max-width: 1120px; box-sizing: border-box;
+  width: calc(100% - 48px);
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  padding: 24px 26px; border: 1px solid rgba(13,11,10,.09); border-radius: 10px; background: #FBFAF7;
+}
+item:first-of-type { margin-top: 48px; }
+item:last-of-type { margin-bottom: 96px; }
+item > * { display: none; }
+item > pubDate { display: block; order: 1; font-size: 14px; color: rgba(13,11,10,.66); }
+item > category { display: block; order: 2; font-size: 13px; font-weight: 600; color: rgba(13,11,10,.84); }
+item > category::before { content: "\00B7"; margin: 0 10px; color: rgba(13,11,10,.66); font-weight: 400; }
+item > title { display: block; order: 3; flex-basis: 100%; margin-top: 6px; font-size: 24px; font-weight: 500; line-height: 1.25; }
+item > description { display: block; order: 4; flex-basis: 100%; margin-top: 8px; color: rgba(13,11,10,.84); max-width: 62ch; }
+item > link { display: block; order: 5; flex-basis: 100%; margin-top: 12px; font-size: 14px; color: #1E555C; word-break: break-all; }
+atom|link, content|encoded, image, guid { display: none; }
+
+@media (max-width: 600px) {
+  rss { font-size: 16px; }
+  item { width: calc(100% - 32px); padding: 20px; }
+  item > category { order: 0; flex-basis: 100%; margin-bottom: 2px; }
+  item > category::before { content: none; }
+  item > title { font-size: 21px; }
+}
