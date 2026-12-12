@@ -718,7 +718,9 @@
   }
   #setup[hidden] { display: none; }
   #setup ::selection { background: var(--site-lead); color: var(--site-on-lead); }
-  #setup .card { display: block; width: min(640px, 100%); }   /* block: the favourite cards' .card rule below is a flex row */
+  #setup .card { display: block; position: relative; z-index: 1; width: min(640px, 100%); }   /* block: the favourite cards' .card rule below is a flex row */
+  /* The homepage's speck field ("confetti") behind the card, drawn by specks.js; never takes a tap. */
+  #setup .speck-field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
   #setup .card h1 {
     font-size: var(--site-t-3xl); font-weight: 420; font-variation-settings: "wdth" 96; letter-spacing: -0.03em;
     line-height: 1; margin: 0 0 18px;
@@ -1406,5 +1408,6 @@
 </button>
 
 <script src="/lyrics/lyrical.js?v=10"></script>
+<script src="/lyrics/specks.js?v=1"></script>
 </body>
 </html>
