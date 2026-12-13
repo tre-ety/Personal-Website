@@ -1,14 +1,16 @@
 /* Page specks: the homepage's confetti, lent to the other top-menu pages.
-   Usage: <script src="/assets/fx/specks.js?v=1" data-fx="work" defer></script>, once per page, after shared.js.
+   Usage: <script src="/assets/fx/specks.js?v=2" data-fx="work" defer></script>, once per page, after shared.js.
    This file is the shared engine (one fixed canvas, one animation loop, the speck drawing). The page's own effect,
    assets/fx/fx-<name>.js, is fetched after the page has loaded, so it never competes with loading. Nothing is
    fetched at all with reduced motion or after Pause motion on the homepage (remembered for the visit by
    transition.js), and the mouse-only effects are not fetched on touch screens.
 
    Rules every effect keeps (DESIGN.md, Motion): decorative only (the canvas is aria-hidden and ignores the
-   pointer); never hides, garbles or delays text; nothing loops on its own (each effect answers a hover, a scroll
-   or a click and settles within about two seconds, so no pause button is needed); the loop stops when nothing
-   moves and in a background tab; turning on reduced motion mid-visit clears everything.
+   pointer); never on text: the canvas sits over the page, so after every frame the engine erases anything drawn
+   inside a line of text (the text guard below), and each effect is shaped to stay clear of words anyway; nothing
+   loops (each effect answers a hover, a scroll or a click and is still within about a second and a half, even
+   while the pointer rests, so no pause button is needed); the loop stops when nothing moves and in a background
+   tab; turning on reduced motion mid-visit clears everything.
 
    Specks are drawn exactly like the homepage field: round-capped 2px dashes in the brand colours or ink, pointing
    along their direction of travel while they move. Positions are page coordinates, so specks tied to an element
@@ -41,7 +43,9 @@
     teal: token('--teal', [30, 85, 92]),
     plum: token('--plum', [212, 99, 110]),
     ink: token('--ink', [13, 11, 10]),
-    paper: token('--bg', [251, 250, 247])
+    paper: token('--bg', [251, 250, 247]),
+    amberInk: token('--amber-ink', [154, 79, 21]),
+    plumInk: token('--plum-ink', [168, 52, 64])
   };
   C.brand = [C.amber, C.teal, C.plum];
 
@@ -71,15 +75,58 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  /* The text guard. The boxes of every line of text on the page are kept in page coordinates and, after each frame,
+     anything drawn inside one (plus GUARD px) is erased, so a speck crossing words disappears there rather than
+     sitting on the letters. The boxes are measured when an effect starts and at most every 250ms while it runs
+     (a count-up or a list redraw can move text); the menu bar and dialogs sit above the canvas and are skipped. */
+  var GUARD = 1, guard = [], guardAt = -1e9, guardDirty = true;
+  var SKIP = 'nav, dialog, script, style, noscript, [hidden], [aria-hidden="true"]';
+  function measureText() {
+    guard.length = 0;
+    var ox = window.pageXOffset, oy = window.pageYOffset, range = document.createRange(), n;
+    var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    while ((n = walk.nextNode())) {
+      if (!/\S/.test(n.nodeValue)) continue;
+      var el = n.parentElement;
+      if (!el || el.closest(SKIP)) continue;
+      range.selectNodeContents(n);
+      var rs = range.getClientRects();
+      for (var i = 0; i < rs.length; i++) {
+        var r = rs[i];
+        if (r.width < 1 || r.height < 1) continue;
+        guard.push(r.left + ox, r.top + oy, r.right + ox, r.bottom + oy);
+      }
+    }
+    guardAt = performance.now(); guardDirty = false;
+  }
+  function eraseText(ox, oy) {
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = '#000';
+    for (var i = 0; i < guard.length; i += 4) {
+      var l = guard[i] - ox - GUARD, t = guard[i + 1] - oy - GUARD, r = guard[i + 2] - ox + GUARD, b = guard[i + 3] - oy + GUARD;
+      if (r < 0 || b < 0 || l > W || t > H) continue;
+      ctx.fillRect(l, t, r - l, b - t);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   /* One frame: every effect moves its specks, then everything is drawn. The loop runs only while some effect
      says it is still moving; settled specks (an underline, a bookmark) stay drawn and are redrawn on scroll.
-     Each effect's draw() returns how many specks it holds, so `shown` means "something to redraw". */
+     Each effect's draw() returns how many specks it holds, so `shown` means "something to redraw". An effect
+     may also have held(): shapes it has placed deliberately clear of text (the Writing underline sits in the gap
+     between two lines), drawn after the text guard so the guard cannot nibble them. */
   function paint() {
     if (!ctx) return;
     ctx.clearRect(0, 0, W, H);
     ctx.lineCap = 'round';
-    var ox = window.pageXOffset, oy = window.pageYOffset, n = 0;
-    for (var i = 0; i < systems.length; i++) n += systems[i].draw(ctx, ox, oy) || 0;
+    var ox = window.pageXOffset, oy = window.pageYOffset, n = 0, i;
+    for (i = 0; i < systems.length; i++) n += systems[i].draw(ctx, ox, oy) || 0;
+    if (n) {
+      if (guardDirty || (running && performance.now() - guardAt > 250)) measureText();
+      eraseText(ox, oy);
+    }
+    for (i = 0; i < systems.length; i++) if (systems[i].held) n += systems[i].held(ctx, ox, oy) || 0;
     ctx.globalAlpha = 1;
     shown = n > 0;
   }
@@ -93,6 +140,7 @@
   function wake() {
     if (running || document.hidden || reduceQ.matches) return;
     canvas();
+    guardDirty = true;   /* text may have moved since the last effect */
     running = true;
     requestAnimationFrame(frame);
   }
@@ -166,7 +214,19 @@
     return /tag-amber/.test(t.className) ? C.amber : /tag-plum/.test(t.className) ? C.plum : C.teal;
   }
 
-  /* An effect registers { step(now) -> still moving?, draw(ctx, ox, oy) -> specks drawn, clear() } */
+  /* Draws fn(g) clipped to a page-coordinate box (rounded by `rad`), so a burst stays inside its panel or row */
+  function within(g, b, rad, ox, oy, fn) {
+    g.save();
+    g.beginPath();
+    if (g.roundRect && rad) g.roundRect(b.left - ox, b.top - oy, b.width, b.height, rad);
+    else g.rect(b.left - ox, b.top - oy, b.width, b.height);
+    g.clip();
+    fn(g);
+    g.restore();
+  }
+
+  /* An effect registers { step(now) -> still moving?, draw(ctx, ox, oy) -> specks drawn, held?(ctx, ox, oy),
+     clear() }. clear() must also undo anything the effect changed on the page (reduced motion turned on). */
   function system(s) { systems.push(s); return s; }
   function clearAll() {
     systems.forEach(function (s) { if (s.clear) s.clear(); });
@@ -179,19 +239,19 @@
     C: C, fine: fineQ, reduce: reduceQ,
     system: system, wake: wake, paint: function () { if (!running) paint(); },
     speck: speck, burst: burst, fly: fly, drawSpeck: drawSpeck, drawAll: drawAll,
-    box: box, discipline: discipline, rand: rand, pick: pick
+    box: box, discipline: discipline, within: within, rand: rand, pick: pick
   };
 
   /* Settled specks stay where they are on the page, so a still canvas is redrawn when the page scrolls or resizes */
   window.addEventListener('scroll', function () { if (shown && !running) paint(); }, { passive: true });
-  window.addEventListener('resize', function () { size(); if (!running) paint(); });
+  window.addEventListener('resize', function () { size(); guardDirty = true; if (!running) paint(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && shown) wake(); });
   if (reduceQ.addEventListener) reduceQ.addEventListener('change', function () { if (reduceQ.matches) clearAll(); });
   else if (reduceQ.addListener) reduceQ.addListener(function () { if (reduceQ.matches) clearAll(); });
 
   function load() {
     var s = document.createElement('script');
-    s.src = new URL('fx-' + name + '.js?v=1', me.src).href;
+    s.src = new URL('fx-' + name + '.js?v=2', me.src).href;
     s.async = true;
     document.head.appendChild(s);
   }
