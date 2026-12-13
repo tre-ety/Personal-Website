@@ -233,6 +233,9 @@
     if (newTab) { window.open(it.href, '_blank', 'noopener'); return; }
     var here = location.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
     var target = it.href.split('#');
+    /* the page transition (transition.js) opens the next page from the chosen row, so note it before closing */
+    var row = list.querySelector('.cmdk-opt[data-i="' + results.indexOf(it) + '"]'), box = row && row.getBoundingClientRect();
+    if (box && window.siteJump) window.siteJump(it.href, box.left + box.width / 2, box.top + box.height / 2);
     opener = null;   /* moving on: don't pull focus back to the nav button */
     close();
     if (target[0] === here && target[1]) {
