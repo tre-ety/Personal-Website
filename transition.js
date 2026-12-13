@@ -27,7 +27,7 @@
   var KEY = 'bh-jump', STILL = 'bh-still', GRAIN = 'bh-grain', MAX_WAIT = 1500;
   /* ms. The old page is wiped from the top down over WIPE, and each particle lifts off as the wipe passes it (up to
      JIT later) and takes FLY plus FLY_FAR per pixel of distance (at most FLY_MAX) to reach the hole. The middle
-     ("mid") is when the last particle is all but in (90% of its flight, when it is a faded dot), plus PAUSE;
+     ("mid") is when the last particle is all but in (90% of its flight, when it has all but faded), plus PAUSE;
      everything after it is the same film run backwards, with the new page's colours, so the new page is whole at
      2 x mid. BAND is the soft edge of the wipe, in px. The specks gather until mid and burst for BURST. */
   var WIPE = 300, JIT = 60, FLY = 300, FLY_FAR = 0.25, FLY_MAX = 560, PAUSE = 30, BAND = 90, BURST = 820;
@@ -434,8 +434,8 @@
     };
   }
 
-  /* The specks: a swirl of the homepage's dashes gathers into the hole round a growing ink dot until mid, then the
-     pop throws them clear as the particles come back out, and the hole closes. */
+  /* The specks: a swirl of the homepage's dashes gathers into the hole until mid, then the pop throws them clear as
+     the particles come back out. No dot marks the hole (Miguel, 13 Dec: "Remove the black circle"). */
   function confetti(cv, W, H, dpr, mid) {
     var ctx = cv.getContext && cv.getContext('2d');
     if (!ctx) return null;
@@ -455,32 +455,33 @@
         c: Math.random() < 0.78 ? BRAND[i % 3] : INK, o: 0.7 + Math.random() * 0.3
       });
     }
+    function near(px, py) {   /* specks within 40 px of the hole fade away, so they never ring it */
+      var d = Math.sqrt((px - x) * (px - x) + (py - y) * (py - y)), k = Math.max(0, Math.min(1, (d - 12) / 28));
+      return k * k * (3 - 2 * k);
+    }
     function line(px, py, hx, hy, len) {
       ctx.beginPath(); ctx.moveTo(px - hx * len / 2, py - hy * len / 2); ctx.lineTo(px + hx * len / 2, py + hy * len / 2); ctx.stroke();
-    }
-    function dot(radius, alpha) {
-      ctx.globalAlpha = alpha; ctx.fillStyle = INK;
-      ctx.beginPath(); ctx.arc(x, y, radius, 0, 6.2832); ctx.fill();
     }
     return function (t) {
       ctx.clearRect(0, 0, W, H);
       var k, s, p, e, b, ang, r, px, py, hx, hy, hl;
       if (t < mid) {
-        /* in: each speck spirals down to a tight ring round the hole, pointing round it; ease-in-out, so the swirl
-           gathers and settles rather than snapping */
+        /* in: each speck spirals down towards the hole, pointing round it; ease-in-out, so the swirl gathers rather
+           than snapping, and they fade as they close in, so they never settle into a visible ring */
         p = t / mid; e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(2 - 2 * p, 3) / 2;
+        var gone = p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4;
+        gone = gone * gone * (3 - 2 * gone);
         for (k = 0; k < n; k++) {
           s = specks[k]; ang = s.a0 + s.swirl * e; r = s.r0 * (1 - e) + s.rEnd;
           px = x + Math.cos(ang) * r; py = y + Math.sin(ang) * r;
-          ctx.globalAlpha = s.o * Math.min(1, t / 160);
+          ctx.globalAlpha = s.o * Math.min(1, t / 160) * gone * near(px, py);
           ctx.strokeStyle = s.c;
           line(px, py, -Math.sin(ang), Math.cos(ang), s.len * (1 + e * 0.5));
         }
-        dot(1 + 7 * e, 0.9);   /* the hole grows as the page goes in */
       } else if (t < mid + BURST) {
-        /* out: the pop throws them clear from where they settled (ease-out), turning from round the ring to
-           outwards, drifting up a little like the homepage specks; the hole closes and the specks fade */
-        var q = (t - mid) / BURST, fade = q < 0.4 ? 1 : 1 - (q - 0.4) / 0.6;
+        /* out: the pop throws them clear from round the hole (ease-out), turning from round it to outwards,
+           drifting up a little like the homepage specks; they fade in as they leave and fade out at the end */
+        var q = (t - mid) / BURST, fade = q < 0.4 ? Math.min(1, q / 0.15) : 1 - (q - 0.4) / 0.6;
         e = 1 - Math.pow(1 - q, 3); b = Math.min(1, q / 0.6);
         fade = fade * fade * (3 - 2 * fade);
         for (k = 0; k < n; k++) {
@@ -489,11 +490,10 @@
           py = y + Math.sin(ang) * s.rEnd + Math.sin(s.out) * s.d * e - 24 * q;
           hx = -Math.sin(ang) * (1 - b) + Math.cos(s.out) * b; hy = Math.cos(ang) * (1 - b) + Math.sin(s.out) * b;
           hl = Math.sqrt(hx * hx + hy * hy) || 1;
-          ctx.globalAlpha = s.o * fade;
+          ctx.globalAlpha = s.o * fade * near(px, py);
           ctx.strokeStyle = s.c;
           line(px, py, hx / hl, hy / hl, s.len * (1.5 - 0.6 * q));
         }
-        if (b < 1) dot(8 * (1 - b), 0.9 * (1 - b));   /* the hole closes as the particles stream back out */
       }
       ctx.globalAlpha = 1;
     };
