@@ -65,6 +65,9 @@
   .hero > .hero-cta { animation-delay: .18s; }
   .hero > .reel { animation-delay: .28s; }
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  /* First-visit intro (transition.js): while its curtain is down the entrance waits, and it starts as the curtain lifts */
+  html.bh-intro-hold .hero > .nameplate, html.bh-intro-hold .hero > .hero-lede, html.bh-intro-hold .hero > .hero-cta,
+  html.bh-intro-hold .hero > .reel, html.bh-intro-hold .hero-lede .hi { animation-play-state: paused; }
 
 
   /* Photo reel: a dark card that crossfades and slowly zooms, with a pause control */

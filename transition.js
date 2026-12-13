@@ -21,7 +21,9 @@
      page wipe's own animation clock, so the two never drift apart, even on a slow machine.
    - Loaded in <head> without defer on every page with the top bar: the arriving page has to read the click
      point before its first frame. The fixed parts are in shared.css (search "page transition").
-   - Lyrical (/lyrical/) is left out: it does not opt in, and a jump there is never recorded. */
+   - Lyrical (/lyrical/) is left out: it does not opt in, and a jump there is never recorded.
+   This file also holds the first-visit intro (an ink curtain with the jm mark that lifts, shedding confetti): see
+   the second part, after the transition. */
 (function () {
   'use strict';
   var KEY = 'bh-jump', STILL = 'bh-still', GRAIN = 'bh-grain', MAX_WAIT = 1500;
@@ -197,7 +199,7 @@
       if (!on && r.height > 0 && (r.top >= H || r.bottom <= 0) && cs.position !== 'fixed' && cs.position !== 'absolute') return;
       for (var n = el.firstChild; n; n = n.nextSibling) {
         if (n.nodeType === 1) {
-          if (n !== nav && !SKIP.test(n.tagName) && !(n.classList && n.classList.contains('bh-confetti'))) paint(n, op);
+          if (n !== nav && !SKIP.test(n.tagName) && !(n.classList && (n.classList.contains('bh-confetti') || n.classList.contains('bh-intro-layer')))) paint(n, op);
         } else if (n.nodeType === 3 && shown) { g.globalAlpha = op; words(n, cs); }
       }
     })(document.body, 1);
@@ -498,4 +500,215 @@
       ctx.globalAlpha = 1;
     };
   }
+})();
+
+/* First-visit intro (13 Dec 2026). Miguel: "a startup animation for when the page first opens from being searched",
+   and "it has to be different from when we navigate between pages". So it shares nothing with the black hole above:
+   no hole, no page turned to particles, nothing pulled in. An ink curtain covers the page with the jm mark, which
+   draws itself (ring, letters, dot); then the curtain lifts like a stage curtain, its bottom edge shaking off the
+   homepage's confetti specks (round dashes 2 px by 3 to 10 px, brand colours and a little ink), which tumble down over
+   the page and fade. Page fully uncovered at about 1 s, specks gone by about 1.7 s.
+
+   - When: the first page of a visit (one per tab, sessionStorage "bh-intro"), and only when the visitor came from
+     outside the site: a search result, another site, a typed or bookmarked address. Any page counts (a blog post or
+     a Work case from a search too), because that is where the visitor first meets the site. A reload, back/forward,
+     a link opened from the site in a new tab, a page in a frame, crawlers and link-preview bots never get it.
+   - Never in the way: off with reduced motion, Save-Data or a 2G connection, and when the page itself took over
+     1.5 s to start (that visitor has waited enough). It never waits for the page to load: it runs on its own clock
+     from the first paint, so it adds at most about 1 s. Any key, click, tap or wheel skips it at once.
+   - A tab opened in the background, or a page the browser prerendered from the search results, holds the curtain
+     still and plays when the visitor first sees it.
+   - The homepage's hero entrance waits under the curtain (html.bh-intro-hold, rule in index.html) and starts as the
+     curtain lifts, so it is not spent unseen.
+   - The mark is the one in .github/icons/make_icons.js (strokes 10, rings 5, scale .7), in teal-light on ink as
+     the dark variants are; colours come from the shared.css tokens. If the mark's shape changes, change it here too.
+   - ?intro in the address plays it anyway (to preview it), unless reduced motion is on.
+   - 404.html opts out with data-intro="off" on <html>. Lyrical does not load this file. */
+(function () {
+  'use strict';
+  var KEY = 'bh-intro', doc = document.documentElement, ss = null, seen = false;
+  /* ms from the first paint: the ring draws, the letters write, the dot lands, then the curtain lifts */
+  var RING = [30, 400], JM = [100, 380], DOT = [360, 160], LIFT = [500, 520];
+  var force = /[?&]intro\b/.test(location.search);
+  try { ss = window.sessionStorage; seen = !!ss.getItem(KEY); ss.setItem(KEY, '1'); } catch (e) {}
+  if (!ss && !force) return;
+  if (!window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!force) {
+    if (seen || doc.getAttribute('data-intro') === 'off') return;
+    try { if (window.top !== window.self) return; } catch (e) { return; }
+    var ref = document.referrer;
+    if (ref) { try { if (new URL(ref).origin === location.origin) return; } catch (e) {} }
+    var nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    if (nav && nav.type !== 'navigate' && nav.type !== 'prerender') return;
+    if (/bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|headlesschrome/i.test(navigator.userAgent || '')) return;
+    var net = navigator.connection;
+    if (net && (net.saveData || /2g/.test(net.effectiveType || ''))) return;
+    if (!document.prerendering && performance.now() > 1500) return;
+  }
+
+  /* From here the curtain is up from the first paint. html.bh-intro::before covers the page until the curtain
+     element is in (it goes in as soon as <body> exists, before anything in it is painted). */
+  doc.classList.add('bh-intro', 'bh-intro-hold');
+  var css = document.createElement('style');
+  css.textContent =
+    '@media (prefers-reduced-motion:no-preference){' +
+    'html.bh-intro::before{content:"";position:fixed;top:0;left:0;width:100%;height:100%;z-index:2147482000;background:var(--ink,#0D0B0A)}' +
+    'html.bh-intro.bh-intro-in::before{content:none}' +
+    '.bh-intro-layer{position:fixed;top:0;left:0;width:100%;height:100%;z-index:2147482000;pointer-events:none}' +
+    '.bh-intro-cover{position:absolute;top:0;left:0;width:100%;height:100%;background:var(--ink,#0D0B0A);pointer-events:auto;' +
+      'display:flex;align-items:center;justify-content:center;will-change:transform;' +
+      'animation:bh-lift ' + LIFT[1] + 'ms cubic-bezier(.7,0,.2,1) ' + LIFT[0] + 'ms both}' +
+    '.bh-intro-mark{width:clamp(92px,10vw,140px);height:auto;overflow:visible}' +
+    '.bh-intro-mark g{fill:none;stroke:var(--teal-light,#9FD3DA)}' +
+    '.bh-i-ring,.bh-i-jm{animation:bh-draw var(--d) cubic-bezier(.2,.7,.2,1) var(--w) both}' +
+    '.bh-i-ring{--w:' + RING[0] + 'ms;--d:' + RING[1] + 'ms}.bh-i-jm{--w:' + JM[0] + 'ms;--d:' + JM[1] + 'ms}' +
+    '.bh-i-dot{transform-box:fill-box;transform-origin:center;animation:bh-dot ' + DOT[1] + 'ms cubic-bezier(.2,.7,.2,1) ' + DOT[0] + 'ms both}' +
+    '.bh-intro-specks{position:absolute;top:0;left:0;width:100%;height:100%}' +
+    '.bh-intro-paused *{animation-play-state:paused!important}' +
+    '.bh-intro-skip{opacity:0;transition:opacity .16s ease-out}.bh-intro-skip .bh-intro-cover{pointer-events:none}' +
+    '@keyframes bh-lift{to{transform:translateY(-100%)}}' +
+    '@keyframes bh-draw{to{stroke-dashoffset:0}}' +
+    '@keyframes bh-dot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}' +
+    '}@media print{html.bh-intro::before{content:none}.bh-intro-layer{display:none}}';
+  document.head.appendChild(css);
+
+  var layer = null, cover = null, cv = null, over = false, running = false, lifted = false, safety = 0;
+  var EVENTS = ['pointerdown', 'keydown', 'wheel'];
+
+  function end() {   /* everything off: the page as it always is */
+    if (over) return;
+    over = true;
+    clearTimeout(safety);
+    EVENTS.forEach(function (n) { window.removeEventListener(n, skip, true); });
+    document.removeEventListener('visibilitychange', wake);
+    document.removeEventListener('prerenderingchange', wake);
+    if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
+    doc.classList.remove('bh-intro', 'bh-intro-in', 'bh-intro-hold');
+  }
+  function skip() {   /* any key, click, tap or wheel: fade out at once */
+    if (over) return;
+    doc.classList.remove('bh-intro-hold');
+    if (!layer) { end(); return; }
+    layer.classList.add('bh-intro-skip');
+    running = false;
+    setTimeout(end, 170);
+  }
+  EVENTS.forEach(function (n) { window.addEventListener(n, skip, { capture: true, passive: true }); });
+  window.addEventListener('pagehide', end);
+
+  function hidden() { return document.hidden || document.prerendering; }
+  function wake() {   /* a background tab or a prerendered page: play once it is seen */
+    if (!layer || over || hidden() || running) return;
+    layer.classList.remove('bh-intro-paused');
+    play();
+  }
+
+  function build() {
+    if (layer || over || !document.body) return;
+    try { make(document.body); } catch (e) { end(); }   /* never leave the page covered */
+  }
+  function make(body) {
+    layer = document.createElement('div');
+    layer.className = 'bh-intro-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.innerHTML =
+      '<div class="bh-intro-cover"><svg class="bh-intro-mark" viewBox="-50 -50 100 100" focusable="false">' +
+      '<g transform="scale(.7)" stroke-width="5"><circle class="bh-i-ring" r="64.3" transform="rotate(-90)"/>' +
+      '<g transform="translate(-5.5 -14)"><circle class="bh-i-dot" cy="-28.45" r="6"/>' +
+      '<path class="bh-i-jm" stroke-width="10" d="M-28 34V44A14 14 0 0 0 0 44V0A11 11 0 0 1 22 0V20M22 0A11 11 0 0 1 44 0V20"/>' +
+      '</g></g></svg></div><canvas class="bh-intro-specks"></canvas>';
+    cover = layer.firstChild; cv = layer.lastChild;
+    /* the strokes start undrawn: a dash as long as the stroke, pushed off by its own length */
+    [['.bh-i-ring', 404.01], ['.bh-i-jm', 207.1]].forEach(function (s) {
+      var el = layer.querySelector(s[0]), len = s[1];
+      try { len = el.getTotalLength() || len; } catch (e) {}
+      el.style.strokeDasharray = len + ' ' + (len + 1);
+      el.style.strokeDashoffset = len;
+    });
+    if (hidden()) layer.classList.add('bh-intro-paused');
+    body.insertBefore(layer, body.firstChild);
+    doc.classList.add('bh-intro-in');
+    cover.addEventListener('animationstart', function (e) {   /* the lift begins: the hero's entrance can go */
+      if (e.animationName === 'bh-lift') doc.classList.remove('bh-intro-hold');
+    });
+    cover.addEventListener('animationend', function (e) { if (e.animationName === 'bh-lift') lifted = true; });
+    document.addEventListener('visibilitychange', wake);
+    document.addEventListener('prerenderingchange', wake);
+    if (!hidden()) play();
+  }
+
+  /* The specks shaken off the curtain's bottom edge: for every pixel the edge rises, a few more along its width.
+     Each gets a small upward flick, then falls at its own gentle speed, fluttering sideways and tumbling (its length
+     shortens and grows as it turns), and fades out. Drawn in a 2D canvas above the curtain. */
+  function play() {
+    if (running || over) return;
+    running = true;
+    safety = setTimeout(end, LIFT[0] + LIFT[1] + 2500);   /* whatever happens, the page is never left covered */
+    var ctx = cv.getContext && cv.getContext('2d');
+    var W = window.innerWidth, H = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (ctx) {
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'round'; ctx.lineWidth = 2;
+    }
+    var cs = getComputedStyle(doc);
+    function tok(n, f) { return cs.getPropertyValue(n).trim() || f; }
+    var BRAND = [tok('--teal', '#1E555C'), tok('--plum', '#D4636E'), tok('--amber', '#EDB183')], INK = tok('--ink', '#0D0B0A');
+    var TOTAL = Math.max(50, Math.min(230, W * H / 6500)), PER = TOTAL / H, G = 0.0016;
+    var specks = [], edge = H, owed = 0, prev = null, n = 0;
+    function spawn(y0, y1) {
+      owed += (y0 - y1) * PER;
+      for (; owed >= 1; owed--) {
+        specks.push({
+          x: Math.random() * W, y: y1 + Math.random() * (y0 - y1),
+          vx: (Math.random() - 0.5) * 0.16, vy: -(0.05 + Math.random() * 0.22), vt: 0.2 + Math.random() * 0.2,
+          a: Math.random() * 6.2832, spin: (Math.random() - 0.5) * 0.024,
+          ph: Math.random() * 6.2832, fl: 0.005 + Math.random() * 0.008,
+          len: 3 + Math.random() * 7, life: 520 + Math.random() * 420, age: 0,
+          c: Math.random() < 0.78 ? BRAND[n++ % 3] : INK, o: 0.75 + Math.random() * 0.25
+        });
+      }
+    }
+    function frame(now) {
+      if (!running || over) return;
+      var dt = prev === null ? 16 : Math.min(40, now - prev);
+      prev = now;
+      var b = Math.min(H, cover.getBoundingClientRect().bottom);
+      if (b < edge) { spawn(edge, Math.max(0, b)); edge = Math.max(0, b); }
+      if (ctx) {
+        ctx.clearRect(0, 0, W, H);
+        for (var i = specks.length - 1; i >= 0; i--) {
+          var s = specks[i];
+          s.age += dt;
+          if (s.age >= s.life) { specks.splice(i, 1); continue; }
+          s.vy = Math.min(s.vy + G * dt, s.vt);
+          s.x += s.vx * dt + Math.sin(s.ph + s.age * s.fl) * 0.05 * dt;
+          s.y += s.vy * dt;
+          s.a += s.spin * dt;
+          var k = s.age / s.life, fade = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
+          var l = s.len * (0.45 + 0.55 * Math.abs(Math.cos(s.ph + s.age * s.fl * 0.8))) / 2;
+          var hx = Math.cos(s.a) * l, hy = Math.sin(s.a) * l;
+          ctx.globalAlpha = s.o * Math.min(1, s.age / 70) * fade * fade * (3 - 2 * fade);
+          ctx.strokeStyle = s.c;
+          ctx.beginPath(); ctx.moveTo(s.x - hx, s.y - hy); ctx.lineTo(s.x + hx, s.y + hy); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      if ((lifted || b <= 0) && !specks.length) { end(); return; }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* a curtain that never got going (no <body> in time, a script error) is taken down; a hidden tab waits to be seen */
+  setTimeout(function check() {
+    if (over || running) return;
+    if (layer && hidden()) { setTimeout(check, 2500); return; }
+    end();
+  }, 2500);
+  if (document.body) build();
+  else if (window.MutationObserver) {
+    var mo = new MutationObserver(function () { if (document.body) { mo.disconnect(); build(); } });
+    mo.observe(doc, { childList: true });
+  }
+  document.addEventListener('DOMContentLoaded', build);
 })();
