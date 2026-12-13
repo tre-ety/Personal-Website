@@ -495,9 +495,10 @@ footer {
 
 /* === PAGE TRANSITION (black hole of confetti; transition.js decides when, this block draws it) ===
    Only a jump from the top bar or the Ctrl+K palette gets it: transition.js skips every other navigation and sets
-   html.bh, with the click point in --bh-x/--bh-y and the reach to the farthest corner in --bh-r. The old page
-   swirls into the click point, the new page opens out of it in a widening circle, and the top bar stays still.
-   Timing matches transition.js: specks fall in for 240 ms, then the page opens for 340 ms (0.58 s in all). */
+   html.bh, with the click point in --bh-x/--bh-y. Each block of the page on screen is its own snapshot: the old
+   page's blocks spiral into the click point top to bottom (bh-suck), then the new page's spiral out and rebuild it
+   (bh-build); transition.js adds each block's delay and turning point. The page behind them (its background and
+   anything not split off) fades out and in. The top bar stays still. Whole new page at 1 s (Miguel, 13 Dec). */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
 }
@@ -506,23 +507,16 @@ html.bh .nav, html.bh-out .nav { view-transition-name: site-nav; }
   position: fixed; top: 0; left: 0; width: 100%; height: 100%;
   pointer-events: none; z-index: 2147483000; view-transition-name: bh-confetti;
 }
-/* behind both pages: paper, faintly darker round the hole */
+/* behind everything: paper, faintly darker round the hole */
 html.bh::view-transition {
-  background: radial-gradient(circle at var(--bh-x) var(--bh-y), rgba(13,11,10,.09), rgba(13,11,10,0) 22rem), var(--bg);
+  background: radial-gradient(circle at var(--bh-x) var(--bh-y), rgba(13,11,10,.08), rgba(13,11,10,0) 24rem), var(--bg);
 }
 html.bh::view-transition-old(root), html.bh::view-transition-new(root) { mix-blend-mode: normal; }
-html.bh::view-transition-old(root) {
-  transform-origin: var(--bh-x) var(--bh-y);
-  animation: bh-pull 280ms cubic-bezier(.55,.05,.85,.3) both;   /* eases in: pulled harder as it nears the hole */
-}
-html.bh::view-transition-new(root) {
-  animation: bh-open 340ms cubic-bezier(.2,.7,.2,1) 240ms both;  /* the site's ease-out, from the pop */
-}
+html.bh::view-transition-old(root) { animation: bh-fade-out 480ms cubic-bezier(.45,0,.55,1) 80ms both; }
+html.bh::view-transition-new(root) { animation: bh-fade-in 460ms cubic-bezier(.45,0,.55,1) 440ms both; }
 html.bh::view-transition-group(bh-confetti), html.bh::view-transition-new(bh-confetti) { animation: none; }
-@keyframes bh-pull {
-  to { transform: scale(.04) rotate(24deg); opacity: .35; }
-}
-@keyframes bh-open {
-  from { clip-path: circle(0px at var(--bh-x) var(--bh-y)); }
-  to { clip-path: circle(var(--bh-r) at var(--bh-x) var(--bh-y)); }
-}
+@keyframes bh-fade-out { to { opacity: 0; } }
+@keyframes bh-fade-in { from { opacity: 0; } }
+/* turned and shrunk round the hole (the transform origin), so the path is a spiral */
+@keyframes bh-suck { to { transform: rotate(60deg) scale(.02); opacity: 0; } }
+@keyframes bh-build { from { transform: rotate(-60deg) scale(.02); opacity: 0; } }
