@@ -505,9 +505,10 @@
 /* First-visit intro (13 Dec 2026). Miguel: "a startup animation for when the page first opens from being searched",
    and "it has to be different from when we navigate between pages". So it shares nothing with the black hole above:
    no hole, no page turned to particles, nothing pulled in. An ink curtain covers the page with the jm mark, which
-   draws itself (ring, letters, dot); then the curtain lifts like a stage curtain, its bottom edge shaking off the
-   homepage's confetti specks (round dashes 2 px by 3 to 10 px, brand colours and a little ink), which tumble down over
-   the page and fade. Page fully uncovered at about 1 s, specks gone by about 1.7 s.
+   draws itself in white (ring, letters, dot; Miguel: "it should always be white logo for this intro", so it is fixed
+   white, not a token); then the curtain lifts like a stage curtain, its bottom edge shaking off the homepage's
+   confetti specks (round dashes 2 px by 3 to 10 px, brand colours and a little ink), which tumble down over the page
+   and fade. Page fully uncovered at about 2.2 s, specks gone by about 3.8 s.
 
    - When: the first page of a visit (one per tab, sessionStorage "bh-intro"), and only when the visitor came from
      outside the site: a search result, another site, a typed or bookmarked address. Any page counts (a blog post or
@@ -515,20 +516,21 @@
      a link opened from the site in a new tab, a page in a frame, crawlers and link-preview bots never get it.
    - Never in the way: off with reduced motion, Save-Data or a 2G connection, and when the page itself took over
      1.5 s to start (that visitor has waited enough). It never waits for the page to load: it runs on its own clock
-     from the first paint, so it adds at most about 1 s. Any key, click, tap or wheel skips it at once.
+     from the first paint, so it adds at most about 2.2 s. Any key, click, tap or wheel skips it at once.
    - A tab opened in the background, or a page the browser prerendered from the search results, holds the curtain
      still and plays when the visitor first sees it.
    - The homepage's hero entrance waits under the curtain (html.bh-intro-hold, rule in index.html) and starts as the
      curtain lifts, so it is not spent unseen.
-   - The mark is the one in .github/icons/make_icons.js (strokes 10, rings 5, scale .7), in teal-light on ink as
-     the dark variants are; colours come from the shared.css tokens. If the mark's shape changes, change it here too.
+   - The mark is the one in .github/icons/make_icons.js (strokes 10, rings 5, scale .7), always white on ink; the
+     curtain and specks take their colours from the shared.css tokens. If the mark's shape changes, change it here too.
    - ?intro in the address plays it anyway (to preview it), unless reduced motion is on.
    - 404.html opts out with data-intro="off" on <html>. Lyrical does not load this file. */
 (function () {
   'use strict';
   var KEY = 'bh-intro', doc = document.documentElement, ss = null, seen = false;
   /* ms from the first paint: the ring draws, the letters write, the dot lands, then the curtain lifts */
-  var RING = [30, 400], JM = [100, 380], DOT = [360, 160], LIFT = [500, 520];
+  /* (Miguel, 13 Dec: "make it slower so it's more obvious": about twice the first version's timings) */
+  var RING = [80, 820], JM = [320, 760], DOT = [980, 300], LIFT = [1350, 880];
   var force = /[?&]intro\b/.test(location.search);
   try { ss = window.sessionStorage; seen = !!ss.getItem(KEY); ss.setItem(KEY, '1'); } catch (e) {}
   if (!ss && !force) return;
@@ -557,9 +559,9 @@
     '.bh-intro-layer{position:fixed;top:0;left:0;width:100%;height:100%;z-index:2147482000;pointer-events:none}' +
     '.bh-intro-cover{position:absolute;top:0;left:0;width:100%;height:100%;background:var(--ink,#0D0B0A);pointer-events:auto;' +
       'display:flex;align-items:center;justify-content:center;will-change:transform;' +
-      'animation:bh-lift ' + LIFT[1] + 'ms cubic-bezier(.7,0,.2,1) ' + LIFT[0] + 'ms both}' +
+      'animation:bh-lift ' + LIFT[1] + 'ms cubic-bezier(.62,0,.24,1) ' + LIFT[0] + 'ms both}' +
     '.bh-intro-mark{width:clamp(92px,10vw,140px);height:auto;overflow:visible}' +
-    '.bh-intro-mark g{fill:none;stroke:var(--teal-light,#9FD3DA)}' +
+    '.bh-intro-mark g{fill:none;stroke:#fff}' +
     '.bh-i-ring,.bh-i-jm{animation:bh-draw var(--d) cubic-bezier(.2,.7,.2,1) var(--w) both}' +
     '.bh-i-ring{--w:' + RING[0] + 'ms;--d:' + RING[1] + 'ms}.bh-i-jm{--w:' + JM[0] + 'ms;--d:' + JM[1] + 'ms}' +
     '.bh-i-dot{transform-box:fill-box;transform-origin:center;animation:bh-dot ' + DOT[1] + 'ms cubic-bezier(.2,.7,.2,1) ' + DOT[0] + 'ms both}' +
@@ -653,17 +655,17 @@
     var cs = getComputedStyle(doc);
     function tok(n, f) { return cs.getPropertyValue(n).trim() || f; }
     var BRAND = [tok('--teal', '#1E555C'), tok('--plum', '#D4636E'), tok('--amber', '#EDB183')], INK = tok('--ink', '#0D0B0A');
-    var TOTAL = Math.max(50, Math.min(230, W * H / 6500)), PER = TOTAL / H, G = 0.0016;
+    var TOTAL = Math.max(50, Math.min(230, W * H / 6500)), PER = TOTAL / H, G = 0.0009;
     var specks = [], edge = H, owed = 0, prev = null, n = 0;
     function spawn(y0, y1) {
       owed += (y0 - y1) * PER;
       for (; owed >= 1; owed--) {
         specks.push({
           x: Math.random() * W, y: y1 + Math.random() * (y0 - y1),
-          vx: (Math.random() - 0.5) * 0.16, vy: -(0.05 + Math.random() * 0.22), vt: 0.2 + Math.random() * 0.2,
-          a: Math.random() * 6.2832, spin: (Math.random() - 0.5) * 0.024,
-          ph: Math.random() * 6.2832, fl: 0.005 + Math.random() * 0.008,
-          len: 3 + Math.random() * 7, life: 520 + Math.random() * 420, age: 0,
+          vx: (Math.random() - 0.5) * 0.1, vy: -(0.04 + Math.random() * 0.16), vt: 0.11 + Math.random() * 0.13,
+          a: Math.random() * 6.2832, spin: (Math.random() - 0.5) * 0.014,
+          ph: Math.random() * 6.2832, fl: 0.003 + Math.random() * 0.005,
+          len: 3 + Math.random() * 7, life: 950 + Math.random() * 650, age: 0,
           c: Math.random() < 0.78 ? BRAND[n++ % 3] : INK, o: 0.75 + Math.random() * 0.25
         });
       }
@@ -681,13 +683,13 @@
           s.age += dt;
           if (s.age >= s.life) { specks.splice(i, 1); continue; }
           s.vy = Math.min(s.vy + G * dt, s.vt);
-          s.x += s.vx * dt + Math.sin(s.ph + s.age * s.fl) * 0.05 * dt;
+          s.x += s.vx * dt + Math.sin(s.ph + s.age * s.fl) * 0.035 * dt;
           s.y += s.vy * dt;
           s.a += s.spin * dt;
           var k = s.age / s.life, fade = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
           var l = s.len * (0.45 + 0.55 * Math.abs(Math.cos(s.ph + s.age * s.fl * 0.8))) / 2;
           var hx = Math.cos(s.a) * l, hy = Math.sin(s.a) * l;
-          ctx.globalAlpha = s.o * Math.min(1, s.age / 70) * fade * fade * (3 - 2 * fade);
+          ctx.globalAlpha = s.o * Math.min(1, s.age / 110) * fade * fade * (3 - 2 * fade);
           ctx.strokeStyle = s.c;
           ctx.beginPath(); ctx.moveTo(s.x - hx, s.y - hy); ctx.lineTo(s.x + hx, s.y + hy); ctx.stroke();
         }
