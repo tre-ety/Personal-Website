@@ -1,10 +1,11 @@
 /* Black-hole page transition (13 Dec 2026). A jump from the top bar or the Ctrl+K palette opens a black hole at
-   the spot you clicked. The page breaks into tiny square particles, top first, and they spiral into the hole with a
-   swirl of confetti specks; then the same particles come back out in reverse order (the last one in is the first one
-   out, so the bottom lands first), taking the new page's colours as they fly, and land as the new page
-   (Miguel: "split into particle blocks tiny and get sucked", "rebuilt with the same particles in reverse order",
-   "as long as needed as long as the animation is smooth"). The specks are the homepage's: short dashes in the brand
-   colours, read from shared.css, so they follow the design.
+   the spot you clicked. The page breaks into confetti specks, top first (the homepage's shape and size: short round
+   dashes, 2 px by 3 to 10 px, in the page's own colours), and they spiral into the hole with a swirl of brand-colour
+   specks; then the same specks come back out in reverse order (the last one in is the first one out, so the bottom
+   lands first), taking the new page's colours as they fly, and land as the new page (Miguel: "split into particle
+   blocks tiny and get sucked", "rebuilt with the same particles in reverse order", "as long as needed as long as the
+   animation is smooth", "the particles have to be the same confetti shape and size as seen on the homepage"). The
+   swirl's colours are read from shared.css, so they follow the design.
 
    - Cross-document View Transitions (Chrome and Edge 126+, Safari 18.2+, Firefox 162+). Anywhere else, and for
      every other way of moving (footer, links in the text, back and forward, reload), the page loads as before.
@@ -42,8 +43,9 @@
   }
   function read() { try { return JSON.parse(ss.getItem(KEY) || 'null'); } catch (e) { return null; } }
 
-  /* Particle size: about 36,000 squares fill the screen (6 px on a laptop, 8 on a big monitor, 4 on a phone). */
-  function cell() { return Math.max(4, Math.ceil(Math.sqrt(window.innerWidth * window.innerHeight / 36000))); }
+  /* One speck for every S x S pixels of the page: 5 px on a laptop, 6 or 7 on a big monitor, 4 on a phone, so the
+     homepage-sized specks (3 to 10 px) overlap enough to carry the page's shapes. */
+  function cell() { return Math.max(4, Math.min(7, Math.ceil(Math.sqrt(window.innerWidth * window.innerHeight / 48000)))); }
 
   /* ---------- Leaving a page ---------- */
 
@@ -320,26 +322,40 @@
     };
   }
 
-  /* One point per particle: where it sits, its old and new colour, when it lifts off, how long it flies, how far it
-     turns. The vertex shader places it at time t: at home until it lifts off (fading in as the wipe uncovers it),
-     then spiralling into the hole, gathering speed and shrinking; after mid the same path backwards, its colour
-     turning into the new page's, until it sits at home and fades as the new page is uncovered under it. */
+  /* One confetti speck per particle, the homepage's shape and size: a dash 2 px wide with round ends, 3 to 10 px
+     long, lying at a random angle while it sits, turning to point along its path and stretching by half once it
+     moves (as the homepage's specks do in the ring). Each is drawn as a small quad round the dash (instanced, so
+     the GPU only colours the pixels near it). Per speck: where it sits, its old and new colour, when it lifts off,
+     how long it flies, how far it turns, its length and resting angle. The vertex shader places it at time t: at
+     home until it lifts off (fading in as the wipe uncovers it), then spiralling into the hole, gathering speed and
+     fading at the end; after mid the same path backwards, its colour turning into the new page's, until it sits at
+     home and fades as the new page is uncovered under it. */
   var VS =
-    'attribute vec2 p;attribute vec4 c0;attribute vec4 c1;attribute vec3 m;' +
-    'uniform float t,mid,size,dpr,band,wipe,h;uniform vec2 hole,view;varying vec4 col;' +
+    'attribute vec2 corner;attribute vec2 p;attribute vec4 c0;attribute vec4 c1;attribute vec3 m;attribute vec2 k;' +
+    'uniform float t,mid,band,wipe,h;uniform vec2 hole,view;varying vec4 col;varying vec2 lc;varying float hl;' +
+    'vec2 place(float tt,out float u){' +
+    ' u=clamp((tt-m.x)/m.y,0.0,1.0);float e=1.0-cos(u*1.5707963);' +
+    ' vec2 d=p-hole;float a=atan(d.y,d.x)+m.z*e;' +
+    ' return u>0.0?hole+length(d)*(1.0-e)*vec2(cos(a),sin(a)):p;}' +
     'void main(){' +
     ' float back=step(mid,t);float tt=mix(t,2.0*mid-t,back);' +
-    ' float u=clamp((tt-m.x)/m.y,0.0,1.0);float e=1.0-cos(u*1.5707963);' +
-    ' vec2 d=p-hole;float a=atan(d.y,d.x)+m.z*e;' +
-    ' vec2 q=u>0.0?hole+length(d)*(1.0-e)*vec2(cos(a),sin(a)):p;' +
+    ' float u,u2;vec2 q=place(tt,u);vec2 q2=place(tt+6.0,u2);' +
+    ' float f=smoothstep(0.0,0.3,u);vec2 dir=q2-q;float dl=length(dir);' +
+    ' vec2 hd=vec2(cos(k.y),sin(k.y));if(dl>0.001)hd=normalize(mix(hd,dir/dl,f)+vec2(1e-5,0.0));' +
+    ' float hk=0.5*k.x*(1.0+0.5*f);vec2 ex=vec2(hk+1.5,1.5);' +
+    ' lc=corner*ex;hl=hk;' +
+    ' vec2 pos=q+hd*lc.x+vec2(-hd.y,hd.x)*lc.y;' +
     ' vec4 c=mix(c0,c1,back*(1.0-u));' +
-    ' float f=-0.5*band+(h+band)*clamp(tt/wipe,0.0,1.0);float v=clamp((p.y-f)/band+0.5,0.0,1.0);' +
-    ' float al=c.a*(u>0.0?1.0-smoothstep(0.82,1.0,u):min(1.0,2.0*(1.0-v)));' +
+    ' float fr=-0.5*band+(h+band)*clamp(tt/wipe,0.0,1.0);float v=clamp((p.y-fr)/band+0.5,0.0,1.0);' +
+    ' float al=c.a*(u>0.0?1.0-smoothstep(0.75,1.0,u):min(1.0,2.0*(1.0-v)));' +
     ' col=vec4(c.rgb*al,al);' +
-    ' gl_Position=vec4(q.x/view.x*2.0-1.0,1.0-q.y/view.y*2.0,0.0,1.0);' +
-    ' gl_PointSize=size*dpr*(1.0-0.65*smoothstep(0.35,1.0,u));' +
+    ' gl_Position=vec4(pos.x/view.x*2.0-1.0,1.0-pos.y/view.y*2.0,0.0,1.0);' +
     '}';
-  var FS = 'precision mediump float;varying vec4 col;void main(){gl_FragColor=col;}';
+  /* round-ended dash of radius 1 px round a core 2 x hl long, its edge softened over one device pixel */
+  var FS =
+    'precision mediump float;uniform float dpr;varying vec4 col;varying vec2 lc;varying float hl;' +
+    'void main(){float d=length(vec2(max(abs(lc.x)-hl,0.0),lc.y));' +
+    'gl_FragColor=col*clamp((1.0-d)*dpr+0.5,0.0,1.0);}';
 
   function particles(cv, old, neu, W, H) {
     if (!old && !neu) return null;
@@ -347,6 +363,8 @@
     var gl = null;
     try { gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); } catch (e) {}
     if (!gl) return null;
+    var inst = gl.getExtension('ANGLE_instanced_arrays');
+    if (!inst) return null;
     function sh(type, src) {
       var s = gl.createShader(type);
       gl.shaderSource(s, src); gl.compileShader(s);
@@ -364,7 +382,7 @@
       var v = gr.pal[c - 1];
       return [v[0] / 255, v[1] / 255, v[2] / 255, v[3]];
     }
-    var data = [], n = 0, last = 0;
+    var F = 15, data = new Float32Array(cols * rows * F), n = 0, last = 0;
     for (var k = 0; k < cols * rows; k++) {
       var a = colour(old, k), b = colour(neu, k);
       if (!a && !b) continue;
@@ -374,23 +392,35 @@
       var dist = Math.sqrt((px - x) * (px - x) + (py - y) * (py - y));
       var lift = WIPE * (py + BAND / 2) / (H + BAND) + Math.random() * JIT;
       var fly = Math.min(FLY_MAX, FLY + FLY_FAR * dist + Math.random() * 60);
-      data.push(px, py, a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3], lift, fly, 1.5 + Math.random() * 1.1);
+      var o = n * F;
+      data[o] = px; data[o + 1] = py;
+      data[o + 2] = a[0]; data[o + 3] = a[1]; data[o + 4] = a[2]; data[o + 5] = a[3];
+      data[o + 6] = b[0]; data[o + 7] = b[1]; data[o + 8] = b[2]; data[o + 9] = b[3];
+      data[o + 10] = lift; data[o + 11] = fly; data[o + 12] = 1.5 + Math.random() * 1.1;
+      data[o + 13] = 3 + Math.random() * 7; data[o + 14] = Math.random() * 6.2832;   /* the homepage's length and angle */
       n++;
       last = Math.max(last, lift + 0.9 * fly);
     }
     if (!n) return null;
     var mid = Math.round(Math.max(WIPE + 120, last + PAUSE));
+    gl.useProgram(prog);
+    var quad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    var cl = gl.getAttribLocation(prog, 'corner');
+    gl.enableVertexAttribArray(cl);
+    gl.vertexAttribPointer(cl, 2, gl.FLOAT, false, 0, 0);
     var buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-    gl.useProgram(prog);
-    [['p', 2, 0], ['c0', 4, 2], ['c1', 4, 6], ['m', 3, 10]].forEach(function (at) {
+    gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, n * F), gl.STATIC_DRAW);
+    [['p', 2, 0], ['c0', 4, 2], ['c1', 4, 6], ['m', 3, 10], ['k', 2, 13]].forEach(function (at) {
       var loc = gl.getAttribLocation(prog, at[0]);
       gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, at[1], gl.FLOAT, false, 52, at[2] * 4);
+      gl.vertexAttribPointer(loc, at[1], gl.FLOAT, false, F * 4, at[2] * 4);
+      inst.vertexAttribDivisorANGLE(loc, 1);
     });
     function u(name) { return gl.getUniformLocation(prog, name); }
-    gl.uniform1f(u('mid'), mid); gl.uniform1f(u('size'), S); gl.uniform1f(u('dpr'), cv.width / W);
+    gl.uniform1f(u('mid'), mid); gl.uniform1f(u('dpr'), cv.width / W);
     gl.uniform1f(u('band'), BAND); gl.uniform1f(u('wipe'), WIPE); gl.uniform1f(u('h'), H);
     gl.uniform2f(u('hole'), x, y); gl.uniform2f(u('view'), W, H);
     var ut = u('t');
@@ -399,7 +429,7 @@
     gl.clearColor(0, 0, 0, 0);
     return {
       mid: mid,
-      draw: function (t) { gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(ut, t); gl.drawArrays(gl.POINTS, 0, n); },
+      draw: function (t) { gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(ut, t); inst.drawArraysInstancedANGLE(gl.TRIANGLE_STRIP, 0, 4, n); },
       free: function () { var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); }
     };
   }
