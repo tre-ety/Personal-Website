@@ -1,25 +1,35 @@
 /* Black-hole page transition (13 Dec 2026). A jump from the top bar or the Ctrl+K palette opens a black hole at
-   the spot you clicked: a swirl of confetti specks gathers into it and the page's blocks spiral in after them, top
-   to bottom; the specks pop and the new page rebuilds itself out of the hole, block by block, top to bottom
-   (Miguel: "the page from top to bottom gets sucked into the black hole and then rebuilds itself", 1 s, smooth). The specks are the homepage's: short dashes in the brand
+   the spot you clicked. The page breaks into tiny square particles, top first, and they spiral into the hole with a
+   swirl of confetti specks; then the same particles come back out in reverse order (the last one in is the first one
+   out, so the bottom lands first), taking the new page's colours as they fly, and land as the new page
+   (Miguel: "split into particle blocks tiny and get sucked", "rebuilt with the same particles in reverse order",
+   "as long as needed as long as the animation is smooth"). The specks are the homepage's: short dashes in the brand
    colours, read from shared.css, so they follow the design.
 
    - Cross-document View Transitions (Chrome and Edge 126+, Safari 18.2+, Firefox 162+). Anywhere else, and for
      every other way of moving (footer, links in the text, back and forward, reload), the page loads as before.
    - Reduced motion and the homepage's Pause motion both switch it off. A jump that took more than 1.5 seconds to
      load skips it, so a slow connection never waits for an animation as well.
-   - The new page is whole 1 s after it is ready; the last specks fade by 1.26 s and never take clicks.
+   - How: each page is drawn once, roughly, into a small canvas (backgrounds, borders, pictures and text), one pixel
+     per particle. The old page's drawing is handed to the new page in sessionStorage; the new page draws itself the
+     same way, and the particles fly on the GPU (WebGL points; the motion is worked out in the shader, so the page's
+     own thread only ticks a clock). The real pages are wiped away and back by a soft-edged mask in step with the
+     particles, so the swap from page to particles never shows. No WebGL: the same wipes, without particles.
+   - The new page is whole at twice the time the hole takes to fill (1.5 to 1.9 s after it is ready, depending on
+     how far the farthest particles have to fly); nothing takes clicks meanwhile. The particles keep time with the
+     page wipe's own animation clock, so the two never drift apart, even on a slow machine.
    - Loaded in <head> without defer on every page with the top bar: the arriving page has to read the click
-     point before its first frame. The animation itself is in shared.css (search "page transition").
+     point before its first frame. The fixed parts are in shared.css (search "page transition").
    - Lyrical (/lyrical/) is left out: it does not opt in, and a jump there is never recorded. */
 (function () {
   'use strict';
-  var KEY = 'bh-jump', STILL = 'bh-still', MAX_WAIT = 1500;
-  /* ms. The old page's blocks are sucked in top to bottom (each starts up to SUCK_SPREAD after the top one and
-     takes SUCK); the specks gather for PULL and then fly out for BURST; the new page's blocks come back out from
-     BUILD_AT, top to bottom again, each taking BUILD. The last block lands at 1 s (Miguel, 13 Dec). */
-  var SUCK = 380, SUCK_SPREAD = 240, PULL = 460, BURST = 800, BUILD_AT = 440, BUILD = 320, BUILD_SPREAD = 240;
-  var MAX_PIECES = 36, PIECES = 'bh-pieces';
+  var KEY = 'bh-jump', STILL = 'bh-still', GRAIN = 'bh-grain', MAX_WAIT = 1500;
+  /* ms. The old page is wiped from the top down over WIPE, and each particle lifts off as the wipe passes it (up to
+     JIT later) and takes FLY plus FLY_FAR per pixel of distance (at most FLY_MAX) to reach the hole. The middle
+     ("mid") is when the last particle is all but in (90% of its flight, when it is a faded dot), plus PAUSE;
+     everything after it is the same film run backwards, with the new page's colours, so the new page is whole at
+     2 x mid. BAND is the soft edge of the wipe, in px. The specks gather until mid and burst for BURST. */
+  var WIPE = 300, JIT = 60, FLY = 300, FLY_FAR = 0.25, FLY_MAX = 560, PAUSE = 30, BAND = 90, BURST = 820;
   var doc = document.documentElement, ss;
   try { ss = window.sessionStorage; ss.getItem(KEY); } catch (e) { return; }
   if (!window.matchMedia || !window.URL) return;
@@ -31,6 +41,9 @@
     return u.origin !== location.origin ? null : u.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '');
   }
   function read() { try { return JSON.parse(ss.getItem(KEY) || 'null'); } catch (e) { return null; } }
+
+  /* Particle size: about 36,000 squares fill the screen (6 px on a laptop, 8 on a big monitor, 4 on a phone). */
+  function cell() { return Math.max(4, Math.ceil(Math.sqrt(window.innerWidth * window.innerHeight / 36000))); }
 
   /* ---------- Leaving a page ---------- */
 
@@ -69,11 +82,13 @@
   });
 
   /* The last moment on the old page: anything but a fresh top-bar or palette jump to this exact page skips the
-     transition (a normal load). For a jump, the top bar is named so it stays still while the page goes. */
+     transition (a normal load). For a jump, the top bar is named so it stays still, and the page as it looks now is
+     drawn into particles for the next page to fly. */
   window.addEventListener('pageswap', function (e) {
     var vt = e.viewTransition, act = e.activation;
     if (!vt) return;
     var j = read();
+    try { ss.removeItem(GRAIN); } catch (err) {}
     if (!j || j.still || reduce.matches || !act || !act.entry || path(act.entry.url) !== j.to ||
         (act.navigationType !== 'push' && act.navigationType !== 'replace') || Date.now() - j.t > MAX_WAIT) {
       try { ss.removeItem(KEY); } catch (err) {}
@@ -84,59 +99,131 @@
     var tg = document.querySelector('.nav-toggle[aria-expanded="true"]'), menu = tg && document.getElementById(tg.getAttribute('aria-controls'));
     if (menu) { tg.setAttribute('aria-expanded', 'false'); menu.classList.remove('is-open'); }
     doc.classList.add('bh-out');
-    /* each block on screen becomes its own snapshot; the next page reads where they were, to suck them in */
-    outgoing = pieces();
-    outgoing.forEach(function (p, i) { p.el.style.setProperty('view-transition-name', 'bh-o' + i); });
-    try { ss.setItem(PIECES, JSON.stringify({ to: j.to, r: outgoing.map(function (p) { return p.r; }) })); } catch (err) {}
+    try {
+      var g = grain(cell());
+      if (g) { g.to = j.to; ss.setItem(GRAIN, JSON.stringify(g)); }
+    } catch (err) {}
   });
-  var outgoing = [];
   window.addEventListener('pageshow', function (e) {   /* back from the cache: the page is whole again */
-    if (!e.persisted) return;
-    doc.classList.remove('bh-out');
-    outgoing.forEach(function (p) { p.el.style.removeProperty('view-transition-name'); });
-    outgoing = [];
+    if (e.persisted) doc.classList.remove('bh-out');
   });
 
-  /* The blocks of the page that are on screen, top to bottom. A block taller than a quarter of the screen is split
-     into its children; one with a background of its own (a coloured opener, a panel, a photo card) goes as one
-     piece unless it is taller than half the screen, when its contents go and its colour fades with the page. Only boxes (never inline text, which may wrap across lines). Anything past MAX_PIECES, and the
-     page's own background, fade with the page behind. Each piece is [left, top, width, height] on screen. */
-  var BOXY = /^(block|flex|grid|list-item|table|flow-root|inline-block|inline-flex|inline-grid)$/;
-  function pieces() {
-    var out = [], vw = window.innerWidth, vh = window.innerHeight, main = document.querySelector('main');
-    if (!main) return out;
-    var top = [].slice.call(main.children), foot = document.querySelector('body > footer');
-    if (foot) top.push(foot);
-    (function walk(els) {
-      for (var i = 0; i < els.length && out.length < MAX_PIECES; i++) {
-        var el = els[i], cs = getComputedStyle(el);
-        if (!BOXY.test(cs.display) || cs.visibility === 'hidden' || cs.position === 'fixed') continue;
-        var r = el.getBoundingClientRect();
-        if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) continue;
-        var kids = [].filter.call(el.children, function (k) { return BOXY.test(getComputedStyle(k).display); });
-        var solid = !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(cs.backgroundColor) || cs.backgroundImage !== 'none';
-        if (kids.length && (solid ? r.height > vh / 2 : r.height > vh / 4)) walk(kids);
-        else out.push({ el: el, r: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] });
-      }
-    })(top);
-    return out;
-  }
+  /* ---------- The page as particles ---------- */
 
-  /* Each piece turns round the hole as it shrinks into it (a spiral, as the specks do): its transform origin is the
-     hole, so rotate + scale carry it in along a curve. Higher pieces go first and come back first. */
-  function motion(olds, news) {
-    var vh = window.innerHeight, css = '';
-    function at(r) { return Math.max(0, Math.min(1, (r[1] + r[3] / 2) / vh)); }
-    function origin(r) { return 'transform-origin:' + (x - r[0]) + 'px ' + (y - r[1]) + 'px;'; }
-    olds.forEach(function (r, i) {
-      css += '::view-transition-old(bh-o' + i + '){' + origin(r) + 'animation:bh-suck ' + SUCK + 'ms cubic-bezier(.55,0,.8,.25) ' +
-        Math.round(at(r) * SUCK_SPREAD) + 'ms both}';
-    });
-    news.forEach(function (r, i) {
-      css += '::view-transition-new(bh-n' + i + '){' + origin(r) + 'animation:bh-build ' + BUILD + 'ms cubic-bezier(.2,.7,.2,1) ' +
-        Math.round(BUILD_AT + at(r) * BUILD_SPREAD) + 'ms both}';
-    });
-    return css;
+  /* Draws what is on screen (not the top bar, which stays put) into a canvas two pixels per particle, then averages
+     each 2 x 2 into one particle: { S, cols, rows, pal: [[r, g, b, a], ...], g: one character per particle, char
+     code 32 for none, else 33 plus its colour's place in pal }. Rough on purpose: backgrounds, borders, pictures from this site
+     and text in its own font; no shadows or gradients. Cross-site pictures are left out (they would lock the canvas). */
+  var SKIP = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|LINK|META|TITLE|IFRAME|VIDEO|AUDIO|OBJECT|EMBED|svg)$/;
+  function grain(S, noPics) {
+    var W = window.innerWidth, H = window.innerHeight, cols = Math.ceil(W / S), rows = Math.ceil(H / S);
+    var cv = document.createElement('canvas');
+    cv.width = cols * 2; cv.height = rows * 2;
+    var g = cv.getContext('2d', { willReadFrequently: true });
+    if (!g || !document.body) return null;
+    g.setTransform(2 / S, 0, 0, 2 / S, 0, 0);
+    g.textBaseline = 'middle';
+    var nav = document.querySelector('.nav'), navBottom = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
+    var rng = document.createRange(), canRound = typeof g.roundRect === 'function', spacing = 'letterSpacing' in g;
+
+    function onScreen(r) { return r.bottom > 0 && r.top < H && r.right > 0 && r.left < W; }
+    function none(c) { return !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c); }
+    function mine(u) {
+      if (/^(data|blob):/.test(u)) return true;
+      try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; }
+    }
+    function box(el, cs, r) {
+      var bg = cs.backgroundColor;
+      if (el !== document.body && !none(bg)) {
+        g.fillStyle = bg;
+        var rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
+        if (rad > 1 && canRound) { g.beginPath(); g.roundRect(r.left, r.top, r.width, r.height, rad); g.fill(); }
+        else g.fillRect(r.left, r.top, r.width, r.height);
+      }
+      var t = parseFloat(cs.borderTopWidth) || 0, b = parseFloat(cs.borderBottomWidth) || 0,
+          l = parseFloat(cs.borderLeftWidth) || 0, rr = parseFloat(cs.borderRightWidth) || 0;
+      if (t && !none(cs.borderTopColor)) { g.fillStyle = cs.borderTopColor; g.fillRect(r.left, r.top, r.width, t); }
+      if (b && !none(cs.borderBottomColor)) { g.fillStyle = cs.borderBottomColor; g.fillRect(r.left, r.bottom - b, r.width, b); }
+      if (l && !none(cs.borderLeftColor)) { g.fillStyle = cs.borderLeftColor; g.fillRect(r.left, r.top, l, r.height); }
+      if (rr && !none(cs.borderRightColor)) { g.fillStyle = cs.borderRightColor; g.fillRect(r.right - rr, r.top, rr, r.height); }
+      if (noPics) return;
+      var pic = el.tagName === 'IMG' ? el.complete && el.naturalWidth && (el.crossOrigin != null || mine(el.currentSrc || el.src))
+              : el.tagName === 'CANVAS' && el.width && el.height;
+      if (!pic) return;
+      var iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height, sx = 0, sy = 0, sw = iw, sh = ih;
+      if (cs.objectFit === 'cover') {
+        var k = Math.max(r.width / iw, r.height / ih);
+        sw = r.width / k; sh = r.height / k; sx = (iw - sw) / 2; sy = (ih - sh) / 2;
+      }
+      try { g.drawImage(el, sx, sy, sw, sh, r.left, r.top, r.width, r.height); } catch (e) {}
+    }
+    function write(t, q, tt) {
+      if (tt === 'uppercase') t = t.toUpperCase(); else if (tt === 'lowercase') t = t.toLowerCase();
+      g.fillText(t, q.left, q.top + q.height / 2);
+    }
+    function words(node, cs) {
+      var s = node.nodeValue;
+      if (!/\S/.test(s) || none(cs.color)) return;
+      rng.selectNodeContents(node);
+      var lines = rng.getClientRects();
+      if (!lines.length || !onScreen(rng.getBoundingClientRect())) return;
+      g.fillStyle = cs.color;
+      g.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      if (spacing) g.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+      var tt = cs.textTransform, m, re = /\S+/g;
+      if (lines.length === 1) {   /* one line: in one go */
+        var a = s.search(/\S/), z = s.replace(/\s+$/, '').length;
+        rng.setStart(node, a); rng.setEnd(node, z);
+        write(s.slice(a, z), rng.getBoundingClientRect(), tt);
+        return;
+      }
+      while ((m = re.exec(s))) {   /* wrapped text: word by word, where each one landed */
+        rng.setStart(node, m.index); rng.setEnd(node, m.index + m[0].length);
+        var q = rng.getBoundingClientRect();
+        if (q.top >= H) break;
+        if (q.bottom > 0) write(m[0], q, tt);
+      }
+    }
+    (function paint(el, op) {
+      var cs = getComputedStyle(el);
+      if (cs.display === 'none') return;
+      op *= parseFloat(cs.opacity);
+      if (!(op > 0.03)) return;
+      var r = el.getBoundingClientRect(), shown = cs.visibility !== 'hidden', on = r.width > 0 && r.height > 0 && onScreen(r);
+      if (on && shown) { g.globalAlpha = op; box(el, cs, r); }
+      /* a block wholly off screen: its contents are too (near enough) */
+      if (!on && r.height > 0 && (r.top >= H || r.bottom <= 0) && cs.position !== 'fixed' && cs.position !== 'absolute') return;
+      for (var n = el.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 1) {
+          if (n !== nav && !SKIP.test(n.tagName) && !(n.classList && n.classList.contains('bh-confetti'))) paint(n, op);
+        } else if (n.nodeType === 3 && shown) { g.globalAlpha = op; words(n, cs); }
+      }
+    })(document.body, 1);
+
+    var d;
+    try { d = g.getImageData(0, 0, cols * 2, rows * 2).data; }
+    catch (e) { return noPics ? null : grain(S, true); }   /* a picture locked the canvas: again without pictures */
+    var pal = [], seen = {}, codes = new Array(cols * rows), w2 = cols * 2, skip = Math.ceil(navBottom / S);
+    for (var j = 0; j < rows; j++) {
+      for (var i = 0; i < cols; i++) {
+        var A = 0, R = 0, G = 0, B = 0, code = 0;
+        for (var dy = 0; dy < 2; dy++) {
+          for (var dx = 0; dx < 2; dx++) {
+            var o = ((j * 2 + dy) * w2 + i * 2 + dx) * 4, a = d[o + 3];
+            A += a; R += d[o] * a; G += d[o + 1] * a; B += d[o + 2] * a;
+          }
+        }
+        if (A > 40 && j >= skip) {   /* at least 4% covered, and not under the top bar */
+          var key = ((R / A) >> 4) << 11 | ((G / A) >> 4) << 7 | ((B / A) >> 4) << 3 | Math.min(7, Math.round(A / 1020 * 7));
+          if (!(key in seen)) { seen[key] = pal.length; pal.push([((key >> 11) & 15) * 17, ((key >> 7) & 15) * 17, ((key >> 3) & 15) * 17, Math.max(1, key & 7) / 7]); }
+          code = seen[key] + 1;
+        }
+        codes[j * cols + i] = code + 32;   /* printable, so the note stays short in sessionStorage */
+      }
+    }
+    var str = '';
+    for (var c = 0; c < codes.length; c += 8192) str += String.fromCharCode.apply(null, codes.slice(c, c + 8192));
+    return { S: S, cols: cols, rows: rows, pal: pal, g: str };
   }
 
   /* ---------- Arriving on a page ---------- */
@@ -149,12 +236,11 @@
     x = Math.max(0, Math.min(w, j.x)); y = Math.max(0, Math.min(h, j.y));
     doc.style.setProperty('--bh-x', x + 'px');
     doc.style.setProperty('--bh-y', y + 'px');
-    doc.style.setProperty('--bh-r', Math.ceil(Math.sqrt(Math.pow(Math.max(x, w - x), 2) + Math.pow(Math.max(y, h - y), 2))) + 'px');
     doc.classList.add('bh');
   }
   function tidy() {
     doc.classList.remove('bh');
-    ['--bh-x', '--bh-y', '--bh-r'].forEach(function (p) { doc.style.removeProperty(p); });
+    ['--bh-x', '--bh-y'].forEach(function (p) { doc.style.removeProperty(p); });
     if (!doc.getAttribute('style')) doc.removeAttribute('style');
   }
 
@@ -163,44 +249,173 @@
     if (!vt) { if (go) { go = false; tidy(); } return; }
     if (!go) { vt.skipTransition(); return; }   /* only top-bar and palette jumps animate */
     go = false;
-    var olds = [], note = null;
-    try { note = JSON.parse(ss.getItem(PIECES) || 'null'); ss.removeItem(PIECES); } catch (err) {}
-    if (note && note.to === path(location.href) && note.r) olds = note.r;
-    var incoming = pieces(), style = document.createElement('style');
-    incoming.forEach(function (p, i) { p.el.style.setProperty('view-transition-name', 'bh-n' + i); });
-    style.textContent = motion(olds, incoming.map(function (p) { return p.r; }));
+    var old = null, neu = null, S = cell();
+    try { old = JSON.parse(ss.getItem(GRAIN) || 'null'); ss.removeItem(GRAIN); } catch (err) {}
+    if (!old || old.to !== path(location.href) || old.S !== S || old.cols !== Math.ceil(window.innerWidth / S) ||
+        old.rows !== Math.ceil(window.innerHeight / S)) old = null;
+    try { neu = grain(S); } catch (err) {}
+    var fx = show(old, neu);
+    /* the real pages: the old one wiped away from the top as its particles lift off, the new one uncovered from the
+       bottom up as they land (the same wipe backwards) */
+    var style = document.createElement('style');
+    style.textContent =
+      'html.bh::view-transition-old(root){animation:bh-wipe ' + WIPE + 'ms linear both}' +
+      'html.bh::view-transition-new(root){animation:bh-wipe ' + WIPE + 'ms linear ' + (2 * fx.mid - WIPE) + 'ms both reverse}';
     document.head.appendChild(style);
-    function rebuilt() {
-      incoming.forEach(function (p) { p.el.style.removeProperty('view-transition-name'); });
+    function done() {   /* the new page is whole: the particles' layer goes too (its clock went with the transition) */
+      fx.stop();
       if (style.parentNode) style.parentNode.removeChild(style);
       tidy();
     }
-    var fx = confetti();
-    /* the specks' clock starts with the page animations, so the pop lands as the new page starts to open */
-    vt.ready.then(fx.sync, fx.stop);   /* skipped or failed: no specks either */
-    vt.finished.then(rebuilt, rebuilt);
+    /* the particles run on the new page wipe's clock (it runs from 0 to the end, delay included), so they stay in
+       step with the real pages whatever the frame rate; without it, on a clock started now */
+    vt.ready.then(function () {
+      var clock = null;
+      try {
+        clock = document.getAnimations().filter(function (a) {
+          return a.effect && a.effect.pseudoElement === '::view-transition-new(root)' && a.animationName === 'bh-wipe';
+        })[0] || null;
+      } catch (err) {}
+      fx.sync(clock);
+    }, fx.stop);   /* skipped or failed: nothing to show */
+    vt.finished.then(done, done);
   });
 
-  /* The specks: drawn on a canvas over the page, named "bh-confetti" in CSS so the transition shows it live,
-     above both pages and unclipped. It removes itself when the last speck has faded. */
-  function confetti() {
-    var body = document.body;
-    var none = { sync: function () {}, stop: function () {} };
+  /* The particles (WebGL) and the specks (a 2D canvas on top), in one layer named "bh-confetti" in CSS so the
+     transition shows it live, above both pages. It removes itself when the new page is whole. */
+  function show(old, neu) {
+    var body = document.body, none = { sync: function () {}, stop: function () {} };
     if (!body || !window.requestAnimationFrame) return none;
-    var cv = document.createElement('canvas'), ctx = cv.getContext && cv.getContext('2d');
-    if (!ctx) return none;
-    cv.className = 'bh-confetti'; cv.setAttribute('aria-hidden', 'true');
     var W = window.innerWidth, H = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'round'; ctx.lineWidth = 2;
-    body.appendChild(cv);
+    var layer = document.createElement('div');
+    layer.className = 'bh-confetti'; layer.setAttribute('aria-hidden', 'true');
+    var gcv = document.createElement('canvas'), cv = document.createElement('canvas');
+    gcv.width = cv.width = Math.round(W * dpr); gcv.height = cv.height = Math.round(H * dpr);
+    layer.appendChild(gcv); layer.appendChild(cv);
+    body.appendChild(layer);
+    var flock = particles(gcv, old, neu, W, H);
+    var mid = flock ? flock.mid : WIPE + 160, END = 2 * mid;   /* no particles: just the wipes, out and back */
+    var specks = confetti(cv, W, H, dpr, mid);
 
+    var t0 = null, clock = null, over = false;
+    function stop() {
+      if (over) return;
+      over = true;
+      if (flock) flock.free();
+      if (layer.parentNode) layer.parentNode.removeChild(layer);
+    }
+    setTimeout(stop, END + 1500);   /* a hidden tab pauses animation frames: never leave the layer behind */
+    function frame() {
+      if (over) return;
+      var t = clock ? +clock.currentTime || 0 : t0 === null ? 0 : performance.now() - t0;   /* 0 until the animations begin */
+      if (t >= END) { stop(); return; }
+      if (flock) flock.draw(t);
+      if (specks) specks(t);
+      requestAnimationFrame(frame);
+    }
+    frame();
+    return {
+      mid: mid, stop: stop,
+      sync: function (c) { if (t0 === null) { t0 = performance.now(); clock = c || null; } }
+    };
+  }
+
+  /* One point per particle: where it sits, its old and new colour, when it lifts off, how long it flies, how far it
+     turns. The vertex shader places it at time t: at home until it lifts off (fading in as the wipe uncovers it),
+     then spiralling into the hole, gathering speed and shrinking; after mid the same path backwards, its colour
+     turning into the new page's, until it sits at home and fades as the new page is uncovered under it. */
+  var VS =
+    'attribute vec2 p;attribute vec4 c0;attribute vec4 c1;attribute vec3 m;' +
+    'uniform float t,mid,size,dpr,band,wipe,h;uniform vec2 hole,view;varying vec4 col;' +
+    'void main(){' +
+    ' float back=step(mid,t);float tt=mix(t,2.0*mid-t,back);' +
+    ' float u=clamp((tt-m.x)/m.y,0.0,1.0);float e=1.0-cos(u*1.5707963);' +
+    ' vec2 d=p-hole;float a=atan(d.y,d.x)+m.z*e;' +
+    ' vec2 q=u>0.0?hole+length(d)*(1.0-e)*vec2(cos(a),sin(a)):p;' +
+    ' vec4 c=mix(c0,c1,back*(1.0-u));' +
+    ' float f=-0.5*band+(h+band)*clamp(tt/wipe,0.0,1.0);float v=clamp((p.y-f)/band+0.5,0.0,1.0);' +
+    ' float al=c.a*(u>0.0?1.0-smoothstep(0.82,1.0,u):min(1.0,2.0*(1.0-v)));' +
+    ' col=vec4(c.rgb*al,al);' +
+    ' gl_Position=vec4(q.x/view.x*2.0-1.0,1.0-q.y/view.y*2.0,0.0,1.0);' +
+    ' gl_PointSize=size*dpr*(1.0-0.65*smoothstep(0.35,1.0,u));' +
+    '}';
+  var FS = 'precision mediump float;varying vec4 col;void main(){gl_FragColor=col;}';
+
+  function particles(cv, old, neu, W, H) {
+    if (!old && !neu) return null;
+    var S = (old || neu).S, cols = (old || neu).cols, rows = (old || neu).rows;
+    var gl = null;
+    try { gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); } catch (e) {}
+    if (!gl) return null;
+    function sh(type, src) {
+      var s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+    }
+    var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
+    if (!vs || !fs) return null;
+    var prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+
+    function colour(gr, k) {   /* [r, g, b, a] 0 to 1, or null */
+      var c = gr ? gr.g.charCodeAt(k) - 32 : 0;
+      if (!(c > 0)) return null;
+      var v = gr.pal[c - 1];
+      return [v[0] / 255, v[1] / 255, v[2] / 255, v[3]];
+    }
+    var data = [], n = 0, last = 0;
+    for (var k = 0; k < cols * rows; k++) {
+      var a = colour(old, k), b = colour(neu, k);
+      if (!a && !b) continue;
+      if (!a) a = [b[0], b[1], b[2], 0];   /* only on the new page: comes out of the hole without having gone in */
+      if (!b) b = [a[0], a[1], a[2], 0];   /* only on the old page: goes in, and fades on the way back */
+      var px = (k % cols + 0.5) * S, py = (Math.floor(k / cols) + 0.5) * S;
+      var dist = Math.sqrt((px - x) * (px - x) + (py - y) * (py - y));
+      var lift = WIPE * (py + BAND / 2) / (H + BAND) + Math.random() * JIT;
+      var fly = Math.min(FLY_MAX, FLY + FLY_FAR * dist + Math.random() * 60);
+      data.push(px, py, a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3], lift, fly, 1.5 + Math.random() * 1.1);
+      n++;
+      last = Math.max(last, lift + 0.9 * fly);
+    }
+    if (!n) return null;
+    var mid = Math.round(Math.max(WIPE + 120, last + PAUSE));
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    gl.useProgram(prog);
+    [['p', 2, 0], ['c0', 4, 2], ['c1', 4, 6], ['m', 3, 10]].forEach(function (at) {
+      var loc = gl.getAttribLocation(prog, at[0]);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, at[1], gl.FLOAT, false, 52, at[2] * 4);
+    });
+    function u(name) { return gl.getUniformLocation(prog, name); }
+    gl.uniform1f(u('mid'), mid); gl.uniform1f(u('size'), S); gl.uniform1f(u('dpr'), cv.width / W);
+    gl.uniform1f(u('band'), BAND); gl.uniform1f(u('wipe'), WIPE); gl.uniform1f(u('h'), H);
+    gl.uniform2f(u('hole'), x, y); gl.uniform2f(u('view'), W, H);
+    var ut = u('t');
+    gl.viewport(0, 0, cv.width, cv.height);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0, 0, 0, 0);
+    return {
+      mid: mid,
+      draw: function (t) { gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(ut, t); gl.drawArrays(gl.POINTS, 0, n); },
+      free: function () { var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); }
+    };
+  }
+
+  /* The specks: a swirl of the homepage's dashes gathers into the hole round a growing ink dot until mid, then the
+     pop throws them clear as the particles come back out, and the hole closes. */
+  function confetti(cv, W, H, dpr, mid) {
+    var ctx = cv.getContext && cv.getContext('2d');
+    if (!ctx) return null;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'round'; ctx.lineWidth = 2;
     var css = getComputedStyle(doc);
     function tok(name, fallback) { return css.getPropertyValue(name).trim() || fallback; }
     var BRAND = [tok('--teal', '#1E555C'), tok('--plum', '#D4636E'), tok('--amber', '#EDB183')], INK = tok('--ink', '#0D0B0A');
     var R0 = Math.max(90, Math.min(180, Math.min(W, H) * 0.24));         /* the ring, as on the homepage (110 to 200) */
     var FAR = Math.max(260, Math.min(760, Math.sqrt(W * W + H * H) * 0.42));   /* how far the burst throws */
-    var n = Math.max(50, Math.min(140, Math.round(W * H / 9000))), specks = [];
+    var n = Math.max(40, Math.min(110, Math.round(W * H / 11000))), specks = [];
     for (var i = 0; i < n; i++) {
       var a0 = Math.random() * 6.2832, swirl = 1.6 + Math.random() * 1.2;
       specks.push({
@@ -210,14 +425,6 @@
         c: Math.random() < 0.78 ? BRAND[i % 3] : INK, o: 0.7 + Math.random() * 0.3
       });
     }
-
-    var t0 = null, done = false, END = PULL + BURST;
-    function stop() {
-      if (done) return;
-      done = true;
-      if (cv.parentNode) cv.parentNode.removeChild(cv);
-    }
-    setTimeout(stop, END + 1000);   /* a hidden tab pauses animation frames: never leave the canvas behind */
     function line(px, py, hx, hy, len) {
       ctx.beginPath(); ctx.moveTo(px - hx * len / 2, py - hy * len / 2); ctx.lineTo(px + hx * len / 2, py + hy * len / 2); ctx.stroke();
     }
@@ -225,29 +432,26 @@
       ctx.globalAlpha = alpha; ctx.fillStyle = INK;
       ctx.beginPath(); ctx.arc(x, y, radius, 0, 6.2832); ctx.fill();
     }
-    function frame() {
-      if (done) return;
-      var t = t0 === null ? 0 : performance.now() - t0;   /* held at the start until the animations begin */
-      if (t >= END) { stop(); return; }
+    return function (t) {
       ctx.clearRect(0, 0, W, H);
       var k, s, p, e, b, ang, r, px, py, hx, hy, hl;
-      if (t < PULL) {
+      if (t < mid) {
         /* in: each speck spirals down to a tight ring round the hole, pointing round it; ease-in-out, so the swirl
            gathers and settles rather than snapping */
-        p = t / PULL; e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(2 - 2 * p, 3) / 2;
+        p = t / mid; e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(2 - 2 * p, 3) / 2;
         for (k = 0; k < n; k++) {
           s = specks[k]; ang = s.a0 + s.swirl * e; r = s.r0 * (1 - e) + s.rEnd;
           px = x + Math.cos(ang) * r; py = y + Math.sin(ang) * r;
-          ctx.globalAlpha = s.o * Math.min(1, t / 120);
+          ctx.globalAlpha = s.o * Math.min(1, t / 160);
           ctx.strokeStyle = s.c;
           line(px, py, -Math.sin(ang), Math.cos(ang), s.len * (1 + e * 0.5));
         }
-        dot(1 + 6 * e, 0.9);   /* the hole grows as the specks gather */
-      } else {
+        dot(1 + 7 * e, 0.9);   /* the hole grows as the page goes in */
+      } else if (t < mid + BURST) {
         /* out: the pop throws them clear from where they settled (ease-out), turning from round the ring to
            outwards, drifting up a little like the homepage specks; the hole closes and the specks fade */
-        var q = (t - PULL) / BURST, fade = q < 0.4 ? 1 : 1 - (q - 0.4) / 0.6;
-        e = 1 - Math.pow(1 - q, 3); b = Math.min(1, q / 0.25);
+        var q = (t - mid) / BURST, fade = q < 0.4 ? 1 : 1 - (q - 0.4) / 0.6;
+        e = 1 - Math.pow(1 - q, 3); b = Math.min(1, q / 0.6);
         fade = fade * fade * (3 - 2 * fade);
         for (k = 0; k < n; k++) {
           s = specks[k]; ang = s.a0 + s.swirl;
@@ -259,12 +463,9 @@
           ctx.strokeStyle = s.c;
           line(px, py, hx / hl, hy / hl, s.len * (1.5 - 0.6 * q));
         }
-        if (b < 1) dot(7 * (1 - b), 0.9 * (1 - b));
+        if (b < 1) dot(8 * (1 - b), 0.9 * (1 - b));   /* the hole closes as the particles stream back out */
       }
       ctx.globalAlpha = 1;
-      requestAnimationFrame(frame);
-    }
-    frame();
-    return { sync: function () { if (t0 === null) t0 = performance.now(); }, stop: stop };
+    };
   }
 })();
