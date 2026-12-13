@@ -421,8 +421,8 @@ footer {
   .rail-link { margin-left: 0; border: 1px solid var(--line); }
   .rail-note { display: none; }
 }
-@media (max-width: 820px) {
-  :root { --gutter: 20px; }
+/* the menu folds into the menu button at 900px and narrower: eight links stop fitting in one row at about 870px (Listening added 13 Dec) */
+@media (max-width: 900px) {
   .nav-toggle { display: inline-flex; }
   .nav-menu {
     display: none;
@@ -438,6 +438,9 @@ footer {
   .nav-menu.is-open { display: flex; }
   .nav-link { padding: 12px 16px; font-size: var(--t-md); }
   .nav-link.nav-cta { margin: 8px 0 0; text-align: center; }
+}
+@media (max-width: 820px) {
+  :root { --gutter: 20px; }
   .page-head { padding-block: calc(var(--nav-h) + 48px) 44px; margin-bottom: 44px; }
   .has-photo { display: block; min-height: 0; padding-bottom: 0; }
   .has-photo .opener-text { max-width: none; }
@@ -483,7 +486,7 @@ footer {
   .nav-end { min-width: 76px; }
   .nav-search-label { display: none; }
 }
-@media (max-width: 820px), (hover: none) {
+@media (max-width: 900px), (hover: none) {
   .nav-end { min-width: 0; }
   .nav-search { width: 44px; height: 44px; padding: 0; justify-content: center; border-color: transparent; color: var(--ink); }
   .nav-search svg { width: 19px; height: 19px; }
