@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <!-- Only Spotify (sign-in, now playing) and LRCLIB (lyrics) may be contacted; style fonts from Google Fonts.
-     Scripts only from this site (lyrical.js): no inline script is allowed. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net; img-src 'self' data: https://i.scdn.co https://*.spotifycdn.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+     Scripts only from this site (lyrical.js) and, for casting to a TV (16 Dec), Google's Cast libraries from
+     www.gstatic.com: the sender on the phone, the receiver on the TV, which also talks to the TV itself on
+     localhost:8008. No inline script is allowed. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://www.gstatic.com ws://localhost:8008; img-src 'self' data: https://i.scdn.co https://*.spotifycdn.com https://www.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0D0B0A">
 <meta name="robots" content="noindex, nofollow">
@@ -803,12 +805,34 @@
   #hud #btnSave.is-saved .i-heart-full { display: inline; }
   #hud #btnSave.is-saved .i-heart { display: none; }
   #hud button:disabled { opacity: 0.6; cursor: progress; }
+  /* Cast (16 Dec): shown only when a TV is on the Wi-Fi. Teal while Lyrical is on the TV (like Saved); plum-ink outline
+     while it asks for the second tap that stops casting. The filled screen in the icon marks a connection. */
+  #hud #btnCast[hidden], #btnCast .i-cast-on { display: none; }   /* [hidden] must beat #hud .quiet's display */
+  #hud #btnCast.is-on { background: var(--site-lead); color: var(--site-on-lead); box-shadow: none; }
+  #hud #btnCast.is-on .i-cast-on { display: inline; }
+  #hud #btnCast.is-confirm { color: var(--site-plum-ink); box-shadow: inset 0 0 0 1px var(--site-plum-ink); }
+  /* The TV view (this page opened on the TV by the Cast app, html.tv): the lyrics only, no controls and no pointer. */
+  html.tv #hud, html.tv #btnFs, html.tv #toast, html.tv #setup, html.tv #styleSheet, html.tv #songSheet { display: none !important; }
+  html.tv, html.tv body, html.tv #stage { cursor: none; }
   /* Narrow window (portrait tablet): song and panels on top, playback alone in the middle, timing and save below */
   @media (max-width: 760px) {
     #hud { grid-template-columns: 1fr auto; grid-template-areas: "now panels" "play play" "timing save"; gap: 12px 16px; }
     .transport, #hud #btnReconnect { justify-self: center; }
+  }
+  /* Three panel buttons since Cast (16 Dec): below 920 px they show icons only (the names stay as aria-labels), so the
+     two-tier dock still fits an 800 px portrait tablet. */
+  @media (max-width: 920px) {
     #hud .quiet .lbl { display: none; }
     #hud .dock-panels .quiet { padding: 0 14px; }
+  }
+  /* Phones (16 Dec, casting is started from a phone): four rows, so nothing runs off a 360 px screen. Song on top,
+     playback, timing, then the panel buttons and Save within thumb reach. */
+  @media (max-width: 520px) {
+    #hud {
+      grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "now now" "play play" "timing timing" "panels save";
+      gap: 10px 12px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right));
+    }
+    .dock-panels { justify-content: flex-start; }
   }
 
   /* Style panel: a side panel (bottom panel on a portrait window) beside the lyrics, which shrink into
@@ -1283,6 +1307,9 @@
     <div class="now-text"><strong id="hudTitle">Lyrical</strong><span id="hudSub"></span></div>
   </div>
   <div class="dock-panels">
+    <button id="btnCast" class="quiet" type="button" aria-label="Cast lyrics to a TV" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10z"/><path class="i-cast-on" d="M19 7H5v1.63A13 13 0 0 1 13.37 17H19z"/></svg><span class="lbl" id="castLabel">Cast</span>
+    </button>
     <button id="btnSong" class="quiet" type="button" aria-label="Up next" aria-controls="songSheet" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h13v2H3zM3 10h13v2H3zM3 15h8v2H3zM18 10v7.2a2.8 2.8 0 1 0 2 2.68V12h2v-2z"/></svg><span class="lbl">Up next</span>
     </button>
@@ -1407,7 +1434,7 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=11"></script>
+<script src="/lyrical/lyrical.js?v=12"></script>
 <script src="/lyrical/specks.js?v=1"></script>
 </body>
 </html>

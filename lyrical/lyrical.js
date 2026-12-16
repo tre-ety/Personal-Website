@@ -32,6 +32,31 @@ const KEY = {
   favFonts: 'lyricsScreen.favFonts',
   colours: 'lyricsScreen.colourMode',   // 'text' (default: lyrics from the cover), 'cover' (background too) or 'style'
   albumCache: 'lyricsScreen.albumColours',   // palettes of the last 80 covers, by cover URL
+  castApp: 'lyricsScreen.castAppId',   // a Cast App ID set on this device with ?castapp= (else CAST_APP_ID)
+  tvTokens: 'lyricsScreen.tvTokens',   // phone or tablet: a copy of the TV's own Spotify sign-in (see Casting)
+  tvSignInAt: 'lyricsScreen.tvSignInAt',   // when this device last sent the TV to sign in (stops a loop)
+};
+// Casting (16 Dec): the App ID of Lyrical's Custom Receiver in the Google Cast SDK Developer Console (8 letters and
+// numbers, registered by Jio with the receiver URL https://jiomiguelong.uk/lyrical/tv/). Empty: no Cast button.
+// Opening /lyrical/?castapp=ABCD1234 once stores an App ID on that device without a code change (?castapp=off clears it).
+const CAST_APP_ID = '';
+const CAST_NS = 'urn:x-cast:uk.jiomiguelong.lyrical';   // the channel the phone and the TV talk on (JSON messages)
+// This page running on the TV, opened by the Cast app (/lyrical/tv/ forwards to /lyrical/?tv).
+const TV = new URLSearchParams(location.search).has('tv');
+// Casting state (see "Casting" below). Declared here because applyStyle() reads it while the page loads.
+// Never call anything `cast` or `chrome` at the top level: the Google Cast libraries define those globals.
+const casting = {
+  ctx: null,             // phone: cast.framework.CastContext; TV: cast.framework.CastReceiverContext
+  session: null,         // phone: the CastSession while connected to a TV
+  state: 'none',         // phone: 'none' (no Cast library or no TV on the Wi-Fi), 'off', 'connecting', 'on'
+  device: '',            // phone: the TV's name
+  requestedAt: 0,        // phone: when the Cast button last opened the device list
+  confirmUntil: 0,       // phone: a second tap on "On TV" before this time stops casting
+  tvNeedsSignIn: false,  // phone: the TV said it has no working Spotify sign-in
+  note: '',              // phone: the result of a TV sign-in, shown once the page is up
+  loading: false,        // phone: the sender library has been asked for
+  tvWaiting: true,       // TV: not polling Spotify (no sign-in yet, or signed out)
+  idleSince: 0,          // TV: since when nothing has played
 };
 
 /* ---------- Small helpers ---------- */
@@ -64,11 +89,12 @@ function base64Url(buffer) {
   return btoa(String.fromCharCode(...new Uint8Array(buffer)))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-async function startSignIn() {
+// forTv: a separate sign-in for the TV (see Casting); its state starts "tv." so the return knows where it belongs.
+async function startSignIn(forTv = false) {
   const id = clientId();
   if (!id) return;
   const verifier = randomString(64);
-  const state = randomString(16);
+  const state = (forTv ? 'tv.' : '') + randomString(16);
   store.set(KEY.verifier, verifier);
   store.set(KEY.state, state);
   const challenge = base64Url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
@@ -93,30 +119,46 @@ async function tokenRequest(body) {
   }
   return data;
 }
-function saveTokens(data, previousRefresh, previousScope) {
-  const tokens = {
+function tokenSet(data, previousRefresh, previousScope) {
+  return {
     access: data.access_token,
     // Spotify may rotate the refresh token; keep the old one if none is returned.
     refresh: data.refresh_token || previousRefresh,
     expiresAt: Date.now() + (data.expires_in || 3600) * 1000,
     scope: data.scope || previousScope || '',   // what Spotify actually granted (space-separated)
+    savedAt: Date.now(),   // casting: of two copies of the TV's sign-in, the newer one wins
   };
+}
+function saveTokens(data, previousRefresh, previousScope) {
+  const tokens = tokenSet(data, previousRefresh, previousScope);
   store.set(KEY.tokens, JSON.stringify(tokens));
+  // On the TV: Spotify has just replaced the refresh token, so the phone's copy must be replaced too.
+  if (TV) tvSend({ type: 'tokens', tokens });
   return tokens;
 }
 async function handleCallback() {
   const q = new URLSearchParams(location.search);
   if (!q.has('code') && !q.has('error')) return false;
   history.replaceState(null, '', pagePath());
-  if (q.get('error')) throw new Error('Spotify sign-in was cancelled or refused (' + q.get('error') + ').');
-  if (q.get('state') !== store.get(KEY.state)) throw new Error('Sign-in check failed (state mismatch). Please try again.');
-  const data = await tokenRequest({
-    grant_type: 'authorization_code', code: q.get('code'), redirect_uri: redirectUri(),
-    client_id: clientId(), code_verifier: store.get(KEY.verifier),
-  });
-  store.del(KEY.verifier); store.del(KEY.state);
-  saveTokens(data);
-  return true;
+  const forTv = (q.get('state') || '').startsWith('tv.');
+  try {
+    if (q.get('error')) throw new Error('Spotify sign-in was cancelled or refused (' + q.get('error') + ').');
+    if (q.get('state') !== store.get(KEY.state)) throw new Error('Sign-in check failed (state mismatch). Please try again.');
+    const data = await tokenRequest({
+      grant_type: 'authorization_code', code: q.get('code'), redirect_uri: redirectUri(),
+      client_id: clientId(), code_verifier: store.get(KEY.verifier),
+    });
+    store.del(KEY.verifier); store.del(KEY.state);
+    // The TV's own sign-in is kept for the TV only; this device's sign-in is untouched.
+    if (forTv) { store.set(KEY.tvTokens, JSON.stringify(tokenSet(data))); casting.note = 'tv-ok'; return true; }
+    saveTokens(data);
+    return true;
+  } catch (err) {
+    if (!forTv) throw err;
+    // A failed TV sign-in must not sign this device out: say so once the page is up instead.
+    casting.note = 'The TV could not connect to Spotify: ' + err.message;
+    return false;
+  }
 }
 
 let refreshing = null;
@@ -1982,6 +2024,7 @@ let failures = 0;
 function schedulePoll(ms) {
   clearTimeout(pollTimer);
   if (document.hidden) return; // resumes when the screen is visible again
+  if (TV && casting.tvWaiting) return;   // the TV waits for the phone to sign it in
   pollTimer = setTimeout(poll, ms);
 }
 async function poll() {
@@ -2101,7 +2144,8 @@ function showHud() {
   const artists = (player.item?.artists || []).map((a) => a.name).join(', ');
   const kind = { plain: 'Lyrics not time-synced', instrumental: 'Instrumental', none: 'No lyrics found' }[player.lyrics.kind] || '';
   $('hudTitle').textContent = player.item ? player.item.name : 'Lyrical';
-  $('hudSub').textContent = [artists, kind].filter(Boolean).join(' · ');
+  const onTv = casting.state === 'on' && casting.device ? 'On ' + casting.device : '';
+  $('hudSub').textContent = [artists, kind, onTv].filter(Boolean).join(' · ');
   const art = coverOf(player.item, true);
   if (art) $('hudArt').src = art; else $('hudArt').removeAttribute('src');
   const wasHidden = $('hud').hidden;
@@ -2600,6 +2644,7 @@ function applyStyle() {
   markChooser();
   invalidate();
   render();
+  castSendSettings();   // casting: the TV follows every style, font, size and colour change
 }
 
 /* ---------- Style chooser ---------- */
@@ -2922,6 +2967,7 @@ function nudge(ms) {
   offsetMs = Math.round((offsetMs + ms) / 50) * 50;
   store.set(KEY.offset, String(offsetMs));
   updateOffsetLabel(); invalidate(); showHud(); render();
+  castSendSettings();
 }
 // Tap the lyrics to show the controls; tap again to hide them.
 // While the Style panel is open, a tap on the lyrics closes it instead.
@@ -2939,6 +2985,8 @@ $('btnLater').addEventListener('click', (e) => { e.stopPropagation(); nudge(-250
 $('btnSignOut').addEventListener('click', (e) => {
   e.stopPropagation();
   store.del(KEY.tokens);
+  // Signing out signs the TV out too (it has its own sign-in, made from this device).
+  store.del(KEY.tvTokens); castSend({ type: 'signOut' });
   clearTimeout(pollTimer);
   showSetup('Signed out.');
 });
@@ -3287,8 +3335,304 @@ $('songSheet').addEventListener('click', (e) => {
 ['wheel', 'touchmove'].forEach((t) => $('songSheet').addEventListener(t, () => { song.scrolledAt = performance.now(); }, { passive: true }));
 $('btnRefreshQueue').addEventListener('click', (e) => { e.stopPropagation(); loadQueue(); });
 
+/* ---------- Casting to a TV (16 Dec) ----------
+   Jio asked for casting from his Android phone. Chrome on Android cannot cast an ordinary web page, so Lyrical has its
+   own Google Cast app (a Custom Receiver, App ID in CAST_APP_ID) whose page is this one, opened on the TV as
+   /lyrical/?tv (the registered URL /lyrical/tv/ forwards there).
+   - Phone or tablet (the sender): a Cast button in the dock, shown only when the Cast library sees a TV on the Wi-Fi.
+     It opens Chrome's own device list. While casting, the button reads "On TV"; a second tap within 4 s stops casting.
+   - TV (the receiver): runs Lyrical by itself. It asks Spotify what is playing and fetches the lyrics, so it keeps time
+     when the phone sleeps or closes the page. It has no controls; the phone's dock still plays, pauses, skips and saves.
+     Style, font, size, colours and lyrics timing follow the phone (sent on every change).
+   - Sign-in: the TV has its OWN Spotify sign-in, made by the phone (startSignIn(true): a quick trip to Spotify and back,
+     no consent screen once the app is approved). Spotify replaces the refresh token on every refresh and the old one
+     stops working, so a phone and a TV sharing one sign-in would sign each other out. The TV keeps its sign-in in its
+     own storage and sends every refreshed copy to the phone, which keeps it (KEY.tvTokens) for the next time; of two
+     copies the newer (savedAt) wins.
+   - Messages on CAST_NS (JSON). Phone to TV: hello {clientId, tokens, settings} on connecting; settings {settings};
+     signOut. TV to phone: tokens {tokens} (its current sign-in, after hello and after each refresh); needSignIn.
+   - The TV closes itself after 30 minutes with nothing playing and no phone connected. */
+function castAppId() { return store.get(KEY.castApp) || CAST_APP_ID; }
+// /lyrical/?castapp=ABCD1234 stores an App ID on this device (for trying the Cast app before it is in the code).
+function takeCastAppParam() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('castapp')) return;
+  const id = (q.get('castapp') || '').trim().toUpperCase();
+  if (/^[0-9A-F]{8}$/.test(id)) store.set(KEY.castApp, id);
+  else if (id === 'OFF' || id === '') store.del(KEY.castApp);
+  q.delete('castapp');
+  history.replaceState(null, '', pagePath() + (q.toString() ? '?' + q : '') + location.hash);
+}
+function castSettings() {
+  return { style: currentStyle, font: currentFont, scale: currentScale, colours: currentColours, offset: offsetMs };
+}
+
+/* Phone or tablet: the sender */
+function castSend(msg) {
+  if (TV || !casting.session) return;
+  try { Promise.resolve(casting.session.sendMessage(CAST_NS, msg)).catch(() => {}); } catch { /* the TV went away */ }
+}
+let castSettingsTimer = 0;
+function castSendSettings() {
+  if (TV || !casting.session) return;
+  clearTimeout(castSettingsTimer);   // a quick run of taps sends once
+  castSettingsTimer = setTimeout(() => castSend({ type: 'settings', settings: castSettings() }), 150);
+}
+// Google's sender library loads only when an App ID is set, after the lyrics are up.
+function loadCastSender() {
+  if (TV || casting.loading || !castAppId()) return;
+  if (!window.chrome) return;   // only Chrome casts (not Safari, iOS or Firefox): don't fetch Google's script there
+  casting.loading = true;
+  window.__onGCastApiAvailable = (available) => { if (available) initCastSender(); };
+  const s = document.createElement('script');
+  s.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+  s.async = true;
+  document.head.appendChild(s);
+}
+function initCastSender() {
+  const fw = window.cast && window.cast.framework;
+  if (!fw || casting.ctx) return;
+  casting.ctx = fw.CastContext.getInstance();
+  casting.ctx.setOptions({
+    receiverApplicationId: castAppId(),
+    // Rejoin a session this site started, e.g. after the trip to Spotify that signs the TV in.
+    autoJoinPolicy: window.chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED,
+  });
+  casting.ctx.addEventListener(fw.CastContextEventType.CAST_STATE_CHANGED, castStateChanged);
+  casting.ctx.addEventListener(fw.CastContextEventType.SESSION_STATE_CHANGED, (e) => {
+    const S = fw.SessionState;
+    if (e.sessionState === S.SESSION_STARTED || e.sessionState === S.SESSION_RESUMED) castConnected(e.session || casting.ctx.getCurrentSession());
+    else if (e.sessionState === S.SESSION_ENDED) castEnded();
+  });
+  castStateChanged();
+  if (casting.ctx.getCurrentSession()) castConnected(casting.ctx.getCurrentSession());
+  // Back from signing the TV in, but the session did not come back by itself: say how to finish.
+  setTimeout(() => {
+    if (casting.note && !casting.session) { toast('The TV is signed in to Spotify. Tap Cast and choose it again to finish.'); casting.note = ''; showHud(); }
+  }, 8000);
+}
+function castStateChanged() {
+  const S = window.cast.framework.CastState;
+  const st = casting.ctx.getCastState();
+  casting.state = st === S.CONNECTED ? 'on' : st === S.CONNECTING ? 'connecting' : st === S.NOT_CONNECTED ? 'off' : 'none';
+  updateCastButton();
+}
+function castConnected(session) {
+  if (!session || casting.session === session) return;
+  casting.session = session;
+  casting.state = 'on';
+  casting.tvNeedsSignIn = false;
+  const device = session.getCastDevice && session.getCastDevice();
+  casting.device = (device && device.friendlyName) || 'the TV';
+  session.addMessageListener(CAST_NS, (ns, text) => {
+    let msg = text;
+    if (typeof text === 'string') { try { msg = JSON.parse(text); } catch { return; } }
+    onTvMessage(msg);
+  });
+  castSend({ type: 'hello', clientId: clientId(), tokens: store.json(KEY.tvTokens), settings: castSettings() });
+  if (casting.note) {
+    toast(casting.note === 'tv-ok' ? 'Lyrics on ' + casting.device + '.' : casting.note);
+    casting.note = '';
+  } else if (Date.now() - casting.requestedAt < 120000) toast('Lyrics on ' + casting.device + '.');
+  updateCastButton();
+}
+function castEnded() {
+  casting.session = null; casting.device = ''; casting.tvNeedsSignIn = false; casting.confirmUntil = 0;
+  if (casting.state === 'on') casting.state = 'off';
+  updateCastButton();
+}
+function onTvMessage(msg) {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'tokens' && msg.tokens && msg.tokens.refresh) {
+    store.set(KEY.tvTokens, JSON.stringify(msg.tokens));
+    if (casting.tvNeedsSignIn) { casting.tvNeedsSignIn = false; updateCastButton(); }
+  } else if (msg.type === 'needSignIn') {
+    store.del(KEY.tvTokens);
+    casting.tvNeedsSignIn = true;
+    updateCastButton();
+    // Straight after the Cast button was used, sign the TV in at once (a quick trip to Spotify and back). Otherwise
+    // (the phone has just woken up, say) wait for a tap, and never more than once a minute by itself.
+    const last = Number(store.get(KEY.tvSignInAt)) || 0;
+    if (!document.hidden && Date.now() - casting.requestedAt < 120000 && Date.now() - last > 60000) startTvSignIn();
+    else { toast('The TV needs to connect to Spotify. Tap Connect TV.'); if ($('setup').hidden) showHud(); }
+  }
+}
+function startTvSignIn() {
+  store.set(KEY.tvSignInAt, String(Date.now()));
+  toast('Connecting the TV to Spotify…');
+  startSignIn(true).catch((err) => toast('Could not start the TV sign-in: ' + err.message));
+}
+function updateCastButton() {
+  const btn = $('btnCast');
+  const show = !TV && !!casting.ctx && casting.state !== 'none';
+  if (btn.hidden !== !show) {
+    btn.hidden = !show;
+    if (!$('hud').hidden && fitHud()) { syncShape(); invalidate(); render(); }
+  }
+  if (!show) return;
+  const on = casting.state === 'on';
+  const name = casting.device || 'the TV';
+  const confirm = on && !casting.tvNeedsSignIn && performance.now() < casting.confirmUntil;
+  $('castLabel').textContent = casting.state === 'connecting' ? 'Connecting' : !on ? 'Cast'
+    : casting.tvNeedsSignIn ? 'Connect TV' : confirm ? 'Stop casting?' : 'On TV';
+  btn.setAttribute('aria-label', casting.state === 'connecting' ? 'Connecting to the TV'
+    : !on ? 'Cast lyrics to a TV'
+    : casting.tvNeedsSignIn ? 'Connect TV: sign ' + name + ' in to Spotify'
+    : confirm ? 'Stop casting? Tap again to stop casting to ' + name
+    : 'On TV: casting to ' + name + '. Tap to stop');   // names start with the visible label (WCAG 2.5.3)
+  btn.title = btn.getAttribute('aria-label');
+  btn.classList.toggle('is-on', on && !confirm);
+  btn.classList.toggle('is-confirm', confirm);
+}
+$('btnCast').addEventListener('click', (e) => {
+  e.stopPropagation();
+  showHud();
+  if (!casting.ctx) return;
+  if (casting.state === 'on') {
+    if (casting.tvNeedsSignIn) { startTvSignIn(); return; }
+    if (performance.now() < casting.confirmUntil) {
+      const name = casting.device;
+      casting.confirmUntil = 0;
+      casting.ctx.endCurrentSession(true);   // true: also closes Lyrical on the TV
+      toast('Stopped casting to ' + name + '.');
+      updateCastButton();
+      return;
+    }
+    casting.confirmUntil = performance.now() + 4000;
+    toast('Tap again to stop casting to ' + casting.device + '.');
+    updateCastButton();
+    setTimeout(updateCastButton, 4050);
+    return;
+  }
+  if (casting.state === 'connecting') return;
+  casting.requestedAt = Date.now();
+  Promise.resolve(casting.ctx.requestSession()).catch(() => { /* the device list was closed: nothing to say */ });
+});
+
+/* TV: the receiver */
+function tvSend(msg, senderId) {
+  if (!TV || !casting.ctx) return;
+  try { casting.ctx.sendCustomMessage(CAST_NS, senderId, msg); } catch { /* no phone connected right now */ }
+}
+// Older TV sticks may not know container units (cqw, cqh). On the TV the lyrics area is always the whole screen, so
+// the same rules in viewport units (vw, vh) give the same result.
+function tvUnitFallback() {
+  if (window.CSS && CSS.supports && CSS.supports('width', '1cqw')) return;
+  const style = document.querySelector('head style');
+  if (style) style.textContent = style.textContent.replace(/(\d)cq(w|h)\b/g, '$1v$2');
+}
+function tvWait(text) {
+  clearTimeout(pollTimer);
+  casting.tvWaiting = true;
+  player.trackId = null; player.item = null; player.playing = false;
+  player.idleMessage = text;
+  hideArt();
+  if (started) { invalidate(); render(); } else setMessage(text);
+}
+function tvSignedOut() {
+  tvSend({ type: 'needSignIn' });
+  tvWait('Lyrical\nThe TV needs to connect to Spotify.\nTap Connect TV in Lyrical on your phone.');
+}
+function tvBegin() {
+  if (!casting.tvWaiting) return;
+  casting.tvWaiting = false;
+  player.idleMessage = 'Connecting…';
+  failures = 0;
+  if (!started) {
+    started = true;
+    setMessage('Connecting…');
+    setInterval(() => { if (!document.hidden) render(); }, 250);
+    window.addEventListener('resize', relayout);
+  }
+  poll();
+}
+function adoptTokens(tokens) {
+  if (!tokens || typeof tokens !== 'object' || !tokens.refresh || !tokens.access) return;
+  const mine = store.json(KEY.tokens);
+  if (!mine || (Number(tokens.savedAt) || 0) > (Number(mine.savedAt) || 0)) store.set(KEY.tokens, JSON.stringify(tokens));
+}
+const ownKey = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key);
+function applyCastSettings(s) {
+  if (!s || typeof s !== 'object') return;
+  if (ownKey(STYLES, s.style)) currentStyle = s.style;
+  currentFont = ownKey(FONTS, s.font) ? s.font : STYLES[currentStyle].font;
+  if (SCALES.includes(Number(s.scale))) currentScale = Number(s.scale);
+  if (COLOURS.includes(s.colours)) currentColours = s.colours;
+  if (Number.isFinite(Number(s.offset))) offsetMs = Math.max(-30000, Math.min(30000, Math.round(Number(s.offset))));
+  // Kept on the TV too, so the next cast opens in the same look before the phone has said anything.
+  store.set(KEY.style, currentStyle); store.set(KEY.font, currentFont);
+  store.set(KEY.scale, String(currentScale)); store.set(KEY.colours, currentColours); store.set(KEY.offset, String(offsetMs));
+  updateOffsetLabel();
+  applyStyle();
+}
+function onPhoneMessage(msg, senderId) {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'hello' || msg.type === 'tokens') {
+    // A sign-in belongs to one Spotify app (Client ID): a different one makes the TV's own useless.
+    if (typeof msg.clientId === 'string' && /^[0-9a-f]{32}$/i.test(msg.clientId) && msg.clientId !== clientId()) {
+      store.set(KEY.clientId, msg.clientId); store.del(KEY.tokens);
+    }
+    adoptTokens(msg.tokens);
+    if (msg.settings) applyCastSettings(msg.settings);
+    const mine = store.json(KEY.tokens);
+    if (mine) { tvSend({ type: 'tokens', tokens: mine }, senderId); tvBegin(); }
+    else {
+      tvSend({ type: 'needSignIn' }, senderId);
+      tvWait('Lyrical\nConnecting this TV to Spotify on your phone…');
+    }
+  } else if (msg.type === 'settings') {
+    applyCastSettings(msg.settings);
+  } else if (msg.type === 'signOut') {
+    store.del(KEY.tokens);
+    tvWait('Lyrical\nSigned out of Spotify on your phone.');
+  }
+}
+function initTvReceiver() {
+  const fw = window.cast && window.cast.framework;
+  if (!fw || !fw.CastReceiverContext) { tvWait('Lyrical\nThis TV view opens from the Cast button in Lyrical.'); return; }
+  const ctx = casting.ctx = fw.CastReceiverContext.getInstance();
+  ctx.addCustomMessageListener(CAST_NS, (e) => {
+    let msg = e.data;
+    if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch { return; } }
+    onPhoneMessage(msg, e.senderId);
+  });
+  try {
+    ctx.start({
+      statusText: 'Lyrical',
+      disableIdleTimeout: true,   // no video plays, so the Cast idle timer would otherwise close it
+      skipPlayersLoad: true,      // and no media player libraries are needed
+      customNamespaces: { [CAST_NS]: fw.system.MessageType.JSON },
+    });
+  } catch {
+    tvWait('Lyrical\nThis TV view opens from the Cast button in Lyrical.');
+    return;
+  }
+  // The TV's sign-in from the last cast: start with it now (the phone's hello may still bring a newer one).
+  if (store.json(KEY.tokens)) tvBegin();
+  // Nothing playing and no phone connected for 30 minutes: close, so the TV goes back to its own screen.
+  setInterval(() => {
+    if (player.trackId && player.playing) { casting.idleSince = 0; return; }
+    if (!casting.idleSince) casting.idleSince = Date.now();
+    const phones = ctx.getSenders ? ctx.getSenders().length : 0;
+    if (Date.now() - casting.idleSince > 30 * 60000 && phones === 0) ctx.stop();
+  }, 60000);
+}
+function startTv() {
+  root.classList.add('tv');
+  tvUnitFallback();
+  closeChooser(); closeSong(); hideHud();
+  $('btnFs').hidden = true;
+  tvWait('Lyrical\nWaiting for your phone…');
+  const s = document.createElement('script');
+  s.src = 'https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js';
+  s.addEventListener('load', initTvReceiver);
+  s.addEventListener('error', () => tvWait('Lyrical\nThis TV view opens from the Cast button in Lyrical.'));
+  document.head.appendChild(s);
+}
+
 /* ---------- Set-up screen ---------- */
 function showSetup(errorText = '') {
+  if (TV) { tvSignedOut(); return; }   // the TV has no set-up screen: the phone signs it in
   closeChooser(); closeSong(); hideArt();
   clearTimeout(pollTimer);
   stage.replaceChildren(); setMessage('');
@@ -3310,7 +3654,7 @@ $('btnCopy').addEventListener('click', async () => {
   catch { $('btnCopy').textContent = 'Select and copy'; }
 });
 $('btnChangeId').addEventListener('click', () => {
-  store.del(KEY.tokens); store.del(KEY.cache);
+  store.del(KEY.tokens); store.del(KEY.cache); store.del(KEY.tvTokens);
   editingClientId = true;
   showSetup();
 });
@@ -3328,6 +3672,8 @@ $('btnConnect').addEventListener('click', () => {
 async function main() {
   updateOffsetLabel();
   refreshFsButton();
+  if (TV) { startTv(); return; }
+  takeCastAppParam();
   if (!window.isSecureContext || !crypto.subtle) {
     showSetup('This page must be opened over HTTPS for Spotify sign-in to work.');
     return;
@@ -3348,6 +3694,7 @@ async function main() {
   setInterval(() => { if (!document.hidden) render(); }, 250);   // nothing to draw while the screen is off
   // A rotation fires several resize events: rebuild once per frame, not once per event.
   window.addEventListener('resize', relayout);
+  loadCastSender();
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/lyrical/sw.js', { scope: '/lyrical/' }).catch(() => {});
+if (!TV && 'serviceWorker' in navigator) navigator.serviceWorker.register('/lyrical/sw.js', { scope: '/lyrical/' }).catch(() => {});
 main();
