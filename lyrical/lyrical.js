@@ -37,9 +37,10 @@ const KEY = {
   tvSignInAt: 'lyricsScreen.tvSignInAt',   // when this device last sent the TV to sign in (stops a loop)
 };
 // Casting (16 Dec): the App ID of Lyrical's Custom Receiver in the Google Cast SDK Developer Console (8 letters and
-// numbers, registered by Jio with the receiver URL https://jiomiguelong.uk/lyrical/tv/). Empty: no Cast button.
+// numbers, registered by Jio on 17 Dec 2026 with the receiver URL https://jiomiguelong.uk/lyrical/tv/). Empty: no
+// Cast button. While the app is unpublished it launches only on Cast devices registered for testing in that console.
 // Opening /lyrical/?castapp=ABCD1234 once stores an App ID on that device without a code change (?castapp=off clears it).
-const CAST_APP_ID = '';
+const CAST_APP_ID = '0219BB00';
 const CAST_NS = 'urn:x-cast:uk.jiomiguelong.lyrical';   // the channel the phone and the TV talk on (JSON messages)
 // This page running on the TV, opened by the Cast app (/lyrical/tv/ forwards to /lyrical/?tv).
 const TV = new URLSearchParams(location.search).has('tv');
