@@ -1371,18 +1371,18 @@ function buildFocus(view) {
   const sung = cs.getPropertyValue('--cur').trim() || '#FBFBFA';
   // Words light by their share of the first 85% of the line; the animations end there, so the line is
   // still (last word lit, the rest sung) for the rest of its time.
-  const total = words.reduce((n, w) => n + w.length + 1, 0), span = 0.85;
+  // Each change of colour is its own 1 ms animation, and fill holds the colour in between (18 Dec, optimisation
+  // audit). One animation across the whole line restyled the page on every frame (about 60 times a second) just to
+  // hold a colour, because colour cannot be animated off the main thread.
+  const total = words.reduce((n, w) => n + w.length + 1, 0), span = 0.85, D = fx.ms(fx.dur * span);
   let acc = 0;
   spans.forEach((s, k) => {
     const on = acc / total;
     acc += s.textContent.length + 1;
     const last = k === spans.length - 1, off = Math.min(1, acc / total);
-    const frames = [];
-    if (on > 0) frames.push({ color: unlit, offset: 0 }, { color: unlit, offset: on });
-    frames.push({ color: lit, offset: Math.min(1, on + 0.0001) });
-    if (!last) frames.push({ color: lit, offset: off }, { color: sung, offset: Math.min(1, off + 0.0001) }, { color: sung, offset: 1 });
-    else frames.push({ color: lit, offset: 1 });
-    timeline.add(s, frames, { duration: fx.ms(fx.dur * span) }, fx.start);
+    timeline.add(s, [{ color: on > 0 ? unlit : lit }, { color: lit }], { delay: on * D, duration: 1 }, fx.start);
+    // fill 'forwards': until it starts, the lit animation above decides the colour
+    if (!last) timeline.add(s, [{ color: lit }, { color: sung }], { delay: off * D, duration: 1, fill: 'forwards' }, fx.start);
   });
 }
 
@@ -2089,7 +2089,9 @@ function scheduleNextLine(view) {
   if (next) lineTimer = setTimeout(render, Math.max(0, next.t - lineLead - view.pos) + 1);
 }
 function render() {
-  if (!started || !$('setup').hidden) return;
+  // Screen off or Lyrical in the background (18 Dec, optimisation audit): nothing is drawn, not even the line timer's
+  // next line, which used to keep building lines all the while. Coming back draws at once (see visibilitychange).
+  if (!started || document.hidden || !$('setup').hidden) return;
   const L = player.lyrics;
   if (songOpen()) refreshSongPanel();
   window.trTick?.();   // translation strip under the lyrics (translate.js); may shorten the lyrics area first
@@ -2280,7 +2282,7 @@ $('btnFs').addEventListener('click', (e) => { e.stopPropagation(); toggleFullscr
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearTimeout(pollTimer); }
   // Back on screen: the song may have been moved or paused meanwhile, so the next answer starts the clock afresh.
-  else { keepAwake(); clock.samples = []; if ($('setup').hidden && store.json(KEY.tokens)) poll(); }
+  else { keepAwake(); clock.samples = []; render(); if ($('setup').hidden && store.json(KEY.tokens)) poll(); }
 });
 // Back online (the tablet's Wi-Fi dropped): ask Spotify straight away instead of waiting out the back-off
 // (up to a minute), and give lyrics that failed to load while offline a fresh set of tries.

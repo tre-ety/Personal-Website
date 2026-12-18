@@ -1,7 +1,10 @@
 // Service worker for the lyrics screen. It only keeps the page itself (page, scripts, site tokens, manifest, icon) available
 // offline so the installed app opens instantly; Spotify and LRCLIB requests always go to the network.
-const CACHE = 'lyrical-shell-v10';
-const SHELL = ['/lyrical/', '/lyrical/lyrical.js?v=18', '/lyrical/translate.js?v=1', '/lyrical/specks.js?v=1', '/lyrical/stats.js?v=1', '/lyrical/share.js?v=1', '/lyrical/site-tokens.css', '/lyrical/manifest.webmanifest', '/lyrical/icon-192.png'];
+// Also the page's own font (18 Dec, optimisation audit): it lives outside /lyrical/, so offline the lyrics and controls
+// used to open in a fallback font.
+const CACHE = 'lyrical-shell-v11';
+const FONT = '/assets/fonts/bricolage-grotesque-latin.woff2';
+const SHELL = ['/lyrical/', '/lyrical/lyrical.js?v=19', '/lyrical/translate.js?v=1', '/lyrical/specks.js?v=1', '/lyrical/stats.js?v=1', '/lyrical/share.js?v=1', '/lyrical/site-tokens.css', '/lyrical/manifest.webmanifest', '/lyrical/icon-192.png', FONT];
 // On weak Wi-Fi, wait this long for the network before opening the copy saved last time.
 const NETWORK_WAIT_MS = 4000;
 
@@ -19,7 +22,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith('/lyrical/')) return;
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (!url.pathname.startsWith('/lyrical/') && url.pathname !== FONT) return;
   // Never keep the Spotify sign-in return (it carries a one-time code in the address).
   const keep = !['code', 'error', 'state'].some((k) => url.searchParams.has(k));
   // Network first, so updates pushed to the site appear straight away; the saved copy if the network fails
