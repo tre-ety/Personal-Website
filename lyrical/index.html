@@ -1274,6 +1274,88 @@
   .jump[aria-current] { background: var(--site-lead); color: var(--site-on-lead); }   /* the line now: a teal highlight */
   p.jump { color: var(--site-muted); font-weight: 500; padding: 4px 12px; }
 
+  /* ---------- Lyric cards (18 Dec, share.js) ----------
+     A modal dialog over everything: the card preview (a canvas drawn in the current style) beside the song's lines
+     as toggles; Square or Story; Share and Save image. Controls use the site's tokens like the other panels. */
+  .q-head .share-open { min-height: 48px; padding: 8px 16px; margin-top: 4px; }
+  .q-head .share-open[hidden] { display: none; }
+  #shareDialog {
+    width: min(1120px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0;
+    border-radius: var(--site-radius-card); background: var(--site-bg); color: var(--site-ink); overflow: hidden; cursor: default;
+    box-shadow: 0 0 0 1px var(--site-line-2), 0 24px 64px color-mix(in srgb, var(--site-ink) 30%, transparent);
+    -webkit-user-select: none; user-select: none;
+  }
+  #shareDialog::backdrop { background: color-mix(in srgb, var(--site-ink) 62%, transparent); }
+  .share { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
+  .share header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none;
+    padding: 10px 12px 10px 20px; border-bottom: 1px solid var(--site-line);
+  }
+  .share h2 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -0.022em; line-height: 1.15; }
+  .share .summary { margin: 2px 0 0; font-size: 14px; color: var(--site-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .share .sheet-title { min-width: 0; }
+  .share header button { min-height: 48px; padding: 10px 24px; flex: none; }
+  .share-body {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 20px;
+    padding: 16px 20px 20px; min-height: 0; overflow: hidden;
+  }
+  .share-preview {
+    display: grid; place-items: center; min-height: 0; padding: 16px;
+    background: var(--site-panel); border-radius: var(--site-radius-panel);
+  }
+  .share-preview canvas {
+    display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 32px - 70px - 36px - 32px);
+    border-radius: var(--site-radius-chip); box-shadow: 0 0 0 1px var(--site-line-2), 0 8px 24px color-mix(in srgb, var(--site-ink) 18%, transparent);
+  }
+  .share-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .share .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: none; }
+  .share .seg button {
+    min-height: 48px; border-radius: var(--site-radius-pill); background: transparent; color: var(--site-ink); font-weight: 600;
+    padding: 8px; box-shadow: inset 0 0 0 1px var(--site-line-strong);
+  }
+  .share .seg button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
+  .share .q-note { margin: 0; flex: none; }
+  .share-lines { flex: 1 1 auto; min-height: 150px; max-height: none; gap: 2px; }
+  @media (orientation: portrait) { .share-lines { max-height: none; } }
+  .share-lines .jump { min-height: 48px; padding: 11px 12px 11px 40px; position: relative; overflow-wrap: anywhere; }
+  .share-lines .jump::before {   /* an empty box, ticked when picked: not colour alone */
+    content: ""; position: absolute; left: 12px; top: 14px; width: 16px; height: 16px; border-radius: var(--site-radius-chip);
+    box-shadow: inset 0 0 0 1.5px var(--site-line-strong);
+  }
+  .share-lines .jump[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); }
+  .share-lines .jump[aria-pressed="true"]::before { box-shadow: none; background: var(--site-lead); }
+  .share-lines .jump[aria-pressed="true"]::after {
+    content: ""; position: absolute; left: 16.5px; top: 17px; width: 7px; height: 4px;
+    border: solid var(--site-on-lead); border-width: 0 0 2px 2px; rotate: -45deg;
+  }
+  .share-lines .jump:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: -2px; }
+  .share-status { margin: 0; min-height: 1.4em; font-size: 14px; color: var(--site-ink-2); flex: none; }
+  .share-status:empty { min-height: 0; }
+  .share-actions { display: flex; gap: 10px; flex: none; }
+  .share-actions button { flex: 1 1 0; min-height: 48px; }
+  .share-actions button:disabled { opacity: 0.45; cursor: default; }
+  #btnShareSend[hidden] { display: none; }
+  #btnShareSend[hidden] + #btnShareSave { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }   /* the only action: filled */
+  .share-note { margin: 0; font-size: 13px; color: var(--site-muted); line-height: 1.4; flex: none; }
+  /* Short windows (a phone on its side): the whole side column scrolls rather than squeezing the lines away. */
+  @media (max-height: 600px) and (orientation: landscape) {
+    .share-body { grid-template-columns: minmax(0, 1fr) minmax(280px, 1.1fr); gap: 12px; padding: 10px 14px 12px; }
+    .share-side { overflow-y: auto; overscroll-behavior: contain; }
+    .share-lines { flex: none; min-height: 0; overflow: visible; }
+    .share-preview { padding: 8px; }
+    .share-preview canvas { max-height: calc(100dvh - 32px - 70px - 22px - 16px); }
+    .share header { padding-top: 6px; padding-bottom: 6px; }
+  }
+  /* Phones and portrait tablets: the card on top, the lines below it, the buttons always in reach. */
+  @media (max-width: 760px), (orientation: portrait) {
+    #shareDialog { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+    .share { height: 100%; max-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+    .share-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 12px 16px 16px; }
+    .share-preview { padding: 10px; }
+    .share-preview canvas { max-height: min(42dvh, 520px); }
+    #shareDialog[data-format="story"] .share-preview canvas { max-height: min(46dvh, 620px); }
+  }
+
   /* Full-screen button, top right */
   #btnFs {
     position: fixed; z-index: 7;
@@ -1444,7 +1526,7 @@
   <div class="sheet" role="dialog" aria-modal="false" aria-labelledby="songTitle">
     <header><h2 id="songTitle">Up next</h2><button id="btnSongDone" type="button">Done</button></header>
     <div class="sheet-body">
-      <h3>Lyrics</h3>
+      <div class="q-head"><h3>Lyrics</h3><button id="btnShareLines" class="small share-open" type="button" aria-haspopup="dialog" hidden>Share lines</button></div>
       <p id="songLinesNote" class="q-note"></p>
       <div id="songLines" class="jumps"></div>
       <div class="q-head"><h3>Queue</h3><button id="btnRefreshQueue" class="small" type="button">Refresh</button></div>
@@ -1472,6 +1554,33 @@
     </div>
   </div>
 </div>
+
+<!-- Lyric cards (18 Dec, share.js): pick 1 to 4 lines next to each other, see the card, share or save it. -->
+<dialog id="shareDialog" aria-labelledby="shareTitle" aria-describedby="shareSong">
+  <div class="share">
+    <header>
+      <div class="sheet-title"><h2 id="shareTitle">Share lines</h2><p id="shareSong" class="summary"></p></div>
+      <button id="btnShareDone" type="button">Done</button>
+    </header>
+    <div class="share-body">
+      <div class="share-preview"><canvas id="shareCanvas" width="1080" height="1080" role="img" aria-label="Card preview"></canvas></div>
+      <div class="share-side">
+        <div class="seg" role="group" aria-label="Card shape">
+          <button type="button" data-card-format="square" aria-pressed="true">Square</button>
+          <button type="button" data-card-format="story" aria-pressed="false">Story</button>
+        </div>
+        <p id="shareHint" class="q-note"></p>
+        <div id="shareLines" class="jumps share-lines" role="group" aria-label="Lines on the card"></div>
+        <p id="shareStatus" class="share-status" role="status"></p>
+        <div class="share-actions">
+          <button id="btnShareSend" type="button">Share</button>
+          <button id="btnShareSave" type="button" class="secondary">Save image</button>
+        </div>
+        <p class="share-note">Cards credit the song and artist and hold at most four lines, so they stay a short quote.</p>
+      </div>
+    </div>
+  </div>
+</dialog>
 
 <section id="setup" hidden>
   <div class="card">
@@ -1501,5 +1610,6 @@
 <script src="/lyrical/lyrical.js?v=15"></script>
 <script src="/lyrical/specks.js?v=1"></script>
 <script src="/lyrical/stats.js?v=1"></script>
+<script src="/lyrical/share.js?v=1"></script>
 </body>
 </html>
