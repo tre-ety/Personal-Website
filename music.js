@@ -141,6 +141,40 @@
     load(bar.querySelector('[aria-pressed="true"]').dataset.range);
   }
 
+  /* ---------- Lyrics I keep pulling up (Listening page) ----------
+     The songs whose words I had up most on my lyrics screen, counted once a play by the music Worker (18 Dec 2026).
+     The section stays hidden until the Worker has at least three, and whenever it does not answer. */
+  var lyrBox = document.querySelector('[data-lyrics-top]');
+  if (lyrBox) {
+    get('/lyrical/top').then(function (d) {
+      if (!d.tracks || d.tracks.length < 3) return;
+      var grid = el('div', 'top-grid');
+      var half = Math.ceil(d.tracks.length / 2);
+      [d.tracks.slice(0, half), d.tracks.slice(half)].forEach(function (part, c) {
+        if (!part.length) return;
+        var col = el('div', 'top-col');
+        var ol = el('ol', 'rank rank-tracks rank-lyrics');
+        if (c) { ol.start = half + 1; ol.style.counterReset = 'rank ' + half; }   /* the second column goes on from 6 */
+        part.forEach(function (t) {
+          var li = el('li');
+          li.appendChild(art(t.album && t.album.image, 'rank-art', 56));
+          var body = el('div', 'rank-text');
+          body.appendChild(link(t.url, 'rank-name', t.name));
+          var by = el('p', 'rank-by'); by.appendChild(names(t.artists || [])); body.appendChild(by);
+          li.appendChild(body);
+          li.appendChild(el('span', 'rank-n', t.reads === 1 ? 'once' : t.reads === 2 ? 'twice' : t.reads + ' times'));
+          ol.appendChild(li);
+        });
+        col.appendChild(ol);
+        grid.appendChild(col);
+      });
+      var since = lyrBox.querySelector('[data-lyrics-since]');
+      if (since && d.since) since.textContent = new Date(d.since + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' });
+      lyrBox.querySelector('[data-lyrics-list]').appendChild(grid);
+      lyrBox.hidden = false;
+    }, function () { /* not switched on yet, or the Worker is down: the section stays hidden */ });
+  }
+
   /* ---------- Year in music ---------- */
   var yearBox = document.querySelector('[data-year]');
   if (yearBox) {
