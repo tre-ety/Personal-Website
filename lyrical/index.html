@@ -6,8 +6,9 @@
      Scripts only from this site (lyrical.js) and, for casting to a TV (16 Dec), Google's Cast libraries from
      www.gstatic.com: the sender on the phone, the receiver on the TV, which also talks to the TV itself on
      localhost:8008. music.jiomiguelong.uk takes a track ID per play for the Listening page (stats.js, off until a
-     device is given the key). No inline script is allowed. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://music.jiomiguelong.uk https://www.gstatic.com ws://localhost:8008; img-src 'self' data: https://i.scdn.co https://*.spotifycdn.com https://www.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+     device is given the key). Google Translate (translate.googleapis.com, 18 Dec) only while the Translation
+     setting is on (translate.js). No inline script is allowed. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://music.jiomiguelong.uk https://translate.googleapis.com https://www.gstatic.com ws://localhost:8008; img-src 'self' data: https://i.scdn.co https://*.spotifycdn.com https://www.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0D0B0A">
 <meta name="robots" content="noindex, nofollow">
@@ -327,7 +328,7 @@
      lyrics size is in cqw/cqh (this box) rather than vw/vh, and the layouts measure this box (screenW/H),
      so each style fits the space left exactly as it fits the full screen. */
   #screen {
-    position: fixed; top: 0; left: 0; right: var(--panel-right, 0px); bottom: calc(var(--panel-bottom, 0px) + var(--hud-h, 0px));
+    position: fixed; top: 0; left: 0; right: var(--panel-right, 0px); bottom: calc(var(--panel-bottom, 0px) + var(--hud-h, 0px) + var(--tr-h, 0px));
     z-index: 0; overflow: hidden; container: screen / size; contain: strict;
   }
   #backdrop {
@@ -1611,7 +1612,8 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=17"></script>
+<script src="/lyrical/lyrical.js?v=18"></script>
+<script src="/lyrical/translate.js?v=1"></script>
 <script src="/lyrical/specks.js?v=1"></script>
 <script src="/lyrical/stats.js?v=1"></script>
 <script src="/lyrical/share.js?v=1"></script>

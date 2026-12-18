@@ -2092,6 +2092,7 @@ function render() {
   if (!started || !$('setup').hidden) return;
   const L = player.lyrics;
   if (songOpen()) refreshSongPanel();
+  window.trTick?.();   // translation strip under the lyrics (translate.js); may shorten the lyrics area first
   // Out of signal and this song should have ended: say so, rather than hold its last line as if it still played.
   if (player.trackId && player.playing && spotifyUnreachable() && positionMs() - offsetMs > player.durationMs + 2000) {
     hideArt();
@@ -3935,7 +3936,8 @@ function takeCastAppParam() {
 function castSettings() {
   // offset: the all-songs timing (before 18 Dec the only one, so an older TV still reads it); trackOffsets: per song,
   // all of them, so the TV keeps each song in time by itself while the phone sleeps.
-  return { style: currentStyle, font: currentFont, scale: currentScale, colours: currentColours, offset: baseOffsetMs, trackOffsets };
+  return { style: currentStyle, font: currentFont, scale: currentScale, colours: currentColours, offset: baseOffsetMs, trackOffsets,
+    translate: window.trMode?.() };
 }
 
 /* Phone or tablet: the sender */
@@ -4132,6 +4134,7 @@ function applyCastSettings(s) {
   if (Number.isFinite(Number(s.offset))) baseOffsetMs = clampOffset(s.offset);
   // An older phone sends no per-song timings: the TV keeps its own.
   if (s.trackOffsets && typeof s.trackOffsets === 'object' && !Array.isArray(s.trackOffsets)) trackOffsets = readTrackOffsets(s.trackOffsets);
+  window.trApply?.(s.translate);   // translation setting (translate.js checks it)
   refreshOffset();
   // Kept on the TV too, so the next cast opens in the same look before the phone has said anything.
   store.set(KEY.style, currentStyle); store.set(KEY.font, currentFont);
