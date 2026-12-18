@@ -16,7 +16,13 @@ const POLL_PLAYING_MS = 2000;     // how often to re-check Spotify while music p
 const POLL_PAUSED_MS = 5000;      // while paused
 const POLL_IDLE_MS = 10000;       // nothing playing
 const HUD_TIMEOUT_MS = 5000;
-const LYRICS_CACHE_MAX = 60;
+// Offline lyrics (18 Dec): the lyrics of the last LYRICS_CACHE_MAX songs shown (about 1 MB) stay on the device, the
+// songs played most kept longest, and the next LYRICS_AHEAD songs in the Spotify queue are fetched ahead, so bad or no
+// signal does not leave the screen blank. Kept in localStorage (see cacheIndex), so the service worker is not involved.
+const LYRICS_CACHE_MAX = 300;
+const LYRICS_AHEAD = 3;
+const LRCLIB_TIMEOUT_MS = 12000;  // weak signal can leave a request hanging for minutes; give up and try again later
+const LYRICS_RETRY_MS = 30000;    // after three failed tries, try a song's lyrics again this often while it plays
 const KEY = {
   clientId: 'lyricsScreen.clientId',
   tokens: 'lyricsScreen.tokens',
@@ -24,7 +30,9 @@ const KEY = {
   state: 'lyricsScreen.oauthState',
   offset: 'lyricsScreen.offsetMs',   // lyrics timing for every song (Style > Size); before 18 Dec the only timing
   trackOffsets: 'lyricsScreen.trackOffsets',   // lyrics timing per song (18 Dec): { trackId: ms }, last changed last
-  cache: 'lyricsScreen.lyricsCache',
+  cache: 'lyricsScreen.lyricsCache',   // before 18 Dec: every song's lyrics in one entry (moved to the two below)
+  lyrics: 'lyricsScreen.lyrics.',   // + song id: one song's lyrics (see cacheIndex)
+  lyricsIndex: 'lyricsScreen.lyricsIndex',   // { song id: when last fetched or shown }
   theme: 'lyricsScreen.theme',   // the old "Look", read once to carry it over
   style: 'lyricsScreen.style',
   font: 'lyricsScreen.font',
@@ -242,29 +250,93 @@ function toLyrics(record) {
   return { kind: 'none' };
 }
 async function lrclib(path, params) {
-  const res = await fetch('https://lrclib.net/api/' + path + '?' + new URLSearchParams(params));
+  const signal = AbortSignal.timeout ? AbortSignal.timeout(LRCLIB_TIMEOUT_MS) : undefined;
+  const res = await fetch('https://lrclib.net/api/' + path + '?' + new URLSearchParams(params), { signal });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('LRCLIB error ' + res.status);
   return res.json();
 }
-function cacheGet(id) {
-  const hit = (store.json(KEY.cache) || {})[id];
+/* The lyrics cache (18 Dec): one localStorage entry per song, KEY.lyrics + id = { record, at }. record is what
+   toLyrics() reads (null: LRCLIB has none), at is when it was fetched. KEY.lyricsIndex = { id: when last fetched or
+   shown } decides which go first once LYRICS_CACHE_MAX songs are kept. Saving one song is about 4 KB of work; the old
+   single entry (KEY.cache, moved over on first use) had to be rewritten whole, which for 300 songs (about 1 MB) took
+   about 60 ms on a slow CPU, enough to make a line late. */
+function cacheIndex() {
+  const index = store.json(KEY.lyricsIndex);
+  if (index) return index;
+  // First use, or the index was lost: list the songs already on the device, then move the old single entry over.
+  const fresh = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(KEY.lyrics)) fresh[k.slice(KEY.lyrics.length)] = store.json(k)?.at || 0;
+    }
+  } catch { return fresh; /* no storage */ }
+  const old = store.json(KEY.cache);
+  if (old) {
+    for (const [id, entry] of Object.entries(old)) {
+      if (id in fresh || !entry) continue;
+      store.set(KEY.lyrics + id, JSON.stringify({ record: entry.record, at: entry.at }));
+      fresh[id] = entry.at;
+    }
+    store.del(KEY.cache);
+  }
+  cacheSave(KEY.lyricsIndex, JSON.stringify(fresh), fresh);
+  return fresh;
+}
+// touch: the song is being shown, so it counts as recent (the look-ahead only checks, so it does not).
+function cacheGet(id, touch = true) {
+  const index = cacheIndex();
+  const hit = store.json(KEY.lyrics + id);
+  if (!hit) return undefined;
   // Re-check songs that had no lyrics once a day, in case someone has added them to LRCLIB.
-  if (hit && hit.record === null && Date.now() - hit.at > 86400000) return undefined;
+  if (hit.record === null && Date.now() - hit.at > 86400000) return undefined;
+  // Stamped at most once an hour, so a song on repeat does not rewrite the index each time.
+  if (touch && hit.record && Date.now() - (index[id] || 0) > 3600000) {
+    index[id] = Date.now();
+    cacheSave(KEY.lyricsIndex, JSON.stringify(index), index, id);
+  }
   return hit;
 }
 function cachePut(id, record) {
-  const cache = store.json(KEY.cache) || {};
-  cache[id] = { record, at: Date.now() };
-  const ids = Object.keys(cache);
-  if (ids.length > LYRICS_CACHE_MAX) {
-    ids.sort((a, b) => cache[a].at - cache[b].at).slice(0, ids.length - LYRICS_CACHE_MAX).forEach((k) => delete cache[k]);
-  }
-  store.set(KEY.cache, JSON.stringify(cache));
+  const index = cacheIndex();
+  index[id] = Date.now();
+  const extra = Object.keys(index).length - LYRICS_CACHE_MAX;
+  if (extra > 0) cacheDrop(index, extra, id);
+  if (!cacheSave(KEY.lyrics + id, JSON.stringify({ record, at: Date.now() }), index, id)) delete index[id];
+  cacheSave(KEY.lyricsIndex, JSON.stringify(index), index, id);
 }
-async function findLyrics(item) {
-  const cached = cacheGet(item.id);
+// Drops the n least recent songs (never keep).
+function cacheDrop(index, n, keep) {
+  Object.keys(index).filter((k) => k !== keep).sort((a, b) => index[a] - index[b]).slice(0, n)
+    .forEach((k) => { delete index[k]; store.del(KEY.lyrics + k); });
+}
+// If the browser's storage is full, drop the least recent half of the songs and try again, so new lyrics are still kept.
+function cacheSave(key, value, index, keep) {
+  for (let tries = 0; tries < 4; tries++) {
+    try { localStorage.setItem(key, value); return true; } catch { /* full, or no storage */ }
+    if (Object.keys(index).length < 2) return false;
+    cacheDrop(index, Math.ceil(Object.keys(index).length / 2), keep);
+    if (key === KEY.lyricsIndex) value = JSON.stringify(index);
+  }
+  return false;
+}
+// Change Client ID (a different Spotify app or account): forget every saved song.
+function cacheClear() {
+  for (const id of Object.keys(cacheIndex())) store.del(KEY.lyrics + id);
+  store.del(KEY.lyricsIndex); store.del(KEY.cache);
+}
+const lyricsAhead = new Map();   // song id -> the look-ahead's fetch under way (see prefetchUpcoming)
+async function findLyrics(item, touch = true) {
+  const cached = cacheGet(item.id, touch);
   if (cached) return toLyrics(cached.record);
+  // The look-ahead may be fetching this song already: wait for it rather than ask LRCLIB twice.
+  const ahead = lyricsAhead.get(item.id);
+  if (ahead) {
+    await ahead.catch(() => {});
+    const got = cacheGet(item.id, touch);
+    if (got) return toLyrics(got.record);
+  }
   const record = await lookupLyrics(item);
   // Cache misses too (as null) so a song without lyrics isn't searched again on every poll.
   cachePut(item.id, record);
@@ -303,6 +375,7 @@ const player = {
   progressMs: 0, sampledAt: 0, durationMs: 0,
   lyrics: { kind: 'loading' },
   lyricsLoading: false, lyricsAttempts: 0,
+  lyricsTriedAt: 0,      // when the lyrics were last asked for (after three failures, tried again every LYRICS_RETRY_MS)
   idleMessage: '',       // shown when there is no track: nothing playing, an advert, a podcast, or a Spotify refusal
   clockGen: 0,           // bumped whenever the playback clock is re-anchored
 };
@@ -2019,6 +2092,11 @@ function render() {
   if (!started || !$('setup').hidden) return;
   const L = player.lyrics;
   if (songOpen()) refreshSongPanel();
+  // Out of signal and this song should have ended: say so, rather than hold its last line as if it still played.
+  if (player.trackId && player.playing && spotifyUnreachable() && positionMs() - offsetMs > player.durationMs + 2000) {
+    hideArt();
+    return setMessage("Can't reach Spotify\nThe next song's lyrics will show when the connection is back");
+  }
   // No lyrics, or an instrumental: the song's cover instead (when it has one and it loads).
   if (player.trackId && (L.kind === 'none' || L.kind === 'instrumental') && showArt(L.kind)) {
     if (renderedKey !== 'art:' + player.trackId) {
@@ -2028,14 +2106,18 @@ function render() {
     return;
   }
   hideArt();
-  if (!player.trackId) return setMessage(player.idleMessage || 'Nothing playing on Spotify');
+  if (!player.trackId) {
+    return setMessage(player.idleMessage || (failures ? "Can't reach Spotify\nWaiting for a connection" : 'Nothing playing on Spotify'));
+  }
   if (L.kind === 'loading') {
     if (renderedKey !== 'loading:' + player.trackId) { setMessage(''); stage.replaceChildren(); renderedKey = 'loading:' + player.trackId; builtKey = ''; }
     return;
   }
   if (L.kind === 'none') {
     const artists = (player.item?.artists || []).map((a) => a.name).join(', ');
-    return setMessage('No lyrics found\n' + (player.item?.name || '') + (artists ? ' — ' + artists : ''));
+    // failed: LRCLIB could not be reached and there is no saved copy (not the same as "this song has none").
+    return setMessage((L.failed ? "Couldn't load the lyrics\n" : 'No lyrics found\n') +
+      (player.item?.name || '') + (artists ? ' — ' + artists : '') + (L.failed ? '\nTrying again' : ''));
   }
   const view = currentView();
   const style = STYLES[currentStyle];
@@ -2059,12 +2141,38 @@ function loadLyrics(item) {
   player.lyrics = { kind: 'loading' };
   player.lyricsLoading = true;
   player.lyricsAttempts++;
+  player.lyricsTriedAt = Date.now();
   invalidate();
   findLyrics(item)
     .then((lyrics) => { if (player.trackId === item.id) player.lyrics = lyrics; })
     .catch(() => { if (player.trackId === item.id) player.lyrics = { kind: 'none', failed: true }; })
-    .finally(() => { player.lyricsLoading = false; invalidate(); render(); });
+    .finally(() => {
+      player.lyricsLoading = false; invalidate(); render();
+      if (player.trackId === item.id) setTimeout(prefetchUpcoming, 1500);
+    });
 }
+
+/* Look-ahead (18 Dec): once a song's lyrics are in, fetch the lyrics of the next LYRICS_AHEAD songs in the Spotify
+   queue into the cache, one at a time. A song that then starts on weak signal, or just after a dead patch, needs
+   only Spotify's small "what's playing" answer to show its lyrics. Once per song; failures are left for the next. */
+let aheadFor = null;   // the song the queue was last looked ahead from
+async function prefetchUpcoming() {
+  if (!player.trackId || aheadFor === player.trackId || document.hidden || navigator.onLine === false) return;
+  aheadFor = player.trackId;
+  let queue;
+  try { queue = (await spotify('GET', '/me/player/queue'))?.queue || []; } catch { aheadFor = null; return; }
+  const next = queue.filter((it) => it && it.type !== 'episode' && (it.id || it.uri)).slice(0, LYRICS_AHEAD);
+  for (const it of next) {
+    it.id = it.id || it.uri;   // local files have no Spotify ID (as in poll)
+    if (cacheGet(it.id, false) || lyricsAhead.has(it.id)) continue;
+    const fetching = findLyrics(it, false);
+    lyricsAhead.set(it.id, fetching);
+    try { await fetching; } catch { /* weak signal: the song is tried again when it plays */ }
+    finally { lyricsAhead.delete(it.id); }
+  }
+}
+// Spotify has not answered the last two checks (no signal, or Spotify is down). The song plays on from the clock.
+const spotifyUnreachable = () => failures >= 2;
 
 /* ---------- Polling loop ---------- */
 let pollTimer = null;
@@ -2080,6 +2188,9 @@ async function poll() {
   let next = POLL_IDLE_MS;
   try {
     const result = await fetchNowPlaying();
+    // Spotify answers again after failing: the signal is back, even when the browser never said it went (weak
+    // signal, a tunnel), so lyrics that failed meanwhile get a fresh set of tries.
+    if (failures > 0 && player.lyrics.failed) player.lyricsAttempts = 0;
     failures = 0;
     const data = result.data;
     if (result.nothing || !data || !data.item) {
@@ -2096,7 +2207,8 @@ async function poll() {
         refreshOffset(); updateOffsetLabel();   // this song's own timing, if it was nudged before
         loadLyrics(item);
         albumColours(item);
-      } else if (player.lyrics.failed && !player.lyricsLoading && player.lyricsAttempts < 3) {
+      } else if (player.lyrics.failed && !player.lyricsLoading &&
+          (player.lyricsAttempts < 3 || Date.now() - player.lyricsTriedAt > LYRICS_RETRY_MS)) {
         loadLyrics(item); // LRCLIB was unreachable last time; try again
       }
       player.idleMessage = '';
@@ -2124,7 +2236,8 @@ async function poll() {
       next = 60000;
     }
     else if (err.code === 'rate_limited') { next = err.waitMs; }
-    else { failures++; next = Math.min(60000, 5000 * 2 ** Math.min(failures - 1, 4)); }
+    // Back off to at most 15 s (was a minute), so a short spell of signal, such as a Tube station, is not missed.
+    else { failures++; next = Math.min(15000, 5000 * 2 ** Math.min(failures - 1, 4)); }
   }
   if (!player.trackId && quickPolls > 0) { quickPolls--; next = Math.min(next, 500); }
   render();   // apply a new clock, track or message now rather than on the next tick
@@ -2198,10 +2311,12 @@ function fitHud() {
 }
 function showHud() {
   const artists = (player.item?.artists || []).map((a) => a.name).join(', ');
-  const kind = { plain: 'Lyrics not time-synced', instrumental: 'Instrumental', none: 'No lyrics found' }[player.lyrics.kind] || '';
+  const kind = player.lyrics.failed ? "Lyrics couldn't load" :
+    { plain: 'Lyrics not time-synced', instrumental: 'Instrumental', none: 'No lyrics found' }[player.lyrics.kind] || '';
   $('hudTitle').textContent = player.item ? player.item.name : 'Lyrical';
   const onTv = casting.state === 'on' && casting.device ? 'On ' + casting.device : '';
-  $('hudSub').textContent = [artists, kind, onTv].filter(Boolean).join(' · ');
+  const offline = spotifyUnreachable() ? "Can't reach Spotify" : '';
+  $('hudSub').textContent = [artists, kind, onTv, offline].filter(Boolean).join(' · ');
   const art = coverOf(player.item, true);
   if (art) $('hudArt').src = art; else $('hudArt').removeAttribute('src');
   const wasHidden = $('hud').hidden;
@@ -3306,12 +3421,13 @@ function showArt(kind) {
   const url = coverOf(player.item);
   if (!url || artFailed.has(url)) { hideArt(); return false; }
   const art = $('art');
-  const key = url + '|' + kind + '|' + player.trackId;
+  const failed = !!player.lyrics.failed;
+  const key = url + '|' + kind + '|' + failed + '|' + player.trackId;
   if (art.dataset.key !== key) {
     art.dataset.key = key;
     art.querySelectorAll('img').forEach((img) => { img.src = url; });
     const artists = (player.item?.artists || []).map((a) => a.name).join(', ');
-    $('artNote').textContent = kind === 'instrumental' ? 'Instrumental' : 'No lyrics found';
+    $('artNote').textContent = kind === 'instrumental' ? 'Instrumental' : failed ? "Lyrics couldn't load" : 'No lyrics found';
     $('artTitle').textContent = player.item?.name || '';
     $('artArtist').textContent = artists;
   }
@@ -4112,7 +4228,7 @@ $('btnCopy').addEventListener('click', async () => {
   catch { $('btnCopy').textContent = 'Select and copy'; }
 });
 $('btnChangeId').addEventListener('click', () => {
-  store.del(KEY.tokens); store.del(KEY.cache); store.del(KEY.tvTokens); findForget();
+  store.del(KEY.tokens); cacheClear(); store.del(KEY.tvTokens); findForget();
   editingClientId = true;
   showSetup();
 });
