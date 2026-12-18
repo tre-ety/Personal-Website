@@ -36,6 +36,7 @@ const KEY = {
   castApp: 'lyricsScreen.castAppId',   // a Cast App ID set on this device with ?castapp= (else CAST_APP_ID)
   tvTokens: 'lyricsScreen.tvTokens',   // phone or tablet: a copy of the TV's own Spotify sign-in (see Casting)
   tvSignInAt: 'lyricsScreen.tvSignInAt',   // when this device last sent the TV to sign in (stops a loop)
+  findIndex: 'lyricsScreen.findIndex',   // Search favourites: the lyrics of every song in Lyrics favourites
 };
 // Casting (16 Dec): the App ID of Lyrical's Custom Receiver in the Google Cast SDK Developer Console (8 letters and
 // numbers, registered by Jio on 17 Dec 2026 with the receiver URL https://jiomiguelong.uk/lyrical/tv/). Empty: no
@@ -264,7 +265,14 @@ function cachePut(id, record) {
 async function findLyrics(item) {
   const cached = cacheGet(item.id);
   if (cached) return toLyrics(cached.record);
-
+  const record = await lookupLyrics(item);
+  // Cache misses too (as null) so a song without lyrics isn't searched again on every poll.
+  cachePut(item.id, record);
+  return toLyrics(record);
+}
+// The LRCLIB lookup alone, with no cache: the record kept (see below), or null when LRCLIB has nothing for the song.
+// Also used by Search favourites, which keeps its own copy of the lyrics.
+async function lookupLyrics(item) {
   const artist = item.artists?.[0]?.name || '';
   const album = item.album?.name || '';
   const duration = Math.round(item.duration_ms / 1000);
@@ -286,9 +294,7 @@ async function findLyrics(item) {
     const synced = record.syncedLyrics && parseLrc(record.syncedLyrics).length ? record.syncedLyrics : null;
     record = { instrumental: !!record.instrumental, syncedLyrics: synced, plainLyrics: synced ? null : record.plainLyrics || null };
   }
-  // Cache misses too (as null) so a song without lyrics isn't searched again on every poll.
-  cachePut(item.id, record);
-  return toLyrics(record);
+  return record;
 }
 
 /* ---------- Playback clock ---------- */
@@ -2955,7 +2961,7 @@ const chooserOpen = () => !$('styleSheet').hidden;
    frame, so the lyrics never sit under the panel. */
 function openChooser() {
   if (chooserOpen()) return;
-  closeSong();
+  closeSong(); closeFind();
   Object.keys(FONTS).forEach(loadFont);   // so every preview and font button shows its own typeface
   hideHud();
   $('styleSheet').hidden = false;
@@ -3010,7 +3016,7 @@ $('styleSheet').addEventListener('click', (e) => {
   } else return;
   applyStyle();
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeChooser(); closeSong(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeChooser(); closeSong(); closeFind(); } });
 buildChooser();
 applyStyle();
 
@@ -3038,6 +3044,7 @@ stage.addEventListener('click', (e) => {
   keepAwake(); refreshFsButton();
   if (chooserOpen()) { closeChooser(); return; }
   if (songOpen()) { closeSong(); return; }
+  if (findOpen()) { closeFind(); return; }
   // With the controls showing, a tap on a lyric line other than the current one jumps the song to it.
   if (!$('hud').hidden && seekToTapped(e.target)) { showHud(); return; }
   if ($('hud').hidden) showHud(); else hideHud();
@@ -3052,6 +3059,7 @@ $('btnSignOut').addEventListener('click', (e) => {
   store.del(KEY.tokens);
   // Signing out signs the TV out too (it has its own sign-in, made from this device).
   store.del(KEY.tvTokens); castSend({ type: 'signOut' });
+  findForget();   // the searchable lyrics list someone's favourites: the next account starts from its own
   clearTimeout(pollTimer);
   showSetup('Signed out.');
 });
@@ -3304,7 +3312,7 @@ const songOpen = () => !$('songSheet').hidden;
 const song = { key: '', idx: -2, queueAt: 0, queueTrack: null, scrolledAt: -1e9 };
 function openSong() {
   if (songOpen()) return;
-  closeChooser();
+  closeChooser(); closeFind();
   hideHud();
   $('songSheet').hidden = false;
   root.classList.add('show-cursor', 'panel-open');
@@ -3399,6 +3407,362 @@ $('songSheet').addEventListener('click', (e) => {
 });
 ['wheel', 'touchmove'].forEach((t) => $('songSheet').addEventListener(t, () => { song.scrolledAt = performance.now(); }, { passive: true }));
 $('btnRefreshQueue').addEventListener('click', (e) => { e.stopPropagation(); loadQueue(); });
+
+/* ---------- Search favourites (18 Dec) ----------
+   "Which song had that line?" Jio types words he remembers; every song in Lyrics favourites (the playlist Save adds
+   to) whose lyrics hold them is listed, with the matching lines. A panel like Up next (beside the lyrics, which keep
+   playing), opened from Search in the dock or with the / key.
+   - Nothing is fetched until the panel first opens. Then the song list is read from Spotify (again after 10 minutes),
+     and each song's lyrics come from the lyrics cache if it was played lately, otherwise from LRCLIB, two at a time.
+   - The lyrics are kept in their own store (KEY.findIndex: text only, newest saved first), so indexing a long list
+     never pushes recent songs out of the 60-song lyrics cache, and the next search needs no network at all. A song
+     taken out of the playlist is dropped; one LRCLIB had nothing for is asked about again after a week; one that
+     failed (no network) on the next visit. Sign out and Change Client ID clear it.
+   - Matching ignores case, accents, apostrophes and punctuation, and runs across line breaks, so a remembered phrase
+     can span two lines. Songs with a whole-word match come first. With no exact match and two or more words typed,
+     lines holding every word are listed instead.
+   - A line plays its song from just before that line, inside the favourites playlist (so Spotify carries on through
+     the favourites); the song already playing only jumps. Untimed lyrics play from the start.
+   - Text only, never HTML: song names and lyrics are put in with textContent and text nodes. */
+const FIND_LEAD_MS = 1500;               // start a found line this long before it, to hear it arrive
+const FIND_RETRY_MS = 7 * 86400000;      // ask LRCLIB again about a song it had no lyrics for
+const FIND_LIST_MS = 10 * 60000;         // read the playlist again when the panel opens after this long
+const FIND_SHOW_SONGS = 40, FIND_SHOW_LINES = 3;
+const find = {
+  songs: new Map(),   // id -> { id, name, artists, cover, uri, kind ('s' timed, 'p' untimed, 'i' instrumental, 'n' none), lines, norm, starts }
+  order: [],          // ids, newest saved first
+  state: 'new',       // new, listing, reading, ready, empty, offline, noScopes
+  loaded: false, listedAt: 0, run: 0,
+  todo: 0, done: 0, failed: 0, tooBig: false,
+  typing: 0, rerun: 0, shown: '',
+};
+// Search form of a text: lower case, no accents, no apostrophes, any other run of punctuation or spaces one space.
+// withMap also gives, for each character of the result, its index in the original (to highlight matches there).
+const FIND_DROP = /['\u2018\u2019\u00B4\u02BC`]/;
+function findNorm(text, withMap = false) {
+  let out = '', space = true;
+  const map = withMap ? [] : null;
+  for (let i = 0; i < text.length;) {
+    const cp = text.codePointAt(i), w = cp > 0xffff ? 2 : 1;
+    let n;
+    if (cp < 128) {
+      n = (cp >= 48 && cp <= 57) || (cp >= 97 && cp <= 122) ? text[i]
+        : cp >= 65 && cp <= 90 ? String.fromCharCode(cp + 32) : cp === 39 || cp === 96 ? '' : ' ';
+    } else {
+      const ch = String.fromCodePoint(cp);
+      n = FIND_DROP.test(ch) ? '' : ch.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, ' ');
+    }
+    for (const c of n) {
+      if (c === ' ') { if (space) continue; space = true; } else space = false;
+      out += c;
+      if (map) map.push(i);
+    }
+    i += w;
+  }
+  if (space && out) { out = out.slice(0, -1); if (map) map.pop(); }
+  return withMap ? { text: out, map } : out;
+}
+// Stored form of one song: name, artists, small cover, URI, kind and the lines (timed ones as "ms<TAB>text").
+function findPack(t, record) {
+  const L = toLyrics(record);
+  const k = { synced: 's', plain: 'p', instrumental: 'i' }[L.kind] || 'n';
+  const rows = (L.lines || []).filter((ln) => ln.text && ln.text.trim())
+    .map((ln) => (k === 's' ? Math.round(ln.t) + '\t' : '') + ln.text.replace(/[\t\r\n]+/g, ' '));
+  return { n: t.name || '', a: (t.artists || []).map((x) => x.name).join(', '), c: coverOf(t, true), u: t.uri, k, L: rows.join('\n'), at: Date.now() };
+}
+// In memory: each line with its search form, and the song's search text (lines joined by a space) with where each
+// line starts in it.
+function findEntry(id, p) {
+  const lines = (p.L ? p.L.split('\n') : []).map((row) => {
+    let t = null, text = row;
+    if (p.k === 's') { const tab = row.indexOf('\t'); t = Number(row.slice(0, tab)) || 0; text = row.slice(tab + 1); }
+    return { t, text, n: findNorm(text) };
+  });
+  let norm = '';
+  const starts = [];
+  for (const ln of lines) {
+    starts.push(norm.length + (norm && ln.n ? 1 : 0));
+    if (ln.n) norm += (norm ? ' ' : '') + ln.n;
+  }
+  return { id, name: p.n, artists: p.a, cover: p.c, uri: p.u, kind: p.k, lines, norm, starts };
+}
+function findStored() {
+  const s = store.json(KEY.findIndex);
+  return s && s.v === 1 && s.songs && Array.isArray(s.order) ? s : { v: 1, order: [], songs: {} };
+}
+function findSave(saved) {
+  try { localStorage.setItem(KEY.findIndex, JSON.stringify(saved)); find.tooBig = false; }
+  catch { find.tooBig = true; }   // storage full: searching still works, but this visit's lyrics are read again next time
+}
+function findForget() {
+  store.del(KEY.findIndex);
+  find.run++;
+  Object.assign(find, { songs: new Map(), order: [], state: 'new', loaded: false, listedAt: 0, todo: 0, done: 0, failed: 0, shown: '' });
+}
+// Every Spotify song in Lyrics favourites, newest saved first. Also tells Save which songs are in already.
+async function findList() {
+  const id = await favPlaylist(false);
+  const tracks = [];
+  if (id) {
+    for (let url = `/playlists/${id}/items?limit=50`, n = 0; url && n < 40; n++) {
+      const page = await spotify('GET', url);
+      for (const x of page?.items || []) { const t = x?.item || x?.track; if (t?.id && canSave(t)) tracks.push(t); }
+      url = apiNext(page);
+    }
+  }
+  fav.ids = new Set(tracks.map((t) => t.id));
+  const seen = new Set();
+  return tracks.reverse().filter((t) => !seen.has(t.id) && seen.add(t.id));
+}
+async function findIndex() {
+  const run = ++find.run;
+  find.state = 'listing'; findShow();
+  let tracks;
+  try { tracks = await findList(); }
+  catch (err) {
+    if (run !== find.run) return;
+    if (err.code === 'signed_out') { controlError(err); return; }
+    find.state = 'offline'; findShow(); return;
+  }
+  if (run !== find.run) return;
+  find.listedAt = Date.now();
+  updateControls();
+  const old = findStored().songs, saved = { v: 1, order: tracks.map((t) => t.id), songs: {} }, todo = [];
+  for (const t of tracks) {
+    const p = old[t.id];
+    if (p && !(p.k === 'n' && Date.now() - p.at > FIND_RETRY_MS)) { saved.songs[t.id] = p; continue; }
+    const cached = cacheGet(t.id, false);   // false: a background read, not a play (once the cache keeps play order)
+    if (cached) { saved.songs[t.id] = findPack(t, cached.record); continue; }
+    todo.push(t);
+  }
+  // The list as Spotify has it now: songs taken out are gone, songs still to read show up as they arrive.
+  find.order = saved.order;
+  find.songs = new Map(Object.entries(saved.songs).map(([id, p]) => [id, findEntry(id, p)]));
+  find.todo = todo.length; find.done = 0; find.failed = 0;
+  find.state = !tracks.length ? 'empty' : todo.length ? 'reading' : 'ready';
+  findSave(saved); findShow();
+  let next = 0;
+  const worker = async () => {
+    while (run === find.run && next < todo.length) {
+      const t = todo[next++];
+      try {
+        const p = findPack(t, await lookupLyrics(t));
+        if (run !== find.run) return;
+        saved.songs[t.id] = p; find.songs.set(t.id, findEntry(t.id, p));
+      } catch { find.failed++; }   // no network or LRCLIB trouble: asked again next visit
+      find.done++;
+      if (find.done % 10 === 0) findSave(saved);
+      findProgress();
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  if (run !== find.run) return;
+  if (find.state === 'reading') find.state = 'ready';
+  findSave(saved); findShow();
+}
+
+const findOpen = () => !$('findSheet').hidden;
+function openFind() {
+  if (findOpen()) return;
+  closeChooser(); closeSong();
+  hideHud();
+  $('findSheet').hidden = false;
+  root.classList.add('show-cursor', 'panel-open');
+  $('btnFind').setAttribute('aria-expanded', 'true');
+  syncShape(); invalidate(); render();
+  if (!find.loaded) {
+    find.loaded = true;
+    const s = findStored();
+    find.order = s.order.filter((id) => s.songs[id]);
+    find.songs = new Map(find.order.map((id) => [id, findEntry(id, s.songs[id])]));
+  }
+  if (!hasControlScopes()) find.state = 'noScopes';
+  else if (find.state !== 'listing' && find.state !== 'reading' && Date.now() - find.listedAt > FIND_LIST_MS) findIndex();
+  findShow();
+  $('findInput').focus({ preventScroll: true });
+}
+function closeFind() {
+  if (!findOpen()) return;
+  const hadFocus = $('findSheet').contains(document.activeElement);
+  $('findSheet').hidden = true;
+  root.classList.remove('show-cursor', 'panel-open');
+  $('btnFind').setAttribute('aria-expanded', 'false');
+  syncShape(); invalidate(); render();
+  if (hadFocus) document.activeElement.blur();
+}
+// What the list holds and where reading it has got to (not a live region: it changes with every song read).
+function findProgress() {
+  const n = find.songs.size, none = [...find.songs.values()].filter((s) => !s.lines.length).length;
+  const left = find.todo - find.done;
+  let text = '';
+  if (find.state === 'noScopes') text = 'Reconnect Spotify once to search your favourites.';
+  else if (find.state === 'listing' && !n) text = 'Reading Lyrics favourites from Spotify…';
+  else if (find.state === 'empty') text = 'No favourites yet. Save a song with the heart in the controls, then search its lyrics here.';
+  else if (find.state === 'offline' && !n) text = 'Could not reach Spotify. Check the Wi-Fi and try again.';
+  else {
+    text = (find.state === 'offline' ? 'Offline: searching the ' : 'Searching ') + n + (n === 1 ? ' favourite' : ' favourites') +
+      (none ? ` (${none} without lyrics)` : '') + '.';
+    if (find.state === 'reading' && left > 0) text += ` Reading lyrics for ${left} more…`;
+    else if (find.failed) text += ` ${find.failed} could not be read; Lyrical tries again next time.`;
+    if (find.tooBig) text += ' Too many to keep on this device, so they are read again each visit.';
+  }
+  $('findProgress').textContent = text;
+  $('btnFindReconnect').hidden = find.state !== 'noScopes';
+  $('btnFindRetry').hidden = !(find.state === 'offline');
+  // New songs arrived while something is typed: search again, at most twice a second.
+  if (find.state === 'reading' && !find.rerun && findNorm($('findInput').value).length >= 2) {
+    find.rerun = setTimeout(() => { find.rerun = 0; findSearch(); }, 500);
+  }
+}
+function findShow() { findProgress(); findSearch(); }
+// Which line of a song a position in its search text falls in.
+function findLineAt(s, pos) {
+  let lo = 0, hi = s.starts.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (s.starts[mid] <= pos) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+// The phrase anywhere in a song, across line breaks. One row per different line (a chorus is listed once).
+function findPhrase(q) {
+  const hits = [];
+  find.order.forEach((id, rank) => {
+    const s = find.songs.get(id);
+    if (!s || !s.norm) return;
+    const rows = [], seen = new Set();
+    let whole = false;
+    for (let at = s.norm.indexOf(q); at !== -1; at = s.norm.indexOf(q, at + 1)) {
+      const end = at + q.length, a = findLineAt(s, at), b = findLineAt(s, end - 1);
+      if ((at === 0 || s.norm[at - 1] === ' ') && (end === s.norm.length || s.norm[end] === ' ')) whole = true;
+      const key = s.lines.slice(a, b + 1).map((ln) => ln.n).join('/');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push({ a, b, ranges: [[at, end]] });
+    }
+    if (rows.length) hits.push({ s, rows, whole, rank });
+  });
+  return hits.sort((x, y) => (y.whole - x.whole) || (x.rank - y.rank));
+}
+// No exact match: lines that hold every word typed, in any order.
+function findWords(words) {
+  const hits = [];
+  find.order.forEach((id, rank) => {
+    const s = find.songs.get(id);
+    if (!s) return;
+    const rows = [], seen = new Set();
+    s.lines.forEach((ln, i) => {
+      if (!ln.n || seen.has(ln.n) || !words.every((w) => ln.n.includes(w))) return;
+      seen.add(ln.n);
+      rows.push({ a: i, b: i, ranges: words.map((w) => { const at = s.starts[i] + ln.n.indexOf(w); return [at, at + w.length]; }) });
+    });
+    if (rows.length) hits.push({ s, rows, whole: false, rank });
+  });
+  return hits;
+}
+// One line with the matched parts marked (ranges are in the song's search text).
+function findMarked(s, i, ranges) {
+  const ln = s.lines[i], frag = document.createDocumentFragment();
+  const { map } = findNorm(ln.text, true), lo = s.starts[i], hi = lo + ln.n.length, cuts = [];
+  for (const [x, y] of ranges) {
+    const a = Math.max(x, lo) - lo, b = Math.min(y, hi) - lo;
+    if (b <= a) continue;
+    const last = map[b - 1];
+    cuts.push([map[a], last + (ln.text.codePointAt(last) > 0xffff ? 2 : 1)]);
+  }
+  cuts.sort((p, q) => p[0] - q[0]);
+  let pos = 0;
+  for (const [from, to] of cuts) {
+    if (from < pos) continue;
+    if (from > pos) frag.append(ln.text.slice(pos, from));
+    const m = document.createElement('mark');
+    m.textContent = ln.text.slice(from, to);
+    frag.append(m);
+    pos = to;
+  }
+  frag.append(ln.text.slice(pos));
+  return frag;
+}
+function findRow(hit) {
+  const s = hit.s, li = document.createElement('li');
+  li.className = 'find-song';
+  const head = itemRow({ name: s.name, artists: [{ name: s.artists }], album: { images: s.cover ? [{ url: s.cover }] : [] } }, 'div');
+  const box = document.createElement('div');
+  box.className = 'find-lines';
+  for (const row of hit.rows.slice(0, FIND_SHOW_LINES)) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'jump find-line';
+    b.dataset.find = s.id; b.dataset.line = String(row.a);
+    for (let i = row.a; i <= Math.min(row.b, row.a + 2); i++) {
+      if (!s.lines[i].n) continue;
+      if (b.childNodes.length) b.append(' / ');
+      b.append(findMarked(s, i, row.ranges));
+    }
+    box.append(b);
+  }
+  li.append(head, box);
+  const more = hit.rows.length - FIND_SHOW_LINES;
+  if (more > 0) {
+    const p = document.createElement('p');
+    p.className = 'q-note';
+    p.textContent = `and ${more} more line${more > 1 ? 's' : ''}`;
+    li.append(p);
+  }
+  return li;
+}
+function findSearch() {
+  clearTimeout(find.typing);
+  const q = findNorm($('findInput').value), list = $('findResults'), count = $('findCount');
+  let hits = [], loose = false, text = '';
+  if (q.length >= 2) {
+    hits = findPhrase(q);
+    if (!hits.length && q.includes(' ')) { hits = findWords(q.split(' ')); loose = hits.length > 0; }
+    const n = hits.length, songs = n + (n === 1 ? ' song' : ' songs');
+    const reading = find.state === 'reading' || find.state === 'listing';
+    if (!n) text = reading ? 'Nothing yet. Still reading lyrics…' : find.songs.size ? 'No favourite has that line.' : '';
+    else text = (loose ? `No exact match. ${songs} with all those words` : songs) +
+      (n > FIND_SHOW_SONGS ? `, the first ${FIND_SHOW_SONGS} shown.` : '.') + ' Tap a line to play it.';
+  } else if (q) text = 'Type at least two letters.';
+  // Redraw only when the results change, so a result keeps focus while lyrics are still being read.
+  const key = q + '|' + hits.slice(0, FIND_SHOW_SONGS).map((h) => h.s.id + ':' + h.rows.length + ':' + h.rows.slice(0, FIND_SHOW_LINES).map((r) => r.a).join(',')).join(';');
+  if (key !== find.shown) { find.shown = key; list.replaceChildren(...hits.slice(0, FIND_SHOW_SONGS).map(findRow)); }
+  if (count.textContent !== text) count.textContent = text;
+}
+// Play a found line: from just before it, inside the favourites (or a jump, when it is the song playing now).
+async function findPlay(id, i) {
+  if (needScopes()) return;
+  const s = find.songs.get(id);
+  if (!s) return;
+  const t = s.kind === 's' ? s.lines[i]?.t || 0 : 0;
+  const off = clampOffset(baseOffsetMs + trackOffset(id));   // that song's own lyrics timing, as it will show
+  const pos = t ? Math.max(0, Math.round(t - off - FIND_LEAD_MS)) : 0;
+  if (player.trackId === id && player.playing) { seekTo(pos); return; }
+  cmdGuard = null;
+  const body = fav.id ? { context_uri: 'spotify:playlist:' + fav.id, offset: { uri: s.uri }, position_ms: pos } : { uris: [s.uri], position_ms: pos };
+  try {
+    await spotify('PUT', '/me/player/play', body);
+    toast('Playing ' + s.name + (t ? ' from that line.' : '.'));
+  } catch (err) { controlError(err); }
+  quickPolls = 4; schedulePoll(300);
+}
+$('btnFind').addEventListener('click', (e) => { e.stopPropagation(); openFind(); });
+$('btnFindDone').addEventListener('click', (e) => { e.stopPropagation(); closeFind(); });
+$('findSheet').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.find) findPlay(b.dataset.find, Number(b.dataset.line));
+  else if (b.id === 'btnFindRetry') findIndex();
+  else if (b.id === 'btnFindReconnect') startSignIn().catch((err) => toast('Could not start sign-in: ' + err.message));
+});
+$('findInput').addEventListener('input', () => { clearTimeout(find.typing); find.typing = setTimeout(findSearch, 150); });
+$('findInput').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault(); findSearch();
+  if (matchMedia('(pointer: coarse)').matches) e.target.blur();   // put the on-screen keyboard away to show the results
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || TV || !started || !$('setup').hidden) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  e.preventDefault(); openFind();
+});
 
 /* ---------- Casting to a TV (16 Dec) ----------
    Jio asked for casting from his Android phone. Chrome on Android cannot cast an ordinary web page, so Lyrical has its
@@ -3690,7 +4054,7 @@ function initTvReceiver() {
 function startTv() {
   root.classList.add('tv');
   tvUnitFallback();
-  closeChooser(); closeSong(); hideHud();
+  closeChooser(); closeSong(); closeFind(); hideHud();
   $('btnFs').hidden = true;
   tvWait('Lyrical\nWaiting for your phone…');
   const s = document.createElement('script');
@@ -3703,7 +4067,7 @@ function startTv() {
 /* ---------- Set-up screen ---------- */
 function showSetup(errorText = '') {
   if (TV) { tvSignedOut(); return; }   // the TV has no set-up screen: the phone signs it in
-  closeChooser(); closeSong(); hideArt();
+  closeChooser(); closeSong(); closeFind(); hideArt();
   clearTimeout(pollTimer);
   stage.replaceChildren(); setMessage('');
   hideHud();
@@ -3724,7 +4088,7 @@ $('btnCopy').addEventListener('click', async () => {
   catch { $('btnCopy').textContent = 'Select and copy'; }
 });
 $('btnChangeId').addEventListener('click', () => {
-  store.del(KEY.tokens); store.del(KEY.cache); store.del(KEY.tvTokens);
+  store.del(KEY.tokens); store.del(KEY.cache); store.del(KEY.tvTokens); findForget();
   editingClientId = true;
   showSetup();
 });

@@ -8,7 +8,7 @@
      localhost:8008. music.jiomiguelong.uk takes a track ID per play for the Listening page (stats.js, off until a
      device is given the key). No inline script is allowed. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://music.jiomiguelong.uk https://www.gstatic.com ws://localhost:8008; img-src 'self' data: https://i.scdn.co https://*.spotifycdn.com https://www.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0D0B0A">
 <meta name="robots" content="noindex, nofollow">
 <meta name="mobile-web-app-capable" content="yes">
@@ -821,9 +821,10 @@
     #hud { grid-template-columns: 1fr auto; grid-template-areas: "now panels" "play play" "timing save"; gap: 12px 16px; }
     .transport, #hud #btnReconnect { justify-self: center; }
   }
-  /* Three panel buttons since Cast (16 Dec): below 920 px they show icons only (the names stay as aria-labels), so the
-     two-tier dock still fits an 800 px portrait tablet. */
-  @media (max-width: 920px) {
+  /* Four panel buttons since Cast (16 Dec) and Search (18 Dec): below 1180 px they show icons only (the names stay as
+     aria-labels), so the two-tier dock still fits; with labels the four need about 430 px, which the right-hand third
+     of the dock has from about 1160 px (the 1280 px landscape tablet keeps its labels). */
+  @media (max-width: 1180px) {
     #hud .quiet .lbl { display: none; }
     #hud .dock-panels .quiet { padding: 0 14px; }
   }
@@ -1287,6 +1288,33 @@
   #btnFs .collapse { display: none; }
   html.is-fs #btnFs .expand { display: none; }
   html.is-fs #btnFs .collapse { display: inline; }
+  /* Search favourites (18 Dec): the same side/bottom panel as Up next. The search box stays put above the results;
+     matched words are marked teal-light (ink on it is 11.7:1). Each found line is a 48 px button that plays it. */
+  #findSheet { position: fixed; z-index: 8; top: 0; right: 0; bottom: 0; width: var(--panel-w); }
+  @media (orientation: portrait) {
+    #findSheet { top: auto; left: 0; width: auto; height: var(--panel-h); }
+  }
+  #findSheet[hidden] { display: none; }
+  html.tv #findSheet { display: none !important; }
+  #findSheet header button { min-height: 48px; }
+  .find-bar { display: flex; flex-direction: column; gap: 6px; padding: 14px 20px 12px; border-bottom: 1px solid var(--site-line); }
+  .find-bar label { font-size: var(--site-t-sm); color: var(--site-muted); font-weight: 600; }
+  #findInput {
+    font: inherit; font-size: 17px; min-height: 48px; width: 100%; box-sizing: border-box; padding: 10px 14px; margin: 0;
+    border: 1px solid var(--site-line-strong); border-radius: var(--site-radius-pill); background: var(--site-bg); color: var(--site-ink);
+  }
+  #findInput:focus-visible { border-color: var(--site-lead); }
+  .find-count { margin: 14px 0 4px; font-size: var(--site-t-sm); color: var(--site-ink-2); font-weight: 500; }
+  .find-count:empty { display: none; }
+  .find-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+  .find-song { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .find-lines { display: flex; flex-direction: column; gap: 2px; border-radius: var(--site-radius-panel); background: var(--site-panel); padding: 4px; }
+  .find-line { min-height: 48px; overflow-wrap: anywhere; }
+  .find-line mark { background: var(--site-teal-light); color: var(--site-ink); border-radius: 3px; padding: 0 1px; }
+  .find-song .q-note { margin: 0 0 0 4px; }
+  #findProgress { margin-top: 16px; }
+  .find-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .find-actions:not(:has(button:not([hidden]))) { display: none; }
   #btnFs.faded { opacity: 0; pointer-events: none; }
   #btnFs[hidden] { display: none; }
   @media (prefers-reduced-motion: reduce) { #btnFs { transition: none; } }
@@ -1314,6 +1342,9 @@
   <div class="dock-panels">
     <button id="btnCast" class="quiet" type="button" aria-label="Cast lyrics to a TV" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10z"/><path class="i-cast-on" d="M19 7H5v1.63A13 13 0 0 1 13.37 17H19z"/></svg><span class="lbl" id="castLabel">Cast</span>
+    </button>
+    <button id="btnFind" class="quiet" type="button" aria-label="Search favourites" aria-controls="findSheet" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span class="lbl">Search</span>
     </button>
     <button id="btnSong" class="quiet" type="button" aria-label="Up next" aria-controls="songSheet" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h13v2H3zM3 10h13v2H3zM3 15h8v2H3zM18 10v7.2a2.8 2.8 0 1 0 2 2.68V12h2v-2z"/></svg><span class="lbl">Up next</span>
@@ -1423,6 +1454,25 @@
   </div>
 </div>
 
+<div id="findSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="false" aria-labelledby="findTitle">
+    <header><h2 id="findTitle">Search favourites</h2><button id="btnFindDone" type="button">Done</button></header>
+    <div class="find-bar">
+      <label for="findInput">Words you remember from a song</label>
+      <input id="findInput" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-describedby="findProgress">
+    </div>
+    <div class="sheet-body">
+      <p id="findCount" class="find-count" aria-live="polite"></p>
+      <ol id="findResults" class="find-list"></ol>
+      <p id="findProgress" class="q-note"></p>
+      <div class="find-actions">
+        <button id="btnFindReconnect" type="button" hidden>Reconnect Spotify</button>
+        <button id="btnFindRetry" class="secondary" type="button" hidden>Try again</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <section id="setup" hidden>
   <div class="card">
     <h1>Lyrical</h1>
@@ -1448,7 +1498,7 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=14"></script>
+<script src="/lyrical/lyrical.js?v=15"></script>
 <script src="/lyrical/specks.js?v=1"></script>
 <script src="/lyrical/stats.js?v=1"></script>
 </body>
