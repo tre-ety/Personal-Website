@@ -1211,6 +1211,10 @@
     background: var(--site-bg); color: var(--site-ink); font-size: 16px; line-height: 1.4;
     box-shadow: 0 0 0 1px var(--site-line-2), 0 8px 24px color-mix(in srgb, var(--site-ink) 22%, transparent);
   }
+  /* Undo in the toast after a jump by tapping a line (18 Dec): the site's outline button, 44 px target. */
+  #toast:has(button) { display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 18px; }
+  #toast button { flex: none; min-height: 44px; padding: 0 18px; background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); }
+  #toast button:active { background: var(--site-panel); }
   #toast[hidden] { display: none; }
 
   /* Album art when a song has no lyrics or is instrumental: same look in every style. */
@@ -1607,7 +1611,7 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=15"></script>
+<script src="/lyrical/lyrical.js?v=16"></script>
 <script src="/lyrical/specks.js?v=1"></script>
 <script src="/lyrical/stats.js?v=1"></script>
 <script src="/lyrical/share.js?v=1"></script>

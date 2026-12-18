@@ -3045,8 +3045,13 @@ stage.addEventListener('click', (e) => {
   if (chooserOpen()) { closeChooser(); return; }
   if (songOpen()) { closeSong(); return; }
   if (findOpen()) { closeFind(); return; }
-  // With the controls showing, a tap on a lyric line other than the current one jumps the song to it.
-  if (!$('hud').hidden && seekToTapped(e.target)) { showHud(); return; }
+  // A tap on a lyric line other than the current one jumps the song to it. A finger or pen does this straight
+  // away (18 Dec); a mouse needs the controls showing first, because the pointer is hidden until then and a
+  // blind click meant to show them must not jump the song. A tap on the current line or between lines still
+  // shows or hides the controls. Not on the TV view, which has no toast to undo from.
+  const hudOn = !$('hud').hidden;
+  const direct = !TV && e.pointerType !== 'mouse' && hasControlScopes();
+  if ((hudOn || direct) && seekToTapped(e.target)) { if (hudOn) showHud(); return; }
   if ($('hud').hidden) showHud(); else hideHud();
 });
 // position = progress + offset, so a larger offset makes each line appear earlier.
@@ -3100,11 +3105,12 @@ function controlError(err) {
   toast(text);
 }
 let toastTimer = null;
-function toast(text) {
+const UNDO_MS = 6000;   // a toast with Undo stays a little longer than the usual 4 s
+function toast(text, ms = 4000) {
   const el = $('toast');
   el.textContent = text; el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 4000);
+  toastTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
 
 /* Our own play, pause or seek changes the clock at once. Spotify's next answers can still describe the moment
@@ -3176,12 +3182,30 @@ function seekToTapped(target) {
       for (const i of d ? [view.idx - d, view.idx + d] : [view.idx]) {
         if (i < 0 || i >= lines.length || normLine(lines[i].text || '♪') !== text) continue;
         if (i === view.idx) return false;
-        seekTo(lineProgress(i));
+        if (needScopes()) return true;
+        const from = Math.max(0, positionMs() - offsetMs), to = lineProgress(i);
+        seekTo(to);
+        offerUndo(from, to);
         return true;
       }
     }
   }
   return false;
+}
+/* After a jump by tapping a line, the toast offers Undo, which goes back to where the song was (a tap meant to
+   show the controls can land on a line). Only for the same song. If the seek fails, its error toast replaces this. */
+const mmss = (ms) => Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0');
+function offerUndo(from, to) {
+  const track = player.trackId;
+  toast('Jumped to ' + mmss(Math.max(0, to)) + '.', UNDO_MS);
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.textContent = 'Undo';
+  btn.setAttribute('aria-label', 'Undo jump, back to ' + mmss(from));
+  btn.addEventListener('click', () => {
+    clearTimeout(toastTimer); $('toast').hidden = true;
+    if (player.trackId === track) seekTo(from);
+  });
+  $('toast').append(' ', btn);
 }
 
 /* Lyrics favourites: a private playlist of Jio's, found by name (created on first save). Looked up once per
