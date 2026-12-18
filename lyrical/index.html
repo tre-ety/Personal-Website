@@ -785,9 +785,10 @@
   .timing { grid-area: timing; display: flex; flex-direction: column; gap: 4px; justify-self: start; }
   .cap { font-size: var(--site-t-xs); color: var(--site-muted); font-weight: 600; padding-left: 2px; }
   .stepper { display: flex; align-items: center; border-radius: var(--site-radius-pill); box-shadow: inset 0 0 0 1px var(--site-ink); }
-  #hud .stepper button { background: transparent; color: var(--site-ink); padding: 0 16px; font-weight: 500; }
-  #hud .stepper button:active { background: var(--site-panel); }
-  #hud .offset { min-width: 104px; text-align: center; font-variant-numeric: tabular-nums; color: var(--site-ink-2); font-size: 14px; }
+  #hud .stepper button, .all-timing .stepper button { background: transparent; color: var(--site-ink); padding: 0 16px; font-weight: 500; }
+  #hud .stepper button:active, .all-timing .stepper button:active { background: var(--site-panel); }
+  #hud .stepper button:disabled { cursor: default; }   /* nothing playing: no song to time */
+  #hud .offset, .all-timing .offset { min-width: 104px; text-align: center; font-variant-numeric: tabular-nums; color: var(--site-ink-2); font-size: 14px; }
   /* Tier 2, centre: playback, the one strong element */
   .transport { grid-area: play; display: flex; align-items: center; gap: 14px; }
   #hud .transport button { display: grid; place-items: center; padding: 0; border-radius: 50%; }
@@ -1193,6 +1194,9 @@
   .colour-pick .seg button:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
   .colour-pick .swatches { display: inline-flex; gap: 4px; margin-right: 8px; vertical-align: -3px; }
   .colour-pick .swatches span { width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 1px var(--site-line-strong); }
+  /* Timing for all songs (18 Dec): the dock's stepper again, in the panel */
+  .all-timing .stepper { display: inline-flex; }
+  .all-timing .stepper button { min-height: 48px; font-size: 15px; }
   .account { margin-top: 28px; padding-top: 4px; border-top: 1px solid var(--site-line); }
   .account .signout { margin-top: 14px; }
   @media (orientation: portrait) {
@@ -1319,11 +1323,11 @@
     </button>
   </div>
   <div class="timing" role="group" aria-labelledby="timingCap">
-    <span class="cap" id="timingCap">Lyrics timing</span>
+    <span class="cap" id="timingCap">Timing for this song</span>
     <div class="stepper">
-      <button id="btnEarlier" type="button" aria-label="Show lyrics earlier">Earlier</button>
+      <button id="btnEarlier" type="button" aria-label="Show this song's lyrics earlier">Earlier</button>
       <span class="offset" id="offsetLabel" aria-live="polite">In sync</span>
-      <button id="btnLater" type="button" aria-label="Show lyrics later">Later</button>
+      <button id="btnLater" type="button" aria-label="Show this song's lyrics later">Later</button>
     </div>
   </div>
   <div class="transport" id="hudPlay">
@@ -1386,6 +1390,15 @@
         <h3 id="sizeTitle">Text size</h3>
         <div class="size-pick" id="sizeChips" role="group" aria-labelledby="sizeTitle"></div>
         <p class="hint">Changes every style. The current line always fits on screen.</p>
+        <div class="all-timing" role="group" aria-labelledby="allTimingTitle">
+          <h3 id="allTimingTitle">Lyrics timing for all songs</h3>
+          <div class="stepper">
+            <button id="btnAllEarlier" type="button" aria-label="Show lyrics earlier for all songs">Earlier</button>
+            <span class="offset" id="baseOffsetLabel" aria-live="polite">No change</span>
+            <button id="btnAllLater" type="button" aria-label="Show lyrics later for all songs">Later</button>
+          </div>
+          <p class="hint">For a speaker that plays late, such as Bluetooth. To fix one song, use Earlier and Later in the controls. Lyrical remembers that for the song.</p>
+        </div>
         <div class="account">
           <h3>Spotify account</h3>
           <p class="hint">Your styles, fonts, size and favourites stay on this tablet.</p>
@@ -1435,7 +1448,7 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=13"></script>
+<script src="/lyrical/lyrical.js?v=14"></script>
 <script src="/lyrical/specks.js?v=1"></script>
 <script src="/lyrical/stats.js?v=1"></script>
 </body>

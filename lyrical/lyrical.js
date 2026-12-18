@@ -22,7 +22,8 @@ const KEY = {
   tokens: 'lyricsScreen.tokens',
   verifier: 'lyricsScreen.pkceVerifier',
   state: 'lyricsScreen.oauthState',
-  offset: 'lyricsScreen.offsetMs',
+  offset: 'lyricsScreen.offsetMs',   // lyrics timing for every song (Style > Size); before 18 Dec the only timing
+  trackOffsets: 'lyricsScreen.trackOffsets',   // lyrics timing per song (18 Dec): { trackId: ms }, last changed last
   cache: 'lyricsScreen.lyricsCache',
   theme: 'lyricsScreen.theme',   // the old "Look", read once to carry it over
   style: 'lyricsScreen.style',
@@ -299,7 +300,48 @@ const player = {
   idleMessage: '',       // shown when there is no track: nothing playing, an advert, a podcast, or a Spotify refusal
   clockGen: 0,           // bumped whenever the playback clock is re-anchored
 };
-let offsetMs = Number(store.get(KEY.offset)) || 0;
+/* Lyrics timing (18 Dec; Jio asked for a nudge per song that is remembered). Two parts, added together:
+   - baseOffsetMs, for every song: a speaker that plays late (Bluetooth adds 100-300 ms). Style > Size, "All songs".
+   - trackOffsets[trackId], for one song whose lyrics file is timed early or late: the dock's Earlier and Later. Kept
+     per song on this device (the newest TRACK_OFFSETS_MAX), so the song is in time again the next time it plays.
+   offsetMs is the sum for the song playing now; everything that keeps time reads offsetMs, never the parts. A larger
+   offset shows each line earlier (position = progress + offset). */
+const OFFSET_LIMIT_MS = 30000;
+const TRACK_OFFSETS_MAX = 300;
+const clampOffset = (ms) => Math.max(-OFFSET_LIMIT_MS, Math.min(OFFSET_LIMIT_MS, Math.round((Number(ms) || 0) / 50) * 50));
+// A clean copy of a stored or received { trackId: ms } map: no prototype (so "__proto__" is just a key), only
+// sensible ids and non-zero times, at most TRACK_OFFSETS_MAX entries (the last ones, which are the newest).
+function readTrackOffsets(obj) {
+  const out = Object.create(null);
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
+  const entries = Object.keys(obj).filter((id) => id && id.length <= 512).map((id) => [id, clampOffset(obj[id])]).filter(([, ms]) => ms);
+  for (const [id, ms] of entries.slice(-TRACK_OFFSETS_MAX)) out[id] = ms;
+  return out;
+}
+let baseOffsetMs = clampOffset(store.get(KEY.offset));
+let trackOffsets = readTrackOffsets(store.json(KEY.trackOffsets));
+const trackOffset = (id = player.trackId) => (id && Object.prototype.hasOwnProperty.call(trackOffsets, id) ? trackOffsets[id] : 0);
+let offsetMs = 0;
+// Recalculate offsetMs for the song playing now (after a track change or a timing change). True if it changed.
+function refreshOffset() {
+  const next = clampOffset(baseOffsetMs + trackOffset());
+  if (next === offsetMs) return false;
+  offsetMs = next;
+  return true;
+}
+refreshOffset();
+function saveOffsets() {
+  store.set(KEY.offset, String(baseOffsetMs));
+  if (Object.keys(trackOffsets).length) store.set(KEY.trackOffsets, JSON.stringify(trackOffsets)); else store.del(KEY.trackOffsets);
+}
+function setTrackOffset(id, ms) {
+  ms = clampOffset(ms);
+  delete trackOffsets[id];   // set again below, so it moves to the end (newest)
+  if (ms) trackOffsets[id] = ms;
+  const ids = Object.keys(trackOffsets);
+  for (const old of ids.slice(0, Math.max(0, ids.length - TRACK_OFFSETS_MAX))) delete trackOffsets[old];
+  saveOffsets();
+}
 
 function positionMs() {
   const elapsed = player.playing ? performance.now() - player.sampledAt : 0;
@@ -2045,6 +2087,7 @@ async function poll() {
       if (item.id !== player.trackId) {
         player.trackId = item.id; player.item = item; player.durationMs = item.duration_ms;
         player.lyricsAttempts = 0;
+        refreshOffset(); updateOffsetLabel();   // this song's own timing, if it was nudged before
         loadLyrics(item);
         albumColours(item);
       } else if (player.lyrics.failed && !player.lyricsLoading && player.lyricsAttempts < 3) {
@@ -2130,9 +2173,15 @@ window.addEventListener('online', () => {
 
 /* ---------- Hidden controls ---------- */
 let hudTimer = null;
+function offsetText(ms, zero) {
+  const s = Math.abs(ms / 1000).toFixed(2) + ' s';
+  return ms === 0 ? zero : ms > 0 ? s + ' earlier' : s + ' later';
+}
+// The dock shows this song's own timing (the all-songs timing is in Style > Size); with no song, there is nothing to nudge.
 function updateOffsetLabel() {
-  const s = Math.abs(offsetMs / 1000).toFixed(2) + ' s';
-  $('offsetLabel').textContent = offsetMs === 0 ? 'In sync' : offsetMs > 0 ? s + ' earlier' : s + ' later';
+  $('offsetLabel').textContent = offsetText(trackOffset(), 'In sync');
+  $('baseOffsetLabel').textContent = offsetText(baseOffsetMs, 'No change');
+  $('btnEarlier').disabled = $('btnLater').disabled = !player.trackId;
 }
 /* The controls dock along the bottom. While it shows, the lyrics area gives up its height (--hud-h), so the
    lyrics refit above it (same mechanics as the Style panel) and no line is ever under a button. */
@@ -2152,6 +2201,7 @@ function showHud() {
   const wasHidden = $('hud').hidden;
   $('hud').hidden = false;
   updateControls();
+  updateOffsetLabel();
   root.classList.add('show-cursor');
   if (wasHidden && fitHud()) { syncShape(); invalidate(); render(); }
   clearTimeout(hudTimer);
@@ -2964,10 +3014,22 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeCho
 buildChooser();
 applyStyle();
 
+// The dock's Earlier and Later: this song only, remembered for it (see "Lyrics timing" at the playback clock).
 function nudge(ms) {
-  offsetMs = Math.round((offsetMs + ms) / 50) * 50;
-  store.set(KEY.offset, String(offsetMs));
-  updateOffsetLabel(); invalidate(); showHud(); render();
+  if (!player.trackId) return;
+  setTrackOffset(player.trackId, trackOffset() + ms);
+  timingChanged();
+  showHud();
+}
+// Style > Size, "All songs": every song (a speaker's delay).
+function nudgeAll(ms) {
+  baseOffsetMs = clampOffset(baseOffsetMs + ms);
+  saveOffsets();
+  timingChanged();
+}
+function timingChanged() {
+  refreshOffset();
+  updateOffsetLabel(); invalidate(); render();
   castSendSettings();
 }
 // Tap the lyrics to show the controls; tap again to hide them.
@@ -2983,6 +3045,8 @@ stage.addEventListener('click', (e) => {
 // position = progress + offset, so a larger offset makes each line appear earlier.
 $('btnEarlier').addEventListener('click', (e) => { e.stopPropagation(); nudge(+250); });
 $('btnLater').addEventListener('click', (e) => { e.stopPropagation(); nudge(-250); });
+$('btnAllEarlier').addEventListener('click', (e) => { e.stopPropagation(); nudgeAll(+100); });
+$('btnAllLater').addEventListener('click', (e) => { e.stopPropagation(); nudgeAll(-100); });
 $('btnSignOut').addEventListener('click', (e) => {
   e.stopPropagation();
   store.del(KEY.tokens);
@@ -3365,7 +3429,9 @@ function takeCastAppParam() {
   history.replaceState(null, '', pagePath() + (q.toString() ? '?' + q : '') + location.hash);
 }
 function castSettings() {
-  return { style: currentStyle, font: currentFont, scale: currentScale, colours: currentColours, offset: offsetMs };
+  // offset: the all-songs timing (before 18 Dec the only one, so an older TV still reads it); trackOffsets: per song,
+  // all of them, so the TV keeps each song in time by itself while the phone sleeps.
+  return { style: currentStyle, font: currentFont, scale: currentScale, colours: currentColours, offset: baseOffsetMs, trackOffsets };
 }
 
 /* Phone or tablet: the sender */
@@ -3559,10 +3625,13 @@ function applyCastSettings(s) {
   currentFont = ownKey(FONTS, s.font) ? s.font : STYLES[currentStyle].font;
   if (SCALES.includes(Number(s.scale))) currentScale = Number(s.scale);
   if (COLOURS.includes(s.colours)) currentColours = s.colours;
-  if (Number.isFinite(Number(s.offset))) offsetMs = Math.max(-30000, Math.min(30000, Math.round(Number(s.offset))));
+  if (Number.isFinite(Number(s.offset))) baseOffsetMs = clampOffset(s.offset);
+  // An older phone sends no per-song timings: the TV keeps its own.
+  if (s.trackOffsets && typeof s.trackOffsets === 'object' && !Array.isArray(s.trackOffsets)) trackOffsets = readTrackOffsets(s.trackOffsets);
+  refreshOffset();
   // Kept on the TV too, so the next cast opens in the same look before the phone has said anything.
   store.set(KEY.style, currentStyle); store.set(KEY.font, currentFont);
-  store.set(KEY.scale, String(currentScale)); store.set(KEY.colours, currentColours); store.set(KEY.offset, String(offsetMs));
+  store.set(KEY.scale, String(currentScale)); store.set(KEY.colours, currentColours); saveOffsets();
   updateOffsetLabel();
   applyStyle();
 }
