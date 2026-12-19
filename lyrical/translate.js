@@ -4,7 +4,7 @@
 // feature is in this file (its CSS and markup too); lyrical.js only calls trTick() from render() and passes the
 // setting to the TV in castSettings() / applyCastSettings().
 //
-// - Setting: Style panel > Styles tab > Translation: Off (the default), English, Romanised or Both. Saved in
+// - Setting: Settings > Translation (Style panel until batch 2): Off (the default), the chosen language (English unless changed under "Translate into", 19 Dec), Romanised or Both. Saved in
 //   lyricsScreen.translate (kept on Sign out, like the style). It follows the phone to the TV when casting.
 // - Source: Google Translate's public web endpoint (translate.googleapis.com/translate_a/single, client=gtx). Free, no
 //   key and no account; it answers browsers directly (Access-Control-Allow-Origin: *). It is unofficial, so Google may
@@ -26,8 +26,13 @@ const TR_MODES = ['off', 'en', 'rom', 'both'];
 const TR_KEY = 'lyricsScreen.translate';
 const TR_CACHE_KEY = 'lyricsScreen.translations';
 const TR_CACHE_MAX = 60;
-const TR_SINGLE = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&dt=rm';
-const TR_LINES = 'https://translate.googleapis.com/translate_a/t?client=gtx&sl=auto&tl=en';   // one answer per line
+const TR_SINGLE = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&dt=t&dt=rm&tl=';
+const TR_LINES = 'https://translate.googleapis.com/translate_a/t?client=gtx&sl=auto&tl=';   // one answer per line
+/* The language to translate into (19 Dec, backlog L5): English unless picked under Settings > Translation. The "en"
+   mode and the [translation, romanised] pairs keep their names; they hold the chosen language. Songs are kept per
+   language (the cache key is the song id, plus "|" and the language when it is not English). */
+const TR_TO_KEY = 'lyricsScreen.translateTo';
+const TR_LANGS = ['en', 'es', 'fr', 'de', 'it', 'pt', 'nl', 'sv', 'pl', 'tr', 'ru', 'ar', 'hi', 'id', 'tl', 'vi', 'th', 'ja', 'ko', 'zh-CN', 'zh-TW'];
 const TR_CHUNK = 4000;                      // characters per request (a 400-line test song of 5,900 went in one)
 const TR_RETRY_MS = [20000, 60000, 180000]; // after a failure; then it stops trying for that song
 // A letter from any script other than Latin: only lines with one of these get a romanised form.
@@ -35,6 +40,7 @@ const TR_OTHER_SCRIPT = /(?!\p{Script=Latin})\p{L}/u;
 
 const tr = {
   mode: TR_MODES.includes(store.get(TR_KEY)) ? store.get(TR_KEY) : 'off',
+  to: TR_LANGS.includes(store.get(TR_TO_KEY)) ? store.get(TR_TO_KEY) : 'en',
   track: null,       // the song tr.entry belongs to
   entry: null,       // { at, lang, lines: { "<line>": ["<English>", "<romanised>"] } }; '' where there is nothing to add
   state: 'idle',     // idle, loading, ready, failed
@@ -45,6 +51,11 @@ const tr = {
   songFirst: null, songKey: '',
 };
 const trMem = new Map(Object.entries(store.json(TR_CACHE_KEY) || {}));
+const trKeyFor = (id) => (tr.to === 'en' ? id : id + '|' + tr.to);
+// The chosen language's name in English ("Spanish"), and its BCP 47 code for lang attributes.
+function trToName(code = tr.to) {
+  try { return new Intl.DisplayNames(['en-GB'], { type: 'language' }).of(code) || code; } catch { return code; }
+}
 
 /* ---------- Fetching ---------- */
 const trNorm = (s) => (s || '').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -65,7 +76,7 @@ async function trPost(url, params) {
    line breaks. If either count does not match the lines, that part is not trusted: English is then asked again line
    by line (translate_a/t takes one q per line and answers in the same order), and romanised forms are left out. */
 async function trChunk(lines) {
-  const data = await trPost(TR_SINGLE, { q: lines.join('\r\n') });
+  const data = await trPost(TR_SINGLE + encodeURIComponent(tr.to), { q: lines.join('\r\n') });
   const out = []; let src = '', dst = '', rom = '';
   for (const s of Array.isArray(data?.[0]) ? data[0] : []) {
     if (!Array.isArray(s)) continue;
@@ -76,7 +87,7 @@ async function trChunk(lines) {
   if (src || dst) out.push(dst.trim());
   let english = out;
   if (out.length !== lines.length) {
-    const each = await trPost(TR_LINES, lines.map((q) => ['q', q]));
+    const each = await trPost(TR_LINES + encodeURIComponent(tr.to), lines.map((q) => ['q', q]));
     english = lines.map((_, i) => (Array.isArray(each?.[i]) ? each[i][0] : each?.[i]) || '');
   }
   const roms = rom ? rom.trim().split(/\s*(?:\r\n?|\n)\s*/) : [];
@@ -97,7 +108,7 @@ async function trFetch(lines) {
     result.lang = result.lang || lang;
     chunk.forEach((line, i) => {
       let [en, rom] = pairs[i];
-      if (!en || trNorm(en) === trNorm(line)) en = '';   // already English (or untranslatable): nothing to add
+      if (!en || trNorm(en) === trNorm(line)) en = '';   // already in that language (or untranslatable): nothing to add
       if (!rom || !TR_OTHER_SCRIPT.test(line) || trNorm(rom) === trNorm(line)) rom = '';
       result.lines[line] = [en, rom];
     });
@@ -114,7 +125,7 @@ function trRemember(id, entry) {
 /* Make sure the song on screen has its translation, or is being fetched. Called on every render while the setting
    is on; cheap once the song is complete (tr.doneFor). */
 function trKick() {
-  const id = player.trackId;
+  const id = trKeyFor(player.trackId);
   if (tr.mode === 'off' || !trHasLyrics()) return;
   if (tr.track !== id) {
     tr.track = id; tr.entry = trMem.get(id) || null; tr.doneFor = null;
@@ -150,7 +161,7 @@ function trCaption(text) {
 }
 // Does the song on screen have anything to show for the setting? (Decides whether the strip is there at all.)
 function trSongHas() {
-  const e = tr.track === player.trackId ? tr.entry : null;
+  const e = tr.track === trKeyFor(player.trackId) ? tr.entry : null;
   if (!e || tr.mode === 'off') return false;
   return Object.values(e.lines).some(([en, rom]) => (tr.mode !== 'rom' && en) || (tr.mode !== 'en' && rom));
 }
@@ -159,20 +170,22 @@ function trLangName(code) {
   try { return new Intl.DisplayNames(['en-GB'], { type: 'language' }).of(code.split('-')[0]) || code; } catch { return code; }
 }
 function trHintText() {
-  if (tr.mode === 'off') return 'For songs in other languages: an English line under the lyrics, the words in Latin letters, or both. Uses Google Translate.';
+  const to = trToName();
+  if (tr.mode === 'off') return `For songs in other languages: a line in ${to} under the lyrics, the words in Latin letters, or both. Uses Google Translate.`;
   const sent = ' Each song’s lyrics go to Google Translate once.';
   if (!trHasLyrics()) return 'Play a song in another language to see it here.' + sent;
-  if (tr.track !== player.trackId || tr.state === 'idle' || tr.state === 'loading') return 'Translating this song…';
+  if (tr.track !== trKeyFor(player.trackId) || tr.state === 'idle' || tr.state === 'loading') return 'Translating this song…';
   if (tr.state === 'failed') {
     return tr.tries > TR_RETRY_MS.length ? 'Couldn’t reach Google Translate for this song.' : 'Couldn’t reach Google Translate. Lyrical will try again shortly.';
   }
   const e = tr.entry, name = trLangName(e.lang), vals = Object.values(e.lines);
   const hasEn = vals.some(([en]) => en), hasRom = vals.some(([, rom]) => rom);
-  if (!hasEn && !hasRom) return (e.lang === 'en' ? 'This song is in English' : 'This song needs no translation') + ', so there’s nothing to add.';
-  if (tr.mode === 'rom' && !hasRom) return name + ' is already written in Latin letters. Pick English or Both for a translation.';
-  if (tr.mode === 'en' && !hasEn) return 'This song is in English, so there’s nothing to add.';
-  return name + (tr.mode === 'en' ? ': English under the lyrics.' : tr.mode === 'rom' ? ': Latin letters under the lyrics.'
-    : hasRom && hasEn ? ': Latin letters and English under the lyrics.' : hasEn ? ': English under the lyrics.' : ': Latin letters under the lyrics.');
+  const same = e.lang && e.lang.split('-')[0] === tr.to.split('-')[0];
+  if (!hasEn && !hasRom) return (same ? `This song is in ${to}` : 'This song needs no translation') + ', so there’s nothing to add.';
+  if (tr.mode === 'rom' && !hasRom) return name + ` is already written in Latin letters. Pick ${to} or Both for a translation.`;
+  if (tr.mode === 'en' && !hasEn) return `This song is already in ${to}, so there’s nothing to add.`;
+  return name + (tr.mode === 'en' ? `: ${to} under the lyrics.` : tr.mode === 'rom' ? ': Latin letters under the lyrics.'
+    : hasRom && hasEn ? `: Latin letters and ${to} under the lyrics.` : hasEn ? `: ${to} under the lyrics.` : ': Latin letters under the lyrics.');
 }
 function trMark() {
   document.querySelectorAll('[data-pick-tr]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pickTr === tr.mode)));
@@ -212,7 +225,7 @@ function trShowLine(bar) {
   const romEl = bar.querySelector('.tr-rom'), enEl = bar.querySelector('.tr-en');
   romEl.textContent = rom; romEl.hidden = !rom;   // always as text, never HTML
   romEl.lang = (tr.entry?.lang || 'und').split('-')[0] + '-Latn';
-  enEl.textContent = en; enEl.hidden = !en;
+  enEl.textContent = en; enEl.hidden = !en; enEl.lang = tr.to;
   trFit(bar);
 }
 /* Up next: the same lines under every lyric in the list (refreshSongPanel rebuilds the list on a new song). */
@@ -233,7 +246,7 @@ function trDecorateSong() {
   [...box.children].forEach((el, i) => {
     const [rom, en] = trCaption(lines[i]?.text);
     if (rom) el.append(trSub(rom, 'tr-rom', lang));
-    if (en) el.append(trSub(en, 'tr-en', 'en'));
+    if (en) el.append(trSub(en, 'tr-en', tr.to));
   });
 }
 /* Called by render() before it draws: shows or hides the strip (refitting the lyrics when its height changes, in the
@@ -262,6 +275,17 @@ function trTick() {
 
 /* ---------- Setting ---------- */
 function trMode() { return tr.mode; }
+function trTo() { return tr.to; }
+function trSetTo(code, fromPhone = false) {
+  if (!TR_LANGS.includes(code) || code === tr.to) return;
+  tr.to = code; store.set(TR_TO_KEY, code);
+  tr.track = null; tr.entry = null; tr.inflight = null; tr.tries = 0; tr.retryAt = 0; tr.doneFor = null; tr.barKey = ''; tr.hintKey = ''; tr.shown = '';
+  const sel = $('trTo'); if (sel && sel.value !== code) sel.value = code;
+  const b = document.querySelector('[data-pick-tr="en"]'); if (b) b.textContent = trToName();
+  trMark();
+  if (!fromPhone) { invalidate(); render(); castSendSettings(); }
+}
+function trToApply(code) { if (code && code !== tr.to) trSetTo(code, true); }
 function trSetMode(mode, fromPhone = false) {
   if (!TR_MODES.includes(mode)) return;
   tr.mode = mode; store.set(TR_KEY, mode);
@@ -304,6 +328,12 @@ const TR_CSS = `
   }
   .tr-pick .seg button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .tr-pick .seg button:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
+  .tr-pick .tr-to { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 600; color: var(--site-ink-2); }
+  .tr-pick select {
+    width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--site-radius-pill); font: inherit; font-size: 16px;
+    background: var(--site-bg); color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-line-strong);
+  }
+  .tr-pick select:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
   .jump .tr-sub { display: block; font-size: 14px; line-height: 1.35; font-weight: 400; color: var(--site-muted); margin-top: 1px; }
   .jump .tr-sub.tr-rom { font-weight: 500; margin-top: 3px; }
   .jump[aria-current] .tr-sub { color: inherit; }
@@ -325,14 +355,20 @@ function trSetup() {
     box.innerHTML = '<h3 id="trTitle">Translation</h3>' +
       '<div class="seg" role="group" aria-labelledby="trTitle">' +
       '<button type="button" data-pick-tr="off">Off</button>' +
-      '<button type="button" data-pick-tr="en">English</button>' +
+      '<button type="button" data-pick-tr="en"></button>' +
       '<button type="button" data-pick-tr="rom">Romanised</button>' +
       '<button type="button" data-pick-tr="both">Both</button></div>' +
+      '<label class="tr-to" for="trTo">Translate into</label><select id="trTo"></select>' +
       '<p class="hint" id="trHint"></p>';
     box.addEventListener('click', (e) => {
       const b = e.target.closest('[data-pick-tr]');
       if (b) trSetMode(b.dataset.pickTr);
     });
+    const sel = box.querySelector('#trTo');
+    const names = TR_LANGS.map((c) => [c, trToName(c)]).sort((a, b) => (a[0] === 'en' ? -1 : b[0] === 'en' ? 1 : a[1].localeCompare(b[1], 'en-GB')));
+    for (const [code, name] of names) sel.append(new Option(name, code, false, code === tr.to));
+    sel.addEventListener('change', () => trSetTo(sel.value));
+    box.querySelector('[data-pick-tr="en"]').textContent = trToName();
     pick.after(box);
   }
   trMark();

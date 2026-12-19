@@ -2,9 +2,9 @@
 // offline so the installed app opens instantly; Spotify and LRCLIB requests always go to the network.
 // Also the page's own font (18 Dec, optimisation audit): it lives outside /lyrical/, so offline the lyrics and controls
 // used to open in a fallback font.
-const CACHE = 'lyrical-shell-v17';
+const CACHE = 'lyrical-shell-v18';
 const FONT = '/assets/fonts/bricolage-grotesque-latin.woff2';
-const SHELL = ['/lyrical/', '/lyrical/lyrical.js?v=25', '/lyrical/foundations.js?v=2', '/lyrical/translate.js?v=2', '/lyrical/specks.js?v=1', '/lyrical/stats.js?v=1', '/lyrical/share.js?v=4', '/lyrical/playback.js?v=1', '/lyrical/site-tokens.css', '/lyrical/manifest.webmanifest', '/lyrical/icon-192.png', FONT];
+const SHELL = ['/lyrical/', '/lyrical/lyrical.js?v=26', '/lyrical/foundations.js?v=2', '/lyrical/translate.js?v=3', '/lyrical/specks.js?v=1', '/lyrical/stats.js?v=1', '/lyrical/share.js?v=4', '/lyrical/playback.js?v=1', '/lyrical/explore.js?v=1', '/lyrical/site-tokens.css', '/lyrical/manifest.webmanifest', '/lyrical/icon-192.png', FONT];
 // On weak Wi-Fi, wait this long for the network before opening the copy saved last time.
 const NETWORK_WAIT_MS = 4000;
 
@@ -25,7 +25,8 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith('/lyrical/') && url.pathname !== FONT) return;
   // Never keep the Spotify sign-in return (it carries a one-time code in the address).
-  const keep = !['code', 'error', 'state'].some((k) => url.searchParams.has(k));
+  // Nor an arrival from Spotify's share menu or a home-screen shortcut (19 Dec): the page, not one copy per song shared.
+  const keep = !['code', 'error', 'state', 'share_text', 'share_url', 'share_title', 'go'].some((k) => url.searchParams.has(k));
   // Network first, so updates pushed to the site appear straight away; the saved copy if the network fails
   // or is slower than NETWORK_WAIT_MS (the network answer still refreshes the saved copy when it arrives).
   const network = fetch(event.request).then((res) => {

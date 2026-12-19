@@ -235,13 +235,22 @@ function cleanTitle(title) {
     .trim();
 }
 const WORD_TAG = /<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g;
+/* Section labels (19 Dec, backlog L4): "[Chorus]", "(Verse 2)", "Bridge:", "[Hook: Drake]" are not sung, so they are not
+   shown. A synced line keeps its time with no words (it shows as a pause); a plain one is left out. Only lines that are
+   a label and nothing else, in brackets or ending in a colon, so a sung line such as "Hook me up" stays. */
+const SECTION_WORDS = '(?:intro|verse|pre[- ]?chorus|chorus|post[- ]?chorus|hook|pre[- ]?hook|bridge|refrain|outro|interlude|breakdown|instrumental|drop|skit|spoken|rap|part|coro|estribillo|puente|ritornello|couplet|refrain)';
+const SECTION_TAIL = '(?:\\s*\\d+|\\s*x\\s?\\d)?';   // "Verse 2", "Chorus x2"
+const SECTION_LABEL = new RegExp('^(?:[\\[(]\\s*' + SECTION_WORDS + SECTION_TAIL + '(?:\\s*[-–:][^\\])]*)?\\s*[\\])]|' +
+  SECTION_WORDS + SECTION_TAIL + '(?:\\s*[-–][^:]*)?:)$', 'i');
+const isSectionLabel = (text) => text.length <= 60 && SECTION_LABEL.test(text);
 function parseLrc(lrc) {
   const lines = [];
   for (const raw of lrc.split(/\r?\n/)) {
     const stamps = [...raw.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)];
     if (!stamps.length) continue;
     // Word-timed ("enhanced") LRC also puts a time before each word, <00:12.34>: dropped, so only the words show (19 Dec).
-    const text = raw.replace(/\[[^\]]*\]/g, '').replace(WORD_TAG, '').replace(/\s{2,}/g, ' ').trim();
+    let text = raw.replace(/\[[^\]]*\]/g, '').replace(WORD_TAG, '').replace(/\s{2,}/g, ' ').trim();
+    if (isSectionLabel(text)) text = '';
     for (const m of stamps) {
       const t = (parseInt(m[1], 10) * 60 + parseFloat(m[2].replace(':', '.'))) * 1000;
       lines.push({ t, text });
@@ -257,7 +266,7 @@ function toLyrics(record) {
     if (lines.length) return { kind: 'synced', lines };
   }
   if (record.plainLyrics) {
-    const lines = record.plainLyrics.split(/\r?\n/).map((s) => s.replace(WORD_TAG, '').replace(/\s{2,}/g, ' ').trim()).filter(Boolean).map((text) => ({ text }));
+    const lines = record.plainLyrics.split(/\r?\n/).map((s) => s.replace(WORD_TAG, '').replace(/\s{2,}/g, ' ').trim()).filter((s) => s && !isSectionLabel(s)).map((text) => ({ text }));
     if (lines.length) return { kind: 'plain', lines };
   }
   return { kind: 'none' };
@@ -690,8 +699,11 @@ function currentView() {
     ? currentIndex(L.lines, pos + (player.playing ? lineLead : 0))
     // Unsynced lyrics: estimate the line from how far through the song we are.
     : Math.min(L.lines.length - 1, Math.max(0, Math.floor((pos / Math.max(player.durationMs, 1)) * L.lines.length)));
+  // Read ahead (19 Dec, backlog L8, explore.js): while the lyrics are dragged, show the window around the line read to.
+  if (readAt !== null && L.lines?.length) return { lines: L.lines, idx: Math.max(0, Math.min(L.lines.length - 1, readAt)), synced, pos, reading: true, realIdx: idx };
   return { lines: L.lines, idx, synced, pos };
 }
+let readAt = null;   // the line index read to by dragging the lyrics, or null for the song's own line
 
 /* ---------- Layouts ---------- */
 const WINDOW_DEFAULTS = { before: [1, 3], after: [2, 4], align: 'centre', place: 'centre', maxCur: 0.55 };
@@ -2611,6 +2623,49 @@ function clamped(el) {
 // Neighbouring lines take at most two rows (the clamp in the CSS). Afterwards each is unclipped, so
 // nothing above or below its letters is lost; one longer than two rows is first shortened to whole words.
 // Reads all, then writes all, so the page lays out once unless a line has to be shortened.
+/* Backing vocals (19 Dec, backlog L4): words in round brackets, such as "(ooh)" or "(on my way)", drawn smaller, so the
+   lead line reads first. Applied after a style has built its lines, to the text it put on screen; a style that draws its
+   letters one cell at a time or types them out over time is left as it is. Settings > Backing vocals > Same size turns
+   it off (some songs put sung words in brackets). Copies of a word (Karaoke's base and fill) keep separate track of
+   brackets, so both copies shrink together. */
+const BV_SKIP = new Set(['typewriter', 'terminal', 'led', 'teletext', 'flipboard']);
+let backingSmall = store.get('lyricsScreen.backing') !== 'same';
+function markBacking(layout) {
+  if (!backingSmall || BV_SKIP.has(layout)) return;
+  for (const line of stage.querySelectorAll('.line')) {
+    if (!line.textContent.includes('(') || line.querySelector('.bv')) continue;
+    const inside = new Map();   // per kind of text holder: whether the last bracket seen was an opening one
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement.closest('.sr') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const holder = node.parentElement.classList[0] || node.parentElement.tagName;
+      let open = inside.get(holder) || false, from = open ? 0 : -1;
+      const text = node.data, cuts = [];
+      for (let i = 0; i < text.length; i++) {
+        if (text[i] === '(' && !open) { open = true; from = i; }
+        else if (text[i] === ')' && open) { open = false; cuts.push([from, i + 1]); from = -1; }
+      }
+      if (open && from >= 0) cuts.push([from, text.length]);
+      inside.set(holder, open);
+      if (!cuts.length) continue;
+      const frag = document.createDocumentFragment();
+      let pos = 0;
+      for (const [a, b] of cuts) {
+        if (a > pos) frag.append(text.slice(pos, a));
+        const span = document.createElement('span');
+        span.className = 'bv';
+        span.textContent = text.slice(a, b);
+        frag.append(span);
+        pos = b;
+      }
+      if (pos < text.length) frag.append(text.slice(pos));
+      node.replaceWith(frag);
+    }
+  }
+}
 function clipContext() {
   const els = [...stage.querySelectorAll('.line.context')].filter(clamped);
   for (const el of els) {
@@ -2639,7 +2694,7 @@ let lineTimer = null;
 function scheduleNextLine(view) {
   clearTimeout(lineTimer);
   if (!player.playing || !view.synced) return;
-  const next = view.lines[view.idx + 1];
+  const next = view.lines[(view.reading ? view.realIdx : view.idx) + 1];   // the song's own next line, also while reading ahead
   if (next) lineTimer = setTimeout(render, Math.max(0, next.t - lineLead - view.pos) + 1);
 }
 function render() {
@@ -2686,10 +2741,11 @@ function render() {
   scheduleNextLine(view);
   if (key === renderedKey) { timeline.sync(); return; }
   setMessage('');
-  if (base === builtKey && view.synced && player.playing) noteLineLatency(performance.now());   // a line change, not a rebuild
+  if (base === builtKey && view.synced && player.playing && !view.reading) noteLineLatency(performance.now());   // a line change, not a rebuild
   const need = String(marksNeed());   // a change on the root restyles the whole page, so only when it differs
   if (root.style.getPropertyValue('--marks-need') !== need) root.style.setProperty('--marks-need', need);
   (LAYOUTS[style.layout] || buildWindow)(view, style, base === builtKey);
+  markBacking(style.layout || 'window');
   clipContext();
   renderedKey = key;
   builtKey = base;
@@ -4519,7 +4575,15 @@ function findMarked(s, i, ranges) {
 function findRow(hit) {
   const s = hit.s, li = document.createElement('li');
   li.className = 'find-song';
-  const head = itemRow({ name: s.name, artists: [{ name: s.artists }], album: { images: s.cover ? [{ url: s.cover }] : [] } }, 'div');
+  const row = itemRow({ name: s.name, artists: [{ name: s.artists }], album: { images: s.cover ? [{ url: s.cover }] : [] } }, 'div');
+  // Add to queue (19 Dec, backlog P4; explore.js does the asking).
+  const head = document.createElement('div');
+  head.className = 'find-head';
+  const queue = document.createElement('button');
+  queue.type = 'button'; queue.className = 'find-queue'; queue.textContent = 'Add to queue';
+  queue.dataset.queue = s.uri; queue.dataset.name = s.name;
+  queue.setAttribute('aria-label', 'Add to queue: ' + s.name);
+  head.append(row, queue);
   const box = document.createElement('div');
   box.className = 'find-lines';
   for (const row of hit.rows.slice(0, FIND_SHOW_LINES)) {
@@ -4585,6 +4649,7 @@ $('findSheet').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.find) findPlay(b.dataset.find, Number(b.dataset.line));
+  else if (b.dataset.queue) window.queueTrack?.(b.dataset.queue, b.dataset.name);
   else if (b.id === 'btnFindRetry') findIndex();
   else if (b.id === 'btnFindReconnect') startSignIn().catch((err) => toast('Could not start sign-in: ' + err.message));
 });
@@ -4632,7 +4697,7 @@ function castSettings() {
   // offset: the all-songs timing (before 18 Dec the only one, so an older TV still reads it); trackOffsets: per song,
   // all of them, so the TV keeps each song in time by itself while the phone sleeps.
   return { style: currentStyle, font: currentFont, scale: currentScale, colours: currentColours, offset: baseOffsetMs, trackOffsets,
-    translate: window.trMode?.(), picks: window.lyricsPicksToSend?.() };
+    translate: window.trMode?.(), translateTo: window.trTo?.(), backing: backingSmall ? 'small' : 'same', picks: window.lyricsPicksToSend?.() };
 }
 
 /* Phone or tablet: the sender */
@@ -4829,6 +4894,8 @@ function applyCastSettings(s) {
   if (Number.isFinite(Number(s.offset))) baseOffsetMs = clampOffset(s.offset);
   // An older phone sends no per-song timings: the TV keeps its own.
   if (s.trackOffsets && typeof s.trackOffsets === 'object' && !Array.isArray(s.trackOffsets)) trackOffsets = readTrackOffsets(s.trackOffsets);
+  if (s.backing === 'small' || s.backing === 'same') backingSmall = s.backing === 'small';   // Backing vocals (19 Dec)
+  window.trToApply?.(s.translateTo);   // the language to translate into (19 Dec), before the mode so one fetch
   window.trApply?.(s.translate);   // translation setting (translate.js checks it)
   window.lyricsPicksApply?.(s.picks);   // lyrics versions chosen by hand (foundations.js checks them)
   refreshOffset();

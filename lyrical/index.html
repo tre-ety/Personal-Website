@@ -819,6 +819,8 @@
   /* ---------- Playful layouts (10 Dec) ---------- */
   /* Comic and Sticky notes place their parts themselves */
   #stage[data-layout="comic"], #stage[data-layout="stickynotes"] { display: block; padding: 0; overflow: hidden; }
+  /* Backing vocals, words in round brackets (19 Dec, backlog L4): smaller than the lead line */
+  #stage .bv { font-size: 0.78em; }
   .sr {
     position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap; font-size: 1px; text-transform: none;   /* read as written */
@@ -1898,12 +1900,13 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=25"></script>
+<script src="/lyrical/lyrical.js?v=26"></script>
 <script src="/lyrical/foundations.js?v=2"></script>
-<script src="/lyrical/translate.js?v=2"></script>
+<script src="/lyrical/translate.js?v=3"></script>
 <script src="/lyrical/specks.js?v=1"></script>
 <script src="/lyrical/stats.js?v=1"></script>
 <script src="/lyrical/share.js?v=4"></script>
 <script src="/lyrical/playback.js?v=1"></script>
+<script src="/lyrical/explore.js?v=1"></script>
 </body>
 </html>

@@ -6,13 +6,80 @@
   "start_url": "/lyrical/",
   "scope": "/lyrical/",
   "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "any",
   "background_color": "#0D0B0A",
   "theme_color": "#0D0B0A",
   "icons": [
-    { "src": "/lyrical/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/lyrical/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/lyrical/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+    {
+      "src": "/lyrical/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/lyrical/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/lyrical/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Search favourites",
+      "short_name": "Search",
+      "description": "Search the lyrics of your Lyrics favourites",
+      "url": "/lyrical/?go=find",
+      "icons": [
+        {
+          "src": "/lyrical/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Lyrics for any song",
+      "short_name": "Any song",
+      "description": "Search Spotify and read a song's lyrics",
+      "url": "/lyrical/?go=any",
+      "icons": [
+        {
+          "src": "/lyrical/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Settings",
+      "short_name": "Settings",
+      "url": "/lyrical/?go=settings",
+      "icons": [
+        {
+          "src": "/lyrical/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "share_target": {
+    "action": "/lyrical/",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  }
 }
