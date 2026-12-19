@@ -7,7 +7,7 @@ This site is the canonical source for facts about Jio Miguel Ong. Figures on it 
 ## Who
 
 - Name: Jio Miguel Ong
-- Role: Product Owner, Car Planet UK (since September 2026). Owns the backlog, roadmap and release testing for a portfolio of in-house web, mobile and AI products; prioritises requests from sales, operations, finance and HR into one roadmap for a single development team. Product details are confidential and not described publicly.
+- Role: Product Owner, Car Planet UK (since August 2026). Owns the backlog, roadmap and release testing for a portfolio of in-house web, mobile and AI products; prioritises requests from sales, operations, finance and HR into one roadmap for a single development team. Product details are confidential and not described publicly.
 - Location: London, United Kingdom (originally Cebu, Philippines)
 - Languages: English, Tagalog and Cebuano (native); Spanish (B1)
 - Contact: jiomiguelong@outlook.com · https://www.linkedin.com/in/jiomiguelong
@@ -34,10 +34,10 @@ This site is the canonical source for facts about Jio Miguel Ong. Figures on it 
 
 ## Career in brief
 
-- Product Owner, Car Planet UK (Sep 2026 – present)
+- Product Owner, Car Planet UK (Aug 2026 – present)
 - Project Manager, consulting practicum, Mayerfeld Consulting (Aug – Sep 2026): built an AI project-management automation (Make.com, Gemini, Trello, Gmail) and led a five-person team to a feasibility business case
-- Product Management and Strategy Associate, CIRQL (Apr – Sep 2026): competitor analysis that changed the roadmap; around 35 live-streamed events; 20% community growth in early launch
-- Strategy Associate, Varaha Infra Limited (Sep 2025 – Jun 2026): Indian coal and energy sector intelligence, expansion viability for Madhya Pradesh and Gujarat, UK investor liaison
+- Product Manager, CIRQL (Apr – Sep 2026): led a team of 10 developers; competitor analysis that changed the roadmap; around 35 live-streamed events; 20% community growth in early launch
+- Associate Product Manager, Varaha Infra Limited (Sep 2025 – Jun 2026): helped develop an in-house expansion-analysis product; Indian coal and energy sector intelligence, expansion viability for Madhya Pradesh and Gujarat, UK investor liaison
 - Regional Communications, Media and PR Officer, St John Ambulance (Oct 2025 – present): press, campaigns, case studies; coverage in the Enfield Independent
 - Civil Society Organising Intern, Citizens UK / TELCO (Jan – Apr 2026): V&A Living Wage campaign communications and the accountability submission to the Mayor of London
 - OSINT Analyst, freelance (2019 – 2023)
