@@ -59,6 +59,8 @@
     echo: { kind: 'echo' },
     underline: { kind: 'underline', lead: 1.34 },
     flipboard: { kind: 'cells', maxEm: 0.09 },
+    cover: { align: 'left' },
+    caption: { stroke: '--stroke', maxEm: 0.14 },
   };
 
   /* ---------- Reading the style ---------- */
@@ -190,6 +192,12 @@
       x.fillStyle = 'rgba(0, 0, 0, 0.3)';
       for (let y = 2; y < H; y += 3) x.fillRect(0, y, W, 1);
       radial(x, W, H, 0.5, 0.5, 1.15, 0.95, [[0.55, 'rgba(0, 0, 0, 0)'], [1, 'rgba(0, 0, 0, 0.6)']]);
+    },
+    haze(x, W, H) {   // the two soft washes (the first CSS gradient is on top, so drawn last)
+      const v = (k, d) => { const c = getComputedStyle(root).getPropertyValue(k).trim(); return /^#[0-9a-f]{6}$/i.test(c) ? c : d; };
+      const b = v('--wash-b', '#1D4650'), a = v('--wash-a', '#3B2D58');
+      radial(x, W, H, 0.74, 0.72, 0.65, 0.6, [[0, b], [0.72, b + '00']]);
+      radial(x, W, H, 0.28, 0.3, 0.7, 0.6, [[0, a], [0.72, a + '00']]);
     },
     karaoke(x, W, H) { radial(x, W, H, 0.5, 0.45, 0.8, 0.7, [[0, 'rgba(74, 32, 84, 0.5)'], [0.75, 'rgba(74, 32, 84, 0)']]); },
     typewriter(x, W, H) { radial(x, W, H, 0.5, 0.42, 1.2, 0.95, [[0.62, 'rgba(120, 95, 50, 0)'], [1, 'rgba(120, 95, 50, 0.14)']]); },
@@ -503,7 +511,13 @@
               if (L.kind === 'underline') { x.fillStyle = st.v('--lit', '#D4636E'); x.fillRect(wx, bl + 0.2 * p, ww - (f.tracking * p), Math.max(2, 0.08 * p)); }
               wx += ww + space; wordNo++;
             });
-          } else paintText(x, r.words.join(' '), rowLeft, bl, text, sh);
+          } else {
+            if (L.stroke) {   // Caption: the outline drawn behind the letters, as paint-order: stroke on screen
+              x.save(); x.strokeStyle = st.v(L.stroke, '#000000'); x.lineWidth = Math.max(4, 0.16 * p); x.lineJoin = 'round';
+              x.strokeText(r.words.join(' '), rowLeft, bl); x.restore();
+            }
+            paintText(x, r.words.join(' '), rowLeft, bl, text, sh);
+          }
           ry += B.rowH;
         });
       });

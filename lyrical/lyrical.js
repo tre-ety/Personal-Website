@@ -2013,6 +2013,228 @@ function buildStamp(view) {
   ], { duration: fx.ms(300) }, fx.start);
 }
 
+/* ---------- Twelve styles added 19 Dec (Miguel: "add all twelve", from the new-styles research) ----------
+   Batch 1: Cover (Classic), Haze (Calm), Caption (Bold). */
+
+/* Words of a line as spans (class `cls`), with the spaces between them kept as text. */
+function wordSpans(el, cls) {
+  const words = el.textContent.split(/\s+/).filter(Boolean);
+  el.textContent = '';
+  return words.map((w, i) => {
+    if (i) el.appendChild(document.createTextNode(' '));
+    const s = document.createElement('span');
+    s.className = cls; s.textContent = w;
+    el.appendChild(s);
+    return s;
+  });
+}
+/* Shrink a line until none of its words has to be broken across rows (down to minPx; a word too long even then
+   may break, as everywhere else). */
+function keepWords(el, minPx = 16) {
+  el.style.overflowWrap = 'normal';
+  let size = parseFloat(getComputedStyle(el).fontSize), guard = 0;
+  while (el.scrollWidth > el.clientWidth + 1 && size > minPx && guard++ < 40) { size *= 0.93; el.style.fontSize = size + 'px'; }
+  if (el.scrollWidth > el.clientWidth + 1) el.style.overflowWrap = '';
+}
+/* When each word starts, by its share of the line's letters, over the first `span` of the line's time (as Focus). */
+function wordStarts(words, D) {
+  const total = words.reduce((n, w) => n + w.length + 1, 0);
+  let acc = 0;
+  return words.map((w) => { const at = (acc / total) * D; acc += w.length + 1; return at; });
+}
+
+/* Cover: the song's cover beside the lyrics (landscape) or above them (portrait), as Spotify's own lyrics view
+   and Apple Music now show it. Spotify's rules for showing cover art (developer.spotify.com design guidelines): the
+   whole cover, never cropped, blurred, moved or drawn over, with 4 to 8 px rounded corners. So the cover is one
+   still image: it never animates and nothing sits on it, and object-fit: contain keeps a cover that is not square
+   whole. One <img> is kept from line to line, so a new line never reloads or flashes it. No cover (or one that
+   fails to load), or no room for one (a short screen, the Style panel open), and the lyrics take the whole screen. */
+const coverArt = { img: null, url: '' };
+function coverImage(url) {
+  if (!coverArt.img) {
+    const img = coverArt.img = new Image();
+    img.className = 'cv-img'; img.alt = ''; img.decoding = 'async'; img.draggable = false;
+    img.addEventListener('error', () => { if (coverArt.url) artFailed.add(coverArt.url); invalidate(); render(); });
+  }
+  if (coverArt.url !== url) { coverArt.url = url; coverArt.img.src = url; }
+  return coverArt.img;
+}
+function buildCover(view) {
+  const H = screenH(), W = screenW(), portrait = isPortrait();
+  const { lines, idx } = view;
+  const url = coverOf(player.item);
+  const hasCover = !!url && !artFailed.has(url);
+  // The cover's side: as large as leaves the lyrics room. A line too long to read beside it shrinks the cover, and
+  // below 96 px it is left out.
+  const full = portrait ? Math.min(W * 0.6, H * 0.34) : Math.min(H * 0.6, W * 0.36);
+  for (const k of hasCover ? [1, 0.72, 0] : [0]) {
+    const side = Math.round(full * k);
+    const art = side >= 96;
+    resetStage('cover');
+    stage.dataset.art = art ? 'yes' : 'no';
+    let textW = W * 0.84, textH = H - 104;
+    if (art) {
+      const fig = document.createElement('div');
+      fig.className = 'cv-side'; fig.setAttribute('aria-hidden', 'true');
+      fig.style.setProperty('--side', side + 'px');
+      const img = coverImage(url);
+      const cap = document.createElement('div'); cap.className = 'cv-cap';
+      const t = document.createElement('span'); t.textContent = player.item?.name || '';
+      const a = document.createElement('span'); a.textContent = (player.item?.artists || []).map((x) => x.name).join(', ');
+      cap.append(t, a);
+      fig.append(img, cap);
+      stage.appendChild(fig);
+      const capH = cap.getBoundingClientRect().height;
+      if (portrait) { textW = W * 0.86; textH = H - 76 - side - capH - H * 0.05 - 28; }
+      else { textW = W * 0.88 - side - W * 0.05; textH = H - 104; }
+    }
+    const col = document.createElement('div');
+    col.className = 'cv-text';
+    if (art) col.style.width = textW + 'px';
+    stage.appendChild(col);
+    const before = portrait || currentScale > 1.1 ? 0 : 1, after = portrait ? 1 : currentScale > 1.1 ? 1 : 2;
+    let current = null;
+    for (let i = idx - before; i <= idx + after; i++) {
+      let el;
+      if (i === idx) el = current = currentEl(view);
+      else if (i >= 0 && i < lines.length) el = lineEl(lines[i].text, 'context' + (Math.abs(i - idx) > 1 ? ' far' : ''));
+      else { el = lineEl(' ', 'context'); el.style.visibility = 'hidden'; }   // keeps the current line in place
+      col.appendChild(el);
+    }
+    const cap = Math.min(H * (portrait ? 0.075 : 0.1), textW * 0.13) * currentScale * fontFit();
+    const px = fillFit(current, textW, textH * Math.min(1, 0.58 * currentScale), cap);
+    // neighbouring lines a little over half the current line's size
+    for (const c of col.querySelectorAll('.context')) { c.style.fontSize = Math.max(15, Math.min(px * 0.56, cap * 0.5)) + 'px'; keepWords(c, 13); }
+    // drop the furthest neighbouring lines until the column fits
+    for (let g = 0; g < 6 && col.getBoundingClientRect().height > textH + 1; g++) {
+      const kids = [...col.children], ci = kids.indexOf(current);
+      const afterN = kids.length - 1 - ci;
+      if (ci <= 0 && afterN <= 0) break;
+      (afterN >= ci ? kids[kids.length - 1] : kids[0]).remove();
+    }
+    // a line that would be too small beside the cover gets more room (a smaller cover, then none)
+    if (!art || px >= Math.min(26, cap * 0.5) || k === 0) break;
+  }
+  // the new line rises into place (on the song clock, so pause and seek hold it); the cover never moves
+  const fx = lineFx(view);
+  const cur = stage.querySelector('.cv-text .line.current');
+  if (fx && cur) timeline.add(cur, [{ opacity: 0, transform: 'translateY(0.3em)' }, { opacity: 1, transform: 'none' }],
+    { duration: fx.ms(360), easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, fx.start);
+}
+
+/* Haze: a calm column; the further a line is from the one being sung, the smaller, fainter and softer it is (a
+   glow of its own colour round crisp letters on lines two or more away: a real blur took them below 3:1). The words
+   of the current line brighten as they are sung. The background is a still, soft wash of colour (from the cover with
+   "All from cover"). Neighbouring lines keep their measured colours (4:1 next to the current line, 3:1 further). */
+function buildHaze(view) {
+  resetStage('haze');
+  const portrait = isPortrait();
+  let before = portrait ? 3 : 2, after = portrait ? 4 : 3;
+  if (currentScale > 1.1) { before--; after--; }
+  const { lines, idx } = view;
+  const frag = document.createDocumentFragment();
+  let current = null;
+  for (let i = idx - before; i <= idx + after; i++) {
+    let el;
+    if (i === idx) el = current = currentEl(view);
+    else if (i >= 0 && i < lines.length) el = lineEl(lines[i].text, 'context' + (Math.abs(i - idx) > 1 ? ' far' : ''));
+    else { el = lineEl(' ', 'context'); el.style.visibility = 'hidden'; }
+    if (i !== idx && el.textContent !== '♪') el.dataset.d = String(Math.min(3, Math.abs(i - idx)));   // a glow would swamp a lone ♪
+    frag.appendChild(el);
+  }
+  stage.replaceChildren(frag);
+  const spans = current.classList.contains('idle') ? [] : wordSpans(current, 'hw');
+  fitHeight(current, screenH() * 0.42);
+  for (const el of stage.children) keepWords(el, el === current ? 18 : 13);
+  trimToFit(current);
+  const fx = lineFx(view);
+  if (!fx) return;
+  timeline.add(current, [{ opacity: 0, transform: 'translateY(0.25em)' }, { opacity: 1, transform: 'none' }],
+    { duration: fx.ms(420), easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, fx.start);
+  // Each word brightens at its start (one 1 ms step, held by fill: see Focus) over the first 85% of the line.
+  const cs = getComputedStyle(root);
+  const dim = cs.getPropertyValue('--unlit').trim(), lit = cs.getPropertyValue('--cur').trim();
+  const at = wordStarts(spans.map((s) => s.textContent), fx.ms(fx.dur * 0.85));
+  spans.forEach((s, k) => timeline.add(s, [{ color: dim }, { color: lit }], { delay: at[k], duration: 1 }, fx.start));
+}
+
+/* Caption: the line two or three words at a time, in heavy outlined capitals as in short-video captions; the word
+   being sung turns amber and grows a little. Words are never split between pieces, every piece of a line is the same
+   size, and a grown word stays inside the box. The pieces are decoration (aria-hidden); a hidden copy of the whole
+   line is what screen readers read. With reduced motion or untimed lyrics the whole line shows at once. */
+function captionChunks(words, maxChunks) {
+  const k = Math.max(1, Math.min(Math.ceil(words.length / 3), maxChunks));
+  const base = Math.floor(words.length / k), extra = words.length % k;
+  const out = [];
+  for (let i = 0, at = 0; i < k; i++) { const n = base + (i < extra ? 1 : 0); out.push(words.slice(at, at + n)); at += n; }
+  return out.filter((c) => c.length);
+}
+const CAPTION_GROW = 1.08;
+function buildCaption(view) {
+  resetStage('caption');
+  const H = screenH();
+  const { lines, idx } = view;
+  const box = document.createElement('div');
+  box.className = 'line current cap-box' + (idx < 0 ? ' idle' : '');
+  box.setAttribute('aria-hidden', 'true');
+  const text = idx >= 0 ? lines[idx].text || '♪' : '♪';
+  if (MARKS.test(text)) box.classList.add('marks');
+  const sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = text;
+  stage.append(box, sr);
+  const boxR = box.getBoundingClientRect();
+  const maxPx = H * 0.17 * currentScale * fontFit();
+  const piece = (words) => {
+    const c = document.createElement('div');
+    c.className = 'cap-chunk';
+    const spans = words.map((w, i) => {
+      if (i) c.append(' ');
+      const s = document.createElement('span'); s.className = 'cw'; s.textContent = w;
+      c.appendChild(s);
+      return s;
+    });
+    box.appendChild(c);
+    return { c, spans };
+  };
+  // every piece at the size the largest of them fits, with room for a grown word
+  const fitAll = (ps) => {
+    const px = Math.min(...ps.map(({ c }) => fillFit(c, boxR.width / CAPTION_GROW, boxR.height * 0.7, maxPx)));
+    ps.forEach(({ c }) => { c.style.fontSize = px + 'px'; });
+  };
+  const fx = lineFx(view);
+  if (!fx) {
+    box.classList.add('whole');
+    fitAll([piece(text.split(/\s+/).filter(Boolean))]);
+    return;
+  }
+  const words = text.split(/\s+/).filter(Boolean);
+  const D = fx.ms(fx.dur * 0.85);
+  const ps = captionChunks(words, Math.max(1, Math.floor(fx.dur / 300))).map(piece);
+  fitAll(ps);
+  const at = wordStarts(words, D);
+  const cs = getComputedStyle(root);
+  const plain = cs.getPropertyValue('--cur').trim(), lit = cs.getPropertyValue('--lit').trim();
+  let w = 0;
+  ps.forEach(({ c, spans }, k) => {
+    const a = at[w], last = k === ps.length - 1;
+    const b = last ? null : at[w + spans.length];
+    const pop = Math.max(1, Math.min(110, ((b ?? D) - a) / 3));
+    timeline.add(c, [{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }],
+      { delay: a, duration: pop, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }, fx.start);
+    // fill 'forwards': until it starts, the animation above decides
+    if (!last) timeline.add(c, [{ opacity: 1 }, { opacity: 0 }], { delay: b, duration: 1, fill: 'forwards' }, fx.start);
+    spans.forEach((s, j) => {
+      const on = at[w], next = w + 1 < words.length ? at[w + 1] : null;
+      // colour in one 1 ms step (colour cannot run off the main thread); the grow is a short transform
+      timeline.add(s, [{ color: plain }, { color: lit }], { delay: on, duration: 1 }, fx.start);
+      timeline.add(s, [{ transform: 'none' }, { transform: `scale(${CAPTION_GROW})` }],
+        { delay: on, duration: Math.max(1, Math.min(80, ((next ?? D) - on) / 2)), easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }, fx.start);
+      if (next !== null) timeline.add(s, [{ color: lit, transform: `scale(${CAPTION_GROW})` }, { color: plain, transform: 'none' }],
+        { delay: next, duration: 1, fill: 'forwards' }, fx.start);
+      w++;
+    });
+  });
+}
+
 Object.assign(LAYOUTS, {
   stack: buildStack,
   block: buildBlock,
@@ -2032,6 +2254,9 @@ Object.assign(LAYOUTS, {
   receipt: buildReceipt,
   wavy: buildWavy,
   stamp: buildStamp,
+  cover: buildCover,
+  haze: buildHaze,
+  caption: buildCaption,
 });
 
 // Counts the rows the text is laid out in (rows past the clamp are laid out too). Not scrollHeight:
@@ -2352,6 +2577,7 @@ const STYLES = {
   spotlight: { name: 'Spotlight', group: 'Classic', font: 'inter', layout: 'spotlight', tile: 'spotlight' },
   subtitle: { name: 'Subtitle', group: 'Classic', font: 'inter', layout: 'window', tile: 'subtitle',
               win: { before: [0, 0], after: [1, 1], place: 'bottom', maxCur: 0.3 } },
+  cover:    { name: 'Cover', group: 'Classic', font: 'inter', layout: 'cover', tile: 'cover' },
   songbook: { name: 'Songbook', group: 'Calm', font: 'fraunces', layout: 'window', tile: 'left',
               win: { before: [2, 3], after: [3, 4], align: 'left', maxCur: 0.42 } },
   notebook: { name: 'Notebook', group: 'Calm', font: 'caveat', layout: 'notebook', tile: 'notebook' },
@@ -2360,6 +2586,7 @@ const STYLES = {
   credits:  { name: 'Credits', group: 'Calm', font: 'inter', layout: 'credits', tile: 'credits' },
   typewriter: { name: 'Typewriter', group: 'Calm', font: 'specialelite', layout: 'typewriter', tile: 'typewriter',
               sample: ['and the city lights go low', 'Sing it back to me', ''] },
+  haze:     { name: 'Haze', group: 'Calm', font: 'instrument', layout: 'haze', tile: 'haze' },
   solo:     { name: 'Solo', group: 'Bold', font: 'bricolage', layout: 'solo', tile: 'solo' },
   poster:   { name: 'Poster', group: 'Bold', font: 'anton', layout: 'poster', tile: 'poster',
               sample: ['', 'Sing it back', 'under a silver sky'] },
@@ -2380,6 +2607,8 @@ const STYLES = {
   slant:    { name: 'Slant', group: 'Bold', font: 'archivoblack', layout: 'slant', tile: 'slant' },
   underline: { name: 'Underline', group: 'Bold', font: 'alfaslab', layout: 'underline', tile: 'underline' },
   headline: { name: 'Headline', group: 'Bold', font: 'playfair', layout: 'headline', tile: 'headline' },
+  caption:  { name: 'Caption', group: 'Bold', font: 'poppins', layout: 'caption', tile: 'caption',
+              sample: ['', 'Sing it back', ''] },
   karaoke:  { name: 'Karaoke', group: 'Playful', font: 'bricolage', layout: 'karaoke', tile: 'karaoke' },
   arcade:   { name: 'Arcade', group: 'Playful', font: 'pressstart', layout: 'window' },
   retro:    { name: 'Retro', group: 'Playful', font: 'righteous', layout: 'window' },
@@ -2653,11 +2882,13 @@ function coverVars(style, p) {
     case 'highlighter': return { '--bg': p.paper, '--surface': 'none', '--mark': p.mark };   // ink on tinted paper
     case 'chat': return { ...base, '--ctx': p.fg, '--ctx-far': p.ctxFar, '--bubble': p.bubble, '--bubble-cur': p.cur, '--cur': p.onCur };
     case 'duo': return { ...text, '--bg': p.bg, '--duo-bg': p.bg, '--duo-fs': p.fg };   // the next-line panel stays white
+    case 'caption': return { ...base, ...near, '--cur': p.fg, '--lit': p.cur, '--stroke': p.dark ? '#000000' : '#FBFBFA' };
+    case 'haze': return { ...base, ...text, '--ctx-far': p.ctx, '--haze-glow': 'transparent' };   // on the cover's own colours the thin far lines need the 4:1 colour and no glow   // the outline is the opposite of the letters
     default: return { ...base, ...text };
   }
 }
 /* Colours painted over a style's background that lyrics can sit on, so the text is fitted against them too. */
-const SURFACES = { aurora: ['#1E555C', '#762638', '#16464E'], karaoke: ['#2E1A35'], typewriter: ['#E2D8C0'], notebook: ['#B7C6E4'] };
+const SURFACES = { aurora: ['#1E555C', '#762638', '#16464E'], karaoke: ['#2E1A35'], typewriter: ['#E2D8C0'], notebook: ['#B7C6E4'], haze: ['#3B2D58', '#1D4650'] };
 const INK_HEX = '#0D0B0A';
 const rgbOf = (v) => {   // any CSS colour to [r, g, b]
   const x = document.createElement('canvas').getContext('2d');
@@ -2700,6 +2931,7 @@ function albumVars(style, cc) {
       return { '--cur': q.cur, '--ctx': q.ctx, '--ctx-far': q.ctxFar };
     }
     case 'block': return {};   // blockColours()
+    case 'caption': return { ...near, '--cur': p.fg, '--lit': p.cur };   // plain words near white, the sung word in the cover's colour
     default: return text;
   }
 }
@@ -2846,7 +3078,7 @@ function decorateTile(art, kind) {
   } else if (kind === 'highlighter') {
     c.textContent = '';
     c.appendChild(span('m', text));
-  } else if (kind === 'focus' || kind === 'underline') {
+  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption') {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
   } else if (kind === 'wavy') {

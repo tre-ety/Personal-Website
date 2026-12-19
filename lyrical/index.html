@@ -277,6 +277,26 @@
     --ctx: rgba(59, 42, 30, 0.72); --ctx-far: rgba(59, 42, 30, 0.55);
   }
 
+  /* Twelve styles added 19 Dec (new-styles research): Cover (Classic), Haze (Calm), Caption (Bold), ... */
+  [data-style="cover"] {
+    --bg: #121212; --fg: #FFFFFF; --cur: #FFFFFF;
+    --ctx: rgba(255, 255, 255, 0.52); --ctx-far: rgba(255, 255, 255, 0.42);
+  }
+  [data-style="haze"] {
+    /* a still wash of two soft colours; lyrics are fitted against the lightest part of it */
+    --bg: #17141F; --fg: #F2EEF8;
+    --wash-a: #3B2D58; --wash-b: #1D4650;
+    --surface: radial-gradient(70% 60% at 28% 30%, var(--wash-a), transparent 72%),
+               radial-gradient(65% 60% at 74% 72%, var(--wash-b), transparent 72%);
+    --cur: #FFFFFF; --unlit: #BDB6D0;   /* words not yet sung: still 4.5:1 or more on the wash */
+    --ctx: rgba(242, 238, 248, 0.68); --ctx-far: rgba(242, 238, 248, 0.56);
+    --cur-mul: 0.8;
+  }
+  [data-style="caption"] {
+    --bg: #0E0E10; --fg: #FFFFFF; --cur: #FFFFFF; --lit: #FFC629; --stroke: #000000; --case: uppercase;
+    --ctx: rgba(255, 255, 255, 0.5);
+  }
+
   /* ---------- Fonts ---------- */
   [data-font] {
     --line-font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -606,6 +626,40 @@
     outline: max(1.5px, 0.03em) solid currentColor; outline-offset: max(3px, 0.06em);
   }
   #stage[data-layout="stamp"] .line.current.idle { opacity: 0.6; }
+  /* Cover: the cover (never cropped, blurred, moved or drawn over: Spotify's rules) and the lyrics beside or below it */
+  #stage[data-layout="cover"][data-art="yes"] { flex-direction: row; justify-content: center; gap: 5cqw; padding-left: 6cqw; padding-right: 6cqw; }
+  html.screen-portrait #stage[data-layout="cover"][data-art="yes"] { flex-direction: column; gap: 5cqh; padding-top: 76px; }
+  .cv-side { flex: none; width: var(--side); display: flex; flex-direction: column; gap: 1.4cqh; }
+  .cv-img {
+    display: block; width: var(--side); height: var(--side); object-fit: contain;
+    border-radius: 4px; box-shadow: 0 1.6cqh 4cqh rgba(0, 0, 0, 0.42);
+  }
+  @media (min-width: 1024px) and (min-height: 600px) { .cv-img { border-radius: 8px; } }
+  .cv-cap { display: flex; flex-direction: column; gap: 0.2em; min-width: 0; color: var(--ctx); font-size: max(13px, min(2cqw, 2.6cqh)); line-height: 1.25; }
+  .cv-cap span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cv-cap span:first-child { font-weight: 700; color: var(--fg); }
+  html.album .cv-cap span:first-child { color: var(--ctx); }
+  html.screen-portrait .cv-cap { text-align: center; }
+  .cv-text { display: flex; flex-direction: column; gap: 2.2cqh; min-width: 0; max-width: 100%; }
+  #stage[data-layout="cover"][data-art="yes"] .cv-text .line { text-align: left; text-wrap: pretty; }
+  html.screen-portrait #stage[data-layout="cover"] .cv-text .line { text-align: center; text-wrap: balance; }
+  #stage[data-layout="cover"][data-art="no"] .cv-text { width: 100%; align-items: center; }
+  /* Haze: lines further from the current one are smaller and a little soft */
+  #stage[data-layout="haze"] { gap: 2.4cqh; }
+  /* soft: a glow of their own colour round crisp letters (a blur took the letters below 3:1) */
+  #stage[data-layout="haze"] .line[data-d="2"] { font-size: calc(var(--base-ctx) * var(--scale) * var(--font-fit) * 0.84); text-shadow: 0 0 0.22em var(--haze-glow, var(--ctx-far)); }
+  #stage[data-layout="haze"] .line[data-d="3"] { font-size: calc(var(--base-ctx) * var(--scale) * var(--font-fit) * 0.7); text-shadow: 0 0 0.3em var(--haze-glow, var(--ctx-far)), 0 0 0.6em var(--haze-glow, var(--ctx-far)); }
+  /* Caption: a few words at a time in outlined capitals (the outline drawn behind the letters, so thin fonts keep their shape) */
+  #stage[data-layout="caption"] { display: block; padding: 0; overflow: hidden; }
+  .cap-box { position: absolute; left: 6cqw; right: 6cqw; top: 84px; bottom: 9cqh; width: auto; max-width: none; }
+  .cap-chunk {
+    position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%;
+    text-align: center; line-height: max(1.06, calc(var(--line-leading) - 0.04)); text-wrap: balance;
+    -webkit-text-stroke: max(4px, 0.16em) var(--stroke); paint-order: stroke fill; stroke-linejoin: round;
+  }
+  .cap-box.marks .cap-chunk { line-height: max(1.06, calc(var(--line-leading) - 0.04), var(--marks-need, 0)); }
+  .cw { display: inline-block; transform-origin: 50% 60%; }
+  .cap-box.idle .cap-chunk { color: var(--ctx); -webkit-text-stroke-width: 0; }
 
   /* ---------- Playful layouts (10 Dec) ---------- */
   /* Comic and Sticky notes place their parts themselves */
@@ -1070,6 +1124,22 @@
     font-size: calc(14px * var(--font-fit)); white-space: normal; overflow: visible; width: fit-content; max-width: 82%;
     padding: 2px 7px; border: 2px solid currentColor; outline: 1px solid currentColor; outline-offset: 2px; rotate: -4deg;
   }
+
+  /* Previews for the styles added 19 Dec */
+  .tile-art[data-layout="cover"] { align-items: flex-start; text-align: left; padding-left: 74px; }
+  .tile-art[data-layout="cover"]::before {   /* a plain colour square standing in for a cover */
+    content: ""; position: absolute; left: 12px; top: 50%; translate: 0 -50%; width: 52px; height: 52px; border-radius: 4px;
+    background: linear-gradient(135deg, #EDB183, #D4636E 55%, #1E555C);
+  }
+  .tile-art[data-layout="cover"] .p { display: none; }
+  .tile-art[data-layout="cover"] .c { font-size: calc(13px * var(--font-fit)); white-space: normal; }
+  .tile-art[data-layout="cover"] .n { font-size: calc(9px * var(--font-fit)); }
+  .tile-art[data-layout="haze"] .p, .tile-art[data-layout="haze"] .n { font-size: calc(9px * var(--font-fit)); text-shadow: 0 0 3px var(--ctx-far); }
+  .tile-art[data-layout="haze"] .c { font-size: calc(17px * var(--font-fit)); }
+  .tile-art[data-layout="caption"] .p, .tile-art[data-layout="caption"] .n { display: none; }
+  .tile-art[data-layout="caption"] .c { font-size: calc(22px * var(--font-fit)); overflow: visible; white-space: normal; }
+  .tile-art[data-layout="caption"] .c, .tile-art[data-layout="font"][data-style="caption"] .c { -webkit-text-stroke: 4px var(--stroke); paint-order: stroke fill; }
+  .tile-art[data-layout="caption"] .w:nth-child(2) { display: inline-block; color: var(--lit); scale: 1.08; }
 
   /* Font tiles: a sample line in each font, in the colours of the style now selected */
   .sheet h4 { font-size: var(--site-t-xs); color: var(--site-muted); margin: 14px 0 8px; font-weight: 600; }
@@ -1612,10 +1682,10 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=19"></script>
+<script src="/lyrical/lyrical.js?v=20"></script>
 <script src="/lyrical/translate.js?v=1"></script>
 <script src="/lyrical/specks.js?v=1"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=1"></script>
+<script src="/lyrical/share.js?v=2"></script>
 </body>
 </html>
