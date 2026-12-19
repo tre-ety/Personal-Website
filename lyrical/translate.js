@@ -175,7 +175,7 @@ function trHintText() {
     : hasRom && hasEn ? ': Latin letters and English under the lyrics.' : hasEn ? ': English under the lyrics.' : ': Latin letters under the lyrics.');
 }
 function trMark() {
-  document.querySelectorAll('#styleSheet [data-pick-tr]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pickTr === tr.mode)));
+  document.querySelectorAll('[data-pick-tr]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pickTr === tr.mode)));
   const hint = $('trHint');
   if (hint) hint.textContent = trHintText();
 }

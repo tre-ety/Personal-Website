@@ -1,7 +1,7 @@
 // Lyrical: batch 1 of the 19 Dec 2026 feature backlog ("fix and foundations"). Miguel asked for the backlog to be
 // built batch by batch. Loaded after lyrical.js as a classic script, like translate.js: it uses lyrical.js's globals
 // (player, store, render, ...), and keeps each feature's CSS and markup here. lyrical.js has only small hooks:
-// lookupLyrics() asks window.lyricsPicked(), render() calls window.extrasTick(), renderJumps() asks
+// lookupLyrics() asks window.lyricsPicked(), render() runs renderHooks, renderJumps() asks
 // window.usedJump(), openChooser() fires 'lyrical:chooser', the panels close each other through morePanels, and
 // castSettings() / applyCastSettings() carry the chosen versions to the TV.
 //
@@ -331,9 +331,9 @@ function breakTick() {
   }
 }
 
-/* Called by render() before it draws (window.extrasTick). */
+/* Called by render() before it draws (renderHooks). */
 let pickBtnKey = '';
-window.extrasTick = () => {
+renderHooks.push(() => {
   breakTick();
   const btn = $('btnPickLyrics');
   if (btn && songOpen()) {
@@ -345,7 +345,7 @@ window.extrasTick = () => {
       btn.textContent = L.kind === 'none' ? 'Find lyrics' : 'Other versions';
     }
   }
-};
+});
 
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
@@ -390,7 +390,7 @@ function buildNews() {
 }
 function openNews() {
   if (newsOpen() || TV) return;
-  closeChooser(); closeSong(); closeFind();
+  closeChooser(); closeSong(); closeFind(); closeMorePanels();   // closeMorePanels: Settings too (batch 2)
   hideHud();
   newsSeen = NEWS_V; store.set(NEWS_KEY, String(NEWS_V));
   $('newsSheet').hidden = false;
@@ -480,6 +480,7 @@ const FND_CSS = `
 
   /* F1: What's new, a side panel like Up next */
   #newsSheet { position: fixed; z-index: 8; top: 0; right: 0; bottom: 0; width: var(--panel-w); }
+  #newsSheet header button { min-height: 48px; padding: 10px 24px; }   /* 48 px like the other panels' Done */
   @media (orientation: portrait) {
     #newsSheet { top: auto; left: 0; width: auto; height: var(--panel-h); }
   }

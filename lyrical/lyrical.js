@@ -23,6 +23,17 @@ const LYRICS_CACHE_MAX = 300;
 const LYRICS_AHEAD = 3;
 const LRCLIB_TIMEOUT_MS = 12000;  // weak signal can leave a request hanging for minutes; give up and try again later
 const LYRICS_RETRY_MS = 30000;    // after three failed tries, try a song's lyrics again this often while it plays
+/* Work other scripts do on every render() before the lyrics are drawn (foundations.js: the break countdown, which may
+   shorten the lyrics area; playback.js: the dock's song position). Each is a function with no arguments. */
+const renderHooks = [];
+/* The last few things that went wrong (Spotify, LRCLIB, page errors), newest last, for Settings > Diagnostics. Only a
+   short message and the time: never a token or a request body. */
+const errorLog = [];
+function noteError(where, err) {
+  const msg = String(err?.message || err || '').slice(0, 200);
+  errorLog.push({ at: Date.now(), where, msg: (err?.status ? err.status + ' ' : '') + msg });
+  if (errorLog.length > 20) errorLog.shift();
+}
 const KEY = {
   clientId: 'lyricsScreen.clientId',
   tokens: 'lyricsScreen.tokens',
@@ -2640,7 +2651,7 @@ function render() {
   idleCheck();
   if (songOpen()) refreshSongPanel();
   window.trTick?.();   // translation strip under the lyrics (translate.js); may shorten the lyrics area first
-  window.extrasTick?.();   // foundations.js: the break countdown strip (may shorten the lyrics area too) and Other versions
+  for (const hook of renderHooks) hook();   // other scripts' per-frame work (foundations.js, playback.js); may refit first
   // Out of signal and this song should have ended: say so, rather than hold its last line as if it still played.
   if (player.trackId && player.playing && spotifyUnreachable() && positionMs() - offsetMs > player.durationMs + 2000) {
     hideArt();
@@ -2694,7 +2705,7 @@ function loadLyrics(item) {
   invalidate();
   findLyrics(item)
     .then((lyrics) => { if (player.trackId === item.id) player.lyrics = lyrics; })
-    .catch(() => { if (player.trackId === item.id) player.lyrics = { kind: 'none', failed: true }; })
+    .catch((err) => { noteError('LRCLIB', err); if (player.trackId === item.id) player.lyrics = { kind: 'none', failed: true }; })
     .finally(() => {
       player.lyricsLoading = false; invalidate(); render();
       if (player.trackId === item.id) setTimeout(prefetchUpcoming, 1500);
@@ -2784,9 +2795,9 @@ async function poll() {
       player.trackId = null; player.item = null; player.playing = false; player.idleMessage = err.message;
       next = 60000;
     }
-    else if (err.code === 'rate_limited') { next = err.waitMs; }
+    else if (err.code === 'rate_limited') { next = err.waitMs; noteError('Spotify', err); }
     // Back off to at most 15 s (was a minute), so a short spell of signal, such as a Tube station, is not missed.
-    else { failures++; next = Math.min(15000, 5000 * 2 ** Math.min(failures - 1, 4)); }
+    else { failures++; next = Math.min(15000, 5000 * 2 ** Math.min(failures - 1, 4)); noteError('Spotify', err); }
   }
   if (!player.trackId && quickPolls > 0) { quickPolls--; next = Math.min(next, 500); }
   render();   // apply a new clock, track or message now rather than on the next tick
@@ -2896,6 +2907,7 @@ function showHud() {
   updateControls();
   updateOffsetLabel();
   root.classList.add('show-cursor');
+  if (wasHidden) document.dispatchEvent(new Event('lyrical:hud'));   // playback.js reads shuffle, repeat and the device
   if (wasHidden && fitHud()) { syncShape(); invalidate(); render(); }
   clearTimeout(hudTimer);
   hudTimer = setTimeout(hideHud, HUD_TIMEOUT_MS);
@@ -3836,6 +3848,7 @@ async function spotify(method, path, body, retried = false) {
 }
 function controlError(err) {
   if (err.code === 'signed_out') { showSetup('Your Spotify sign-in expired. Please connect again.'); return; }
+  noteError('Spotify control', err);
   const msg = String(err.message || '');
   let text = 'Could not reach Spotify. Check the Wi-Fi and try again.';
   if (err.status === 404) text = 'No active Spotify device. Start playing on a device, then try again.';
@@ -3845,6 +3858,7 @@ function controlError(err) {
   else if (err.status === 429) text = 'Spotify is busy. Try again in a moment.';
   else if (err.status) text = 'Spotify error ' + err.status + (msg ? ': ' + msg : '');
   toast(text);
+  if (err.status === 404) window.offerDevices?.();   // playback.js: a Choose a device button in the toast
 }
 let toastTimer = null;
 const UNDO_MS = 6000;   // a toast with Undo stays a little longer than the usual 4 s
@@ -3999,7 +4013,7 @@ async function saveCurrent() {
   btn.disabled = true;
   try {
     const ids = await favIds();
-    if (ids.has(item.id)) toast('Already in ' + FAV_NAME + '.');
+    if (ids.has(item.id)) await unsaveCurrent(item, ids);   // a second tap takes it out (19 Dec, backlog P3)
     else {
       const id = await favPlaylist(true);
       await spotify('POST', `/playlists/${id}/items`, { uris: [item.uri] });
@@ -4009,6 +4023,43 @@ async function saveCurrent() {
   } catch (err) { controlError(err); }
   btn.disabled = false;
   updateControls();
+}
+
+/* Out of Lyrics favourites: every copy of the song in that playlist goes (Spotify removes by song, not by place), and
+   Search favourites forgets it. Undo in the toast adds it back (at the end, as a new save would). */
+async function unsaveCurrent(item, ids) {
+  const id = await favPlaylist(false);
+  if (id) await spotify('DELETE', `/playlists/${id}/items`, { items: [{ uri: item.uri }] });
+  ids.delete(item.id);
+  findDrop(item.id);
+  toast('Removed from ' + FAV_NAME + '.', UNDO_MS);
+  const undo = document.createElement('button');
+  undo.type = 'button'; undo.textContent = 'Undo';
+  undo.setAttribute('aria-label', 'Undo, put it back in ' + FAV_NAME);
+  undo.addEventListener('click', async () => {
+    clearTimeout(toastTimer); $('toast').hidden = true;
+    try {
+      const pid = await favPlaylist(true);
+      await spotify('POST', `/playlists/${pid}/items`, { uris: [item.uri] });
+      ids.add(item.id);
+      find.listedAt = 0;   // Search favourites reads the list again next time it opens
+      toast('Back in ' + FAV_NAME + '.');
+    } catch (err) { controlError(err); }
+    updateControls();
+  });
+  $('toast').append(' ', undo);
+}
+// Search favourites: forget one song (it left Lyrics favourites).
+function findDrop(id) {
+  const saved = findStored();
+  if (saved.songs[id] || saved.order.includes(id)) {
+    delete saved.songs[id];
+    saved.order = saved.order.filter((x) => x !== id);
+    findSave(saved);
+  }
+  find.songs.delete(id);
+  find.order = find.order.filter((x) => x !== id);
+  if (findOpen()) findShow();
 }
 
 /* The controls' state: play or pause, saved or not, or Reconnect when the sign-in predates the controls. */
@@ -4023,7 +4074,8 @@ function updateControls() {
   const item = player.item, saved = !!(fav.ids && item && fav.ids.has(item.id));
   const btn = $('btnSave');
   $('saveLabel').textContent = saved ? 'Saved' : 'Save';
-  btn.setAttribute('aria-label', saved ? 'Saved to Lyrics favourites' : 'Save to Lyrics favourites');
+  btn.setAttribute('aria-label', saved ? 'Saved to Lyrics favourites. Tap to remove it' : 'Save to Lyrics favourites');
+  btn.title = saved ? 'Remove from Lyrics favourites' : 'Save to Lyrics favourites';
   btn.setAttribute('aria-pressed', String(saved));
   btn.classList.toggle('is-saved', saved);
   if (ok && !fav.ids && !fav.loading && canSave(item)) favIds().then(updateControls, () => {});
