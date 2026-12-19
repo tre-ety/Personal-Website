@@ -2235,6 +2235,119 @@ function buildCaption(view) {
   });
 }
 
+/* Batch 2 (19 Dec): Swell (Bold), Instant (Playful), Rewind (Playful). */
+
+/* Swell: the whole line large; each word starts thin and dim and swells to heavy as it is sung, then holds. Every
+   word sits in a box as wide as the word at its heaviest, so the line never reflows as words grow. The weight
+   changes in three steps per word and the colour in one (not one animation across the line: see Focus). A font
+   with a single weight only changes colour. */
+function buildSwell(view) {
+  resetStage('swell');
+  const H = screenH(), W = screenW();
+  const el = currentEl(view);
+  const spans = el.classList.contains('idle') ? [] : wordSpans(el, 'sw');
+  stage.replaceChildren(el);
+  fillFit(el, W * 0.88, (H - 104) * Math.min(1, 0.74 * currentScale), H * 0.28 * currentScale);
+  keepClear(el, 0);
+  const fx = lineFx(view);
+  if (!fx || !spans.length) return;
+  const ws = spans.map((s) => s.getBoundingClientRect().width);   // laid out at the heaviest weight
+  spans.forEach((s, i) => { s.style.width = ws[i] + 'px'; });
+  const cs = getComputedStyle(root);
+  const heavy = parseFloat(cs.getPropertyValue('--line-weight')) || 800;
+  const light = heavy > 500 ? 300 : heavy;
+  const dim = cs.getPropertyValue('--unlit').trim(), lit = cs.getPropertyValue('--cur').trim();
+  const D = fx.ms(fx.dur * 0.85), at = wordStarts(spans.map((s) => s.textContent), D);
+  spans.forEach((s, k) => {
+    const next = k + 1 < at.length ? at[k + 1] : D;
+    timeline.add(s, [{ color: dim }, { color: lit }], { delay: at[k], duration: 1 }, fx.start);
+    if (light !== heavy) timeline.add(s, [{ fontWeight: light }, { fontWeight: heavy }],
+      { delay: at[k], duration: Math.max(1, Math.min(240, (next - at[k]) * 0.8)), easing: 'steps(3, end)' }, fx.start);
+  });
+}
+
+/* Instant: the song's cover as an instant photo, straight and still, with the line handwritten on the white strip
+   under it; the photos of the lines before lie face down behind it, tilted. Spotify's cover rules hold: the cover is
+   whole (contain), never tilted, moved or drawn on, with 4 px corners; only the blank backs behind are tilted. No
+   cover (or one that fails): the photo is an undeveloped grey. The line writes itself in from the left; the next
+   line sits small below. A line too long for the strip gets a smaller photo and a deeper strip. */
+const INSTANT_BACKS = [[-7, -0.07, 0.03], [5.5, 0.06, -0.02]];   // tilt (deg), shift across and down (share of the photo)
+function buildInstant(view) {
+  const H = screenH(), W = screenW(), portrait = isPortrait();
+  const url = coverOf(player.item);
+  const hasCover = !!url && !artFailed.has(url);
+  let P = 0, el = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    resetStage('instant');
+    const nxt = nextEl(view);
+    stage.appendChild(nxt);
+    fitHeight(nxt, H * 0.1);
+    const T = H - 76 - 28 - nxt.getBoundingClientRect().height - H * 0.04;   // height for the photo and its frame
+    if (!attempt) P = portrait ? Math.min(W * 0.7, T * 0.62) : Math.min(T * 0.66, W * 0.42);
+    const pad = Math.round(P * 0.06);
+    // the strip under the photo: an instant photo's proportions, deeper only when the line needs it
+    const S = Math.max(P * 0.3, Math.min(attempt ? P * 1.1 : P * 0.36, T - P - pad));
+    const wrap = document.createElement('div');
+    wrap.className = 'ins-wrap';
+    wrap.style.setProperty('--p', P + 'px'); wrap.style.setProperty('--pad', pad + 'px'); wrap.style.setProperty('--strip', S + 'px');
+    wrap.style.setProperty('--side', P + 'px');
+    INSTANT_BACKS.forEach(([deg, dx, dy], i) => {
+      if (view.idx - i - 1 < 0) return;   // only as many backs as lines already sung
+      const b = document.createElement('div');
+      b.className = 'ins-back'; b.setAttribute('aria-hidden', 'true');
+      b.style.transform = `translate(${dx * P}px, ${dy * P}px) rotate(${deg}deg)`;
+      wrap.appendChild(b);
+    });
+    const frame = document.createElement('div'); frame.className = 'ins-frame';
+    let photo;
+    if (hasCover) photo = coverImage(url);
+    else { photo = document.createElement('div'); photo.className = 'ins-blank'; }
+    photo.setAttribute('aria-hidden', 'true');
+    const strip = document.createElement('div'); strip.className = 'ins-strip';
+    el = currentEl(view);
+    strip.appendChild(el);
+    frame.append(photo, strip);
+    wrap.appendChild(frame);
+    stage.insertBefore(wrap, nxt);
+    const px = fillFit(el, P * 0.98, S * 0.86, Math.max(18, S * 0.5) * currentScale);
+    if (px >= 22 || attempt === 3) break;
+    P *= 0.82;
+  }
+  const fx = lineFx(view);
+  if (fx) timeline.add(el, [{ clipPath: 'inset(-20% 100% -20% 0)' }, { clipPath: 'inset(-20% 0% -20% 0)' }],
+    { duration: fx.ms(Math.min(650, fx.dur * 0.5)), easing: 'cubic-bezier(0.3, 0.4, 0.4, 1)' }, fx.start);
+}
+
+/* Rewind: a home-video tape. Scanlines, letters split into red and blue edges, PLAY in the corner (PAUSE while
+   paused), and one tracking glitch as each new line arrives: the line jolts sideways and a band of noise rolls down
+   the screen (both transforms, over within 260 ms). The next line sits small below. */
+function buildRewind(view) {
+  resetStage('rewind');
+  const H = screenH(), W = screenW();
+  const osd = document.createElement('div'); osd.className = 'rw-osd'; osd.setAttribute('aria-hidden', 'true');
+  const play = document.createElement('span'); play.className = 'rw-play'; play.textContent = 'PLAY ▶';
+  const pause = document.createElement('span'); pause.className = 'rw-pause'; pause.textContent = 'PAUSE ❚❚';
+  osd.append(play, pause);
+  const sp = document.createElement('div'); sp.className = 'rw-sp'; sp.setAttribute('aria-hidden', 'true'); sp.textContent = 'SP';
+  const band = document.createElement('div'); band.className = 'rw-band'; band.setAttribute('aria-hidden', 'true');
+  const el = currentEl(view), nxt = nextEl(view);
+  stage.append(osd, sp, band, el, nxt);
+  fitHeight(nxt, H * 0.1);
+  const usable = H - 104 - nxt.getBoundingClientRect().height - H * 0.04;
+  fillFit(el, W * 0.86, usable * Math.min(1, 0.7 * currentScale), H * 0.26 * currentScale);
+  keepClear(el, 0.1);
+  const fx = lineFx(view);
+  if (!fx) return;
+  const d = fx.ms(260);
+  timeline.add(el, [
+    { transform: 'translateX(-0.09em) skewX(-12deg)', opacity: 0.35 },
+    { transform: 'translateX(0.06em) skewX(7deg)', opacity: 1, offset: 0.3 },
+    { transform: 'translateX(-0.02em) skewX(-2deg)', offset: 0.65 },
+    { transform: 'none' },
+  ], { duration: d }, fx.start);
+  timeline.add(band, [{ transform: 'translateY(-110%)' }, { transform: `translateY(${H + 20}px)` }], { duration: d }, fx.start);
+}
+
 Object.assign(LAYOUTS, {
   stack: buildStack,
   block: buildBlock,
@@ -2257,6 +2370,9 @@ Object.assign(LAYOUTS, {
   cover: buildCover,
   haze: buildHaze,
   caption: buildCaption,
+  swell: buildSwell,
+  instant: buildInstant,
+  rewind: buildRewind,
 });
 
 // Counts the rows the text is laid out in (rows past the clamp are laid out too). Not scrollHeight:
@@ -2318,6 +2434,7 @@ function render() {
   // next line, which used to keep building lines all the while. Coming back draws at once (see visibilitychange).
   if (!started || document.hidden || !$('setup').hidden) return;
   const L = player.lyrics;
+  if (root.classList.contains('paused') === player.playing) root.classList.toggle('paused', !player.playing);   // Rewind's PLAY / PAUSE
   if (songOpen()) refreshSongPanel();
   window.trTick?.();   // translation strip under the lyrics (translate.js); may shorten the lyrics area first
   // Out of signal and this song should have ended: say so, rather than hold its last line as if it still played.
@@ -2609,6 +2726,7 @@ const STYLES = {
   headline: { name: 'Headline', group: 'Bold', font: 'playfair', layout: 'headline', tile: 'headline' },
   caption:  { name: 'Caption', group: 'Bold', font: 'poppins', layout: 'caption', tile: 'caption',
               sample: ['', 'Sing it back', ''] },
+  swell:    { name: 'Swell', group: 'Bold', font: 'bricolage', layout: 'swell', tile: 'swell' },
   karaoke:  { name: 'Karaoke', group: 'Playful', font: 'bricolage', layout: 'karaoke', tile: 'karaoke' },
   arcade:   { name: 'Arcade', group: 'Playful', font: 'pressstart', layout: 'window' },
   retro:    { name: 'Retro', group: 'Playful', font: 'righteous', layout: 'window' },
@@ -2628,6 +2746,8 @@ const STYLES = {
               sample: ['and the city lights go low', 'Sing it back to me', ''] },
   wavy:     { name: 'Wavy', group: 'Playful', font: 'fredoka', layout: 'wavy', tile: 'wavy' },
   stamp:    { name: 'Stamp', group: 'Playful', font: 'robotoslab', layout: 'stamp', tile: 'stamp' },
+  instant:  { name: 'Instant', group: 'Playful', font: 'gochi', layout: 'instant', tile: 'instant' },
+  rewind:   { name: 'Rewind', group: 'Playful', font: 'vt323', layout: 'rewind', tile: 'rewind' },
 };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
@@ -2883,12 +3003,14 @@ function coverVars(style, p) {
     case 'chat': return { ...base, '--ctx': p.fg, '--ctx-far': p.ctxFar, '--bubble': p.bubble, '--bubble-cur': p.cur, '--cur': p.onCur };
     case 'duo': return { ...text, '--bg': p.bg, '--duo-bg': p.bg, '--duo-fs': p.fg };   // the next-line panel stays white
     case 'caption': return { ...base, ...near, '--cur': p.fg, '--lit': p.cur, '--stroke': p.dark ? '#000000' : '#FBFBFA' };
-    case 'haze': return { ...base, ...text, '--ctx-far': p.ctx, '--haze-glow': 'transparent' };   // on the cover's own colours the thin far lines need the 4:1 colour and no glow   // the outline is the opposite of the letters
+    case 'haze': return { ...base, ...text, '--ctx-far': p.ctx, '--haze-glow': 'transparent' };
+    case 'instant': return { ...base, ...near };   // the white frame and its ink stay
+    case 'rewind': { const t = { ...base, ...text }; delete t['--cur-shadow']; delete t['--ctx-shadow']; return t; }   // on the cover's own colours the thin far lines need the 4:1 colour and no glow   // the outline is the opposite of the letters
     default: return { ...base, ...text };
   }
 }
 /* Colours painted over a style's background that lyrics can sit on, so the text is fitted against them too. */
-const SURFACES = { aurora: ['#1E555C', '#762638', '#16464E'], karaoke: ['#2E1A35'], typewriter: ['#E2D8C0'], notebook: ['#B7C6E4'], haze: ['#3B2D58', '#1D4650'] };
+const SURFACES = { aurora: ['#1E555C', '#762638', '#16464E'], karaoke: ['#2E1A35'], typewriter: ['#E2D8C0'], notebook: ['#B7C6E4'], haze: ['#3B2D58', '#1D4650'], rewind: ['#151A36', '#2A2E4A'] };   // Rewind: the top of its picture and its scanline glow
 const INK_HEX = '#0D0B0A';
 const rgbOf = (v) => {   // any CSS colour to [r, g, b]
   const x = document.createElement('canvas').getContext('2d');
@@ -2932,6 +3054,8 @@ function albumVars(style, cc) {
     }
     case 'block': return {};   // blockColours()
     case 'caption': return { ...near, '--cur': p.fg, '--lit': p.cur };   // plain words near white, the sung word in the cover's colour
+    case 'instant': return { ...near, '--cur': hex(fitTo(cc.main, 7, [WHITE], false)) };   // written in a deep cover colour on the white strip
+    case 'rewind': { const t = { ...text }; delete t['--cur-shadow']; delete t['--ctx-shadow']; return t; }   // keeps its red and blue edges
     default: return text;
   }
 }
@@ -3078,7 +3202,7 @@ function decorateTile(art, kind) {
   } else if (kind === 'highlighter') {
     c.textContent = '';
     c.appendChild(span('m', text));
-  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption') {
+  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell') {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
   } else if (kind === 'wavy') {

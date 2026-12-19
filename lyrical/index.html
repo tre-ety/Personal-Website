@@ -296,6 +296,25 @@
     --bg: #0E0E10; --fg: #FFFFFF; --cur: #FFFFFF; --lit: #FFC629; --stroke: #000000; --case: uppercase;
     --ctx: rgba(255, 255, 255, 0.5);
   }
+  [data-style="swell"] {
+    --bg: #0D0B0A; --cur: #FBFBFA; --unlit: #85827F;   /* words not yet sung: 5:1 */
+    --ctx: rgba(251, 251, 250, 0.45);
+  }
+  [data-style="instant"] {
+    /* a white instant photo on a dark slate table; the line written on it in blue-black ink */
+    --bg: #2A2D34; --fg: #FBFBFA; --paper: #FBFBF7; --cur: #1E2A47; --back: #17181C;
+    --ctx: rgba(251, 251, 250, 0.7); --ctx-far: rgba(251, 251, 250, 0.5);
+  }
+  [data-style="rewind"] {
+    --bg: #0A0B14; --fg: #F2F2F4; --cur: #F4F4F6; --case: uppercase; --osd: #F4F4F6;
+    /* red and blue edges: a third of a pixel to a few pixels either side, so the white core keeps its contrast */
+    --cur-shadow: -0.045em 0 0 rgba(255, 46, 77, 0.75), 0.045em 0 0 rgba(46, 230, 255, 0.7);
+    --ctx: rgba(242, 242, 244, 0.62); --ctx-far: rgba(242, 242, 244, 0.48);
+    --ctx-shadow: -0.04em 0 0 rgba(255, 46, 77, 0.38), 0.04em 0 0 rgba(46, 230, 255, 0.34);
+    --surface: repeating-linear-gradient(to bottom, transparent 0, transparent 2px, rgba(0, 0, 0, 0.34) 2px, rgba(0, 0, 0, 0.34) 4px),
+               radial-gradient(120% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.6) 100%),
+               linear-gradient(#151A36, #0A0B14 70%);
+  }
 
   /* ---------- Fonts ---------- */
   [data-font] {
@@ -660,6 +679,40 @@
   .cap-box.marks .cap-chunk { line-height: max(1.06, calc(var(--line-leading) - 0.04), var(--marks-need, 0)); }
   .cw { display: inline-block; transform-origin: 50% 60%; }
   .cap-box.idle .cap-chunk { color: var(--ctx); -webkit-text-stroke-width: 0; }
+  /* Swell: each word keeps the width it has at its heaviest */
+  .sw { display: inline-block; text-align: center; }
+  /* Instant: a white photo frame, straight, with the line written on its strip; blank backs tilted behind */
+  #stage[data-layout="instant"] { gap: 4cqh; }
+  .ins-wrap { position: relative; flex: none; }
+  .ins-frame {
+    position: relative; display: flex; flex-direction: column; align-items: center;
+    padding: var(--pad) var(--pad) 0; background: var(--paper); border-radius: 3px;
+    box-shadow: 0 1.2cqh 3.4cqh rgba(0, 0, 0, 0.45);
+  }
+  .ins-back {
+    position: absolute; inset: 0; border-radius: 3px; background: linear-gradient(160deg, #2A2C33, var(--back) 60%);
+    box-shadow: 0 0.8cqh 2.4cqh rgba(0, 0, 0, 0.4);
+  }
+  .ins-frame .cv-img { box-shadow: none; border-radius: 4px; }
+  .ins-blank { width: var(--p); height: var(--p); border-radius: 4px; background: radial-gradient(90% 90% at 40% 35%, #6A6156, #3A342E); }
+  .ins-strip { width: var(--p); height: var(--strip); display: grid; place-items: center; }
+  .ins-strip .line { width: 100%; max-width: none; rotate: -1.2deg; }
+  .ins-strip .line.current.idle { color: rgba(30, 42, 71, 0.45); }
+  /* Rewind: on-screen display text of a video player, and the band of tracking noise */
+  #stage[data-layout="rewind"] { overflow: hidden; }
+  .rw-osd, .rw-sp {
+    position: absolute; left: 5cqw; font-family: "VT323", "Space Mono", ui-monospace, monospace; font-size: max(22px, min(4.4cqw, 6cqh));
+    color: var(--osd); text-shadow: -0.06em 0 0 rgba(255, 46, 77, 0.6), 0.06em 0 0 rgba(46, 230, 255, 0.55); letter-spacing: 0.04em;
+  }
+  .rw-osd { top: max(3.4cqh, 20px); }
+  .rw-sp { bottom: max(3.4cqh, 16px); }
+  .rw-pause, html.paused .rw-play { display: none; }
+  html.paused .rw-pause { display: inline; }
+  .rw-band {
+    position: absolute; left: 0; right: 0; top: 0; height: 12cqh; pointer-events: none; transform: translateY(-110%);
+    background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 5px),
+                linear-gradient(transparent, rgba(255, 255, 255, 0.1) 40%, rgba(255, 255, 255, 0.18) 60%, transparent);
+  }
 
   /* ---------- Playful layouts (10 Dec) ---------- */
   /* Comic and Sticky notes place their parts themselves */
@@ -1140,6 +1193,21 @@
   .tile-art[data-layout="caption"] .c { font-size: calc(22px * var(--font-fit)); overflow: visible; white-space: normal; }
   .tile-art[data-layout="caption"] .c, .tile-art[data-layout="font"][data-style="caption"] .c { -webkit-text-stroke: 4px var(--stroke); paint-order: stroke fill; }
   .tile-art[data-layout="caption"] .w:nth-child(2) { display: inline-block; color: var(--lit); scale: 1.08; }
+  .tile-art[data-layout="swell"] .p, .tile-art[data-layout="swell"] .n { display: none; }
+  .tile-art[data-layout="swell"] .c { font-size: calc(21px * var(--font-fit)); white-space: normal; overflow: visible; }
+  .tile-art[data-layout="swell"] .w:nth-child(3) { font-weight: 550; }
+  .tile-art[data-layout="swell"] .w:nth-child(n+4) { font-weight: 300; color: var(--unlit); }
+  .tile-art[data-layout="instant"] { gap: 0; padding-top: 6px; }
+  .tile-art[data-layout="instant"] .p { display: none; }
+  .tile-art[data-layout="instant"] .c {   /* a little instant photo: a grey photo square above the written line */
+    width: 66px; padding: 54px 4px 3px; background: linear-gradient(#6A6156, #3A342E) 4px 4px / 58px 46px no-repeat, var(--paper);
+    font-size: calc(9px * var(--font-fit)); white-space: normal; line-height: 1.1; rotate: -2deg; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+  }
+  .tile-art[data-layout="instant"] .n { font-size: 8px; margin-top: 5px; }
+  .tile-art[data-layout="rewind"] .p { display: none; }
+  .tile-art[data-layout="rewind"] .c { font-size: calc(16px * var(--font-fit)); white-space: normal; }
+  .tile-art[data-layout="rewind"]::before { content: "PLAY ▶"; position: absolute; left: 8px; top: 6px; font-size: 11px; color: var(--osd); font-family: "VT323", monospace; }
+  .tile-art[data-layout="font"][data-style="instant"] .c { background: var(--paper); padding: 2px 9px; rotate: -1.5deg; }
 
   /* Font tiles: a sample line in each font, in the colours of the style now selected */
   .sheet h4 { font-size: var(--site-t-xs); color: var(--site-muted); margin: 14px 0 8px; font-weight: 600; }
@@ -1682,10 +1750,10 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=20"></script>
+<script src="/lyrical/lyrical.js?v=21"></script>
 <script src="/lyrical/translate.js?v=1"></script>
 <script src="/lyrical/specks.js?v=1"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=2"></script>
+<script src="/lyrical/share.js?v=3"></script>
 </body>
 </html>

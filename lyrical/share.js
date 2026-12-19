@@ -61,6 +61,7 @@
     flipboard: { kind: 'cells', maxEm: 0.09 },
     cover: { align: 'left' },
     caption: { stroke: '--stroke', maxEm: 0.14 },
+    instant: { kind: 'paper', maxEm: 0.09 },
   };
 
   /* ---------- Reading the style ---------- */
@@ -198,6 +199,13 @@
       const b = v('--wash-b', '#1D4650'), a = v('--wash-a', '#3B2D58');
       radial(x, W, H, 0.74, 0.72, 0.65, 0.6, [[0, b], [0.72, b + '00']]);
       radial(x, W, H, 0.28, 0.3, 0.7, 0.6, [[0, a], [0.72, a + '00']]);
+    },
+    rewind(x, W, H) {   // the navy tape picture, scanlines and the dark corners
+      const g = x.createLinearGradient(0, 0, 0, H * 0.7); g.addColorStop(0, '#151A36'); g.addColorStop(1, '#0A0B14');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      radial(x, W, H, 0.5, 0.5, 1.2, 1, [[0.55, 'rgba(0, 0, 0, 0)'], [1, 'rgba(0, 0, 0, 0.6)']]);
+      x.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      for (let y = 2; y < H; y += 4) x.fillRect(0, y, W, 2);
     },
     karaoke(x, W, H) { radial(x, W, H, 0.5, 0.45, 0.8, 0.7, [[0, 'rgba(74, 32, 84, 0.5)'], [0.75, 'rgba(74, 32, 84, 0)']]); },
     typewriter(x, W, H) { radial(x, W, H, 0.5, 0.42, 1.2, 0.95, [[0.62, 'rgba(120, 95, 50, 0)'], [1, 'rgba(120, 95, 50, 0.14)']]); },
@@ -372,6 +380,12 @@
       const dh = Math.max(6, 0.1 * p), y2 = by + B.h + 0.34 * p - dh;
       x.fillRect(l, y2, r - l, dh * 0.3); x.fillRect(l, y2 + dh * 0.7, r - l, dh * 0.3);
       drawRows(x, st, B, bx, by, cur, sh, W);
+    } else if (L.kind === 'paper') {
+      // Instant: the lines written on a white photo strip, straight, with a soft shadow
+      const p = B.px, l = bx - 0.5 * p, t = by - 0.4 * p, w = B.w + p, h = B.h + 0.8 * p;
+      x.save(); x.shadowColor = 'rgba(0, 0, 0, 0.4)'; x.shadowBlur = 0.4 * p; x.shadowOffsetY = 0.12 * p;
+      x.fillStyle = st.v('--paper', '#FBFBF7'); roundRect(x, l, t, w, h, 6); x.fill(); x.restore();
+      drawRows(x, st, B, bx, by, cur, sh, W);
     } else if (L.kind === 'cells') drawCells(x, st, B, area, cur);
     else if (L.kind === 'stack') drawStack(x, st, B, area, sh);
     else if (L.kind === 'block') drawRows(x, st, B, bx, by, blockOnScreen().fg, sh, W);
@@ -407,7 +421,7 @@
     }
     return { px: block.px, rows: block.rows.length, box: [bx, by, B.w || 0, B.h || 0], area };   // for tests
   }
-  const FRAME = { stamp: 0.6, band: 0.3, headline: 0.5, balloon: 1, sticker: 0.1 };
+  const FRAME = { stamp: 0.6, band: 0.3, headline: 0.5, balloon: 1, sticker: 0.1, paper: 0.5 };
 
   function footerText(x, spec, l, t, maxW, colour, upper, solid) {
     const fit = (s, font) => {
