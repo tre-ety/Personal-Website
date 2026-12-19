@@ -2348,6 +2348,192 @@ function buildRewind(view) {
   timeline.add(band, [{ transform: 'translateY(-110%)' }, { transform: `translateY(${H + 20}px)` }], { duration: d }, fx.start);
 }
 
+/* Batch 3 (19 Dec): Overprint (Playful), LED (Bold), Horizon (Bold). */
+
+/* Overprint: a two-colour print on grainy paper. The line is printed in deep blue with a fluorescent pink pass
+   slightly out of register under it (both multiply, so where they overlap the ink is darker, as in print). The blue
+   carries the contrast; the pink is decoration (aria-hidden). Each new line's pink pass slides into its resting
+   misregistration. The next line sits below in pink-red ink. */
+function buildOverprint(view) {
+  resetStage('overprint');
+  const H = screenH(), W = screenW();
+  const el = currentEl(view);
+  const text = el.textContent;
+  el.textContent = '';
+  const ink = document.createElement('span'); ink.className = 'op-main'; ink.textContent = text;
+  el.append(ink);
+  const nxt = nextEl(view);
+  stage.append(el, nxt);
+  fitHeight(nxt, H * 0.1);
+  const usable = H - 104 - nxt.getBoundingClientRect().height - H * 0.04;
+  fillFit(el, W * 0.84, usable * Math.min(1, 0.7 * currentScale), H * 0.27 * currentScale);
+  keepClear(el, 0.12);
+  // the pink pass goes in after fitting: its offset would otherwise count as overflow
+  const pass = document.createElement('span'); pass.className = 'op-pass'; pass.textContent = text; pass.setAttribute('aria-hidden', 'true');
+  el.prepend(pass);
+  const fx = lineFx(view);
+  if (!fx) return;
+  timeline.add(pass, [{ transform: 'translate(0.2em, -0.1em)', opacity: 0 }, { transform: 'translate(0.05em, 0.035em)', opacity: 1 }],
+    { duration: fx.ms(320), easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, fx.start);
+}
+
+/* LED: one line, huge, on a stadium dot-matrix board: glowing dotted letters (Doto) over a grid of unlit LEDs. Each
+   new line switches on from left to right in a few columns at a time (a stepped wipe). Only the current line. */
+function buildLed(view) {
+  resetStage('led');
+  const H = screenH(), W = screenW();
+  const el = currentEl(view);
+  stage.replaceChildren(el);
+  fillFit(el, W * 0.9, (H - 104) * Math.min(1, 0.78 * currentScale), H * 0.32 * currentScale);
+  keepClear(el, 0.1);
+  const fx = lineFx(view);
+  if (fx) timeline.add(el, [{ clipPath: 'inset(-10% 100% -10% 0)' }, { clipPath: 'inset(-10% 0% -10% 0)' }],
+    { duration: fx.ms(Math.min(420, fx.dur * 0.4)), easing: 'steps(12, end)' }, fx.start);
+}
+
+/* Horizon: earlier lines lie on a plane tilted away towards a soft horizon glow, smaller and fainter the further
+   back they are, fading into the horizon. The line being sung stands flat and large in front of the plane (easy to
+   read), with the next line small below it. A new line pushes the others back: the column on the plane slides up it
+   (a transform) as the new line rises into place. */
+function buildHorizon(view) {
+  resetStage('horizon');
+  const H = screenH(), W = screenW(), portrait = isPortrait();
+  const { lines, idx } = view;
+  const flat = document.createElement('div'); flat.className = 'hz-flat';
+  const el = currentEl(view), nxt = nextEl(view);
+  flat.append(el, nxt);
+  const plane = document.createElement('div'); plane.className = 'hz-plane'; plane.setAttribute('aria-hidden', 'true');
+  const col = document.createElement('div'); col.className = 'hz-col';
+  plane.appendChild(col);
+  const back = portrait ? 5 : 4;
+  for (let i = Math.max(0, idx - back); i < idx; i++) col.appendChild(lineEl(lines[i].text, 'context hz-past' + (idx - i > 1 ? ' far' : '')));
+  stage.append(plane, flat);
+  fitHeight(nxt, H * 0.08);
+  fillFit(el, W * 0.86, (H - 104) * (portrait ? 0.42 : 0.36) * Math.min(1, currentScale), H * 0.2 * currentScale);
+  keepClear(el, 0);
+  plane.style.bottom = (H - flat.getBoundingClientRect().top + H * 0.02) + 'px';
+  for (const c of col.children) keepWords(c, 13);
+  const fx = lineFx(view);
+  if (!fx) return;
+  timeline.add(el, [{ opacity: 0, transform: 'translateY(0.35em)' }, { opacity: 1, transform: 'none' }],
+    { duration: fx.ms(420), easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, fx.start);
+  const last = col.lastElementChild;
+  if (last) timeline.add(col, [{ transform: `translateY(${last.offsetHeight + (parseFloat(getComputedStyle(col).rowGap) || 0)}px)` }, { transform: 'none' }],
+    { duration: fx.ms(480), easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, fx.start);
+}
+
+/* Batch 4 (19 Dec): Teletext (Playful), Chrome (Bold), Mixtape (Playful). */
+
+/* Teletext: a 1980s TV text page. A header row with a page number (a new page for each line), LYRICAL on a blue
+   band and the song's name, then a row of block graphics in teletext's colours. The line being sung is in double
+   height (yellow), the line before it in green and the next in cyan, all on black and set from the left. Each new
+   page draws in from the top a few rows at a time (a stepped wipe), as a set redraws a page. */
+function buildTeletext(view) {
+  resetStage('teletext');
+  const H = screenH(), W = screenW();
+  const { lines, idx } = view;
+  const head = document.createElement('div'); head.className = 'tt-head'; head.setAttribute('aria-hidden', 'true');
+  const page = document.createElement('span'); page.textContent = 'P' + (101 + (Math.max(0, idx) % 799));
+  const band = document.createElement('span'); band.className = 'tt-band'; band.textContent = 'LYRICAL';
+  const song = document.createElement('span'); song.className = 'tt-song'; song.textContent = (player.item?.name || '').toUpperCase();
+  head.append(page, band, song);
+  const blocks = document.createElement('div'); blocks.className = 'tt-blocks'; blocks.setAttribute('aria-hidden', 'true');
+  const body = document.createElement('div'); body.className = 'tt-body';
+  const prev = idx > 0 ? lineEl(lines[idx - 1].text, 'context tt-prev') : null;
+  const el = currentEl(view), nxt = nextEl(view);
+  if (prev) body.append(prev);
+  body.append(el, nxt);
+  stage.append(head, blocks, body);
+  const top = blocks.getBoundingClientRect().bottom + H * 0.03;
+  body.style.top = top + 'px';
+  const bodyH = H - top - Math.max(16, H * 0.04);
+  for (const c of [prev, nxt]) if (c) { fitHeight(c, H * 0.1); keepWords(c, 14); }
+  const gap = parseFloat(getComputedStyle(body).rowGap) || 0;
+  const rest = (prev ? prev.getBoundingClientRect().height + gap : 0) + nxt.getBoundingClientRect().height + gap;
+  // fitted at single height, then drawn twice as tall: the space below it is kept by a margin
+  fillFit(el, W * 0.88, Math.max(40, (bodyH - rest) / 2) * Math.min(1, 0.9 * currentScale), H * 0.13 * currentScale);
+  el.classList.add('tt-dh');
+  el.style.marginBottom = el.getBoundingClientRect().height + 'px';
+  keepClear(el, 0.05);
+  el.style.marginBottom = el.offsetHeight + 'px';
+  const fx = lineFx(view);
+  if (fx) timeline.add(el, [{ clipPath: 'inset(-10% -4% 110% -4%)' }, { clipPath: 'inset(-10% -4% -10% -4%)' }],
+    { duration: fx.ms(Math.min(360, fx.dur * 0.4)), easing: 'steps(4, end)' }, fx.start);
+}
+
+/* Chrome: Y2K liquid-metal lettering. The line being sung is filled with a chrome gradient (bright at the top, a
+   dark horizon band across the middle, bright again below), repeated on each row, on a deep night background with a
+   cold glow. As each line arrives a glint sweeps across the letters once (a background move, over within 700 ms).
+   The darkest band of the metal (--cur) keeps 4.5:1 against the background. The next line sits below in silver. */
+function buildChrome(view) {
+  resetStage('chrome');
+  const H = screenH(), W = screenW();
+  const el = currentEl(view);
+  const text = el.textContent;
+  el.textContent = '';
+  const metal = document.createElement('span'); metal.className = 'cr-metal'; metal.textContent = text;
+  el.append(metal);
+  const nxt = nextEl(view);
+  stage.append(el, nxt);
+  fitHeight(nxt, H * 0.1);
+  const usable = H - 104 - nxt.getBoundingClientRect().height - H * 0.04;
+  fillFit(el, W * 0.88, usable * Math.min(1, 0.72 * currentScale), H * 0.26 * currentScale);
+  keepClear(el, 0.08);
+  const fx = lineFx(view);
+  if (fx) timeline.add(metal, [{ backgroundPosition: '-80% 0, 0 0' }, { backgroundPosition: '180% 0, 0 0' }],
+    { duration: fx.ms(Math.min(700, fx.dur * 0.6)), easing: 'cubic-bezier(0.4, 0, 0.3, 1)' }, fx.start);
+}
+
+/* Mixtape: the lyrics written by hand on a cassette's paper insert. A band across the top of the card says SIDE A
+   and the song's name; the lines already sung stay on the card in paler ink and the line being sung is written
+   large, its words going down one after another (a quick write, over within half a second, so the line can be read
+   well before it is sung). Each word sits at its own slight angle. The next line waits below the card. */
+function buildMixtape(view) {
+  const H = screenH(), W = screenW(), portrait = isPortrait();
+  const { lines, idx } = view;
+  let el = null, words = [];
+  for (let back = Math.min(portrait ? 2 : 1, Math.max(0, idx)); back >= 0; back--) {
+    resetStage('mixtape');
+    const card = document.createElement('div'); card.className = 'mx-card';
+    const band = document.createElement('div'); band.className = 'mx-band'; band.setAttribute('aria-hidden', 'true');
+    const side = document.createElement('span'); side.textContent = 'SIDE A';
+    const song = document.createElement('span'); song.className = 'mx-song'; song.textContent = player.item?.name || '';
+    band.append(side, song);
+    const body = document.createElement('div'); body.className = 'mx-body';
+    const prevs = [];
+    for (let i = idx - back; i < idx; i++) { const c = lineEl(lines[i].text, 'context mx-prev'); body.appendChild(c); prevs.push(c); }
+    el = currentEl(view);
+    words = wordSpans(el, 'mx-w');
+    body.appendChild(el);
+    card.append(band, body);
+    const nxt = nextEl(view);
+    stage.append(card, nxt);
+    fitHeight(nxt, H * 0.08);
+    const cardW = portrait ? W * 0.9 : Math.min(W * 0.8, H * 1.6);
+    card.style.width = cardW + 'px';
+    for (const c of prevs) keepWords(c, 14);
+    const cs = getComputedStyle(body), gap = parseFloat(cs.rowGap) || 0;
+    const used = band.getBoundingClientRect().height + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)
+      + prevs.reduce((n, c) => n + c.getBoundingClientRect().height + gap, 0);
+    const free = H - 76 - 28 - nxt.getBoundingClientRect().height - H * 0.04 - used;
+    const px = fillFit(el, body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+      Math.max(40, free) * Math.min(1, 0.85 * currentScale), H * 0.18 * currentScale);
+    if (px >= 28 || back === 0) {
+      // the card as wide as its writing needs (rows keep their breaks), not narrower than half the room
+      const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      const textW = Math.max(...[el, ...prevs].map((c) => { const r = textBox(c); return r.right - r.left; }));
+      card.style.width = Math.min(cardW, Math.max(cardW * 0.55, textW + padX + 4)) + 'px';
+      break;
+    }
+  }
+  const fx = lineFx(view);
+  if (!fx || words.length < 2) return;
+  const step = Math.min(110, fx.ms(480) / words.length);
+  words.forEach((w, i) => {
+    if (i) timeline.add(w, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: Math.min(i * step, fx.dur - 1) }, fx.start);
+  });
+}
+
 Object.assign(LAYOUTS, {
   stack: buildStack,
   block: buildBlock,
@@ -2373,6 +2559,12 @@ Object.assign(LAYOUTS, {
   swell: buildSwell,
   instant: buildInstant,
   rewind: buildRewind,
+  overprint: buildOverprint,
+  led: buildLed,
+  horizon: buildHorizon,
+  teletext: buildTeletext,
+  chrome: buildChrome,
+  mixtape: buildMixtape,
 });
 
 // Counts the rows the text is laid out in (rows past the clamp are laid out too). Not scrollHeight:
@@ -2727,6 +2919,9 @@ const STYLES = {
   caption:  { name: 'Caption', group: 'Bold', font: 'poppins', layout: 'caption', tile: 'caption',
               sample: ['', 'Sing it back', ''] },
   swell:    { name: 'Swell', group: 'Bold', font: 'bricolage', layout: 'swell', tile: 'swell' },
+  led:      { name: 'LED', group: 'Bold', font: 'doto', layout: 'led', tile: 'led' },
+  horizon:  { name: 'Horizon', group: 'Bold', font: 'anton', layout: 'horizon', tile: 'horizon' },
+  chrome:   { name: 'Chrome', group: 'Bold', font: 'syne', layout: 'chrome', tile: 'chrome' },
   karaoke:  { name: 'Karaoke', group: 'Playful', font: 'bricolage', layout: 'karaoke', tile: 'karaoke' },
   arcade:   { name: 'Arcade', group: 'Playful', font: 'pressstart', layout: 'window' },
   retro:    { name: 'Retro', group: 'Playful', font: 'righteous', layout: 'window' },
@@ -2748,6 +2943,10 @@ const STYLES = {
   stamp:    { name: 'Stamp', group: 'Playful', font: 'robotoslab', layout: 'stamp', tile: 'stamp' },
   instant:  { name: 'Instant', group: 'Playful', font: 'gochi', layout: 'instant', tile: 'instant' },
   rewind:   { name: 'Rewind', group: 'Playful', font: 'vt323', layout: 'rewind', tile: 'rewind' },
+  overprint: { name: 'Overprint', group: 'Playful', font: 'archivoblack', layout: 'overprint', tile: 'overprint' },
+  teletext: { name: 'Teletext', group: 'Playful', font: 'vt323', layout: 'teletext', tile: 'teletext',
+              sample: ['the city lights go low', 'Sing it back', 'under a silver sky'] },
+  mixtape:  { name: 'Mixtape', group: 'Playful', font: 'marker', layout: 'mixtape', tile: 'mixtape' },
 };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
@@ -3005,12 +3204,17 @@ function coverVars(style, p) {
     case 'caption': return { ...base, ...near, '--cur': p.fg, '--lit': p.cur, '--stroke': p.dark ? '#000000' : '#FBFBFA' };
     case 'haze': return { ...base, ...text, '--ctx-far': p.ctx, '--haze-glow': 'transparent' };
     case 'instant': return { ...base, ...near };   // the white frame and its ink stay
-    case 'rewind': { const t = { ...base, ...text }; delete t['--cur-shadow']; delete t['--ctx-shadow']; return t; }   // on the cover's own colours the thin far lines need the 4:1 colour and no glow   // the outline is the opposite of the letters
+    case 'overprint': return { '--bg': p.paper, '--ink2': p.mark };   // paper tinted by the cover (multiplied inks need paper), a pale second ink
+    case 'rewind': { const t = { ...base, ...text }; delete t['--cur-shadow']; delete t['--ctx-shadow']; return t; }   // on the cover's own colours the thin far lines need the 4:1 colour and no glow
+    case 'teletext': return { ...base, ...text, '--tt-prev': p.ctx, '--tt-head': p.fg, '--tt-song': p.fg };   // the header readable on the cover's colour
+    case 'chrome': return p.dark ? { ...base, ...text }   // dark metal on a pale cover, with no white glint
+      : { ...base, ...text, '--chrome-hi': p.fg, '--chrome-mid': p.fg, '--chrome-glint': 'transparent' };
+    case 'mixtape': return { ...base, ...near };   // the card, its band and its ink stay
     default: return { ...base, ...text };
   }
 }
 /* Colours painted over a style's background that lyrics can sit on, so the text is fitted against them too. */
-const SURFACES = { aurora: ['#1E555C', '#762638', '#16464E'], karaoke: ['#2E1A35'], typewriter: ['#E2D8C0'], notebook: ['#B7C6E4'], haze: ['#3B2D58', '#1D4650'], rewind: ['#151A36', '#2A2E4A'] };   // Rewind: the top of its picture and its scanline glow
+const SURFACES = { aurora: ['#1E555C', '#762638', '#16464E'], karaoke: ['#2E1A35'], typewriter: ['#E2D8C0'], notebook: ['#B7C6E4'], haze: ['#3B2D58', '#1D4650'], rewind: ['#151A36', '#2A2E4A'], chrome: ['#191E38'] };   // Rewind: the top of its picture and its scanline glow
 const INK_HEX = '#0D0B0A';
 const rgbOf = (v) => {   // any CSS colour to [r, g, b]
   const x = document.createElement('canvas').getContext('2d');
@@ -3033,7 +3237,7 @@ function albumVars(style, cc) {
     '--unlit': p.dim, '--dim': p.dim, '--row2': p.alt, '--w2': p.alt, '--w3': p.fg, '--e1': p.cur, '--e2': p.alt, '--e3': p.cur };
   const card = (g) => hex(fitTo(g || cc.main, 7, [INK], true));   // pale, for ink letters
   switch (style) {
-    case 'neon': case 'terminal': {   // a glow in its own colour, which lifts what is behind the letters a little
+    case 'neon': case 'terminal': case 'led': {   // a glow in its own colour, which lifts what is behind the letters a little
       const glow = hex(fitTo(cc.main, 5.6, behind, relLum(bg) < 0.2));
       return { ...text, '--cur': glow, '--lit': glow, '--e1': glow, '--cur-shadow': `0 0 0.3em ${glow}4D` };
     }
@@ -3055,7 +3259,17 @@ function albumVars(style, cc) {
     case 'block': return {};   // blockColours()
     case 'caption': return { ...near, '--cur': p.fg, '--lit': p.cur };   // plain words near white, the sung word in the cover's colour
     case 'instant': return { ...near, '--cur': hex(fitTo(cc.main, 7, [WHITE], false)) };   // written in a deep cover colour on the white strip
+    case 'overprint': {   // the main ink in the cover's colour (deep enough for the paper), the second pass in a light one,
+      const g = cc.alt || cc.main;   // light enough that the main ink keeps 4.5:1 where the two meet
+      return { ...text, '--ink2': hex(fitTo(g, 4.6, [rgbOf(p.cur)], true)) };
+    }
     case 'rewind': { const t = { ...text }; delete t['--cur-shadow']; delete t['--ctx-shadow']; return t; }   // keeps its red and blue edges
+    case 'teletext': return { ...text, '--tt-prev': p.ctx };   // the header and its blocks keep teletext's own colours
+    case 'mixtape': {   // written in a deep cover colour on the card; the band in the cover's colour under pale lettering
+      const paper = own('--paper');
+      return { ...near, '--cur': hex(fitTo(cc.main, 7, [paper], false)), '--paper-ctx': hex(fitTo(cc.alt || cc.main, 4.6, [paper], false)),
+        '--mx-band': hex(fitTo(cc.main, 5, [WHITE], false)) };
+    }
     default: return text;
   }
 }
@@ -3202,7 +3416,7 @@ function decorateTile(art, kind) {
   } else if (kind === 'highlighter') {
     c.textContent = '';
     c.appendChild(span('m', text));
-  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell') {
+  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape') {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
   } else if (kind === 'wavy') {

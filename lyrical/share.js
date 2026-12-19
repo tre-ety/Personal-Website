@@ -62,6 +62,10 @@
     cover: { align: 'left' },
     caption: { stroke: '--stroke', maxEm: 0.14 },
     instant: { kind: 'paper', maxEm: 0.09 },
+    overprint: { pass: '--ink2' },
+    teletext: { align: 'left', maxEm: 0.11 },
+    chrome: { metal: true },
+    mixtape: { kind: 'paper', align: 'left', maxEm: 0.09 },
   };
 
   /* ---------- Reading the style ---------- */
@@ -176,6 +180,13 @@
     x.fillStyle = g; x.fillRect(-cx / rx - 1, -cy / ry - 1, 1 / rx + 2, 1 / ry + 2);
     x.restore();
   }
+  /* A repeating pattern of dots: a cell `size` px square with [x, y, radius, colour] dots in it. */
+  function dots(size, list) {
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const t = c.getContext('2d');
+    list.forEach(([dx, dy, r, colour]) => { t.fillStyle = colour; t.beginPath(); t.arc(dx, dy, r, 0, 7); t.fill(); });
+    return t.createPattern(c, 'repeat');
+  }
   const SURFACES = {
     aurora(x, W, H) {
       const g = x.createLinearGradient(0, 0, W, H);
@@ -206,6 +217,29 @@
       radial(x, W, H, 0.5, 0.5, 1.2, 1, [[0.55, 'rgba(0, 0, 0, 0)'], [1, 'rgba(0, 0, 0, 0.6)']]);
       x.fillStyle = 'rgba(0, 0, 0, 0.34)';
       for (let y = 2; y < H; y += 4) x.fillRect(0, y, W, 2);
+    },
+    overprint(x, W, H) {   // the paper's fine grain
+      x.fillStyle = dots(3, [[1.5, 1.5, 0.6, 'rgba(60, 40, 20, 0.1)']]); x.fillRect(0, 0, W, H);
+      x.fillStyle = dots(5, [[1, 2, 0.5, 'rgba(60, 40, 20, 0.07)']]); x.fillRect(0, 0, W, H);
+    },
+    led(x, W, H) {   // the grid of unlit LEDs
+      const c = Math.max(6, Math.round(W / 154));
+      x.fillStyle = dots(c, [[c / 2, c / 2, c * 0.4, '#1A1309']]); x.fillRect(0, 0, W, H);
+    },
+    horizon(x, W, H) {   // night sky with a low warm glow above the plane
+      const g = x.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#0C0F22'); g.addColorStop(0.26, '#1A1D3D'); g.addColorStop(0.6, '#0C0F22');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      radial(x, W, H, 0.5, 0.24, 0.9, 0.26, [[0, 'rgba(237, 177, 131, 0.24)'], [0.72, 'rgba(237, 177, 131, 0)']]);
+    },
+    teletext(x, W, H) {   // the row of block graphics along the top
+      const cols = ['#FF0000', '#00FF00', '#FFFF00', '#0000FF', '#FF00FF', '#00FFFF'];
+      const b = Math.round(W / 40), top = Math.round(H * 0.045), l = Math.round(W * 0.06), w = W - 2 * l;
+      for (let i = 0, n = Math.floor(w / b); i < n; i++) { x.fillStyle = cols[Math.floor((i / n) * 6)]; x.fillRect(l + i * b, top, b - 3, Math.round(b * 0.6)); }
+    },
+    chrome(x, W, H) {   // the cold glow behind the letters
+      radial(x, W, H, 0.5, 0.42, 0.7, 0.45, [[0, 'rgba(88, 110, 200, 0.22)'], [0.7, 'rgba(88, 110, 200, 0)']]);
+      radial(x, W, H, 0.82, 0.86, 0.4, 0.3, [[0, 'rgba(170, 90, 200, 0.16)'], [0.7, 'rgba(170, 90, 200, 0)']]);
     },
     karaoke(x, W, H) { radial(x, W, H, 0.5, 0.45, 0.8, 0.7, [[0, 'rgba(74, 32, 84, 0.5)'], [0.75, 'rgba(74, 32, 84, 0)']]); },
     typewriter(x, W, H) { radial(x, W, H, 0.5, 0.42, 1.2, 0.95, [[0.62, 'rgba(120, 95, 50, 0)'], [1, 'rgba(120, 95, 50, 0.14)']]); },
@@ -526,6 +560,21 @@
               wx += ww + space; wordNo++;
             });
           } else {
+            if (L.metal) {   // Chrome: the metal gradient on each row, bright, a dark band across the middle, bright
+              const g = x.createLinearGradient(0, bl - asc, 0, bl + desc);
+              const hi = st.v('--chrome-hi', '#FFFFFF'), mid = st.v('--chrome-mid', '#C9D1E0');
+              [[0.1, hi], [0.44, mid], [0.53, text], [0.64, mid], [0.94, hi]].forEach(([o, c]) => g.addColorStop(o, c));
+              paintText(x, r.words.join(' '), rowLeft, bl, g, sh);
+              ry += B.rowH;
+              return;
+            }
+            if (L.pass) {   // Overprint: the pink pass, printed a little off register; both inks multiply as on screen
+              x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = st.v(L.pass, '#FF9ACB');
+              x.fillText(r.words.join(' '), rowLeft + 0.05 * p, bl + 0.035 * p); x.restore();
+              x.save(); x.globalCompositeOperation = 'multiply'; paintText(x, r.words.join(' '), rowLeft, bl, text, sh); x.restore();
+              ry += B.rowH;
+              return;
+            }
             if (L.stroke) {   // Caption: the outline drawn behind the letters, as paint-order: stroke on screen
               x.save(); x.strokeStyle = st.v(L.stroke, '#000000'); x.lineWidth = Math.max(4, 0.16 * p); x.lineJoin = 'round';
               x.strokeText(r.words.join(' '), rowLeft, bl); x.restore();

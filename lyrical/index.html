@@ -315,6 +315,46 @@
                radial-gradient(120% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.6) 100%),
                linear-gradient(#151A36, #0A0B14 70%);
   }
+  [data-style="overprint"] {
+    /* blue and fluorescent pink inks on cream paper with a fine grain; the blue carries the contrast (8:1 on the paper),
+       and the pink is light enough that the blue keeps 4.5:1 where the two inks meet (4.9:1) */
+    --bg: #F4EFE4; --fg: #1D3F94; --cur: #1D3F94; --ink2: #FF9ACB; --fs-fg: #1D3F94;
+    --ctx: #A81E5E; --ctx-far: rgba(168, 30, 94, 0.8);   /* deep pink: 5.6:1 */
+    --surface: radial-gradient(circle, rgba(60, 40, 20, 0.1) 0 0.6px, transparent 1.1px) 0 0 / 3px 3px,
+               radial-gradient(circle, rgba(60, 40, 20, 0.07) 0 0.5px, transparent 1px) 1px 2px / 5px 5px;
+  }
+  [data-style="led"] {
+    /* amber LEDs on a black board; the grid of unlit LEDs behind */
+    --bg: #050403; --fg: #FFB21A; --cur: #FFB21A;
+    --cur-shadow: 0 0 0.08em rgba(255, 178, 26, 0.55), 0 0 0.3em rgba(255, 140, 0, 0.3);
+    --ctx: rgba(255, 178, 26, 0.6);
+    --surface: radial-gradient(circle, #1A1309 0 38%, transparent 42%) 0 0 / 7px 7px;
+  }
+  [data-style="horizon"] {
+    --bg: #0C0F22; --fg: #FBFBFA; --cur: #FBFBFA; --case: uppercase;
+    --ctx: rgba(251, 236, 222, 0.7); --ctx-far: rgba(251, 236, 222, 0.56);
+    --surface: radial-gradient(90% 26% at 50% 24%, rgba(237, 177, 131, 0.24), transparent 72%),
+               linear-gradient(#0C0F22 0%, #1A1D3D 26%, #0C0F22 60%);
+  }
+  [data-style="teletext"] {
+    /* a TV text page: teletext's own colours on black */
+    --bg: #000000; --fg: #FFFFFF; --cur: #FFFF00; --tt-prev: #00FF00; --ctx: #00FFFF; --ctx-far: #00FFFF;
+  }
+  [data-style="chrome"] {
+    /* liquid metal on a night sky with a cold glow; --cur is the darkest band of the metal (5.6:1) */
+    --bg: #07080F; --fg: #E6EAF2; --cur: #7F8AA3; --chrome-hi: #FFFFFF; --chrome-glint: rgba(255, 255, 255, 0.92);
+    --chrome-mid: color-mix(in oklab, var(--cur) 38%, #FFFFFF);
+    --ctx: rgba(214, 220, 232, 0.66); --ctx-far: rgba(214, 220, 232, 0.5);
+    --surface: radial-gradient(70% 45% at 50% 42%, rgba(88, 110, 200, 0.22), transparent 70%),
+               radial-gradient(40% 30% at 82% 86%, rgba(170, 90, 200, 0.16), transparent 70%);
+  }
+  [data-style="mixtape"] {
+    /* a cassette's paper insert on a dark plastic case: blue marker on cream, a red band across the top */
+    --bg: #1E1B24; --fg: #F5EFDF; --paper: #F5EFDF; --cur: #1C2B6E; --paper-ctx: #5D6489;   /* 11:1 and 5:1 on the card */
+    --mx-band: #C23A22; --mx-band-ink: #FFF8E8;
+    --ctx: rgba(245, 239, 223, 0.72); --ctx-far: rgba(245, 239, 223, 0.56);
+    --surface: radial-gradient(80% 60% at 50% 45%, rgba(255, 255, 255, 0.05), transparent 70%);
+  }
 
   /* ---------- Fonts ---------- */
   [data-font] {
@@ -708,6 +748,68 @@
   .rw-sp { bottom: max(3.4cqh, 16px); }
   .rw-pause, html.paused .rw-play { display: none; }
   html.paused .rw-pause { display: inline; }
+  /* Overprint: the pink pass under the blue, both multiplied with the paper; the pass rests a little out of register */
+  #stage[data-layout="overprint"] { gap: 6cqh; }
+  #stage[data-layout="overprint"] .line.current { position: relative; isolation: isolate; }
+  .op-main { position: relative; color: var(--cur); mix-blend-mode: multiply; }
+  .op-pass { position: absolute; inset: 0; color: var(--ink2); mix-blend-mode: multiply; transform: translate(0.05em, 0.035em); pointer-events: none; }
+  #stage[data-layout="overprint"] .line.current.idle .op-main { color: var(--ctx); }
+  /* LED */
+  #stage[data-layout="led"] .line.current { line-height: max(1.08, var(--line-leading), var(--marks-need, 0)); }
+  /* Horizon: a plane tilted away from the viewer; the lines on it recede towards the glow */
+  #stage[data-layout="horizon"] { display: block; padding: 0; overflow: hidden; perspective: 70cqh; perspective-origin: 50% 0%; }
+  .hz-plane {
+    position: absolute; left: 4cqw; right: 4cqw; top: 0; transform-origin: 50% 100%; transform: rotateX(42deg);
+    display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 45%); mask-image: linear-gradient(to bottom, transparent 0, #000 45%);
+  }
+  .hz-col { display: flex; flex-direction: column; align-items: center; gap: 2cqh; }
+  .hz-col .line.context { font-size: calc(var(--base-ctx) * 1.25 * var(--scale) * var(--font-fit)); }
+  .hz-flat { position: absolute; left: 7cqw; right: 7cqw; bottom: 4cqh; display: flex; flex-direction: column; align-items: center; gap: 2.4cqh; }
+  .hz-flat .line.context { font-size: calc(var(--base-ctx) * 0.72 * var(--scale) * var(--font-fit)); }
+  /* Teletext: the page header, a row of block graphics, then the lines from the left; the current line in double height */
+  #stage[data-layout="teletext"] { display: block; padding: 0; overflow: hidden; }
+  .tt-head {
+    position: absolute; left: 4cqw; right: calc(4cqw + 52px); top: max(3cqh, 18px); display: flex; gap: 1ch; align-items: baseline;
+    font-family: "VT323", "Space Mono", ui-monospace, monospace; font-size: max(20px, min(3.4cqw, 4.8cqh)); line-height: 1.1;
+    color: var(--tt-head, #FFFFFF); white-space: nowrap;
+  }
+  .tt-band { background: #0000FF; color: #FFFF00; padding: 0 0.6ch; }
+  .tt-song { color: var(--tt-song, #00FFFF); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .tt-blocks {
+    position: absolute; left: 4cqw; right: 4cqw; top: calc(max(3cqh, 18px) + max(20px, min(3.4cqw, 4.8cqh)) * 1.1 + 1cqh); height: max(8px, 1.4cqh);
+    background: linear-gradient(90deg, #FF0000 0 16.6%, #00FF00 0 33.3%, #FFFF00 0 50%, #0000FF 0 66.6%, #FF00FF 0 83.3%, #00FFFF 0);
+    -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(2.4cqh - 2px), transparent 0 2.4cqh);
+    mask-image: repeating-linear-gradient(90deg, #000 0 calc(2.4cqh - 2px), transparent 0 2.4cqh);
+  }
+  .tt-body { position: absolute; left: 5cqw; right: 5cqw; bottom: max(16px, 4cqh); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2.4cqh; }
+  .tt-body .line { text-align: left; max-width: none; }
+  #stage[data-layout="teletext"] .tt-body .line.tt-prev { --ctx: var(--tt-prev); --ctx-fill: var(--tt-prev); }
+  .tt-body .line.tt-dh { scale: 1 2; transform-origin: 0 0; }
+  /* Chrome: the metal fill, repeated on each row, with the glint parked to the left of the letters */
+  @property --chrome-mid { syntax: '<color>'; inherits: true; initial-value: #C9D1E0; }
+  .cr-metal {
+    color: var(--cur);   /* what the metal is measured as: its darkest band */
+    background: linear-gradient(100deg, transparent 30%, var(--chrome-glint) 50%, transparent 70%) -80% 0 / 40% 100% no-repeat,
+                linear-gradient(180deg, var(--chrome-hi) 10%, var(--chrome-mid) 44%, var(--cur) 53%, var(--chrome-mid) 64%, var(--chrome-hi) 94%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  /* Mixtape: the paper insert, its band, and the hand-written words each at a slight angle */
+  #stage[data-layout="mixtape"] { gap: 4cqh; }
+  .mx-card { background: var(--paper); border-radius: 6px; box-shadow: 0 0.8cqh 3cqh rgba(0, 0, 0, 0.5); rotate: -0.6deg; flex: none; }
+  .mx-band {
+    display: flex; gap: 1.2em; align-items: baseline; padding: 0.4em 1em 0.3em; border-radius: 6px 6px 0 0; background: var(--mx-band); color: var(--mx-band-ink);
+    font-family: "Permanent Marker", "Kalam", cursive; font-size: max(15px, min(2.4cqw, 3.4cqh)); line-height: 1.2; white-space: nowrap;
+  }
+  .mx-song { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .mx-body { padding: max(14px, 3cqh) 6% max(16px, 3.4cqh); display: flex; flex-direction: column; align-items: stretch; gap: 1.4cqh; }
+  .mx-body .line { text-align: left; max-width: none; }
+  #stage[data-layout="mixtape"] .mx-body .line.context { --ctx: var(--paper-ctx); --ctx-fill: var(--paper-ctx); font-size: calc(var(--base-ctx) * 0.85 * var(--scale) * var(--font-fit)); }
+  #stage[data-layout="mixtape"] .mx-body .line.current.idle { color: var(--paper-ctx); -webkit-text-fill-color: var(--paper-ctx); }
+  .mx-w { display: inline-block; }
+  .mx-w:nth-child(3n + 1) { rotate: -1.4deg; }
+  .mx-w:nth-child(3n + 2) { rotate: 0.9deg; }
   .rw-band {
     position: absolute; left: 0; right: 0; top: 0; height: 12cqh; pointer-events: none; transform: translateY(-110%);
     background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 5px),
@@ -1208,6 +1310,40 @@
   .tile-art[data-layout="rewind"] .c { font-size: calc(16px * var(--font-fit)); white-space: normal; }
   .tile-art[data-layout="rewind"]::before { content: "PLAY ▶"; position: absolute; left: 8px; top: 6px; font-size: 11px; color: var(--osd); font-family: "VT323", monospace; }
   .tile-art[data-layout="font"][data-style="instant"] .c { background: var(--paper); padding: 2px 9px; rotate: -1.5deg; }
+  .tile-art[data-layout="overprint"] .p { display: none; }
+  .tile-art[data-layout="overprint"] .c { font-size: calc(20px * var(--font-fit)); white-space: normal; overflow: visible; position: relative; }
+  .tile-art[data-layout="overprint"] .c,
+  .tile-art[data-layout="font"][data-style="overprint"] .c { mix-blend-mode: multiply; text-shadow: 0.05em 0.035em 0 var(--ink2); }
+  .tile-art[data-layout="led"] .p, .tile-art[data-layout="led"] .n { display: none; }
+  .tile-art[data-layout="led"] { --surface: radial-gradient(circle, #1A1309 0 38%, transparent 42%) 0 0 / 4px 4px; }
+  .tile-art[data-layout="led"] .c { font-size: calc(26px * var(--font-fit)); white-space: normal; line-height: 1.05; }
+  .tile-art[data-layout="horizon"] { justify-content: flex-end; gap: 2px; perspective: 120px; padding-bottom: 12px; }
+  .tile-art[data-layout="horizon"] .p { font-size: 9px; transform: rotateX(38deg); opacity: 0.8; }
+  .tile-art[data-layout="horizon"] .c { font-size: calc(17px * var(--font-fit)); transform: rotateX(30deg); }
+  .tile-art[data-layout="horizon"] .n { display: none; }
+  .tile-art[data-layout="teletext"] { align-items: flex-start; gap: 3px; padding: 20px 10px 6px; }
+  .tile-art[data-layout="teletext"]::before {
+    content: "P101 LYRICAL"; position: absolute; left: 8px; top: 3px; font: 11px "VT323", monospace; color: #FFFFFF;
+    padding-bottom: 3px; border-bottom: 3px solid; border-image: linear-gradient(90deg, #FF0000 0 25%, #00FF00 0 50%, #FFFF00 0 75%, #00FFFF 0) 1;
+  }
+  .tile-art[data-layout="teletext"] .p { color: var(--tt-prev); font-size: calc(10px * var(--font-fit)); }
+  .tile-art[data-layout="teletext"] .c { font-size: calc(13px * var(--font-fit)); scale: 1 1.7; transform-origin: 0 0; margin-bottom: 9px; }
+  .tile-art[data-layout="teletext"] .n { font-size: calc(10px * var(--font-fit)); }
+  .tile-art[data-layout="chrome"] .p { display: none; }
+  .tile-art[data-layout="chrome"] .c, .tile-art[data-layout="font"][data-style="chrome"] .c {
+    background: linear-gradient(180deg, var(--chrome-hi) 10%, var(--chrome-mid) 44%, var(--cur) 53%, var(--chrome-mid) 64%, var(--chrome-hi) 94%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .tile-art[data-layout="chrome"] .c { font-size: calc(21px * var(--font-fit)); white-space: normal; }
+  .tile-art[data-layout="mixtape"] { gap: 4px; }
+  .tile-art[data-layout="mixtape"] .p { display: none; }
+  .tile-art[data-layout="mixtape"] .c {
+    background: linear-gradient(var(--mx-band) 0 9px, var(--paper) 0); padding: 13px 8px 4px; border-radius: 3px; rotate: -1.5deg;
+    font-size: calc(13px * var(--font-fit)); white-space: normal; line-height: 1.1; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+  }
+  .tile-art[data-layout="mixtape"] .w:nth-child(odd) { display: inline-block; rotate: -2deg; }
+  .tile-art[data-layout="mixtape"] .n { font-size: 8px; }
+  .tile-art[data-layout="font"][data-style="mixtape"] .c { background: var(--paper); padding: 2px 9px; rotate: -1.5deg; }
 
   /* Font tiles: a sample line in each font, in the colours of the style now selected */
   .sheet h4 { font-size: var(--site-t-xs); color: var(--site-muted); margin: 14px 0 8px; font-weight: 600; }
@@ -1750,10 +1886,10 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=21"></script>
+<script src="/lyrical/lyrical.js?v=22"></script>
 <script src="/lyrical/translate.js?v=1"></script>
 <script src="/lyrical/specks.js?v=1"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=3"></script>
+<script src="/lyrical/share.js?v=4"></script>
 </body>
 </html>
