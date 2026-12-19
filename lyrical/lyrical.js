@@ -223,12 +223,14 @@ function cleanTitle(title) {
     .replace(/\s+-\s+.*(?:remaster|version|edit|live|mono|stereo|mix|demo|acoustic).*$/i, '')
     .trim();
 }
+const WORD_TAG = /<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g;
 function parseLrc(lrc) {
   const lines = [];
   for (const raw of lrc.split(/\r?\n/)) {
     const stamps = [...raw.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)];
     if (!stamps.length) continue;
-    const text = raw.replace(/\[[^\]]*\]/g, '').trim();
+    // Word-timed ("enhanced") LRC also puts a time before each word, <00:12.34>: dropped, so only the words show (19 Dec).
+    const text = raw.replace(/\[[^\]]*\]/g, '').replace(WORD_TAG, '').replace(/\s{2,}/g, ' ').trim();
     for (const m of stamps) {
       const t = (parseInt(m[1], 10) * 60 + parseFloat(m[2].replace(':', '.'))) * 1000;
       lines.push({ t, text });
@@ -244,7 +246,7 @@ function toLyrics(record) {
     if (lines.length) return { kind: 'synced', lines };
   }
   if (record.plainLyrics) {
-    const lines = record.plainLyrics.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).map((text) => ({ text }));
+    const lines = record.plainLyrics.split(/\r?\n/).map((s) => s.replace(WORD_TAG, '').replace(/\s{2,}/g, ' ').trim()).filter(Boolean).map((text) => ({ text }));
     if (lines.length) return { kind: 'plain', lines };
   }
   return { kind: 'none' };
@@ -345,6 +347,13 @@ async function findLyrics(item, touch = true) {
 // The LRCLIB lookup alone, with no cache: the record kept (see below), or null when LRCLIB has nothing for the song.
 // Also used by Search favourites, which keeps its own copy of the lyrics.
 async function lookupLyrics(item) {
+  // A version chosen by hand in Up next > Other versions (foundations.js, 19 Dec): its LRCLIB id, or 0 for "no lyrics".
+  const picked = window.lyricsPicked?.(item.id);
+  if (picked === 0) return null;
+  if (picked) {
+    const chosen = await lrclib('get/' + picked, {});
+    if (chosen) return keepRecord(chosen);   // gone from LRCLIB (404): back to the automatic match below
+  }
   const artist = item.artists?.[0]?.name || '';
   const album = item.album?.name || '';
   const duration = Math.round(item.duration_ms / 1000);
@@ -361,12 +370,13 @@ async function lookupLyrics(item) {
     const close = results.filter((r) => Math.abs((r.duration || 0) - duration) <= 4);
     record = close.find((r) => r.syncedLyrics) || close.find((r) => r.plainLyrics || r.instrumental) || null;
   }
-  // Keep only what toLyrics() uses: the timed lyrics, or the plain text when there are none that parse.
-  if (record) {
-    const synced = record.syncedLyrics && parseLrc(record.syncedLyrics).length ? record.syncedLyrics : null;
-    record = { instrumental: !!record.instrumental, syncedLyrics: synced, plainLyrics: synced ? null : record.plainLyrics || null };
-  }
-  return record;
+  return keepRecord(record);
+}
+// Keep only what toLyrics() uses: the timed lyrics, or the plain text when there are none that parse.
+function keepRecord(record) {
+  if (!record) return null;
+  const synced = record.syncedLyrics && parseLrc(record.syncedLyrics).length ? record.syncedLyrics : null;
+  return { instrumental: !!record.instrumental, syncedLyrics: synced, plainLyrics: synced ? null : record.plainLyrics || null };
 }
 
 /* ---------- Playback clock ---------- */
@@ -2627,8 +2637,10 @@ function render() {
   if (!started || document.hidden || !$('setup').hidden) return;
   const L = player.lyrics;
   if (root.classList.contains('paused') === player.playing) root.classList.toggle('paused', !player.playing);   // Rewind's PLAY / PAUSE
+  idleCheck();
   if (songOpen()) refreshSongPanel();
   window.trTick?.();   // translation strip under the lyrics (translate.js); may shorten the lyrics area first
+  window.extrasTick?.();   // foundations.js: the break countdown strip (may shorten the lyrics area too) and Other versions
   // Out of signal and this song should have ended: say so, rather than hold its last line as if it still played.
   if (player.trackId && player.playing && spotifyUnreachable() && positionMs() - offsetMs > player.durationMs + 2000) {
     hideArt();
@@ -2783,8 +2795,27 @@ async function poll() {
 
 /* ---------- Screen awake + full screen ---------- */
 let wakeLock = null;
+/* Screen sleep when idle (19 Dec, backlog F5): after IDLE_RELEASE_MS with nothing playing (paused, stopped or no
+   song) and no touch or key, the screen lock is let go, so the tablet's own screen timeout applies again. A song
+   playing again, or a touch, takes it back. window.holdAwake() (a later clock screen) can keep it held. */
+const IDLE_RELEASE_MS = 10 * 60 * 1000;
+let idleFrom = Date.now();   // since when nothing has played and nobody has touched the screen
+let sleepy = false;          // the lock was let go for being idle
+function noteActive() {
+  idleFrom = Date.now();
+  if (sleepy) { sleepy = false; keepAwake(); }
+}
+function idleCheck() {
+  if (player.playing) { noteActive(); return; }
+  if (sleepy || Date.now() - idleFrom < IDLE_RELEASE_MS || window.holdAwake?.()) return;
+  sleepy = true;
+  if (wakeLock && !wakeLock.released) wakeLock.release().catch(() => {});
+}
+document.addEventListener('pointerdown', noteActive, true);
+document.addEventListener('keydown', noteActive, true);
 async function keepAwake() {
   try {
+    if (sleepy) return;   // let go for being idle (see idleCheck): a touch or a song takes it back
     if (wakeLock && !wakeLock.released) return;   // already held (it is released when the page is hidden)
     if ('wakeLock' in navigator && !document.hidden) {
       wakeLock = await navigator.wakeLock.request('screen');
@@ -2856,6 +2887,10 @@ function showHud() {
   $('hudSub').textContent = [artists, kind, onTv, offline].filter(Boolean).join(' · ');
   const art = coverOf(player.item, true);
   if (art) $('hudArt').src = art; else $('hudArt').removeAttribute('src');
+  // Spotify's attribution rule (19 Dec, backlog F6): its icon, linking back to the song in Spotify.
+  const link = spotifyLink(player.item);
+  $('hudSpotify').hidden = !link;
+  if (link) $('hudSpotify').href = link;
   const wasHidden = $('hud').hidden;
   $('hud').hidden = false;
   updateControls();
@@ -3501,7 +3536,7 @@ const favs = { style: loadFavs(KEY.favStyles, STYLES), font: loadFavs(KEY.favFon
 function renderFavs(kind) {
   const host = kind === 'style' ? $('styleGroups') : $('fontGroups');
   host.querySelector(':scope > .fav-block')?.remove();
-  if (!favs[kind].length) return;
+  if (!favs[kind].length) { renderJumps(kind); return; }
   const block = document.createElement('div');
   block.className = 'fav-block';
   const h = document.createElement('h3');
@@ -3521,7 +3556,8 @@ function renderJumps(kind) {
   const groups = kind === 'style'
     ? GROUPS.map((g) => [g, Object.values(STYLES).filter((x) => x.group === g).length])
     : FONT_GROUPS.map((g) => [g, Object.values(FONTS).filter((x) => x.group === g).length]);
-  const items = (favs[kind].length ? [['Favourites', favs[kind].length, 'fav']] : []).concat(groups.map(([g, n]) => [g, n, slug(g)]));
+  const used = window.usedJump?.(kind);   // "Most used" (foundations.js), when there is one
+  const items = (favs[kind].length ? [['Favourites', favs[kind].length, 'fav']] : []).concat(used ? [used] : [], groups.map(([g, n]) => [g, n, slug(g)]));
   const row = document.createElement('div'); row.className = 'jumps-row';
   bar.replaceChildren(row);
   row.append(...items.map(([label, n, key]) => {
@@ -3656,11 +3692,17 @@ function relayout() {
   relayoutFrame = requestAnimationFrame(() => { fitHud(); syncShape(); invalidate(); render(); });
 }
 const chooserOpen = () => !$('styleSheet').hidden;
+/* Panels added by other scripts (foundations.js: What's new), each { isOpen(), close() }: opening any panel closes
+   the rest, and a tap on the lyrics or Escape closes them, as for the three panels here. */
+const morePanels = [];
+function closeMorePanels() { for (const p of morePanels) p.close(); }
+const morePanelOpen = () => morePanels.some((p) => p.isOpen());
 /* Opening the panel narrows (or shortens) the lyrics area at once and fits the lyrics to it in the same
    frame, so the lyrics never sit under the panel. */
 function openChooser() {
   if (chooserOpen()) return;
-  closeSong(); closeFind();
+  closeSong(); closeFind(); closeMorePanels();
+  document.dispatchEvent(new Event('lyrical:chooser'));   // foundations.js refreshes "Most used" first
   Object.keys(FONTS).forEach(warmFont);   // so every preview and font button shows its own typeface
   hideHud();
   $('styleSheet').hidden = false;
@@ -3715,7 +3757,7 @@ $('styleSheet').addEventListener('click', (e) => {
   } else return;
   applyStyle();
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeChooser(); closeSong(); closeFind(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeChooser(); closeSong(); closeFind(); closeMorePanels(); } });
 buildChooser();
 applyStyle();
 
@@ -3744,6 +3786,7 @@ stage.addEventListener('click', (e) => {
   if (chooserOpen()) { closeChooser(); return; }
   if (songOpen()) { closeSong(); return; }
   if (findOpen()) { closeFind(); return; }
+  if (morePanelOpen()) { closeMorePanels(); return; }
   // A tap on a lyric line other than the current one jumps the song to it. A finger or pen does this straight
   // away (18 Dec); a mouse needs the controls showing first, because the pointer is hidden until then and a
   // blind click meant to show them must not jump the song. A tap on the current line or between lines still
@@ -3994,7 +4037,14 @@ $('btnReconnect').addEventListener('click', () => {
   startSignIn().catch((err) => toast('Could not start sign-in: ' + err.message));
 });
 
-/* Album art when there are no lyrics (or an instrumental): the cover, large, over a blurred copy of itself. */
+/* Album art when there are no lyrics (or an instrumental). Since 19 Dec (backlog F6) it follows Spotify's display
+   rules: the cover whole (not cropped, blurred or covered), small rounded corners, on a colour taken from the cover,
+   with Spotify's icon. */
+function spotifyLink(item) {
+  const url = item?.external_urls?.spotify;
+  if (typeof url === 'string' && url.startsWith('https://open.spotify.com/')) return url;
+  return item?.id && /^[A-Za-z0-9]{22}$/.test(item.id) ? 'https://open.spotify.com/track/' + item.id : '';
+}
 const artFailed = new Set();
 function coverOf(item, small) {
   const imgs = item?.album?.images || item?.images || item?.show?.images || [];
@@ -4007,9 +4057,19 @@ function showArt(kind) {
   const art = $('art');
   const failed = !!player.lyrics.failed;
   const key = url + '|' + kind + '|' + failed + '|' + player.trackId;
+  // The colour behind the cover: the cover's own background colour once it has been read, else near-black.
+  const full = album.state === 'ready' && album.want === coverOf(player.item, true) ? album.palette?.full : null;
+  const bg = full?.bg || '#0D0B0A', fg = full?.fg || '#FBFBFA';
+  if (art.dataset.bg !== bg + fg) {
+    art.dataset.bg = bg + fg;
+    art.style.setProperty('--art-bg', bg); art.style.setProperty('--art-fg', fg);
+    // Spotify's icon only in white or black: whichever reads better on that colour.
+    const b = rgbOf(bg);
+    art.style.setProperty('--art-sp', contrast([255, 255, 255], b) >= contrast([0, 0, 0], b) ? '#FFFFFF' : '#000000');
+  }
   if (art.dataset.key !== key) {
     art.dataset.key = key;
-    art.querySelectorAll('img').forEach((img) => { img.src = url; });
+    $('artCover').src = url;
     const artists = (player.item?.artists || []).map((a) => a.name).join(', ');
     $('artNote').textContent = kind === 'instrumental' ? 'Instrumental' : failed ? "Lyrics couldn't load" : 'No lyrics found';
     $('artTitle').textContent = player.item?.name || '';
@@ -4036,7 +4096,7 @@ const songOpen = () => !$('songSheet').hidden;
 const song = { key: '', idx: -2, queueAt: 0, queueTrack: null, scrolledAt: -1e9 };
 function openSong() {
   if (songOpen()) return;
-  closeChooser(); closeFind();
+  closeChooser(); closeFind(); closeMorePanels();
   hideHud();
   $('songSheet').hidden = false;
   root.classList.add('show-cursor', 'panel-open');
@@ -4288,7 +4348,7 @@ async function findIndex() {
 const findOpen = () => !$('findSheet').hidden;
 function openFind() {
   if (findOpen()) return;
-  closeChooser(); closeSong();
+  closeChooser(); closeSong(); closeMorePanels();
   hideHud();
   $('findSheet').hidden = false;
   root.classList.add('show-cursor', 'panel-open');
@@ -4520,7 +4580,7 @@ function castSettings() {
   // offset: the all-songs timing (before 18 Dec the only one, so an older TV still reads it); trackOffsets: per song,
   // all of them, so the TV keeps each song in time by itself while the phone sleeps.
   return { style: currentStyle, font: currentFont, scale: currentScale, colours: currentColours, offset: baseOffsetMs, trackOffsets,
-    translate: window.trMode?.() };
+    translate: window.trMode?.(), picks: window.lyricsPicksToSend?.() };
 }
 
 /* Phone or tablet: the sender */
@@ -4718,6 +4778,7 @@ function applyCastSettings(s) {
   // An older phone sends no per-song timings: the TV keeps its own.
   if (s.trackOffsets && typeof s.trackOffsets === 'object' && !Array.isArray(s.trackOffsets)) trackOffsets = readTrackOffsets(s.trackOffsets);
   window.trApply?.(s.translate);   // translation setting (translate.js checks it)
+  window.lyricsPicksApply?.(s.picks);   // lyrics versions chosen by hand (foundations.js checks them)
   refreshOffset();
   // Kept on the TV too, so the next cast opens in the same look before the phone has said anything.
   store.set(KEY.style, currentStyle); store.set(KEY.font, currentFont);
