@@ -1100,6 +1100,12 @@
     border: solid currentColor; border-width: 0 0 2.5px 2.5px; rotate: -45deg;
   }
   .tile { position: relative; }
+  /* Only the tiles in or near view are laid out and drawn (19 Dec, optimisation audit). Opening the panel used to lay out
+     all 53 previews at once: about 180 ms at 4x CPU slowdown the first time, now about 60. The sizes held for tiles
+     out of view are the tiles' own (148 px, font tiles 120 px; `auto` keeps the last drawn size), so scrolling, the
+     group jumps and the scroll to the style in use land where they did. */
+  #styleSheet .tile { content-visibility: auto; contain-intrinsic-size: auto 148px; }
+  #styleSheet .tile.font-tile { contain-intrinsic-size: auto 120px; }
   .tile:has(.own) .tile-art[data-layout="font"] { padding-top: 28px; }   /* sample clear of the badge */
   .tile .own {
     position: absolute; top: 6px; left: 6px; z-index: 1; padding: 3px 8px; border-radius: var(--site-radius-chip);
@@ -1886,7 +1892,7 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=22"></script>
+<script src="/lyrical/lyrical.js?v=23"></script>
 <script src="/lyrical/translate.js?v=1"></script>
 <script src="/lyrical/specks.js?v=1"></script>
 <script src="/lyrical/stats.js?v=1"></script>

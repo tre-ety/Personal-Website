@@ -3374,6 +3374,17 @@ function loadFont(key) {
   });
   document.head.appendChild(link);
 }
+/* The Style panel (19 Dec, optimisation audit): its tiles out of view are not drawn until they are scrolled near
+   (content-visibility in the CSS), and a font's file is only fetched once text uses it. So fetch every font's file
+   when the panel opens, as happened before, and each preview is already in its own typeface when it scrolls in. */
+function warmFont(key) {
+  const f = FONTS[key];
+  if (!f || !f.family) return;
+  loadFont(key);
+  const link = document.getElementById('font-' + key);
+  const fetchFile = () => { document.fonts.load(f.weight + ' 40px ' + f.css).catch(() => {}); };
+  if (link.sheet) fetchFile(); else link.addEventListener('load', fetchFile, { once: true });
+}
 // Re-fit when the font on screen finishes loading: until then the text is laid out in the fallback font,
 // and a wider or taller real font would otherwise overflow.
 document.fonts.addEventListener('loadingdone', (e) => {
@@ -3650,7 +3661,7 @@ const chooserOpen = () => !$('styleSheet').hidden;
 function openChooser() {
   if (chooserOpen()) return;
   closeSong(); closeFind();
-  Object.keys(FONTS).forEach(loadFont);   // so every preview and font button shows its own typeface
+  Object.keys(FONTS).forEach(warmFont);   // so every preview and font button shows its own typeface
   hideHud();
   $('styleSheet').hidden = false;
   root.classList.add('show-cursor', 'panel-open');
