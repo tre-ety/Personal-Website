@@ -47,6 +47,7 @@ const KEY = {
   trackOffsets: 'lyricsScreen.trackOffsets',   // lyrics timing per song (18 Dec): { trackId: ms }, last changed last
   cache: 'lyricsScreen.lyricsCache',   // before 18 Dec: every song's lyrics in one entry (moved to the two below)
   lyrics: 'lyricsScreen.lyrics.',   // + song id: one song's lyrics (see cacheIndex)
+  edits: 'lyricsScreen.edits',   // lyrics fixed by hand (20 Dec, edit.js): { song id: { synced, plain, name, ... } }
   lyricsIndex: 'lyricsScreen.lyricsIndex',   // { song id: when last fetched or shown }
   theme: 'lyricsScreen.theme',   // the old "Look", read once to carry it over
   style: 'lyricsScreen.style',
@@ -239,6 +240,7 @@ function cleanTitle(title) {
     .trim();
 }
 const WORD_TAG = /<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g;
+const WORD_TAG_TIME = /<(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)>/g;
 /* Section labels (19 Dec, backlog L4): "[Chorus]", "(Verse 2)", "Bridge:", "[Hook: Drake]" are not sung, so they are not
    shown. A synced line keeps its time with no words (it shows as a pause); a plain one is left out. Only lines that are
    a label and nothing else, in brackets or ending in a colon, so a sung line such as "Hook me up" stays. */
@@ -247,17 +249,77 @@ const SECTION_TAIL = '(?:\\s*\\d+|\\s*x\\s?\\d)?';   // "Verse 2", "Chorus x2"
 const SECTION_LABEL = new RegExp('^(?:[\\[(]\\s*' + SECTION_WORDS + SECTION_TAIL + '(?:\\s*[-–:][^\\])]*)?\\s*[\\])]|' +
   SECTION_WORDS + SECTION_TAIL + '(?:\\s*[-–][^:]*)?:)$', 'i');
 const isSectionLabel = (text) => text.length <= 60 && SECTION_LABEL.test(text);
+const lrcMs = (m, sec) => (parseInt(m, 10) * 60 + parseFloat(sec.replace(':', '.'))) * 1000;
+/* Real word timing (20 Dec, backlog L3). Word-timed ("enhanced") LRC puts a time before each word:
+   "[00:12.00]<00:12.00>Hold <00:12.40>me <00:12.90>close<00:13.60>". LRCLIB's word-synced Lyricsfiles are turned into
+   that form when they are kept (keepRecord), so every song with word times arrives here the same way. The words come
+   back in the same order and spelling as the line's text split on spaces, each with its start (song ms) or null, and
+   the time the last word ends (a time tag with nothing after it), or null. A time inside a word (by syllable) keeps the
+   word's first time. */
+function wordTimes(body) {
+  const parts = [];
+  let last = 0, at = null;
+  for (const m of body.matchAll(WORD_TAG_TIME)) {
+    parts.push([at, body.slice(last, m.index)]);
+    at = lrcMs(m[1], m[2]); last = m.index + m[0].length;
+  }
+  parts.push([at, body.slice(last)]);
+  const words = [];
+  let cur = null, end = null;
+  for (const [t, seg] of parts) {
+    if (!seg.trim()) { if (t !== null && words.length) end = t; if (seg) cur = null; continue; }
+    let fresh = true;
+    for (const r of seg.match(/\s+|\S+/g)) {
+      if (/^\s/.test(r)) { cur = null; continue; }
+      if (cur) cur.w += r;
+      else { cur = { w: r, s: fresh ? t : null }; words.push(cur); }
+      fresh = false;
+    }
+    end = null;
+  }
+  return { words, end };
+}
+/* The line's word starts (song ms, one per word of `text`) and the end of its last word, when the times fit the text:
+   the same words, at least half of them timed, in order. Untimed words between two timed ones share the gap by their
+   letters. Otherwise null, and the styles keep their estimate (wordStarts). */
+function lineWords(body, text, t) {
+  if (!WORD_TAG.test(body)) return null;
+  WORD_TAG.lastIndex = 0;
+  const { words, end } = wordTimes(body);
+  const want = text.split(/\s+/).filter(Boolean);
+  if (!want.length || words.length !== want.length || words.some((w, i) => w.w !== want[i])) return null;
+  if (words.filter((w) => w.s !== null).length * 2 < words.length) return null;
+  const s = words.map((w) => w.s);
+  const first = s.find((x) => x !== null);
+  if (first < t - 1000 || first > t + 10000) return null;   // times for another line, or another copy of this one
+  if (s[0] === null) s[0] = t;
+  for (let i = 1; i < s.length; i++) {
+    if (s[i] !== null) { if (s[i] < s[i - 1]) return null; continue; }
+    let j = i; while (j < s.length && s[j] === null) j++;
+    const to = j < s.length ? s[j] : (end ?? s[i - 1] + 400 * (j - i + 1));
+    const letters = words.slice(i - 1, j).reduce((n, w) => n + w.w.length + 1, 0);
+    let acc = words[i - 1].w.length + 1;
+    for (let k = i; k < j; k++) { s[k] = s[i - 1] + ((to - s[i - 1]) * acc) / letters; acc += words[k].w.length + 1; }
+    i = j - 1;
+  }
+  return { ws: s, we: end !== null && end > s[s.length - 1] ? end : null };
+}
 function parseLrc(lrc) {
   const lines = [];
   for (const raw of lrc.split(/\r?\n/)) {
     const stamps = [...raw.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)];
     if (!stamps.length) continue;
-    // Word-timed ("enhanced") LRC also puts a time before each word, <00:12.34>: dropped, so only the words show (19 Dec).
-    let text = raw.replace(/\[[^\]]*\]/g, '').replace(WORD_TAG, '').replace(/\s{2,}/g, ' ').trim();
+    // Word times, <00:12.34>, are taken out of the text (19 Dec) and kept as the line's word timing (20 Dec, L3).
+    const body = raw.replace(/\[[^\]]*\]/g, '');
+    let text = body.replace(WORD_TAG, '').replace(/\s{2,}/g, ' ').trim();
     if (isSectionLabel(text)) text = '';
     for (const m of stamps) {
-      const t = (parseInt(m[1], 10) * 60 + parseFloat(m[2].replace(':', '.'))) * 1000;
-      lines.push({ t, text });
+      const t = lrcMs(m[1], m[2]);
+      const line = { t, text };
+      // only for the line's first time: a repeated line ([00:12.00][00:40.00]) has word times for one of them at most
+      const timed = text && m === stamps[0] ? lineWords(body, text, t) : null;
+      if (timed) { line.ws = timed.ws; line.we = timed.we; }
+      lines.push(line);
     }
   }
   return lines.sort((a, b) => a.t - b.t);
@@ -354,8 +416,11 @@ function cacheClear() {
 }
 const lyricsAhead = new Map();   // song id -> the look-ahead's fetch under way (see prefetchUpcoming)
 async function findLyrics(item, touch = true) {
+  // Lyrics fixed or timed by hand on this device (20 Dec, backlog L9/L10, edit.js) come first, whatever LRCLIB has.
+  const edited = editedRecord(item.id);
+  if (edited) return toLyrics(edited);
   const cached = cacheGet(item.id, touch);
-  if (cached) return toLyrics(cached.record);
+  if (cached) { if (touch) upgradeWords(item, cached.record); return toLyrics(cached.record); }
   // The look-ahead may be fetching this song already: wait for it rather than ask LRCLIB twice.
   const ahead = lyricsAhead.get(item.id);
   if (ahead) {
@@ -367,6 +432,32 @@ async function findLyrics(item, touch = true) {
   // Cache misses too (as null) so a song without lyrics isn't searched again on every poll.
   cachePut(item.id, record);
   return toLyrics(record);
+}
+/* L9 (20 Dec): lyrics fixed by hand, kept by edit.js under KEY.edits = { song id: { synced, plain, ... } }. Read here,
+   not in edit.js, so the first song of a visit finds its fix even if Spotify answers before edit.js has loaded. */
+function editedRecord(id) {
+  const e = id ? store.json(KEY.edits)?.[id] : null;
+  if (!e || typeof e !== 'object') return null;
+  const synced = typeof e.synced === 'string' && e.synced.length < 200000 ? e.synced : null;
+  const plain = typeof e.plain === 'string' && e.plain.length < 200000 ? e.plain : null;
+  return synced || plain ? { instrumental: false, syncedLyrics: synced, plainLyrics: synced ? null : plain, ws: 0, edited: true } : null;
+}
+/* L3 (20 Dec): lyrics kept before word timing existed (no ws mark) are looked up once more, in the background, the
+   first time they show. If LRCLIB now has word times they replace the kept copy (and show at once); if not, the copy is
+   marked as checked and stays as it was. Once per song. A version picked by hand is looked up by its own id
+   (lookupLyrics), and a fix made meanwhile (edit.js) is left alone. */
+const wordsAsked = new Set();
+function upgradeWords(item, record) {
+  if (!record || record.ws !== undefined || record.instrumental || wordsAsked.has(item.id) || navigator.onLine === false) return;
+  wordsAsked.add(item.id);
+  lookupLyrics(item).then((fresh) => {
+    if (editedRecord(item.id)) return;
+    if (fresh?.ws && typeof applyRecord === 'function') { applyRecord(item, fresh); return; }
+    const hit = store.json(KEY.lyrics + item.id);
+    if (!hit?.record) return;
+    hit.record.ws = 0;
+    cacheSave(KEY.lyrics + item.id, JSON.stringify(hit), cacheIndex(), item.id);
+  }, () => { wordsAsked.delete(item.id); });
 }
 // The LRCLIB lookup alone, with no cache: the record kept (see below), or null when LRCLIB has nothing for the song.
 // Also used by Search favourites, which keeps its own copy of the lyrics.
@@ -396,11 +487,105 @@ async function lookupLyrics(item) {
   }
   return keepRecord(record);
 }
-// Keep only what toLyrics() uses: the timed lyrics, or the plain text when there are none that parse.
+// Keep only what toLyrics() uses: the timed lyrics, or the plain text when there are none that parse. A Lyricsfile with
+// word times (LRCLIB's hasWordSync, 20 Dec L3) is kept as word-timed LRC instead of the line-timed copy. ws: 1 when the
+// kept lyrics have word times, 0 when not (a record without ws was kept before L3: see upgradeWords).
 function keepRecord(record) {
   if (!record) return null;
-  const synced = record.syncedLyrics && parseLrc(record.syncedLyrics).length ? record.syncedLyrics : null;
-  return { instrumental: !!record.instrumental, syncedLyrics: synced, plainLyrics: synced ? null : record.plainLyrics || null };
+  let synced = record.syncedLyrics && parseLrc(record.syncedLyrics).length ? record.syncedLyrics : null;
+  if (record.hasWordSync && typeof record.lyricsfile === 'string') {
+    const lrc = lyricsfileLrc(record.lyricsfile);
+    if (lrc && parseLrc(lrc).some((l) => l.ws)) synced = lrc;
+  }
+  const ws = synced && parseLrc(synced).some((l) => l.ws) ? 1 : 0;
+  return { instrumental: !!record.instrumental, syncedLyrics: synced, plainLyrics: synced ? null : record.plainLyrics || null, ws };
+}
+/* Lyricsfile (LRCLIB's YAML lyrics format, github.com/tranxuanthang/lyricsfile) to word-timed LRC. Reads only what it
+   needs: lines[].start_ms and lines[].words[] {text, start_ms, end_ms} (a word's text keeps its trailing space).
+   Anything it can't read gives null, and the line-timed copy is used. */
+function lyricsfileLrc(yaml) {
+  let doc;
+  try { doc = miniYaml(yaml); } catch { return null; }
+  const lines = Array.isArray(doc?.lines) ? doc.lines : null;
+  if (!lines?.length) return null;
+  const stamp = (ms) => {
+    const t = Math.max(0, Math.round(Number(ms) / 10)), m = Math.floor(t / 6000), sec = (t % 6000) / 100;
+    return String(m).padStart(2, '0') + ':' + sec.toFixed(2).padStart(5, '0');
+  };
+  const clean = (x) => String(x ?? '').replace(/[\r\n<>\[\]]/g, ' ');
+  const out = [];
+  for (const ln of lines) {
+    if (!ln || !Number.isFinite(Number(ln.start_ms))) continue;
+    const words = Array.isArray(ln.words) ? ln.words.filter((w) => w && Number.isFinite(Number(w.start_ms))) : [];
+    if (!words.length) { out.push(`[${stamp(ln.start_ms)}]${clean(ln.text)}`); continue; }
+    const last = words[words.length - 1];
+    out.push(`[${stamp(ln.start_ms)}]` + words.map((w) => `<${stamp(w.start_ms)}>${clean(w.text)}`).join('') +
+      (Number.isFinite(Number(last.end_ms)) ? `<${stamp(last.end_ms)}>` : ''));
+  }
+  return out.length ? out.join('\n') : null;
+}
+/* A small YAML reader for Lyricsfiles: block mappings and lists, quoted and plain scalars, | and > text blocks, # comments.
+   Not a general YAML parser (no anchors, flow collections beyond [] and {}, or multi-document files). */
+function miniYaml(src) {
+  const rows = src.replace(/\t/g, '  ').split(/\r?\n/).map((raw) => ({ ind: raw.length - raw.trimStart().length, text: raw.trim(), raw }));
+  let i = 0;
+  const skip = () => { while (i < rows.length && (!rows[i].text || rows[i].text.startsWith('#') || rows[i].text === '---')) i++; };
+  const scalar = (v) => {
+    v = v.trim();
+    if (v.startsWith("'")) { const e = v.lastIndexOf("'"); return v.slice(1, e > 0 ? e : undefined).replace(/''/g, "'"); }
+    if (v.startsWith('"')) { const e = v.lastIndexOf('"'); try { return JSON.parse(v.slice(0, e + 1)); } catch { return v.slice(1, e); } }
+    v = v.replace(/\s+#.*$/, '');
+    if (v === '' || v === '~' || v === 'null') return null;
+    if (v === '[]') return [];
+    if (v === '{}') return {};
+    if (v === 'true' || v === 'false') return v === 'true';
+    if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
+    return v;
+  };
+  const block = (ind) => {   // the indented lines after "key: |"
+    const out = [];
+    while (i < rows.length && (!rows[i].text || rows[i].ind > ind)) { out.push(rows[i].raw); i++; }
+    const cut = Math.min(...out.filter((l) => l.trim()).map((l) => l.length - l.trimStart().length));
+    return out.map((l) => l.slice(cut)).join('\n').replace(/\s+$/, '');
+  };
+  const keyValue = (text) => { const m = /^((?:'[^']*'|"[^"]*"|[^:#])+?)\s*:(?:\s+(.*)|$)/.exec(text); return m ? [scalar(m[1]), m[2] ?? ''] : null; };
+  function node(ind) {
+    skip();
+    if (i >= rows.length || rows[i].ind < ind) return null;
+    return rows[i].text.startsWith('- ') || rows[i].text === '-' ? list(rows[i].ind) : map(rows[i].ind);
+  }
+  function value(rest, ind) {
+    if (rest === '|' || rest === '|-' || rest === '>' || rest === '>-') return block(ind);
+    if (rest.trim() === '') { skip(); return i < rows.length && rows[i].ind > ind ? node(rows[i].ind) : (i < rows.length && rows[i].ind === ind && rows[i].text.startsWith('- ') ? list(ind) : null); }
+    return scalar(rest);
+  }
+  function map(ind) {
+    const obj = {};
+    while (true) {
+      skip();
+      if (i >= rows.length || rows[i].ind !== ind || rows[i].text.startsWith('- ')) return obj;
+      const kv = keyValue(rows[i].text);
+      if (!kv) throw new Error('yaml');
+      i++;
+      obj[kv[0]] = value(kv[1], ind);
+    }
+  }
+  function list(ind) {
+    const arr = [];
+    while (true) {
+      skip();
+      if (i >= rows.length || rows[i].ind !== ind || !(rows[i].text.startsWith('- ') || rows[i].text === '-')) return arr;
+      const rest = rows[i].text.slice(1).trimStart();
+      const kv = keyValue(rest);
+      if (kv && !/^['"]/.test(rest)) {
+        // "- key: value" starts a mapping whose keys sit two spaces in
+        const inner = ind + (rows[i].text.length - rest.length);
+        rows[i] = { ind: inner, text: rest, raw: ' '.repeat(inner) + rest };
+        arr.push(map(inner));
+      } else { i++; arr.push(rest ? scalar(rest) : node(ind + 1)); }
+    }
+  }
+  return node(0);
 }
 
 /* ---------- Playback clock ---------- */
@@ -860,6 +1045,19 @@ function fitBox(el, maxH) {
   }
 }
 const textOf = (lines, i) => (i >= 0 && i < lines.length ? lines[i].text || '♪' : '');
+/* L3 (20 Dec): the current line's real word times, as [start, length] in ms from the line's start, when the lyrics have
+   them for exactly these n words (see lineWords); else null and the style keeps its estimate. A word lasts until the
+   next one starts; the last until its own end, or as long as the others on average (within the line). */
+function realWords(view, n) {
+  const ln = view.idx >= 0 ? view.lines[view.idx] : null;
+  if (!ln?.ws || ln.ws.length !== n || !n) return null;
+  const { dur } = lineWindow(view.lines, view.idx);
+  const at = ln.ws.map((x) => Math.max(0, x - ln.t));
+  const avg = n > 1 ? (at[n - 1] - at[0]) / (n - 1) : 600;
+  const endLast = ln.we !== null && ln.we !== undefined ? ln.we - ln.t : at[n - 1] + Math.max(200, avg);
+  return at.map((a, k) => [a, Math.max(1, Math.min(dur, k + 1 < n ? at[k + 1] : endLast) - a)]);
+}
+const lineHasWords = (view) => view.idx >= 0 && !!view.lines[view.idx]?.ws;
 function currentEl(view) {
   return view.idx >= 0 ? lineEl(view.lines[view.idx].text, 'current') : lineEl('♪', 'current idle');
 }
@@ -881,6 +1079,7 @@ function buildKaraoke(view) {
     const words = view.lines[view.idx].text.split(/\s+/).filter(Boolean);
     const total = words.reduce((n, w) => n + w.length + 1, 0);
     const { start, dur } = lineWindow(view.lines, view.idx);
+    const real = realWords(view, words.length);   // L3: the words' own times, where the lyrics have them
     cur.textContent = '';
     let acc = 0;
     words.forEach((w, i) => {
@@ -893,7 +1092,8 @@ function buildKaraoke(view) {
       mask.appendChild(fill); kw.append(base, mask); cur.appendChild(kw);
       // Longer words take longer: each word's share is its length (plus the space after it).
       const s = (dur * acc) / total; acc += w.length + 1;
-      wipes.push([mask, fill, s, Math.max((dur * acc) / total - s, 1), start]);
+      if (real) wipes.push([mask, fill, real[i][0], real[i][1], start]);
+      else wipes.push([mask, fill, s, Math.max((dur * acc) / total - s, 1), start]);
     });
   }
   stage.append(cur, nextEl(view));
@@ -1416,14 +1616,17 @@ function buildFocus(view) {
   // audit). One animation across the whole line restyled the page on every frame (about 60 times a second) just to
   // hold a colour, because colour cannot be animated off the main thread.
   const total = words.reduce((n, w) => n + w.length + 1, 0), span = 0.85, D = fx.ms(fx.dur * span);
+  const real = realWords(view, spans.length);   // L3: real word times, where the lyrics have them
   let acc = 0;
   spans.forEach((s, k) => {
-    const on = acc / total;
+    let on = (acc / total) * D;
     acc += s.textContent.length + 1;
-    const last = k === spans.length - 1, off = Math.min(1, acc / total);
-    timeline.add(s, [{ color: on > 0 ? unlit : lit }, { color: lit }], { delay: on * D, duration: 1 }, fx.start);
+    const last = k === spans.length - 1;
+    let off = Math.min(1, acc / total) * D;
+    if (real) { on = real[k][0]; off = real[k][0] + real[k][1]; }
+    timeline.add(s, [{ color: on > 0 ? unlit : lit }, { color: lit }], { delay: on, duration: 1 }, fx.start);
     // fill 'forwards': until it starts, the lit animation above decides the colour
-    if (!last) timeline.add(s, [{ color: lit }, { color: sung }], { delay: off * D, duration: 1, fill: 'forwards' }, fx.start);
+    if (!last) timeline.add(s, [{ color: lit }, { color: sung }], { delay: off, duration: 1, fill: 'forwards' }, fx.start);
   });
 }
 
@@ -2078,7 +2281,9 @@ function keepWords(el, minPx = 16) {
   if (el.scrollWidth > el.clientWidth + 1) el.style.overflowWrap = '';
 }
 /* When each word starts, by its share of the line's letters, over the first `span` of the line's time (as Focus). */
-function wordStarts(words, D) {
+function wordStarts(words, D, view) {
+  const real = view && realWords(view, words.length);   // L3: real word times, where the lyrics have them
+  if (real) return real.map((r) => r[0]);
   const total = words.reduce((n, w) => n + w.length + 1, 0);
   let acc = 0;
   return words.map((w) => { const at = (acc / total) * D; acc += w.length + 1; return at; });
@@ -2195,7 +2400,7 @@ function buildHaze(view) {
   // Each word brightens at its start (one 1 ms step, held by fill: see Focus) over the first 85% of the line.
   const cs = getComputedStyle(root);
   const dim = cs.getPropertyValue('--unlit').trim(), lit = cs.getPropertyValue('--cur').trim();
-  const at = wordStarts(spans.map((s) => s.textContent), fx.ms(fx.dur * 0.85));
+  const at = wordStarts(spans.map((s) => s.textContent), fx.ms(fx.dur * 0.85), view);
   spans.forEach((s, k) => timeline.add(s, [{ color: dim }, { color: lit }], { delay: at[k], duration: 1 }, fx.start));
 }
 
@@ -2251,7 +2456,7 @@ function buildCaption(view) {
   const D = fx.ms(fx.dur * 0.85);
   const ps = captionChunks(words, Math.max(1, Math.floor(fx.dur / 300))).map(piece);
   fitAll(ps);
-  const at = wordStarts(words, D);
+  const at = wordStarts(words, D, view);
   const cs = getComputedStyle(root);
   const plain = cs.getPropertyValue('--cur').trim(), lit = cs.getPropertyValue('--lit').trim();
   let w = 0;
@@ -2298,7 +2503,7 @@ function buildSwell(view) {
   const heavy = parseFloat(cs.getPropertyValue('--line-weight')) || 800;
   const light = heavy > 500 ? 300 : heavy;
   const dim = cs.getPropertyValue('--unlit').trim(), lit = cs.getPropertyValue('--cur').trim();
-  const D = fx.ms(fx.dur * 0.85), at = wordStarts(spans.map((s) => s.textContent), D);
+  const D = fx.ms(fx.dur * 0.85), at = wordStarts(spans.map((s) => s.textContent), D, view);
   spans.forEach((s, k) => {
     const next = k + 1 < at.length ? at[k + 1] : D;
     timeline.add(s, [{ color: dim }, { color: lit }], { delay: at[k], duration: 1 }, fx.start);
@@ -4760,7 +4965,7 @@ function castSettings() {
   // all of them, so the TV keeps each song in time by itself while the phone sleeps.
   return { style: currentStyle, font: currentFont, scale: currentScale, colours: currentColours, offset: baseOffsetMs, trackOffsets,
     translate: window.trMode?.(), translateTo: window.trTo?.(), backing: backingSmall ? 'small' : 'same', picks: window.lyricsPicksToSend?.(),
-    looks: window.lkCast?.() };
+    looks: window.lkCast?.(), edit: window.edToSend?.() };
 }
 
 /* Phone or tablet: the sender */
@@ -4961,6 +5166,7 @@ function applyCastSettings(s) {
   window.trToApply?.(s.translateTo);   // the language to translate into (19 Dec), before the mode so one fetch
   window.trApply?.(s.translate);   // translation setting (translate.js checks it)
   window.lyricsPicksApply?.(s.picks);   // lyrics versions chosen by hand (foundations.js checks them)
+  window.edApply?.(s.edit);   // the playing song's lyrics fixed by hand (20 Dec, edit.js checks it)
   window.lkCastApply?.(s.looks);   // spacing, dim, clock and burn-in guard (looks.js checks them)
   refreshOffset();
   // Kept on the TV too, so the next cast opens in the same look before the phone has said anything.

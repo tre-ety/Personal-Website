@@ -261,12 +261,17 @@ async function diagReport() {
   const v = (name) => (document.querySelector(`script[src*="/${name}.js"]`)?.getAttribute('src') || '').split('v=')[1] || '?';
   let cache = '?';
   try { cache = (await caches.keys()).filter((k) => k.startsWith('lyrical-')).join(', ') || 'none'; } catch { /* no Cache Storage */ }
-  let bytes = 0, songs = 0;
+  let bytes = 0, songs = 0, timed = 0, wordTimed = 0, unchecked = 0;
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i), val = localStorage.getItem(k) || '';
       bytes += (k.length + val.length) * 2;
-      if (k.startsWith(KEY.lyrics)) songs++;
+      if (k.startsWith(KEY.lyrics)) {
+        songs++;
+        // L3 (20 Dec): how many saved songs have word times, the coverage check for real word timing
+        const r = store.json(k)?.record;
+        if (r?.syncedLyrics) { timed++; if (r.ws === 1) wordTimed++; else if (r.ws === undefined) unchecked++; }
+      }
     }
   } catch { /* no storage */ }
   const tok = store.json(KEY.tokens);
@@ -293,6 +298,8 @@ async function diagReport() {
     'Casting: ' + casting.state + (casting.device ? ' (' + casting.device + ')' : ''),
     '',
     'Saved lyrics: ' + songs + ' songs; Search favourites: ' + find.songs.size + ' songs; storage used about ' + Math.round(bytes / 1024) + ' KB',
+    'Word timing: ' + wordTimed + ' of ' + timed + ' timed songs have a time for every word' + (unchecked ? ' (' + unchecked + ' saved before 20 Dec, checked when they next play)' : '') +
+      '; this song ' + (L.lines?.some((l) => l.ws) ? 'has word times' : 'has line times only'),
     '',
     'Recent errors:',
     ...(errorLog.length ? errorLog.slice().reverse().map((e) => '  ' + clockText(e.at) + '  ' + e.where + ': ' + e.msg) : ['  none']),

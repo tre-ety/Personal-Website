@@ -152,6 +152,7 @@ function applyRecord(item, record) {
   castSendSettings();
 }
 function choose(item, n, record, message) {
+  window.edForget?.(item.id);   // a fix made by hand (edit.js, 20 Dec) gives way to the version picked
   const before = { n: window.lyricsPicked(item.id), record: cacheGet(item.id, false)?.record ?? null };
   setPick(item.id, n);
   applyRecord(item, record);
@@ -350,6 +351,12 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 4, date: '20 December 2026, later', items: [
+    { title: 'Words on their beat', text: 'Where LRCLIB has a time for every word, Karaoke, Focus, Caption, Swell and Haze light each word as it is sung, not by guesswork. Settings > Diagnostics counts how many of your songs have it.' },
+    { title: 'Fix lyrics', text: 'Up next > Fix lyrics: change a wrong word, move a line earlier or later, or set it to the moment playing. Kept for that song on this device and the TV.', go: 'fix' },
+    { title: 'Time lyrics yourself', text: 'Songs with words but no times: Fix lyrics > Time the lines, play the song and tap Next line as each line starts. No lyrics at all? Add lyrics, paste them, then time them.', go: 'fix' },
+    { title: 'Send your fix to LRCLIB', text: 'A saved fix can be sent to LRCLIB, so every app that uses it gets your version. It becomes public, so Lyrical asks first.' },
+  ] },
   { v: 3, date: '20 December 2026', items: [
     { title: 'Save to Liked Songs', text: 'Settings > Saving: the Save button can add the song to Liked Songs, to your Lyrics favourites playlist, or to both. Reconnect Spotify once on each device, the TV included, to allow it.', go: 'settings', sec: 'lbSaveTitle' },
     { title: 'History', text: 'Search > History lists the last 50 songs you played on Spotify, with a line from each one this device has shown. Open the lyrics or play it again.', go: 'history' },
@@ -619,6 +626,7 @@ function fndSetup() {
       const h = b.dataset.sec && $(b.dataset.sec);
       if (h) h.scrollIntoView({ block: 'start' });
     } else if (['any', 'history', 'lines'].includes(b.dataset.go)) { closeNews(); openFind(); window.exSetMode?.(b.dataset.go); }
+    else if (b.dataset.go === 'fix') { closeNews(); openSong(); $('btnEditLyrics')?.focus({ preventScroll: false }); }
     else if (b.dataset.go === 'keep') {
       closeNews(); openChooser(); showChooserTab('styles');
       $('lkKeep')?.scrollIntoView({ block: 'start' });
