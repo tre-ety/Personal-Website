@@ -3007,13 +3007,15 @@ const spotifyUnreachable = () => failures >= 2;
 let pollTimer = null;
 let failures = 0;
 
+let pollAt = 0;   // when Spotify was last asked (the floating window, pip.js, asks itself while the tab is hidden)
 function schedulePoll(ms) {
   clearTimeout(pollTimer);
-  if (document.hidden) return; // resumes when the screen is visible again
+  if (document.hidden) return; // resumes when the screen is visible again (or the floating window keeps asking)
   if (TV && casting.tvWaiting) return;   // the TV waits for the phone to sign it in
   pollTimer = setTimeout(poll, ms);
 }
 async function poll() {
+  pollAt = Date.now();
   let next = POLL_IDLE_MS;
   try {
     const result = await fetchNowPlaying();
@@ -3598,14 +3600,67 @@ function albumBlocks(cc) {
   if (cc.alt) b.push({ bg: pale(cc.alt), fg: INK_HEX });
   return b;
 }
+/* ---------- Your styles (20 Dec 2026, backlog S6) ----------
+   A style made in Style > Your styles (mystyles.js): one of the styles for its layout and movement, a background
+   colour, a lyrics colour and a font. Kept on this device (lyricsScreen.myStyles, at most 12). It is on while
+   lyricsScreen.myStyle names it and the style in use is the one it was made from, so a song rule, shuffle or preset
+   that puts another style on for a song leaves it off for that song. Picking a style card or a Colours choice turns it
+   off. Its colours go through the same per-style rules as "All from cover" (coverVars), from a palette made here, so
+   every style keeps its checked contrast: the lyrics colour moves lighter or darker only as far as the current line
+   needs for 4.8:1 (more under Dim), the background only as far as body text needs for 6:1. Night can't be a base
+   (it keeps its own dim colours). Here, not in mystyles.js, so the first paint of a visit is already in it. */
+const MY = { list: 'lyricsScreen.myStyles', on: 'lyricsScreen.myStyle', max: 12 };
+const HEX6 = /^#[0-9A-F]{6}$/i;
+const myOk = (d) => !!d && typeof d === 'object' && Object.hasOwn(STYLES, d.base) && d.base !== 'night' && HEX6.test(d.bg) && HEX6.test(d.ink);
+let myCast = null;   // the TV: the phone's own style, from the cast settings
+function myStyles() {
+  const v = store.json(MY.list);
+  return Array.isArray(v) ? v.filter((d) => myOk(d) && typeof d.id === 'string').slice(0, MY.max) : [];
+}
+function myOn() {
+  const d = TV ? myCast : (store.get(MY.on) ? myStyles().find((x) => x.id === store.get(MY.on)) : null);
+  return d && d.base === currentStyle ? d : null;
+}
+function myPalette(bgHex, inkHex) {
+  const lch = (rgb) => { const [L, a, b] = rgbToLab(rgb); return { L, C: Math.hypot(a, b), h: Math.atan2(b, a) }; };
+  const want = rgbOf(bgHex), B = lch(want);
+  const dark = contrast(WHITE, want) >= contrast(INK, want);   // light text on it, or dark
+  const fg = dark ? lchRgb(0.97, Math.min(0.015, B.C), B.h) : lchRgb(0.22, Math.min(0.04, B.C), B.h);
+  let bg = want, L = B.L;
+  while (contrast(fg, bg) < 6 && L > 0.01 && L < 0.99) { L += dark ? -0.01 : 0.01; bg = lchRgb(L, B.C, B.h); }
+  const behind = [bg], target = curTarget(behind);
+  const ink = rgbOf(inkHex), K = lch(ink);
+  let cur = ink;
+  if (worst(cur, behind) < target) {
+    let l = K.L;
+    do { l += dark ? 0.01 : -0.01; cur = lchRgb(l, K.C, K.h); } while (worst(cur, behind) < target && l > 0 && l < 1);
+    if (worst(cur, behind) < target) cur = fg;
+  }
+  const onCur = contrast(INK, cur) >= contrast(WHITE, cur) ? INK : WHITE;
+  let bubble = lchRgb(rgbToLab(bg)[0] + (dark ? 0.09 : -0.06), Math.min(B.C, 0.18), B.h);
+  if (contrast(fg, bubble) < 4.8) bubble = bg;
+  const blocks = [{ bg: hex(bg), fg: hex(cur) }];
+  if (contrast(onCur, cur) >= 4.5 && hex(cur) !== hex(fg)) blocks.push({ bg: hex(cur), fg: hex(onCur) });
+  blocks.push({ bg: hex(fg), fg: hex(bg) });
+  return {
+    dark, bg: hex(bg), glow: hex(bg), fg: hex(fg), cur: hex(cur), onCur: hex(onCur),
+    ctx: hex(fadeTo(cur, 4, behind)), ctxFar: hex(fadeTo(cur, 3.4, behind)), dim: hex(fadeTo(fg, 5.2, behind)),
+    acc2: hex(fadeTo(cur, 4.6, behind)), bubble: hex(bubble),
+    paper: hex(lchRgb(0.97, Math.min(B.C, 0.03), B.h)), mark: hex(lchRgb(0.88, Math.min(K.C, 0.16), K.h)), blocks,
+    moved: { bg: hex(bg) !== bgHex.toUpperCase(), ink: hex(cur) !== inkHex.toUpperCase() },
+  };
+}
 const albumOn = () => currentColours !== 'style' && !!album.palette && currentStyle !== 'night' && (currentColours === 'cover' || currentStyle !== 'comic');
 function applyAlbum() {
   for (const k of Object.keys(albumSet)) root.style.removeProperty(k);
   root.classList.remove('album');
-  albumSet = (albumOn() && (currentColours === 'cover' ? coverVars(currentStyle, album.palette.full) : albumVars(currentStyle, album.palette))) || {};
+  const mine = myOn(), myPal = mine && myPalette(mine.bg, mine.ink);   // a style of your own (S6) comes first
+  albumSet = mine ? (coverVars(currentStyle, myPal) || {})
+    : (albumOn() && (currentColours === 'cover' ? coverVars(currentStyle, album.palette.full) : albumVars(currentStyle, album.palette))) || {};
   for (const [k, v] of Object.entries(albumSet)) root.style.setProperty(k, v);
-  album.blocks = albumOn() && currentStyle === 'block' ? (currentColours === 'cover' ? album.palette.full.blocks : albumBlocks(album.palette)) : null;
-  root.classList.toggle('album', albumOn());
+  album.blocks = mine ? (currentStyle === 'block' ? myPal.blocks : null)
+    : albumOn() && currentStyle === 'block' ? (currentColours === 'cover' ? album.palette.full.blocks : albumBlocks(album.palette)) : null;
+  root.classList.toggle('album', !!mine || albumOn());
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim() || '#0D0B0A';
   document.querySelector('meta[name="theme-color"]').content = bg;
   markColours();
@@ -3615,7 +3670,7 @@ function restoreFsFg() {
   if (albumSet['--fs-fg']) root.style.setProperty('--fs-fg', albumSet['--fs-fg']);
   else root.style.removeProperty('--fs-fg');
 }
-const blockColours = () => (albumOn() && album.blocks) || BLOCKS;
+const blockColours = () => ((myOn() || albumOn()) && album.blocks) || BLOCKS;
 function setPalette(p, state) {
   album.state = state;
   if (JSON.stringify(p) === JSON.stringify(album.palette)) { markColours(); markChooser(); return; }
@@ -3659,17 +3714,19 @@ function albumColours(item) {
 }
 /* The Colours switch at the top of the Styles tab, and the line under it saying what is showing. */
 function markColours() {
-  document.querySelectorAll('#styleSheet [data-pick-colours]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pickColours === currentColours)));
+  const mine = myOn();
+  document.querySelectorAll('#styleSheet [data-pick-colours]').forEach((b) => b.setAttribute('aria-pressed', String(!mine && b.dataset.pickColours === currentColours)));
   const hint = $('colourHint'), sw = $('colourSwatches');
   if (!hint) return;
   const p = album.palette;
   sw.replaceChildren();
-  if (albumOn()) {
+  if (mine || albumOn()) {
     const v = getComputedStyle(root);
     ['--cur', '--ctx', '--bg'].forEach((k) => { const s = document.createElement('span'); s.style.background = v.getPropertyValue(k).trim(); sw.append(s); });
   }
   sw.hidden = !sw.childElementCount;
-  hint.textContent = currentColours === 'style' ? 'Each style uses its own colours.'
+  hint.textContent = mine ? `“${mine.name || 'Your style'}” uses its own colours. Pick one of these to go back to the cover’s or the style’s.`
+    : currentColours === 'style' ? 'Each style uses its own colours.'
     : currentStyle === 'night' ? 'Night always uses its own dim colours.'
     : currentStyle === 'comic' && currentColours === 'text' ? 'Comic keeps its own colours here. Pick All from cover to colour it too.'
     : p && currentColours === 'cover' ? 'Background and lyrics both use this song’s cover. The cards below keep each style’s usual colours.'
@@ -3856,7 +3913,9 @@ function renderJumps(kind) {
 const slug = (g) => g.toLowerCase().replace(/[^a-z]+/g, '-');
 /* Selected marks and stars, on every copy of a card. */
 function markChooser() {
-  document.querySelectorAll('#styleSheet [data-pick-style]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pickStyle === currentStyle)));
+  const mine = myOn();   // a style of your own is on: its card is the selected one (mystyles.js marks it)
+  document.querySelectorAll('#styleSheet [data-pick-style]').forEach((b) => b.setAttribute('aria-pressed', String(!mine && b.dataset.pickStyle === currentStyle)));
+  window.myMark?.();
   document.querySelectorAll('#styleSheet [data-pick-font]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pickFont === currentFont)));
   document.querySelectorAll('#fontGroups .tile-art').forEach((a) => { a.dataset.style = currentStyle; });
   document.querySelectorAll('#styleSheet [data-pick-scale]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.pickScale) === currentScale)));
@@ -3880,8 +3939,8 @@ function markChooser() {
   const sum = $('styleSummary');
   sum.replaceChildren();
   const bit = (t) => { const e = document.createElement('b'); e.textContent = t; return e; };
-  sum.append(bit(STYLES[currentStyle].name), ' · ', FONTS[currentFont].name, ' · Size ', sizeName,
-    albumOn() ? (currentColours === 'cover' ? ' · All from cover' : ' · Lyrics from cover') : '');
+  sum.append(bit(mine ? mine.name || 'Your style' : STYLES[currentStyle].name), ' · ', FONTS[currentFont].name, ' · Size ', sizeName,
+    mine ? ' · Your colours' : albumOn() ? (currentColours === 'cover' ? ' · All from cover' : ' · Lyrics from cover') : '');
   $('fontReset').hidden = currentFont === own;
   $('fontResetUsing').textContent = FONTS[currentFont].name;
   $('fontResetName').textContent = FONTS[own].name;
@@ -4030,13 +4089,13 @@ $('styleSheet').addEventListener('click', (e) => {
   if (b.dataset.pickStyle) {
     // A style resets the font to its own; Size stays as chosen.
     currentStyle = b.dataset.pickStyle; currentFont = STYLES[currentStyle].font;
-    store.set(KEY.style, currentStyle); store.set(KEY.font, currentFont);
+    store.set(KEY.style, currentStyle); store.set(KEY.font, currentFont); store.del(MY.on);
   } else if (b.dataset.pickFont) {
     currentFont = b.dataset.pickFont; store.set(KEY.font, currentFont);
   } else if (b.dataset.pickScale) {
     currentScale = Number(b.dataset.pickScale); store.set(KEY.scale, String(currentScale));
   } else if (b.dataset.pickColours) {
-    currentColours = b.dataset.pickColours; store.set(KEY.colours, currentColours);
+    currentColours = b.dataset.pickColours; store.set(KEY.colours, currentColours); store.del(MY.on);
     invalidate();   // Colour block draws its colours in the layout
   } else return;
   applyStyle();
@@ -4965,7 +5024,7 @@ function castSettings() {
   // all of them, so the TV keeps each song in time by itself while the phone sleeps.
   return { style: currentStyle, font: currentFont, scale: currentScale, colours: currentColours, offset: baseOffsetMs, trackOffsets,
     translate: window.trMode?.(), translateTo: window.trTo?.(), backing: backingSmall ? 'small' : 'same', picks: window.lyricsPicksToSend?.(),
-    looks: window.lkCast?.(), edit: window.edToSend?.() };
+    looks: window.lkCast?.(), edit: window.edToSend?.(), mine: myOn() };
 }
 
 /* Phone or tablet: the sender */
@@ -5168,6 +5227,8 @@ function applyCastSettings(s) {
   window.lyricsPicksApply?.(s.picks);   // lyrics versions chosen by hand (foundations.js checks them)
   window.edApply?.(s.edit);   // the playing song's lyrics fixed by hand (20 Dec, edit.js checks it)
   window.lkCastApply?.(s.looks);   // spacing, dim, clock and burn-in guard (looks.js checks them)
+  // a style of the phone's own (20 Dec, S6): only its parts, checked; an older phone sends none
+  myCast = myOk(s.mine) ? { id: 'cast', name: String(s.mine.name || '').slice(0, 40), base: s.mine.base, bg: s.mine.bg, ink: s.mine.ink } : null;
   refreshOffset();
   // Kept on the TV too, so the next cast opens in the same look before the phone has said anything.
   store.set(KEY.style, currentStyle); store.set(KEY.font, currentFont);

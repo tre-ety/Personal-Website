@@ -259,7 +259,7 @@
     // "All from cover" replaces the style's surface with a soft glow from the cover (coverVars in lyrical.js).
     const over = typeof albumSet === 'object' && albumSet ? albumSet['--surface'] : undefined;
     if (over !== undefined) {
-      const glow = album.palette?.full?.glow;
+      const glow = typeof myOn === 'function' && myOn() ? null : album.palette?.full?.glow;   // a style of your own is flat
       if (/radial-gradient/.test(over) && glow) radial(x, W, H, 0.18, 0.12, 0.95, 0.85, [[0, glow], [0.72, 'rgba(0, 0, 0, 0)']]);
       return;
     }
@@ -873,6 +873,6 @@
   // A style, font or colour change while the dialog is open (only possible by the cast TV or a test) redraws.
   new MutationObserver(() => { if (dlg.open) redraw(); }).observe(root, { attributes: true, attributeFilter: ['data-style', 'data-font', 'style'] });
 
-  // For tests: open the dialog, pick lines, draw any card.
-  window.lyricCard = { open: openShare, pick, draw: drawCard, fontsReady, state: S, close: () => dlg.close(), MAX_LINES };
+  // For tests (and clip.js, 20 Dec): open the dialog, pick lines, draw any card.
+  window.lyricCard = { open: openShare, pick, draw: drawCard, fontsReady, redraw, state: S, close: () => dlg.close(), MAX_LINES };   // redraw: clip.js
 })();

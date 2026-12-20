@@ -351,6 +351,12 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 5, date: '20 December 2026, evening', items: [
+    { title: 'Make your own style', text: 'Style > Your styles > Make your own: start from any style, pick a background, a lyrics colour and a font. Lyrical keeps every line easy to read, and says when it had to adjust a colour.', go: 'mine' },
+    { title: 'Lyric clips', text: 'Up next > Share lines > Make a clip: a 5 to 15 second video of the lines writing themselves in, in your style, for Stories. No sound, so add the song in the app you post to.', go: 'share' },
+    { title: 'Lyrical Wrapped', text: 'Settings > Lyrical Wrapped: this month, last month or this year, with your time with lyrics up, top songs, artists and styles. Counted on this device from today.', go: 'wrapped' },
+    { title: 'Floating window', text: 'On a computer in Chrome or Edge: Settings > Floating window, or press P, for a small window with the current line that stays on top while you work.', go: 'settings', sec: 'pipTitle', need: 'pip' },
+  ] },
   { v: 4, date: '20 December 2026, later', items: [
     { title: 'Words on their beat', text: 'Where LRCLIB has a time for every word, Karaoke, Focus, Caption, Swell and Haze light each word as it is sung, not by guesswork. Settings > Diagnostics counts how many of your songs have it.' },
     { title: 'Fix lyrics', text: 'Up next > Fix lyrics: change a wrong word, move a line earlier or later, or set it to the moment playing. Kept for that song on this device and the TV.', go: 'fix' },
@@ -408,7 +414,7 @@ function buildNews() {
       const t = document.createElement('strong'); t.textContent = it.title;
       const p = document.createElement('p'); p.textContent = it.text;
       li.append(t, p);
-      if (it.go) {
+      if (it.go && !(it.need === 'pip' && !('documentPictureInPicture' in window))) {   // the floating window only where it works
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'small'; b.dataset.go = it.go; b.textContent = 'Try it';
         if (it.sec) b.dataset.sec = it.sec;
@@ -630,7 +636,15 @@ function fndSetup() {
     else if (b.dataset.go === 'keep') {
       closeNews(); openChooser(); showChooserTab('styles');
       $('lkKeep')?.scrollIntoView({ block: 'start' });
-    } else if (b.dataset.go === 'style') {
+    } else if (b.dataset.go === 'mine') {   // batch 7 (20 Dec)
+      closeNews(); openChooser(); showChooserTab('styles');
+      $('grp-style-mine')?.scrollIntoView({ block: 'start' });
+      $('myNew')?.focus({ preventScroll: true });
+    } else if (b.dataset.go === 'share') {   // Share lines shows once the song's lines are listed (share.js watches for them)
+      closeNews(); openSong(); setTimeout(() => $('btnShareLines')?.focus({ preventScroll: false }), 0);
+    }
+    else if (b.dataset.go === 'wrapped') { closeNews(); window.wrOpen?.(); }
+    else if (b.dataset.go === 'style') {
       closeNews(); openChooser(); showChooserTab('styles');
       const h = $('grp-style-used') || $('grp-style-fav');
       if (h) h.scrollIntoView({ block: 'start' });

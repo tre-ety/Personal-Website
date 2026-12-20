@@ -28,7 +28,7 @@ const HISTORY_FRESH_MS = 60 * 1000;
 // H3: what a backup holds (settings only). Anything not listed here never leaves the device.
 const BACKUP_KEYS = ['style', 'font', 'scale', 'colourMode', 'favStyles', 'favFonts', 'offsetMs', 'trackOffsets', 'translate',
   'translateTo', 'backing', 'lyricsPicks', 'usage', 'cardFormat', 'styleRules', 'shuffleStars', 'presets', 'clock', 'dim',
-  'burnIn', 'spacing', 'batterySaver', 'saveTo', 'swipe', 'savedLines'].map((k) => 'lyricsScreen.' + k);
+  'burnIn', 'spacing', 'batterySaver', 'saveTo', 'swipe', 'savedLines', 'edits', 'myStyles', 'myStyle', 'wrapped'].map((k) => 'lyricsScreen.' + k);
 const SWIPE_MIN_PX = 90, SWIPE_EDGE_PX = 28, SWIPE_MAX_MS = 700;
 
 const lib = {
@@ -468,7 +468,7 @@ function lbSetup() {
   d.id = 'lbKeys'; d.setAttribute('aria-labelledby', 'lbKeysH');
   d.innerHTML = '<div class="k-body"><h2 id="lbKeysH">Keyboard shortcuts</h2><dl>' +
     [['Space', 'Play or pause'], ['← →', 'Previous or next song'], ['[ ]', 'Lyrics earlier or later (this song)'], ['F', 'Full screen'],
-      ['/', 'Search favourites'], ['Esc', 'Close a panel'], ['?', 'This list']].map(([k, t]) => `<dt><kbd>${k}</kbd></dt><dd>${t}</dd>`).join('') +
+      ['/', 'Search favourites'], ...('documentPictureInPicture' in window ? [['P', 'Floating window']] : []), ['Esc', 'Close a panel'], ['?', 'This list']].map(([k, t]) => `<dt><kbd>${k}</kbd></dt><dd>${t}</dd>`).join('') +
     '</dl><button class="set-plain" type="button" id="lbKeysDone">Done</button></div>';
   document.body.append(d);
   $('lbKeysDone').addEventListener('click', () => d.close());
