@@ -349,7 +349,23 @@ renderHooks.push(() => {
 
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
-const NEWS = [
+const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 2, date: '19 December 2026, later', items: [
+    { title: 'Settings', text: 'The gear in the controls opens Settings: sleep timer, translation, timing for all songs, the screen options below, and Diagnostics if something isn’t working.', go: 'settings' },
+    { title: 'More playback controls', text: 'A song position bar, shuffle and repeat, and the speaker button to move the music to another device or change its volume.' },
+    { title: 'Sleep timer', text: 'Settings > Sleep timer stops the music after 15, 30 or 60 minutes or at the end of the song. The lyrics fade over the last minute.' },
+    { title: 'Take a song out of favourites', text: 'Tap Saved again to take the song out of Lyrics favourites. Undo is in the message that appears.' },
+    { title: 'Cleaner lyrics', text: 'Section names such as [Chorus] are no longer shown, and backing vocals in brackets are drawn smaller (Settings > Backing vocals).' },
+    { title: 'Lyrics for any song', text: 'Search > All of Spotify finds any song: read its lyrics without playing it, play it, or add it to the end of the queue.', go: 'any' },
+    { title: 'Read ahead', text: 'Drag the lyrics up or down to read ahead or back. Tap the pill, or wait 5 seconds, to return to the song.' },
+    { title: 'Translate into 21 languages', text: 'Settings > Translation > Translate into: Spanish, French, Japanese, Korean and more, not only English.' },
+    { title: 'Share a song to Lyrical', text: 'Share a Spotify song to Lyrical to open its lyrics, or long-press the home-screen icon for shortcuts. Reinstall Lyrical from /lyrical/ once to get both.' },
+    { title: 'A look for a song or artist', text: 'Style panel > Keep this look for: this song, or every song by this artist, always opens in the style and font you chose.', go: 'keep' },
+    { title: 'Shuffle and presets', text: 'Settings > Automatic looks gives each song another of your starred styles. Settings > Presets saves a whole look under a name, for set hours if you like.', go: 'settings', sec: 'lkAutoTitle' },
+    { title: 'Clock, dim and burn-in guard', text: 'After 2 minutes paused a dim clock with the last cover appears; tap for the lyrics. Settings > Screen also dims the lyrics for night and moves them a few pixels now and then for OLED screens.', go: 'settings', sec: 'lkScreenTitle' },
+    { title: 'Line and letter spacing', text: 'Settings > Spacing loosens or tightens the lines and letters in every style.', go: 'settings', sec: 'lkSpaceTitle' },
+    { title: 'Battery saver', text: 'Under 20% and not charging, the lyrics stop moving (same style) until the tablet charges.' },
+  ] },
   { v: 1, date: '19 December 2026', items: [
     { title: 'Pick the right lyrics', text: 'Wrong words, or none at all? Up next > Other versions lists every match LRCLIB has for the song. Lyrical remembers your pick for that song, on the TV too.', go: 'versions' },
     { title: 'A countdown in long breaks', text: 'In an intro or a long instrumental, a strip under the lyrics counts down to the next line and shows it.' },
@@ -380,6 +396,7 @@ function buildNews() {
       if (it.go) {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'small'; b.dataset.go = it.go; b.textContent = 'Try it';
+        if (it.sec) b.dataset.sec = it.sec;
         b.setAttribute('aria-label', 'Try it: ' + it.title);
         li.append(b);
       }
@@ -589,7 +606,15 @@ function fndSetup() {
     if (!b) return;
     if (b.id === 'btnNewsDone') { closeNews(); return; }
     if (b.dataset.go === 'versions') { closeNews(); openSong(); $('btnPickLyrics').focus({ preventScroll: true }); }
-    else if (b.dataset.go === 'style') {
+    else if (b.dataset.go === 'settings') {   // batch 2-4 entries: Settings, at a section if named
+      closeNews(); window.openSettings?.();
+      const h = b.dataset.sec && $(b.dataset.sec);
+      if (h) h.scrollIntoView({ block: 'start' });
+    } else if (b.dataset.go === 'any') { closeNews(); openFind(); window.exSetMode?.('any'); }
+    else if (b.dataset.go === 'keep') {
+      closeNews(); openChooser(); showChooserTab('styles');
+      $('lkKeep')?.scrollIntoView({ block: 'start' });
+    } else if (b.dataset.go === 'style') {
       closeNews(); openChooser(); showChooserTab('styles');
       const h = $('grp-style-used') || $('grp-style-fav');
       if (h) h.scrollIntoView({ block: 'start' });

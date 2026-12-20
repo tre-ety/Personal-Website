@@ -7,7 +7,7 @@
 //   queue and cannot take a song out again, so there is no Undo (said in the toast).
 // - L7 Spotify's share menu: the installed app is a share target (manifest share_target). A shared song link opens
 //   that song's lyrics as above. Albums, playlists and podcasts are refused with a toast.
-// - D1 home-screen shortcuts (manifest shortcuts): /lyrical/?go=find, ?go=any, ?go=settings.
+// - D1 home-screen shortcuts (manifest shortcuts): /lyrical/?go=find, ?go=any, ?go=settings, ?go=clock (batch 4).
 // - L8 read ahead: drag the lyrics up or down to read ahead or back (the window moves a line per step); they return
 //   to the song 5 s after the finger lifts, or at once from the "Back to the song" button. Not on the TV.
 // - L4 setting: Settings > Backing vocals, Smaller (default) or Same size. The drawing is in lyrical.js (markBacking).
@@ -173,6 +173,8 @@ async function exArrive() {
   if (p.go === 'find') { openFind(); exSetMode('favs'); return; }
   if (p.go === 'any') { openFind(); exSetMode('any'); return; }
   if (p.go === 'settings') { window.openSettings?.(); return; }
+  // S4 clock (looks.js, which loads after this file: if it isn't there yet it opens the clock when it starts)
+  if (p.go === 'clock') { if (window.lkOpenClock) window.lkOpenClock(); else window.lkClockAsked = true; return; }
   if (!p.share) return;
   const id = exTrackId(p.share);
   if (!id) {

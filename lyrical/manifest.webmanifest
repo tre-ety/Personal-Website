@@ -71,6 +71,18 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "Clock",
+      "short_name": "Clock",
+      "url": "/lyrical/?go=clock",
+      "icons": [
+        {
+          "src": "/lyrical/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ],
   "share_target": {

@@ -559,6 +559,10 @@ let builtKey = '';      // the same without the line: unchanged means a layout c
 let layoutGen = 0;      // bumped whenever the screen must be rebuilt (style, font, size, resize, sync)
 let started = false;    // nothing is drawn until main() has checked the sign-in
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+/* Battery saver (19 Dec, backlog D4, looks.js): while the battery is low the lyrics are drawn as with reduced motion
+   (same style, nothing moving). Every motion check goes through noMotion(). */
+let stillMode = false;
+const noMotion = () => reducedMotion.matches || stillMode;
 function invalidate() { layoutGen++; renderedKey = ''; }
 if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', invalidate);
 const isPortrait = () => root.classList.contains('screen-portrait');
@@ -617,7 +621,7 @@ function currentIndex(lines, pos) {
   return ans;
 }
 function enter(el) {
-  if (!el || reducedMotion.matches) return;
+  if (!el || noMotion()) return;
   el.classList.add('enter');
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('enter')));
 }
@@ -834,7 +838,7 @@ const timeline = {
   },
 };
 // Timed effects only for synced lyrics, with motion allowed, once the first line has started.
-const animated = (view) => view.synced && !reducedMotion.matches && view.idx >= 0 && !!view.lines[view.idx].text;
+const animated = (view) => view.synced && !noMotion() && view.idx >= 0 && !!view.lines[view.idx].text;
 /* How long a line's effect may take: until the next line, at most 8 s (4 s for the last line). */
 function lineWindow(lines, idx) {
   const start = lines[idx].t;
@@ -993,7 +997,7 @@ function buildTerminal(view) {
     const r = last.length ? at(last[last.length - 1], true) : promptRect;
     cursor.style.transform = place(r);
   }
-  if (!reducedMotion.matches) {
+  if (!noMotion()) {
     // A steady blink once typing has finished (or straight away when nothing is being typed).
     const blinkFrames = [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }];
     if (spans.length) timeline.add(cursor, blinkFrames, { delay: T, duration: 1060, iterations: Infinity, composite: 'replace' }, origin);
@@ -1070,7 +1074,7 @@ function buildRoll(view, sameBase, mode) {
     roll.tops = rows.map((r) => r.offsetTop);
     roll.heights = rows.map((r) => r.offsetHeight);
     roll.centres = rows.map((r, i) => roll.tops[i] + roll.heights[i] / 2);
-    if (mode === 'credits' && view.synced && !reducedMotion.matches) {
+    if (mode === 'credits' && view.synced && !noMotion()) {
       // One continuous roll for the whole song: each line crosses the middle at its timestamp.
       const mid = H / 2, top = Math.max(84, H * 0.16);   // while current, a line stays below the top fade (16vh)
       const pts = [[0, mid - roll.centres[0]]];
@@ -1105,7 +1109,7 @@ function buildRoll(view, sameBase, mode) {
     // The current line's top sits about 40% down, moved up if the line is too tall to fit below.
     const anchor = Math.max(84, Math.min(H * 0.4, H - 24 - roll.heights[row]));
     roll.el.style.transform = `translate3d(0, ${anchor - roll.tops[row]}px, 0)`;
-  } else if (!(view.synced && !reducedMotion.matches)) {
+  } else if (!(view.synced && !noMotion())) {
     // Credits without timing or motion: step so the current line is in the middle.
     roll.el.style.transform = `translate3d(0, ${H / 2 - roll.centres[row]}px, 0)`;
   }
@@ -1202,7 +1206,7 @@ function buildChat(view, sameBase) {
     thread.appendChild(nb);
     fitBubble(nb);
     const after = kept.map((b) => b.getBoundingClientRect().top);
-    if (!reducedMotion.matches) {
+    if (!noMotion()) {
       kept.forEach((b, i) => {
         const dy = before[old.indexOf(b)] - after[i];
         if (dy) b.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
@@ -1212,7 +1216,7 @@ function buildChat(view, sameBase) {
     // Bubbles pushed past the top fade away and are removed.
     kept.forEach((b, i) => {
       if (after[i] < topLimit) {
-        if (reducedMotion.matches) b.remove();
+        if (noMotion()) b.remove();
         else b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).finished.then(() => b.remove()).catch(() => {});
       }
     });
@@ -3135,6 +3139,8 @@ function lchRgb(L, C, h) {
     if (c < 0.003 || v.every((x) => x >= -0.0005 && x <= 1.0005)) return v.map(gam8);
   }
 }
+// The current line's contrast: 4.8:1, more while the screen is dimmed (looks.js, Settings > Dim) so it still has 4.5:1 under the dim.
+const curTarget = (behind) => Math.max(4.8, window.lkDimTarget?.(behind) || 0);
 const relLum = (rgb) => { const [r, g, b] = rgb.map(lin8); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 function contrast(a, b) { const x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
 const worst = (c, behind) => Math.min(...behind.map((s) => contrast(c, s)));
@@ -3202,8 +3208,8 @@ function fadeTo(c, target, behind) {
 function textPalette(cc, behind) {
   const light = relLum(behind[0]) < 0.2;   // light text on a dark background, dark on a light one
   const fg = lchRgb(light ? 0.96 : 0.22, Math.min(cc.main.C, 0.02), cc.main.h);
-  const cur = fitTo(cc.main, 4.8, behind, light);
-  const alt = cc.alt ? fitTo(cc.alt, 4.8, behind, light) : fg;
+  const cur = fitTo(cc.main, curTarget(behind), behind, light);
+  const alt = cc.alt ? fitTo(cc.alt, curTarget(behind), behind, light) : fg;
   return {
     cur: hex(cur), alt: hex(alt), fg: hex(fg),
     ctx: hex(fadeTo(alt, 4, behind)), ctxFar: hex(fadeTo(alt, 3.4, behind)),   // as Ink's neighbouring lines
@@ -3257,7 +3263,7 @@ function paletteFromPixels(px) {
     while (worst(c, behind) < target && L > 0 && L < 1) { L += dark ? 0.01 : -0.01; c = lchRgb(L, C, g.h); }
     return worst(c, behind) >= target ? c : fg;
   };
-  const cur = acc ? fit(acc, 4.8) : fg;
+  const cur = acc ? fit(acc, curTarget(behind)) : fg;
   // neighbouring lines: the body colour faded towards the background, just to the contrast wanted
   const fade = (target) => {
     const A = rgbToLab(fg), B = rgbToLab(bg);
@@ -3498,6 +3504,7 @@ function applyStyle() {
   root.dataset.style = currentStyle;
   root.dataset.font = currentFont;
   root.style.setProperty('--scale', String(currentScale));
+  window.lkStyled?.();   // looks.js: line and letter spacing on top of the font's own (Settings > Spacing)
   loadFont(currentFont);
   applyAlbum();   // also sets the theme colour
   markChooser();
@@ -3804,7 +3811,7 @@ $('styleSheet').addEventListener('click', (e) => {
   if (b.dataset.tab) { showChooserTab(b.dataset.tab); return; }
   if (b.dataset.jump) {
     const h = $(b.dataset.jump);
-    if (h) h.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    if (h) h.scrollIntoView({ block: 'start', behavior: noMotion() ? 'auto' : 'smooth' });
     return;
   }
   if (b.id === 'btnFontReset') {
@@ -4285,7 +4292,7 @@ function refreshSongPanel() {
     const first = song.idx === -2;
     if (first || performance.now() - song.scrolledAt > 5000) {
       // Scroll the list itself (not the panel), with the current line in the middle.
-      box.scrollTo({ top: cur.offsetTop - box.clientHeight / 2 + cur.offsetHeight / 2, behavior: first || reducedMotion.matches ? 'instant' : 'smooth' });
+      box.scrollTo({ top: cur.offsetTop - box.clientHeight / 2 + cur.offsetHeight / 2, behavior: first || noMotion() ? 'instant' : 'smooth' });
     }
   }
   song.idx = idx;
@@ -4697,7 +4704,8 @@ function castSettings() {
   // offset: the all-songs timing (before 18 Dec the only one, so an older TV still reads it); trackOffsets: per song,
   // all of them, so the TV keeps each song in time by itself while the phone sleeps.
   return { style: currentStyle, font: currentFont, scale: currentScale, colours: currentColours, offset: baseOffsetMs, trackOffsets,
-    translate: window.trMode?.(), translateTo: window.trTo?.(), backing: backingSmall ? 'small' : 'same', picks: window.lyricsPicksToSend?.() };
+    translate: window.trMode?.(), translateTo: window.trTo?.(), backing: backingSmall ? 'small' : 'same', picks: window.lyricsPicksToSend?.(),
+    looks: window.lkCast?.() };
 }
 
 /* Phone or tablet: the sender */
@@ -4898,6 +4906,7 @@ function applyCastSettings(s) {
   window.trToApply?.(s.translateTo);   // the language to translate into (19 Dec), before the mode so one fetch
   window.trApply?.(s.translate);   // translation setting (translate.js checks it)
   window.lyricsPicksApply?.(s.picks);   // lyrics versions chosen by hand (foundations.js checks them)
+  window.lkCastApply?.(s.looks);   // spacing, dim, clock and burn-in guard (looks.js checks them)
   refreshOffset();
   // Kept on the TV too, so the next cast opens in the same look before the phone has said anything.
   store.set(KEY.style, currentStyle); store.set(KEY.font, currentFont);
