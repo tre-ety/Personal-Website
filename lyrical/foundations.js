@@ -350,6 +350,14 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 3, date: '20 December 2026', items: [
+    { title: 'Save to Liked Songs', text: 'Settings > Saving: the Save button can add the song to Liked Songs, to your Lyrics favourites playlist, or to both. Reconnect Spotify once on each device, the TV included, to allow it.', go: 'settings', sec: 'lbSaveTitle' },
+    { title: 'History', text: 'Search > History lists the last 50 songs you played on Spotify, with a line from each one this device has shown. Open the lyrics or play it again.', go: 'history' },
+    { title: 'Saved lines', text: 'In Up next > Share lines, Save lines keeps the lines you picked. Search > Saved lines plays the song from that line, or makes a card from it while it plays.', go: 'lines' },
+    { title: 'Copy the words', text: 'Share lines > Copy text copies the lines with the song and the artist, ready to paste in a message.' },
+    { title: 'Back up your settings', text: 'Settings > Backup saves your styles, favourites, timings, presets and saved lines to a file to load on another device. Your Spotify sign-in is never in it.', go: 'settings', sec: 'lbBackupTitle' },
+    { title: 'Swipe and keys', text: 'Settings > Gestures and keys: swipe the lyrics left or right to skip (off until you turn it on). With a keyboard, Space plays or pauses, the arrows skip, and ? lists every key.', go: 'settings', sec: 'lbKeysTitle' },
+  ] },
   { v: 2, date: '19 December 2026, later', items: [
     { title: 'Settings', text: 'The gear in the controls opens Settings: sleep timer, translation, timing for all songs, the screen options below, and Diagnostics if something isn’t working.', go: 'settings' },
     { title: 'More playback controls', text: 'A song position bar, shuffle and repeat, and the speaker button to move the music to another device or change its volume.' },
@@ -606,11 +614,11 @@ function fndSetup() {
     if (!b) return;
     if (b.id === 'btnNewsDone') { closeNews(); return; }
     if (b.dataset.go === 'versions') { closeNews(); openSong(); $('btnPickLyrics').focus({ preventScroll: true }); }
-    else if (b.dataset.go === 'settings') {   // batch 2-4 entries: Settings, at a section if named
+    else if (b.dataset.go === 'settings') {   // batch 2-5 entries: Settings, at a section if named
       closeNews(); window.openSettings?.();
       const h = b.dataset.sec && $(b.dataset.sec);
       if (h) h.scrollIntoView({ block: 'start' });
-    } else if (b.dataset.go === 'any') { closeNews(); openFind(); window.exSetMode?.('any'); }
+    } else if (['any', 'history', 'lines'].includes(b.dataset.go)) { closeNews(); openFind(); window.exSetMode?.(b.dataset.go); }
     else if (b.dataset.go === 'keep') {
       closeNews(); openChooser(); showChooserTab('styles');
       $('lkKeep')?.scrollIntoView({ block: 'start' });

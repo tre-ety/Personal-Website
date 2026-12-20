@@ -9,9 +9,13 @@
 const DEFAULT_CLIENT_ID = 'd30acb6acac8486c9efc2a7b7eae6253';
 // Reading what plays, plus (12 Dec) controlling playback and the "Lyrics favourites" playlist. Tokens from
 // before 12 Dec lack the newer scopes: the lyrics keep working and the controls offer "Reconnect Spotify".
+// 19 Dec (backlog batch 5): Liked Songs and listening history. Sign-ins from before then lack these three; everything
+// else keeps working, and saving to Liked Songs or opening History offers "Reconnect Spotify".
 const SCOPES = 'user-read-currently-playing user-read-playback-state user-modify-playback-state ' +
-  'playlist-read-private playlist-modify-private playlist-modify-public';
+  'playlist-read-private playlist-modify-private playlist-modify-public ' +
+  'user-library-read user-library-modify user-read-recently-played';
 const CONTROL_SCOPES = ['user-modify-playback-state', 'playlist-read-private', 'playlist-modify-private'];
+const LIBRARY_SCOPES = ['user-library-read', 'user-library-modify', 'user-read-recently-played'];
 const POLL_PLAYING_MS = 2000;     // how often to re-check Spotify while music plays (finds a seek within 2 s)
 const POLL_PAUSED_MS = 5000;      // while paused
 const POLL_IDLE_MS = 10000;       // nothing playing
@@ -3893,6 +3897,18 @@ function hasControlScopes() {
   const granted = (store.json(KEY.tokens)?.scope || '').split(' ');
   return CONTROL_SCOPES.every((s) => granted.includes(s));
 }
+function hasLibraryScopes() {
+  const granted = (store.json(KEY.tokens)?.scope || '').split(' ');
+  return LIBRARY_SCOPES.every((s) => granted.includes(s));
+}
+// A Reconnect button in the toast on screen (a sign-in from before a feature's Spotify permission).
+function offerReconnect() {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.textContent = 'Reconnect';
+  btn.setAttribute('aria-label', 'Reconnect Spotify');
+  btn.addEventListener('click', () => startSignIn().catch((err) => toast('Could not start sign-in: ' + err.message)));
+  $('toast').append(' ', btn);
+}
 async function spotify(method, path, body, retried = false) {
   const token = await accessToken();
   const url = path.startsWith('https://') ? path : 'https://api.spotify.com/v1' + path;
@@ -4068,45 +4084,76 @@ function favIds() {
   return fav.loading;
 }
 const canSave = (item) => !!item && !item.is_local && /^spotify:track:/.test(item.uri || '');
+/* Where Saved goes (19 Dec, backlog P8; Settings > Saving): 'playlist' (Lyrics favourites, the default), 'liked'
+   (Spotify's Liked Songs) or 'both'. Liked Songs needs the library permissions (hasLibraryScopes). */
+const SAVE_TO_KEY = 'lyricsScreen.saveTo';
+const saveTarget = () => (['liked', 'both'].includes(store.get(SAVE_TO_KEY)) ? store.get(SAVE_TO_KEY) : 'playlist');
+const LIKED = 'Liked Songs';
+const placeName = (list, liked) => (list && liked ? FAV_NAME + ' and ' + LIKED : liked ? LIKED : FAV_NAME);
+const liked = new Map();   // song id: in Liked Songs (asked once per visit)
+const likedLoading = new Set();
+async function likedHas(item) {
+  if (liked.has(item.id)) return liked.get(item.id);
+  const r = await spotify('GET', '/me/library/contains?uris=' + encodeURIComponent(item.uri));
+  liked.set(item.id, !!(Array.isArray(r) && r[0]));
+  return liked.get(item.id);
+}
+const likeIt = (item, on) => spotify(on ? 'PUT' : 'DELETE', '/me/library?uris=' + encodeURIComponent(item.uri)).then(() => liked.set(item.id, on));
 async function saveCurrent() {
   if (needScopes()) return;
   const item = player.item;
   if (!canSave(item)) { toast(item ? 'Only Spotify songs can be saved, not local files or podcasts.' : 'Nothing playing to save.'); return; }
+  const to = saveTarget();
+  if (to !== 'playlist' && !hasLibraryScopes()) { toast('Reconnect Spotify once to save to ' + LIKED + '.', UNDO_MS); offerReconnect(); return; }
   const btn = $('btnSave');
   btn.disabled = true;
   try {
-    const ids = await favIds();
-    if (ids.has(item.id)) await unsaveCurrent(item, ids);   // a second tap takes it out (19 Dec, backlog P3)
+    const ids = to === 'liked' ? null : await favIds();
+    const inList = !!ids?.has(item.id);
+    const isLiked = to === 'playlist' ? false : await likedHas(item);
+    // a second tap takes it out (19 Dec, backlog P3), of every place it is in
+    if (inList || isLiked) await unsaveCurrent(item, ids, { list: inList, liked: isLiked });
     else {
-      const id = await favPlaylist(true);
-      await spotify('POST', `/playlists/${id}/items`, { uris: [item.uri] });
-      ids.add(item.id);
-      toast('Saved to ' + FAV_NAME + '.');
+      if (to !== 'liked') {
+        const id = await favPlaylist(true);
+        await spotify('POST', `/playlists/${id}/items`, { uris: [item.uri] });
+        ids.add(item.id);
+      }
+      if (to !== 'playlist') await likeIt(item, true);
+      toast('Saved to ' + placeName(to !== 'liked', to !== 'playlist') + '.');
     }
   } catch (err) { controlError(err); }
   btn.disabled = false;
   updateControls();
 }
 
-/* Out of Lyrics favourites: every copy of the song in that playlist goes (Spotify removes by song, not by place), and
-   Search favourites forgets it. Undo in the toast adds it back (at the end, as a new save would). */
-async function unsaveCurrent(item, ids) {
-  const id = await favPlaylist(false);
-  if (id) await spotify('DELETE', `/playlists/${id}/items`, { items: [{ uri: item.uri }] });
-  ids.delete(item.id);
-  findDrop(item.id);
-  toast('Removed from ' + FAV_NAME + '.', UNDO_MS);
+/* Out of Lyrics favourites and/or Liked Songs: every copy of the song in that playlist goes (Spotify removes by song,
+   not by place), and Search favourites forgets it. Undo in the toast puts it back where it was (at the end of the
+   playlist, as a new save would). */
+async function unsaveCurrent(item, ids, where = { list: true, liked: false }) {
+  if (where.list) {
+    const id = await favPlaylist(false);
+    if (id) await spotify('DELETE', `/playlists/${id}/items`, { items: [{ uri: item.uri }] });
+    ids.delete(item.id);
+    findDrop(item.id);
+  }
+  if (where.liked) await likeIt(item, false);
+  const name = placeName(where.list, where.liked);
+  toast('Removed from ' + name + '.', UNDO_MS);
   const undo = document.createElement('button');
   undo.type = 'button'; undo.textContent = 'Undo';
-  undo.setAttribute('aria-label', 'Undo, put it back in ' + FAV_NAME);
+  undo.setAttribute('aria-label', 'Undo, put it back in ' + name);
   undo.addEventListener('click', async () => {
     clearTimeout(toastTimer); $('toast').hidden = true;
     try {
-      const pid = await favPlaylist(true);
-      await spotify('POST', `/playlists/${pid}/items`, { uris: [item.uri] });
-      ids.add(item.id);
-      find.listedAt = 0;   // Search favourites reads the list again next time it opens
-      toast('Back in ' + FAV_NAME + '.');
+      if (where.list) {
+        const pid = await favPlaylist(true);
+        await spotify('POST', `/playlists/${pid}/items`, { uris: [item.uri] });
+        ids.add(item.id);
+        find.listedAt = 0;   // Search favourites reads the list again next time it opens
+      }
+      if (where.liked) await likeIt(item, true);
+      toast('Back in ' + name + '.');
     } catch (err) { controlError(err); }
     updateControls();
   });
@@ -4134,14 +4181,22 @@ function updateControls() {
   $('btnPlay').classList.toggle('is-playing', playing);
   $('btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play');
   $('btnPlay').title = playing ? 'Pause' : 'Play';
-  const item = player.item, saved = !!(fav.ids && item && fav.ids.has(item.id));
+  const item = player.item, to = saveTarget();
+  const inList = to !== 'liked' && !!(fav.ids && item && fav.ids.has(item.id));
+  const isLiked = to !== 'playlist' && !!(item && liked.get(item.id));
+  const saved = inList || isLiked;
+  const where = saved ? placeName(inList, isLiked) : placeName(to !== 'liked', to !== 'playlist');
   const btn = $('btnSave');
   $('saveLabel').textContent = saved ? 'Saved' : 'Save';
-  btn.setAttribute('aria-label', saved ? 'Saved to Lyrics favourites. Tap to remove it' : 'Save to Lyrics favourites');
-  btn.title = saved ? 'Remove from Lyrics favourites' : 'Save to Lyrics favourites';
+  btn.setAttribute('aria-label', saved ? `Saved to ${where}. Tap to remove it` : 'Save to ' + where);
+  btn.title = saved ? 'Remove from ' + where : 'Save to ' + where;
   btn.setAttribute('aria-pressed', String(saved));
   btn.classList.toggle('is-saved', saved);
-  if (ok && !fav.ids && !fav.loading && canSave(item)) favIds().then(updateControls, () => {});
+  if (ok && to !== 'liked' && !fav.ids && !fav.loading && canSave(item)) favIds().then(updateControls, () => {});
+  if (ok && to !== 'playlist' && hasLibraryScopes() && canSave(item) && !liked.has(item.id) && !likedLoading.has(item.id)) {
+    likedLoading.add(item.id);
+    likedHas(item).then(updateControls, () => {}).finally(() => likedLoading.delete(item.id));
+  }
 }
 $('hud').addEventListener('click', (e) => e.stopPropagation());
 $('btnPlay').addEventListener('click', () => { showHud(); togglePlay(); });

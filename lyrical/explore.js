@@ -59,16 +59,23 @@ async function playTrack(track, positionMs = 0) {
 }
 
 /* ---------- L6: All of Spotify in the Search panel ---------- */
+// Modes: 'favs' (Search favourites), 'any' (All of Spotify) and, from library.js (batch 5), 'history' and 'lines'.
+const EX_MODES = {
+  favs: ['Search favourites', 'Words you remember from a song'],
+  any: ['Search Spotify', 'Song or artist'],
+  history: ['Recently played', 'Filter by song or artist'],
+  lines: ['Saved lines', 'Filter by words, song or artist'],
+};
 function exSetMode(mode) {
-  ex.mode = mode === 'any' ? 'any' : 'favs';
-  const any = ex.mode === 'any';
+  ex.mode = Object.prototype.hasOwnProperty.call(EX_MODES, mode) ? mode : 'favs';
+  const any = ex.mode === 'any', favs = ex.mode === 'favs';
   document.querySelectorAll('[data-find-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.findMode === ex.mode)));
-  $('findTitle').textContent = any ? 'Search Spotify' : 'Search favourites';
-  $('findLabel').textContent = any ? 'Song or artist' : 'Words you remember from a song';
-  for (const id of ['findCount', 'findResults', 'findProgress']) $(id).hidden = any;
-  document.querySelector('#findSheet .find-actions').hidden = any;
+  [$('findTitle').textContent, $('findLabel').textContent] = EX_MODES[ex.mode];
+  for (const id of ['findCount', 'findResults', 'findProgress']) $(id).hidden = !favs;
+  document.querySelector('#findSheet .find-actions').hidden = !favs;
   $('exList').hidden = !any; $('exNote').hidden = !any;
-  if (any) exSearchSoon(0); else findShow();
+  window.libMode?.(ex.mode);   // library.js shows its own list for history and saved lines
+  if (any) exSearchSoon(0); else if (favs) findShow();
 }
 function exSearchSoon(ms = EX_TYPE_MS) {
   clearTimeout(ex.timer);
