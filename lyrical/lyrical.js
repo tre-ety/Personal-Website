@@ -117,11 +117,12 @@ function base64Url(buffer) {
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 // forTv: a separate sign-in for the TV (see Casting); its state starts "tv." so the return knows where it belongs.
+// 'qr': a separate sign-in for another screen (handover.js, 20 Dec); its state starts "qr.".
 async function startSignIn(forTv = false) {
   const id = clientId();
   if (!id) return;
   const verifier = randomString(64);
-  const state = (forTv ? 'tv.' : '') + randomString(16);
+  const state = (forTv === 'qr' ? 'qr.' : forTv ? 'tv.' : '') + randomString(16);
   store.set(KEY.verifier, verifier);
   store.set(KEY.state, state);
   const challenge = base64Url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
@@ -168,6 +169,9 @@ async function handleCallback() {
   if (!q.has('code') && !q.has('error')) return false;
   history.replaceState(null, '', pagePath());
   const forTv = (q.get('state') || '').startsWith('tv.');
+  const forQr = (q.get('state') || '').startsWith('qr.');
+  // Another screen's sign-in (handover.js) stays in this tab until handover.js locks it and sends it on.
+  const toScreen = (k, v) => { try { sessionStorage.setItem('lyricsScreen.' + k, v); } catch { /* not kept */ } window.hoAfterSignIn?.(); };
   try {
     if (q.get('error')) throw new Error('Spotify sign-in was cancelled or refused (' + q.get('error') + ').');
     if (q.get('state') !== store.get(KEY.state)) throw new Error('Sign-in check failed (state mismatch). Please try again.');
@@ -178,9 +182,11 @@ async function handleCallback() {
     store.del(KEY.verifier); store.del(KEY.state);
     // The TV's own sign-in is kept for the TV only; this device's sign-in is untouched.
     if (forTv) { store.set(KEY.tvTokens, JSON.stringify(tokenSet(data))); casting.note = 'tv-ok'; return true; }
+    if (forQr) { toScreen('handTokens', JSON.stringify(tokenSet(data))); return true; }
     saveTokens(data);
     return true;
   } catch (err) {
+    if (forQr) { toScreen('handFailed', err.message); return false; }   // this device's own sign-in is not touched
     if (!forTv) throw err;
     // A failed TV sign-in must not sign this device out: say so once the page is up instead.
     casting.note = 'The TV could not connect to Spotify: ' + err.message;
@@ -5267,6 +5273,23 @@ function initTvReceiver() {
     if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch { return; } }
     onPhoneMessage(msg, e.senderId);
   });
+  /* TV remote (20 Dec, backlog D5). Android TV and Google TV turn the remote's play, pause and skip buttons into Cast
+     media messages. Lyrical loads no media of its own, so they are caught here and sent to Spotify instead.
+     Not yet tried on a real TV: some set-ups may send them only while a media item is loaded (see tvKey too). */
+  // Skip arrives as QUEUE_UPDATE with a jump of 1 or -1: the library (CAF 3.0.0162) refuses an interceptor for
+  // QUEUE_NEXT or QUEUE_PREV ("Unknown message type"), as it turns those into QUEUE_UPDATE itself.
+  try {
+    const pm = ctx.getPlayerManager(), M = fw.messages.MessageType, C = fw.messages.Command;
+    const on = (type, fn) => { try { pm.setMessageInterceptor(type, fn); } catch (err) { noteError('TV remote', err); } };
+    try { pm.setSupportedMediaCommands(C.PAUSE | C.QUEUE_NEXT | C.QUEUE_PREV, true); } catch (err) { noteError('TV remote', err); }
+    on(M.PLAY, () => { tvRemote('play'); return null; });
+    on(M.PAUSE, () => { tvRemote('pause'); return null; });
+    on(M.QUEUE_UPDATE, (req) => {
+      const jump = Number(req && req.jump);
+      if (jump > 0) tvRemote('next'); else if (jump < 0) tvRemote('previous');
+      return null;
+    });
+  } catch (err) { noteError('TV remote', err); }   // an older receiver library: the keys (tvKey) still work
   try {
     ctx.start({
       statusText: 'Lyrical',
@@ -5288,8 +5311,30 @@ function initTvReceiver() {
     if (Date.now() - casting.idleSince > 30 * 60000 && phones === 0) ctx.stop();
   }, 60000);
 }
+/* TV remote, part two: remotes whose buttons reach the page as keys (media keys, and the D-pad's OK, left and right,
+   as Lyrical's TV view has nothing else to move between). A second press within 0.6 s is dropped. */
+let tvRemoteAt = 0;
+function tvRemote(act) {
+  if (performance.now() - tvRemoteAt < 600) return;
+  tvRemoteAt = performance.now();
+  if (casting.tvWaiting || !store.json(KEY.tokens)) return;
+  if (act === 'toggle') act = player.playing ? 'pause' : 'play';
+  if ((act === 'play' && player.playing) || (act === 'pause' && !player.playing)) return;   // already so
+  if (act === 'play' || act === 'pause') togglePlay(); else skip(act);
+  toast({ play: 'Playing', pause: 'Paused', next: 'Next song', previous: 'Previous song' }[act], 1500);
+}
+const TV_KEYS = { MediaPlayPause: 'toggle', MediaPlay: 'play', MediaPause: 'pause', MediaStop: 'pause', MediaTrackNext: 'next',
+  MediaTrackPrevious: 'previous', MediaFastForward: 'next', MediaRewind: 'previous', Enter: 'toggle', ' ': 'toggle',
+  ArrowRight: 'next', ArrowLeft: 'previous' };
+function tvKey(e) {
+  const act = Object.hasOwn(TV_KEYS, e.key) ? TV_KEYS[e.key] : null;
+  if (!act || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  tvRemote(act);
+}
 function startTv() {
   root.classList.add('tv');
+  document.addEventListener('keydown', tvKey);
   tvUnitFallback();
   closeChooser(); closeSong(); closeFind(); hideHud();
   $('btnFs').hidden = true;

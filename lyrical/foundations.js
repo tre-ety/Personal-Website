@@ -351,6 +351,11 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 6, date: '20 December 2026, night', items: [
+    { title: 'Sync settings', text: 'Settings > Sync settings keeps styles, favourites, timings, rules, presets and your own styles the same on your phone, tablet and laptop. Switch it on on each one; each needs your Lyrical key (the #statskey link). Text size and dim stay per device.', go: 'settings', sec: 'syTitle' },
+    { title: 'Sign in with your phone', text: 'On a new laptop or a TV’s web browser, Sign in with my phone on the first page shows a QR code. Scan it with your phone, check both show the same code, and that screen signs in with your styles and settings.' },
+    { title: 'TV remote', text: 'While casting, the TV remote’s play, pause and skip buttons (and OK, left and right) control Spotify. Not every TV passes them on; the phone’s controls always work.' },
+  ] },
   { v: 5, date: '20 December 2026, evening', items: [
     { title: 'Make your own style', text: 'Style > Your styles > Make your own: start from any style, pick a background, a lyrics colour and a font. Lyrical keeps every line easy to read, and says when it had to adjust a colour.', go: 'mine' },
     { title: 'Lyric clips', text: 'Up next > Share lines > Make a clip: a 5 to 15 second video of the lines writing themselves in, in your style, for Stories. No sound, so add the song in the app you post to.', go: 'share' },

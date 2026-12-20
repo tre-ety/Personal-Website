@@ -960,6 +960,7 @@
   button.secondary { background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
   .actions { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .actions button { min-height: 44px; }   /* 20 Dec: the set-up buttons were 43 px tall */
   .error { color: var(--site-plum-ink); min-height: 1.4em; margin-top: 12px; font-size: 15px; }
 
   /* Controls dock (redesigned 12 Dec): shown for a few seconds after a tap, along the bottom of the window.
@@ -1900,8 +1901,8 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=30"></script>
-<script src="/lyrical/foundations.js?v=6"></script>
+<script src="/lyrical/lyrical.js?v=31"></script>
+<script src="/lyrical/foundations.js?v=7"></script>
 <script src="/lyrical/translate.js?v=3"></script>
 <script src="/lyrical/specks.js?v=1"></script>
 <script src="/lyrical/stats.js?v=1"></script>
@@ -1915,5 +1916,7 @@
 <script src="/lyrical/pip.js?v=1"></script>
 <script src="/lyrical/wrapped.js?v=1"></script>
 <script src="/lyrical/clip.js?v=1"></script>
+<script src="/lyrical/sync.js?v=1"></script>
+<script src="/lyrical/handover.js?v=1"></script>
 </body>
 </html>
