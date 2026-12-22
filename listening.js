@@ -32,6 +32,13 @@
     });
   }
   function chosen(bar) { return $('[aria-pressed="true"]', bar).dataset.v; }
+  /* The 160 px copy of a Spotify artist photo, for one shown small; falls back to the 320 px one */
+  function small(img, src) {
+    if (!/ab67616100005174/.test(src || '')) return img;
+    img.onerror = function () { img.onerror = null; img.src = src; };
+    img.src = src.replace('ab67616100005174', 'ab6761610000f178');
+    return img;
+  }
   /* The 640 px copy of a Spotify cover, for the one shown large; falls back to the 300 px one */
   function large(img, src) {
     if (!/ab67616d00001e02/.test(src || '')) return img;
@@ -126,7 +133,14 @@
 
   /* ---------- Everything since 2016 ---------- */
   if (calm()) document.documentElement.classList.add('is-calm');
-  history().then(function (d) { facts(d); howFar(d); years(d); pairs(d); addsUp(d); }).catch(function () {
+  var routes = fetch('/listening-map.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  routes.catch(function () {});   /* dealt with below, once the totals are in */
+  function after(work) { return new Promise(function (ok, no) { setTimeout(function () { try { ok(work()); } catch (e) { no(e); } }, 0); }); }   /* each part in a task of its own, so a tap never waits for all of them */
+  history().then(function (d) {
+    facts(d);
+    routes.then(function (map) { return after(function () { howFar(d, map); }); }).catch(function () { $('[data-run]').closest('section').hidden = true; });   /* no map, no journey */
+    return after(function () { years(d); }).then(function () { return after(function () { pairs(d); addsUp(d); }); });
+  }).catch(function () {
     $$('[data-history]').forEach(function (s) { s.hidden = true; });   /* no file: the page keeps the live parts */
   });
 
@@ -138,209 +152,284 @@
   }
 
   /* ---------- How far would it get you? ----------
-     A straight line from London over the Channel to Cebu, there and back until the music runs out, drawn on a globe of
-     specks. Distances are great-circle kilometres; PLACES says what the line is crossing from each kilometre on. */
-  function howFar(d) {
-    var box = $('[data-run]'), canvas = $('canvas', box), say = $('[data-run-say]', box), odo = $('[data-run-km]', box);
-    var EARTH = 6371, SPEED = { Walk: 5, Run: 10, Cycle: 20 };
+     London to Cebu and back again until the music runs out, on a globe of specks. Every way of travelling follows a
+     real route, held in listening-map.json with the land around it (made by _not-for-repo/tools/listening_map/):
+     main roads and sea crossings for walking, running and cycling, a cargo ship's lane for the boat, and the one-stop
+     flight through Hong Kong for the plane. */
+  function howFar(d, map) {
+    var box = $('[data-run]'), canvas = $('canvas', box), say = $('[data-run-say]', box), odo = $('[data-run-km]', box), note = $('[data-run-note]', box);
+    var EARTH = 6371, RAD = Math.PI / 180;
+    var MODE = {   /* km/h: a brisk walk, an easy run, a steady ride, a cargo ship at 16 knots, a jet at cruising height */
+      Walk: { speed: 5, on: 'foot' }, Run: { speed: 10, on: 'foot' }, Cycle: { speed: 20, on: 'foot' },
+      Sail: { speed: 30, on: 'boat' }, Fly: { speed: 900, on: 'plane' }
+    };
+    var NOTE = {
+      foot: ' km of real main roads, with a boat wherever the land runs out: the Channel, the Caspian, the South China Sea. Laps of the deck count. Sleep and closed borders don\'t.',
+      boat: ' km along the lane cargo ships use, through Gibraltar, Suez and Singapore at 16 knots.',
+      plane: ' km on the usual one-stop flight, through Hong Kong and clear of Russian airspace. Changing planes isn\'t counted.'
+    };
     var loud = d.years.reduce(function (a, b) { return b.hours > a.hours ? b : a; }), first = d.years[0].year;
     var FUEL = {
       song: { h: d.topSong.hours, label: d.topSong.name, why: 'I\'ve played my top song, ' + d.topSong.name + ',' },
       artist: { h: d.topArtist.hours, label: d.topArtist.name, why: 'I\'ve played my top artist, ' + d.topArtist.name + ',' },
       year: { h: loud.hours, label: String(loud.year), why: 'I had music on in ' + loud.year },
-      all: { h: d.hours, label: 'Everything since ' + first, why: 'I\'ve had music on since ' + first }
+      all: { h: d.hours, label: 'Everything', why: 'I\'ve had music on since ' + first }
     };
-    var fuelBar = $('[data-run-fuel]', box), speedBar = $('[data-run-speed]', box);
+    var fuelBar = $('[data-run-fuel]', box), modeBar = $('[data-run-mode]', box);
     $$('button', fuelBar).forEach(function (b) {
       var f = FUEL[b.dataset.v];
       b.textContent = f.label + ' ';
       b.appendChild(el('span', 'n', num(f.h) + ' h'));
     });
 
-    function vec(lat, lon) {
-      var a = lat * Math.PI / 180, o = lon * Math.PI / 180, c = Math.cos(a);
-      return [c * Math.cos(o), c * Math.sin(o), Math.sin(a)];
-    }
+    function vec(lat, lon) { var c = Math.cos(lat * RAD); return [c * Math.cos(lon * RAD), c * Math.sin(lon * RAD), Math.sin(lat * RAD)]; }
     function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function apart(a, b) { return Math.acos(Math.min(1, dot(a, b))); }
     function unit(a) { var l = Math.sqrt(dot(a, a)); return [a[0] / l, a[1] / l, a[2] / l]; }
     function between(a, b, t) {
-      var w = Math.acos(Math.min(1, dot(a, b))), p = Math.sin((1 - t) * w) / Math.sin(w), q = Math.sin(t * w) / Math.sin(w);
+      var w = apart(a, b); if (w < 1e-7) return a;
+      var p = Math.sin((1 - t) * w) / Math.sin(w), q = Math.sin(t * w) / Math.sin(w);
       return [p * a[0] + q * b[0], p * a[1] + q * b[1], p * a[2] + q * b[2]];
     }
-    var STOPS = [vec(51.5074, -0.1278), vec(51.1279, 1.3134), vec(50.9513, 1.8587), vec(10.3157, 123.8854)];   /* London, Dover, Calais, Cebu */
-    var at = [0];
-    for (var i = 1; i < STOPS.length; i++) at.push(at[i - 1] + EARTH * Math.acos(dot(STOPS[i - 1], STOPS[i])));
-    var DOVER = at[1], CALAIS = at[2], CEBU = at[3];
-    function point(km) {
-      var i = km < DOVER ? 0 : km < CALAIS ? 1 : 2;
-      return between(STOPS[i], STOPS[i + 1], Math.min(1, (km - at[i]) / (at[i + 1] - at[i])));
-    }
-    var PLACES = [[0, 'London'], [25, 'Kent'], [DOVER, 'the English Channel'], [CALAIS, 'France'], [167, 'the North Sea'],
-      [287, 'the Netherlands'], [567, 'Germany'], [992, 'the Baltic Sea'], [1537, 'Lithuania'], [1657, 'Latvia'], [1962, 'Russia'],
-      [4378, 'Kazakhstan'], [5868, 'China'], [9704, 'the South China Sea'], [10579, 'the Philippines']];
-    function place(km) { return PLACES.filter(function (p) { return p[0] <= km; }).pop()[1]; }
-    var NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
-    function times(n) { return n === 1 ? '' : n === 2 ? ' twice' : ' ' + n + ' times'; }
 
-    function outcome(verb, km) {
-      var laps = Math.floor(km / CEBU), rest = km - laps * CEBU, trips = Math.floor(laps / 2);
+    /* ---- the routes ---- */
+    function wider(cap, p) {   /* the smallest circle on the globe that holds a circle and one more point */
+      var a = apart(cap.c, p);
+      return a <= cap.r ? cap : { c: between(cap.c, p, (a - cap.r) / 2 / a), r: (a + cap.r) / 2 };
+    }
+    function route(r) {
+      var P = [], K = [], CAPS = [];
+      for (var i = 0; i < r.pts.length; i += 3) {
+        var p = vec(r.pts[i + 1] / 100, r.pts[i] / 100), km = r.pts[i + 2], n = i ? Math.ceil(apart(P[P.length - 1], p) / 0.03) : 1, a = P[P.length - 1], ka = K[K.length - 1];
+        for (var s = 1; s <= n; s++) { P.push(n > 1 ? between(a, p, s / n) : p); K.push(n > 1 ? ka + (km - ka) * s / n : km); }   /* long legs curve with the globe */
+      }
+      P.forEach(function (p, i) { CAPS.push(i ? wider(CAPS[i - 1], p) : { c: p, r: 0 }); });
+      return { P: P, K: K, caps: CAPS, km: r.km, places: r.places, sea: r.sea || [], stops: r.stops.map(function (s) { return { name: s[0], p: vec(s[2] / 100, s[1] / 100), a: 0 }; }) };
+    }
+    var ROUTE = { foot: route(map.foot), boat: route(map.boat), plane: route(map.plane) }, way = ROUTE.foot;
+    var DOVER = map.foot.sea[0][0], CALAIS = map.foot.sea[0][1];
+    function index(km) { var a = 0, b = way.K.length - 2; while (a < b) { var m = (a + b + 1) >> 1; if (way.K[m] <= km) a = m; else b = m - 1; } return a; }
+    function point(km) { var i = index(km); return between(way.P[i], way.P[i + 1], Math.min(1, (km - way.K[i]) / (way.K[i + 1] - way.K[i]))); }
+    function place(km) { return way.places.filter(function (p) { return p[0] <= km; }).pop()[1]; }
+
+    var NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+    function times(n) { return n === 1 ? '' : n === 2 ? ' twice' : ' ' + num(n) + ' times'; }
+    function outcome(verb, km, speed) {
+      var laps = Math.floor(km / way.km), rest = km - laps * way.km, trips = Math.floor(laps / 2);
+      var spare = Math.round(rest / speed * 60), close = spare < 60 ? 'with ' + count(spare, 'minute') + ' to spare.' : '';
       if (!laps) {
-        if (km < DOVER) return 'you\'d still be in ' + place(km) + ', ' + num(DOVER - km) + ' km short of the sea.';
-        if (km < CALAIS) return 'you\'d get from London into the English Channel, ' + num(CALAIS - km) + ' km short of France.';
+        if (way === ROUTE.foot && km < DOVER) return 'you\'d still be in ' + place(km) + ', ' + num(DOVER - km) + ' km short of the sea.';
+        if (way === ROUTE.foot && km < CALAIS) return 'you\'d get from London into the English Channel, ' + num(CALAIS - km) + ' km short of France.';
         return 'you\'d get from London as far as ' + place(km) + '.';
       }
       if (laps % 2) {
-        var home = 'get as far as ' + place(CEBU - rest) + ' on the way home.';
-        return trips ? 'you\'d ' + verb + ' to Cebu, where I\'m from, and back' + times(trips) + ', reach Cebu once more and ' + home
-          : 'you\'d reach Cebu, where I\'m from, and ' + home;
+        var home = close || 'and get as far as ' + place(way.km - rest) + ' on the way home.';
+        return trips ? 'you\'d ' + verb + ' to Cebu, where I\'m from, and back' + times(trips) + ', reach Cebu once more ' + home
+          : 'you\'d reach Cebu, where I\'m from, ' + home;
       }
-      return 'you\'d ' + verb + ' to Cebu, where I\'m from, and back' + times(trips) + ', then get as far as ' + place(rest) +
-        ' on the ' + (NTH[trips + 1] || 'next') + ' go.';
+      var short = way.km - rest;
+      return 'you\'d ' + verb + ' to Cebu, where I\'m from, and back' + times(trips) + (close ? ' ' + close :
+        ', then ' + (short < 100 ? 'fall ' + num(short) + ' km short of Cebu' : 'get as far as ' + place(rest)) + ' on the ' + (NTH[trips + 1] || 'next') + ' go.');
     }
 
-    /* The three speck maps: a bit per point, land or not. The globe and the continents are points of a Fibonacci
-       lattice; the Channel is a staggered grid. Made from Natural Earth's coastlines (public domain). */
-    var MAP = { n1: 12000, n2: 40000, rows: 88, cols: 125, la0: 49.75, lo0: -2.4, sy: 0.034, sx: 0.054261,
-      globe: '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',
-      mid: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAKAAAAIAAIAQAAIBQABICUABACEAJAIAAJASAAIAAABIBAABIAUABAQAgJCQAgICCEBITAEhISEEBAQQgJCYEgILS2lpbW0lIaEEBAQEgJCQkkICQklISEkhISEkhASEkpCSkkpCQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAABAAAABAAAAAAABIaUkJKSklpbSklJTSklJSUkpKaUkpKS0lpaSklJTSkhJSWkpKSUkpKS0lJaSklJSSklJSWkpKSGkpLSUlJaS0lJSSklJSWkpKSEkpKSUlpaS0lJSSklJSWkpKSGkJKSUlpaS0lJSS0hJSSkpKSGkpKSUlpaSUlJSQUlJSSkpKSAkpKSElpKSUlJSQUlJaSkpISAkpKSElpKSUlJSQElJaQkpISSkpKSElpLSUlJCSElJSQkpISSkpISGlpLSElJCSElJSQkpISQkpISUlpLSElJCSElJCQkpIaQkpISUlpJSUlJDSElJCSkpJaSkpIaWlpJSUlJCSUlJSSkpJaSkpKaWlpKSUlJLSUlJSSktJaSkpJSWlpKSUlJLSUlJaSktJaSkpJSWlpKSUlpLSUlJKSkpJSSkpJSWlpJSUlJLSUlJKSkpJaSkpJaWlpLSUlJKSUlJKSktJKSkpJSWlpLSUlJLSUlJKSkpJKSkpJSWlpJSUlJLSUlJKSkpJKSkpJaWlpJSUlJJSUlJKSktJKSkpJaWlpJSUlpLSUlJKSktJKSkpJaWkpJSUlpJSUlJKSktJKSkpJaWkpJSUhpJSUlJKSklJKSkJJaGkpJSUhpJSUlJKQklJKQkNJaWkpJSUkpJSUhJKQklJCQklJaWkJJSUkpJSEhJKSklJCQklJaWkJJSEkpJSEkpKSklJCQklJSUkJJSElpJSEkpKSkhJCAklJaUkFJSEltISEkpKSkhoCAkppaUklJSEkFISElpKSkgoCAkppaUklJSEkFAQEkJKS0goCAkhpaSklJSUkFAQEkJKSUgpKAkhpaSkhJSUkFIQEkJKSUgJKCkloaSEhISWkFIQUkJCSUgJKSkhpSCkhISSkBJSUkJKSQlJCSUhpSCEhJSSkBJSUkpKQUkJCSUhpSCEhJSSEJJSUkJKQQgJCSUhJCCkhJSSEpISSkJKQQgJKSUhJKWkhJSCEBISSkpKQAgJKSUhJaWkhJSCEBISSkpKQggJKSUhJSSkhJSEEFISSkpCSkkpKSEhpCSEhJSUEFISQkJISUgJCSkhpCSEhISWkFISQkJISQgJCS0hpCSEhICWkFISUkJISQgJKS0hpCS0hJCSEBISSkJISWgJASUhpSS0hJCSEBISSkJISSgJISUhJCS0hJCSUBISSkJISWgJISUhJCSUhJCS0BISSkJISSgJISWhJSSUhJCSUBJCSkJLSSgJISWhpCSUlJCSUBJCSkJJSSgpISWhJISUlJKSUBJCSkJLSSgpISWhJISUlJKSUhJCSkpJSSkpISWlJISUlJKSUlJCSkpJSSkpJSWlJISUlJKSUlJCSkpJCSkpJSWlpISUlJKSUlJKSkpJCSkpJSWlpISUlIKSUlJKSkpJCSkpJSWlpJSUlIISUlJKSkJJCSkpJSWlpJSUlIJSUlJKSkpJKSkpBSWkpLSUlJISUlJKSkJJKSkpBSWkpJSUlJJSUlJKSkhJKSkpBSWkpJSUhJJSUlJKSkhJKSkpBaWkpJSUgIJSUlIKSkhJKSkpBaWkpJSUkIJSUlIKSklJKSkBBaWkpJSUkJJSUlIKSklJKSkBJaWkpJSUkoJSUlAKSklJKSkBBaWkoBSUkoJSUgJKSklBKSklBaWkgBSUkoJSUhJKSklBKSklBaWkgJSUkoJSUgoKSkkBKSklBaWkIJSUkoJSUgpKSkkBKSklBaWkFJSUkgJSUkoKSkkBKSklBaWkEJSUkgJSUkoKSkkBKSklBaSkFJCUkgJSUkoKSEkpKCklBaSkkBSUkgJSUkoKSEkpICklBaSklBSQkkJCQkoKSEkpISAlBYSklBSQkkJAUkoKSEkpKSAlBYSElBSQkkJAQkoKSEkpKSAlhYSElBSQkkJAQEoKCAkpKSAlhYCglBQQklJAQEoKCAkpKSAlhYCAlBQQElJSQEoKCUkpKSAkhYCAlBQQElJSQEoKAQEpKSAkpICAlBQWAlJSQEgKAQEpKSAkpKSAlBQSAlJSQEgKAQEpKSgEpKSAkBQSAlJSQEhKAQEpKSwEpISAkBQCAlJSQAhISQEhKSQEpKSAEJQCAlJSWAhICQEhKQQEpKSAEJQCQkJSSAhICQEhKAQEhKSgEJQSAkJSSAhISQEhKAUEhKSQEJASAkJQSAhISQEhKAUEhKSQEJCSAkJQSAgISWEhKCUEhKCQEJCSAkJQCAgIQSEhICUEhKCQEBCSAkJQCggIQSEhICUFhKCQEBCCQkJQSggIQSEhIAUFhKCUEBCCQkJASggIQSEhIASEhKAUEBCCQkJACgoISSEhIASEhIAUEBCCwkJACggKQSkhIASFhIAUEBCCQkJACAgIQSkgIASFhIAUFBCCQkJASAgLASkgIASFhICQEBCCQkJASAoLASkoIASFhICQEBACUkBACAoJASkhIASEhICQEBACUkJACAoLASEhIASEhIAQEBYCUlJACAgJASEhIASkhIAQFBICQkJACAgJASEhKASkpIAQEBYCQkJACAgJASEgIASEpIAQEBICQkJACEgJASEgLASkhIAQEBICQkBQCAgJASEgJASEhIAQEBICQkBYCEhJASEgJASEgKAQEBICQkBICEgJASEgJASEgKAQEBICQkBICAgBASEgJASEgKAQkJICQkBICAgBASEgJASEgIAQEJICAkBICAoBASEgJAQEgIAQEIICAkBICAoAASEgJAUEgJAUFAICQkBICAoAASEgAAUEgJAUFAACQkBACAgAASEoAAUEgIAQFAACAkAACggAASkoAAQEgIAQEAACAlAACggAASkoAAQEgAAQEAACQlAACggAASkgAAQEoAAUEAACQlAACAgAASggAASEoAAUEAACUkAACAhAASAgAASFoAAUEIACUEAACAhAASAgAASEoAAQEIACUEAACApBASggAASAgAAQEIACUEAACAhBASAgAAWggAAQEIICQEAACkBBASAgAAWgoAAQEIICQFAACgABASAgAAWggAAUAIICQEAACkBBASAgBAWggAAUBAICQEAACkABASAABAWAgAAUAAICQEAICkABASgABASAgAAUhIICQAAICkABASgIBASAgAAUhIICQAAICEABASgIBAWAABAUgAICUBAICEIBASgIBAWAABAUgAICUAAICAIBACgABQSAABAQhAICUAAKCkIBICgABQSgABAQhAIAUAAICgJBICAIBQSAABAUBIIAUBAKCAIBICAIBQCAIBAQBAIAQBAKCAIBICAIBACAABAUBAJAQBAKAAIBICgIBACAABAQBAJAQBAKAAABICAIBACAABQQBAJAQBAIAAABICAIBICAABQABAJAQBAIAAIBICAIBICAIBAABAJAQBAIAAIBICAIBICAIBQABAJAQBAIAAEBIAAIBICAIBQAAAJAQBAKAAFBKAAIBICAIBQAAAJAABAKAAFBKAAABICAIBQAAoJAABAIAAFBIAAABICAABQAAoJAABAIAAFBIAAABYAAABQAgoJAABAIAAFBIAAEBYAgABAAgoJAAAAKAAEAIAAEBIAAIBAAAgJAAAAIAAEAIAAEBIAAIBAAggJAAAgIAAEAIAAEBIAAIBAAAgBAAAgKAAEAIAAEBIAAABAAAgBAAAgIAAEAIAAEBIAAEBAAAgBAAAgIAgEAIAAEBIAAEBAAAgBAAAgIAEEgIAAEAIAAEBAAAgBAAAgIAAEgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
-      near: 'AAAAAAAA/P//////////HwAAAAAAAP7//////////wMAAAAAAAD//////////38AAAAAAADA//////////8PAAAAAAAAAP//////////AQAAAAAAAID/////////PwAAAAAAAAAA/////////wcAAAAAAAAAwP////////8AAAAAAAAAAPD///////8fAAAAAAAAAAD8////////AwAAAAAAAAAA/v//////fwAAAAAAAAAAwP///////w8AAAAAAAAAAPD///////8BAAAAAAAAAAD2//////8/AAAAAAAAAAAA/v//////BwAAAAAAAAAA8P///////wAAAAAAAAAAAP7//////x8AAAAAAAAAAMD///////8DAAAAAAAAAAD4//////9/AAAAAAAAAAAA////////DwAAAAAAAAAAwP///////wEAAAAAAAAAAPz//////z8AAAAAAAAAAAD///////8HAAAAAAAAAADw////////AAAAAAAAAAAA/P//////HxgABgAAAAAAwP////////MH4AEAAAAAAPD///////9/QH8AAAAAAAD/////////A+AfAAAAAADA/////////7/xQAAAAAAA/P//////////BBwA4AAAAP//////////f67/wD8AAOD//////////2/y//8fAAD8///////////+////PwDA/////////////////w8AwP////////////////8fAPj/////////////////BwD4/////////////////wAA/P///////////////z8AAPD///////////////8PAADg////////////////DwAA8P///////////////wcAAPz///////////////8BAAD+//////////////8fAACA////////////////BwAAgP//////////////fwAAAOD//////////////w8AAADw//////////////8DAAAA/J///////////ztwAAAAAPjA+P///////88DAAAAAACA8f////////8PAAAAAAAAesL///////93AAAAAAAA8D/8////////DwAAAAAAAP6H/////////x8AAAAAAOAf//////////8PAAAAAADw8///////////AQAAAAAAAPj/////////PwAAAAAAAOD//////////wcAAAAAAGDP/////////48AAAAAAAD4/P////////8HAAAAAAAAwP//////////MQAAAAAAAPj/////////fw8AAAAAAOD///////////8DAAAAAADA//////////8/AAAAAAAA/P//////////DwAAAAAAgP//////////vwMAAAAAAPj//////////98BAAAAAAD4//////////8/AAAAAAAA////////////DwAAAAAAwP///////////wMAAAAAAPD///////////8AAAAAAAD8//////////8fAAAAAACA////////////BwAAAAAA4P//////////fwAAAAAAAPz//////////x8AAAAAAID///////////8DAAAAAADw////////////AAAAAAAA/v//////////HwAAAAAAwP///////////wcAAAAAAPj//////////38AAAAAAAD///////////8fAAAAAADg////////////AwAAAAAA/P//////////fwAAAAAAgP///////////wcAAAAAAPD///////////8BAAAAAAD+//////////8fAAAAAADA////////////AwAAAAAA+P//////////fwAAAAAAAA==' };
-    function bits(b64) { var s = atob(b64); return function (i) { return s.charCodeAt(i >> 3) >> (i & 7) & 1; }; }
-    function lattice(n, b64) {
-      var on = bits(b64), out = [], ga = Math.PI * (3 - Math.sqrt(5));
-      for (var i = 0; i < n; i++) if (on(i)) {
-        var z = 1 - (2 * i + 1) / n, r = Math.sqrt(1 - z * z), o = (i * ga + Math.PI) % (2 * Math.PI) - Math.PI;
-        out.push(r * Math.cos(o), r * Math.sin(o), z);
+    /* ---- the land: three grids of land or sea, coarse for the world, finer for Europe, finest round the Channel ---- */
+    var DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_', VALUE = {};
+    DIGITS.split('').forEach(function (c, i) { VALUE[c] = i; });
+    map.land.forEach(function (m) {   /* run lengths, sea first; a digit of 32 or more means the number carries on */
+      var on = new Uint8Array(m.w * m.h), at = 0, fill = 0, n = 0, shift = 0;
+      for (var i = 0; i < m.runs.length; i++) {
+        var v = VALUE[m.runs[i]]; n |= (v & 31) << shift; shift += 5;
+        if (v < 32) { if (fill) on.fill(1, at, at + n); at += n; fill ^= 1; n = shift = 0; }
       }
-      return out;
-    }
-    var far = lattice(MAP.n1, MAP.globe), mid = lattice(MAP.n2, MAP.mid), near = [];
-    (function () {
-      var on = bits(MAP.near);
-      for (var y = 0; y < MAP.rows; y++) for (var x = 0; x < MAP.cols; x++) if (on(y * MAP.cols + x)) {
-        var p = vec(MAP.la0 + y * MAP.sy, MAP.lo0 + (x + (y % 2) * 0.5) * MAP.sx); near.push(p[0], p[1], p[2]);
-      }
-    })();
-    var line = [];
-    for (var k = 0; k < CEBU; k += 50) line.push(k);
-    line.push(DOVER, CALAIS, CEBU); line.sort(function (a, b) { return a - b; });
-    var path = line.map(point);
-
+      m.on = on;
+    });
     var css = getComputedStyle(document.documentElement);
     function token(n) { return css.getPropertyValue(n).trim(); }
     var INK = token('--ink'), TEAL = token('--teal'), PLUM = token('--plum'), PAPER = token('--bg');
-    var g = canvas.getContext('2d'), W = 0, H = 0;
-    var cam = { c: STOPS[0], lr: 9 }, view = { c: STOPS[0], lr: 9 }, km = 0, dragged = false;
+    var g = canvas.getContext('2d'), W = 0, H = 0, DPR = 1;
+    var under = document.createElement('canvas'), ug = under.getContext('2d', { willReadFrequently: true }), drawn = '';   /* the land, kept while the view stands still */
+    var sheet = null, dots = null, BLANK = 0;   /* its pixels: always teal, only how solid each one is changes */
+    (function () { ug.fillStyle = TEAL; ug.fillRect(0, 0, 1, 1); var c = ug.getImageData(0, 0, 1, 1).data; BLANK = c[2] << 16 | c[1] << 8 | c[0]; })();
+    var cam = { c: way.P[0], lr: 9 }, view = { c: way.P[0], lr: 9 }, km = 0, pos = 0, dragged = false;
+    var grid = null, last = null, mix = 1;   /* how fine the specks are, and the change from one fineness to the next */
 
     function step(a, x, y) { x = Math.max(0, Math.min(1, (a - x) / (y - x))); return x * x * (3 - 2 * x); }
-    /* where to look from, and how close, to fit the line so far */
+    /* where to look from, and how close, to fit the way travelled so far */
     function aim(total) {
-      var ext = Math.min(total, CEBU), span = Math.max(ext, 230), half = span / 2 / EARTH, S = Math.min(W, H);
-      var fit = Math.log(S * 0.37 / Math.sin(half)), roomy = Math.log(S * 1.3), t = step(span, 400, 1500);
-      view.c = point(ext / 2);
-      view.lr = t < 1 ? fit + (Math.min(fit, roomy) - fit) * t : Math.min(fit, roomy);
+      var to = Math.min(total, way.km), cap = wider(way.caps[index(to)], point(to)), S = Math.min(W, H);
+      view.c = cap.c;
+      var fit = 0.37 / Math.sin(Math.min(Math.PI / 2, Math.max(cap.r, 0.018)));
+      view.lr = Math.log(S * Math.min(fit, Math.max(0.46, 0.46 + (fit - 0.68) * 1.7)));   /* once the ball nearly fits, show the whole of it */
     }
+    function axes(c) { var e = unit([-c[1], c[0], 0]); return { e: e, n: [c[1] * e[2] - c[2] * e[1], c[2] * e[0] - c[0] * e[2], c[0] * e[1] - c[1] * e[0]] }; }
+
+    /* Specks sit on rows of latitude, evenly spaced and fixed to the ground. Fineness goes up in steps of root two, so
+       the gaps on screen stay about the same however close the view is, and only what is in view is worked out. They are
+       painted pixel by pixel: thousands of short round strokes a frame are too slow for a phone. */
+    function specks(level, alpha) {
+      var R = Math.exp(cam.lr), c = cam.c, gap = Math.pow(2, -level / 2), px = R * gap * RAD;
+      var la0 = Math.asin(c[2]), lo0 = Math.atan2(c[1], c[0]) / RAD, s0 = Math.sin(la0), c0 = Math.cos(la0);
+      var seen = Math.asin(Math.min(0.9992, Math.sqrt(W * W + H * H) / 2 / R)), cx = W / 2, cy = H / 2, long = px * 0.56, thick = Math.min(1, px * 0.16);
+      var top = Math.min(89, (la0 + seen) / RAD), j = Math.max(Math.ceil(-83 / gap), Math.ceil((la0 - seen) / RAD / gap));
+      for (; j * gap <= top; j++) {
+        var lat = j * gap, sl = Math.sin(lat * RAD), cl = Math.cos(lat * RAD), n = Math.max(1, Math.round(360 * cl / gap)), turn = 360 / n;
+        var reach = Math.sin(seen) / cl, half = Math.abs(la0) + seen > Math.PI / 2 || reach >= 1 ? 180 : Math.asin(reach) / RAD + turn;
+        var off = j & 1 ? 0.5 : 0, i = Math.ceil((lo0 - half) / turn - off), end = half === 180 ? i + n : Math.floor((lo0 + half) / turn - off) + 1;
+        var maps = map.land.filter(function (m) { m.row = Math.floor((lat - m.la) / m.step); return m.row >= 0 && m.row < m.h; });
+        var o = ((i + off) * turn - lo0) * RAD, so = Math.sin(o), co = Math.cos(o), st = Math.sin(turn * RAD), ct = Math.cos(turn * RAD);
+        for (; i < end; i++) {
+          var sin = so, cos = co; so = sin * ct + cos * st; co = cos * ct - sin * st;
+          var z = sl * s0 + cl * cos * c0;
+          if (z < 0.05) continue;
+          var x = cx + R * cl * sin, y = cy - R * (sl * c0 - cl * cos * s0);
+          if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue;
+          var lon = (i + off) * turn, on = 0;
+          if (lon > 180) lon -= 360; else if (lon < -180) lon += 360;
+          for (var k = 0; k < maps.length; k++) {   /* the finest grid that covers this spot */
+            var m = maps[k], col = Math.floor((lon - m.lo) / m.step);
+            if (col >= 0 && col < m.w) { on = m.on[m.row * m.w + col]; break; }
+          }
+          /* short dashes of mixed length, as on the homepage, fainter towards the edge of the ball */
+          if (on) dash(x * DPR, y * DPR, long * (0.5 + ((i * 7 + j * 3) % 10 + 10) % 10 / 10) / 2 * DPR, thick * DPR, alpha * 255 * Math.max(0.3, Math.min(0.85, z * 1.25)));
+        }
+      }
+    }
+    function dash(x, y, half, r, a) {   /* a short line with round ends, smooth at the edges */
+      var w = under.width, h = under.height;
+      for (var v = Math.max(0, Math.floor(y - r)), last = Math.min(h - 1, Math.floor(y + r)); v <= last; v++) {
+        var cover = Math.min(v + 1, y + r) - Math.max(v, y - r), dy = Math.min(r, Math.abs(v + 0.5 - y)), l = half + Math.sqrt(r * r - dy * dy) * 0.9;
+        for (var u = Math.max(0, Math.floor(x - l)), stop = Math.min(w - 1, Math.floor(x + l)); u <= stop; u++) {
+          var q = v * w + u, solid = a * cover * Math.min(1, u + 1 - x + l, x + l - u);
+          if (solid > dots[q] >>> 24) dots[q] = BLANK | solid << 24;
+        }
+      }
+    }
+    function ground() {
+      var want = Math.floor(2 * Math.log(Math.exp(cam.lr) * RAD / Math.max(4.6, Math.min(5.6, W * 0.0125))) / Math.LN2);
+      if (grid === null) grid = want;
+      if (want !== grid && mix >= 1) { last = grid; grid = want; mix = 0; }
+      var key = [cam.lr.toFixed(5), cam.c.map(function (x) { return x.toFixed(6); }), W, H, grid, mix].join();
+      if (key === drawn) return;
+      drawn = key;
+      dots.fill(BLANK);
+      if (mix < 1) specks(last, 1 - mix);
+      specks(grid, mix);
+      ug.putImageData(sheet, 0, 0);
+    }
+
     function draw() {
       if (!W) return;
-      var R = Math.exp(cam.lr), c = cam.c, e = unit([-c[1], c[0], 0]);
-      var n = [c[1] * e[2] - c[2] * e[1], c[2] * e[0] - c[0] * e[2], c[0] * e[1] - c[1] * e[0]];
-      var cx = W / 2, cy = H / 2;
+      ground();
+      var R = Math.exp(cam.lr), c = cam.c, ax = axes(c), e = ax.e, n = ax.n, cx = W / 2, cy = H / 2;
       function put(p) { return { x: cx + R * dot(p, e), y: cy - R * dot(p, n), z: dot(p, c) }; }
       g.clearRect(0, 0, W, H);
-      g.lineCap = 'round';
-      var ball = 1 - step(cam.lr, Math.log(W * 0.7), Math.log(W * 2));
+      var ball = 1 - step(cam.lr, Math.log(W * 0.55), Math.log(W));
       if (ball > 0) {   /* the sea: a pale disc that comes in as the view pulls out, so the globe reads as a ball */
         g.globalAlpha = ball; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = PAPER; g.fill();
       }
-      function land(pts, alpha, len) {
-        if (alpha < 0.02) return;
-        g.strokeStyle = TEAL; g.lineWidth = Math.min(2, len * 0.62);
-        for (var b = 0; b < 3; b++) {   /* fainter towards the edge of the ball */
-          g.globalAlpha = alpha * [0.3, 0.55, 0.85][b];
-          g.beginPath();
-          for (var i = 0; i < pts.length; i += 3) {
-            var x = pts[i], y = pts[i + 1], z = pts[i + 2], depth = x * c[0] + y * c[1] + z * c[2];
-            if (depth < 0.04 || (depth < 0.35 ? 0 : depth < 0.65 ? 1 : 2) !== b) continue;
-            var sx = cx + R * (x * e[0] + y * e[1]), sy = cy - R * (x * n[0] + y * n[1] + z * n[2]);
-            if (sx < -6 || sy < -6 || sx > W + 6 || sy > H + 6) continue;
-            var l = len * (0.5 + (i * 7 % 10) / 10) / 2;   /* the homepage's specks: short dashes of mixed length */
-            g.moveTo(sx - l, sy); g.lineTo(sx + l, sy);
-          }
-          g.stroke();
-        }
-      }
-      var close = step(cam.lr, Math.log(W * 7), Math.log(W * 13)), wide = step(cam.lr, Math.log(W * 0.62), Math.log(W * 0.95));
-      /* dashes sized to the gaps between points, so rows never run together on a small screen */
-      land(far, 1 - wide, Math.min(3, R * 0.011)); land(mid, wide * (1 - close), Math.min(4, R * 0.006)); land(near, close, Math.min(4, R * 0.00026));
+      g.globalAlpha = 1; g.drawImage(under, 0, 0, W, H);
 
-      function trace(from, to, colour, width, alpha) {
-        g.globalAlpha = alpha; g.strokeStyle = colour; g.lineWidth = width; g.lineJoin = 'round';
+      function piece(from, to) {
         g.beginPath();
         var down = false;
         function go(p) { p = put(p); if (p.z < 0) { down = false; return; } if (down) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); down = true; }
         go(point(from));
-        for (var i = 0; i < line.length; i++) if (line[i] > from && line[i] < to) go(path[i]);
+        for (var i = index(from) + 1; i < way.K.length && way.K[i] < to; i++) if (way.K[i] > from) go(way.P[i]);
         go(point(to)); g.stroke();
       }
-      var laps = Math.floor(km / CEBU), rest = km - laps * CEBU, here = laps % 2 ? CEBU - rest : rest;
-      trace(0, CEBU, INK, 1, 0.35);
-      if (laps) trace(0, CEBU, PLUM, 5, 0.45);   /* a finished crossing */
-      if (rest > 0.5) trace(laps % 2 ? here : 0, laps % 2 ? CEBU : here, PLUM, 3, 1);
+      function trace(from, to, colour, width, alpha) {   /* land in a line, a crossing in dots, as on a paper map */
+        g.globalAlpha = alpha; g.strokeStyle = colour; g.lineWidth = width; g.lineJoin = g.lineCap = 'round';
+        var at = from;
+        way.sea.forEach(function (s) {
+          var a = Math.max(at, s[0]), b = Math.min(to, s[1]);
+          if (a >= b) return;
+          if (a > at) piece(at, a);
+          g.setLineDash([0.1, Math.max(4, width * 2.2)]); piece(a, b); g.setLineDash([]);
+          at = b;
+        });
+        if (to > at) piece(at, to);
+      }
+      var laps = Math.floor(pos / way.km), rest = pos - laps * way.km, here = laps % 2 ? way.km - rest : rest;
+      if (laps) trace(0, way.km, PLUM, 5, 0.45);   /* a finished crossing */
+      else trace(0, way.km, INK, 1.5, 0.45);
+      if (rest > 0.5) trace(laps % 2 ? here : 0, laps % 2 ? way.km : here, PLUM, 3, 1);
 
-      function dotAt(p, r, fill) {
-        p = put(p); if (p.z < 0) return p;
-        g.globalAlpha = 1; g.beginPath(); g.arc(p.x, p.y, r + 2, 0, 7); g.fillStyle = PAPER; g.fill();
+      function dotAt(p, r, fill, alpha) {
+        g.globalAlpha = alpha; g.beginPath(); g.arc(p.x, p.y, r + 2, 0, 7); g.fillStyle = PAPER; g.fill();
         g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fillStyle = fill; g.fill();
-        return p;
       }
-      function name(stop, text, dx, dy, align, alpha) {
-        var p = dotAt(STOPS[stop], alpha > 0.02 ? 3.5 : 0, INK);
-        if (p.z < 0 || alpha < 0.02) return;
-        g.globalAlpha = alpha; g.font = '600 14px "Bricolage Grotesque", sans-serif'; g.textAlign = align;
-        g.lineWidth = 4; g.strokeStyle = PAPER; g.lineJoin = 'round'; g.strokeText(text, p.x + dx, p.y + dy);
-        g.fillStyle = INK; g.fillText(text, p.x + dx, p.y + dy);
-      }
-      name(0, 'London', 0, -13, 'center', 1);
-      if (close > 0.02) { name(1, 'Dover', -10, 18, 'right', close); name(2, 'Calais', 10, 18, 'left', close); }
-      if (close < 0.98) name(3, 'Cebu', 10, 16, 'left', 1 - close);
-      dotAt(point(here), 7, PLUM);
+      /* names: the most important first, each on a side that clears the dot, the edge, the names before it and, if it can, the line */
+      var me = put(point(here)), taken = [[me.x - 9, me.y - 9, me.x + 9, me.y + 9]], shown = [], edge = W * 0.04, moving = false;
+      var road = way.P.map(put).filter(function (p) { return p.z > 0 && p.x > 0 && p.y > 0 && p.x < W && p.y < H; });
+      g.font = '600 14px "Bricolage Grotesque", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      way.stops.forEach(function (s) {
+        var p = put(s.p), w = s.w || (s.w = g.measureText(s.name).width), spot = null;
+        var crowded = p.z < 0.12 || shown.some(function (q) { return Math.abs(q.x - p.x) + Math.abs(q.y - p.y) < 36; });
+        if (!crowded) [[-w / 2, -17], [10, 0], [-w / 2, 17], [-w - 10, 0], [10, -11], [-w - 10, 11]].forEach(function (o, i) {
+          if (s.a > 0.05 ? s.side !== i : spot && spot.clear) return;   /* a name keeps its side while it shows */
+          var r = [p.x + o[0] - 3, p.y + o[1] - 9, p.x + o[0] + w + 3, p.y + o[1] + 9];
+          if (r[0] < edge || r[1] < edge || r[2] > W - edge || r[3] > H - edge) return;
+          if (taken.some(function (t) { return r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]; })) return;
+          r.clear = !road.some(function (q) { return q.x > r[0] && q.x < r[2] && q.y > r[1] && q.y < r[3]; });
+          if (!spot || r.clear) { spot = r; s.side = i; s.o = o; }
+        });
+        if (spot) { taken.push(spot, [p.x - 6, p.y - 6, p.x + 6, p.y + 6]); shown.push(p); }
+        var to = spot ? 1 : 0;
+        s.a = quick || Math.abs(to - s.a) < 0.02 ? to : s.a + (to - s.a) * 0.22;
+        if (s.a !== to) moving = true;
+        if (s.a < 0.02 || p.z < 0) return;
+        dotAt(p, 3.5, INK, s.a);
+        g.globalAlpha = s.a; g.lineWidth = 4; g.strokeStyle = PAPER; g.lineJoin = 'round'; g.strokeText(s.name, p.x + s.o[0], p.y + s.o[1]);
+        g.fillStyle = INK; g.fillText(s.name, p.x + s.o[0], p.y + s.o[1]);
+      });
+      if (me.z > 0) dotAt(me, 7, PLUM, 1);
       g.globalAlpha = 1;
+      return moving;
     }
 
-    /* One go: the first crossing speeds up as the view pulls out, then the laps at an even pace. Nothing loops. */
-    var go = null, raf = 0, before = 0;
+    /* One go, under five seconds: the first crossing speeds up as the view pulls out, then the laps at an even pace.
+       A plane can do hundreds of laps; the dot shows the last few and the counter does the rest. Nothing loops. */
+    var go = null, raf = 0, before = 0, quick = true;
+    function reduced(total) { var over = total / way.km - 6; return over > 0 ? total - 2 * Math.ceil(over / 2) * way.km : total; }   /* whole trips off, so it ends in the same spot */
     function progress(t) {
-      var one = Math.min(go.km, CEBU), k = Math.max(0.01, Math.log(one / 90)), laps = Math.max(0, go.km - CEBU) / CEBU;
-      var t1 = 1.4 + k * 0.32, t2 = Math.min(2.4, laps * 0.6);
-      go.over = t >= t1 + t2;
-      if (go.over) return go.km;
-      return t < t1 ? one * (Math.exp(k * t / t1) - 1) / (Math.exp(k) - 1) : one + laps * CEBU * (t - t1) / t2;
+      var one = Math.min(go.km, way.km), k = Math.max(0.01, Math.log(one / 90)), end = reduced(go.km), laps = (end - one) / way.km;
+      var t1 = 1.4 + k * 0.28, t2 = Math.min(2, laps * 0.6), u = t2 ? Math.min(1, Math.max(0, (t - t1) / t2)) : 1;
+      if (t < t1) { km = pos = one * (Math.exp(k * t / t1) - 1) / (Math.exp(k) - 1); return; }
+      km = one + (go.km - one) * u; pos = one + (end - one) * u; go.over = u >= 1;
     }
     function frame(now) {
       raf = 0;
       var dt = Math.min(0.05, (now - before) / 1000 || 0.016); before = now;
-      if (go && !go.over) { go.t += dt; km = progress(go.t); aim(km); odo.textContent = num(km); }
+      if (go && !go.over) { go.t += dt; progress(go.t); aim(pos); odo.textContent = num(km); }
       var f = 1 - Math.exp(-dt / 0.08), left = Math.abs(view.lr - cam.lr) + 1 - dot(view.c, cam.c);
+      if (left < 1e-4 && !dragged) { cam.lr = view.lr; cam.c = view.c; left = 0; }
       cam.lr += (view.lr - cam.lr) * f;
       if (!dragged) cam.c = unit([0, 1, 2].map(function (i) { return cam.c[i] + (view.c[i] - cam.c[i]) * f; }));
-      draw();
-      if ((go && !go.over) || (!dragged && left > 1e-5)) raf = requestAnimationFrame(frame);
+      if (mix < 1) mix = Math.min(1, mix + dt / 0.16);
+      quick = false;
+      var moving = draw();
+      if ((go && !go.over) || (!dragged && left > 0) || mix < 1 || moving) raf = requestAnimationFrame(frame);
     }
     function wake() { if (!raf) { before = performance.now(); raf = requestAnimationFrame(frame); } }
     function settle() {   /* the finished picture, with no journey */
-      go = null; aim(km); cam.c = view.c; cam.lr = view.lr; odo.textContent = num(km); draw();
+      go = null; aim(pos); cam.c = view.c; cam.lr = view.lr; odo.textContent = num(km); still();
     }
+    function still() { grid = null; mix = 1; quick = true; draw(); }
     function set(play) {
-      var verb = chosen(speedBar), f = FUEL[chosen(fuelBar)], total = f.h * SPEED[verb];
+      var verb = chosen(modeBar), m = MODE[verb], f = FUEL[chosen(fuelBar)], total = f.h * m.speed;
+      way = ROUTE[m.on]; way.stops.forEach(function (s) { s.a = 0; });
       var time = ' (' + (f.h < 100 ? duration(f.h * 60) : count(f.h, 'hour')) + ')';
-      var words = verb + ' for as long as ' + (/,$/.test(f.why) ? f.why.slice(0, -1) + time + ',' : f.why + time) + ' and ' + outcome(verb.toLowerCase(), total);
+      var words = verb + ' for as long as ' + (/,$/.test(f.why) ? f.why.slice(0, -1) + time + ',' : f.why + time) + ' and ' + outcome(verb.toLowerCase(), total, m.speed);
+      words = words.replace(/(\d) (?=hour|minute|km|times)/g, '$1\u00a0');   /* a figure never parts from its unit */
       if (say.textContent !== words) say.textContent = words;   /* the same words again would be read out again */
-      dragged = false; km = total;
+      note.textContent = num(way.km) + NOTE[m.on];
+      dragged = false; km = total; pos = reduced(total);
       if (!play || calm()) return settle();
-      km = 0; go = { km: total, t: 0, over: false };
+      km = pos = 0; go = { km: total, t: 0, over: false };
       wake();
     }
     chips(fuelBar, function () { seen = true; set(true); });
-    chips(speedBar, function () { seen = true; set(true); });
+    chips(modeBar, function () { seen = true; set(true); });
 
     /* spin it: sideways and up or down with a mouse, sideways on a touch screen so the page still scrolls */
     var hold = null;
@@ -351,22 +440,27 @@
       lon -= (e.clientX - hold.x) / R / Math.max(0.3, Math.cos(lat));
       if (e.pointerType === 'mouse') lat = Math.max(-1.3, Math.min(1.3, lat + (e.clientY - hold.y) / R));
       hold = { x: e.clientX, y: e.clientY };
-      cam.c = vec(lat * 180 / Math.PI, lon * 180 / Math.PI); dragged = true;
-      if (!raf) draw();
+      cam.c = vec(lat / RAD, lon / RAD); dragged = true;
+      wake();   /* one drawing a frame, however fast the pointer reports */
     });
     ['pointerup', 'pointercancel'].forEach(function (n) { canvas.addEventListener(n, function () { hold = null; }); });
 
     function size() {
-      var w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || (w === W && h === H)) return;
-      W = w; H = h; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = w; H = h; canvas.width = under.width = Math.round(w * DPR); canvas.height = under.height = Math.round(h * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      sheet = ug.createImageData(under.width, under.height); dots = new Uint32Array(sheet.data.buffer); drawn = '';
       if (go && !go.over) return;
-      if (dragged) draw(); else settle();
+      if (dragged) still(); else settle();
     }
     var seen = false;
     set(false); size();
     new ResizeObserver(size).observe(canvas);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!raf) draw(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
+      Object.keys(ROUTE).forEach(function (k) { ROUTE[k].stops.forEach(function (s) { s.w = 0; }); });
+      if (!raf) draw();
+    });
     var io = new IntersectionObserver(function (es) {   /* sets off once, when it is first in view */
       if (!es[0].isIntersecting) return;
       io.disconnect();
@@ -400,18 +494,20 @@
     }
     d.years.forEach(function (y) {
       var li = el('li'), b = el('button', 'yc'); b.type = 'button'; b.dataset.v = y.year;
-      b.setAttribute('aria-label', y.year + ': ' + num(y.hours) + ' hours, ' + y.artist.name + ' most played');
       b.style.setProperty('--h', y.hours / top.hours);
-      b.appendChild(el('span', 'yc-n', num(y.hours) + (y === top ? ' hours' : '')));
-      b.appendChild(art(y.artist.image, 'yc-face', 56));
+      var hours = el('span', 'yc-n', num(y.hours));
+      hours.appendChild(el('span', y === top ? '' : 'sr-only', ' hours'));
+      b.appendChild(hours);
+      b.appendChild(small(art(y.artist.image, 'yc-face', 56), y.artist.image));
       b.appendChild(el('span', 'yc-bar'));
       b.appendChild(el('span', 'yc-year', String(y.year)));
+      b.appendChild(el('span', 'sr-only', ', mostly ' + y.artist.name));
       b.addEventListener('click', function () { show(y); });
       li.appendChild(b); chart.appendChild(li);
     });
     show(top);
     var on = $('[aria-pressed="true"]', chart);   /* on a phone the chart scrolls sideways: start with the chosen year in the middle */
-    chart.scrollLeft = on.offsetLeft + on.offsetWidth / 2 - chart.clientWidth / 2;
+    if (chart.scrollWidth > chart.clientWidth) chart.scrollLeft = on.offsetLeft + on.offsetWidth / 2 - chart.clientWidth / 2;
   }
 
   /* ---------- Which have I played more? ---------- */
@@ -425,7 +521,6 @@
         if (a !== b && a.artist !== b.artist && gap >= 1.15 && (tries > 150 || (used.indexOf(a) < 0 && used.indexOf(b) < 0))) break;
       }
       used = used.concat(a, b).slice(-10);
-      [a, b].forEach(function (s) { new Image().src = s.image; });
       return [a, b];
     }
     function answer(i) {
@@ -436,13 +531,14 @@
         btn.disabled = true;
         side.classList.toggle('is-more', s === more);
         var line = el('p', 'pair-n', count(s.plays, 'play') + ' ');
-        line.appendChild(link(s.url, 'text-link', 'Open in Spotify')); line.lastChild.setAttribute('aria-label', 'Open ' + s.name + ' in Spotify');
+        var open = link(s.url, 'text-link', 'Open in Spotify'); open.appendChild(el('span', 'sr-only', ': ' + s.name)); line.appendChild(open);
         side.appendChild(line);
       });
       said.textContent = (right ? 'Right. ' : 'No, ') + more.name + (right ? ' wins, ' : ' wins, ') + more.plays + ' to ' + less.plays + '.' +
         (right && run > 1 ? ' That\'s ' + run + ' in a row.' : !right && best > 1 ? ' Your best run is ' + best + '.' : '');
       next.hidden = false; next.focus({ preventScroll: true });
       following = pick();
+      following.forEach(function (s) { new Image().src = s.image; });   /* fetched while you read the answer */
     }
     function deal(first) {
       now = following || pick(); following = null;

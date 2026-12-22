@@ -65,7 +65,9 @@
       var t = d.track;
       box.textContent = '';
       var card = el('div', 'np' + (d.playing ? ' is-playing' : ''));
-      card.appendChild(art(t.album && t.album.image, 'np-art', 96));
+      var cover = art(t.album && t.album.image, 'np-art', 96);
+      if (box.dataset.nowPlaying === 'first') cover.loading = 'eager';   /* top of the page: never wait for it */
+      card.appendChild(cover);
       var text = el('div', 'np-text');
       var state = el('p', 'np-state');
       if (d.playing) {

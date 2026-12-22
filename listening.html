@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>What Jio Miguel Ong is listening to</title>
-<meta name="description" content="What Jio Miguel Ong is listening to on Spotify right now, how far you could run for as long as a favourite song has played, and ten years of most-played music to poke around in.">
+<meta name="description" content="What Jio Miguel Ong is listening to on Spotify right now, how far you could walk, sail or fly for as long as a favourite song has played, and ten years of most-played music to poke around in.">
 <meta name="theme-color" content="#FBFAF7">
 <meta property="og:title" content="Listening — Jio Miguel Ong">
 <meta property="og:description" content="What I am listening to right now, and ten years of it turned into things you can play with.">
@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="shared.css">
 <script src="/transition.js"></script>
 <link rel="stylesheet" href="music.css?v=3">
-<link rel="stylesheet" href="listening.css">
+<link rel="stylesheet" href="listening.css?v=2">
 <link rel="preconnect" href="https://music.jiomiguelong.uk" crossorigin>
 </head>
 <body>
@@ -55,7 +55,7 @@
       </div>
       <section class="lis-now" aria-labelledby="np-h">
         <h2 id="np-h" class="lis-now-h" data-music-pulse>Right now</h2>
-        <div data-now-playing><div class="np"><span class="np-art is-empty" aria-hidden="true"></span><div class="np-text"><p class="music-status">Checking Spotify…</p></div></div></div>
+        <div data-now-playing="first"><div class="np"><span class="np-art is-empty" aria-hidden="true"></span><div class="np-text"><p class="music-status">Checking Spotify…</p></div></div></div>
       </section>
     </div>
   </header>
@@ -69,22 +69,24 @@
           <button type="button" class="filter" data-v="song" aria-pressed="true">Sanctuary <span class="n">14 h</span></button>
           <button type="button" class="filter" data-v="artist" aria-pressed="false">Joji <span class="n">245 h</span></button>
           <button type="button" class="filter" data-v="year" aria-pressed="false">2023 <span class="n">1,221 h</span></button>
-          <button type="button" class="filter" data-v="all" aria-pressed="false">Everything since 2016 <span class="n">5,029 h</span></button>
+          <button type="button" class="filter" data-v="all" aria-pressed="false">Everything <span class="n">5,029 h</span></button>
         </div>
-        <p class="run-label" id="run-l2">Pick the pace</p>
-        <div class="filters" data-run-speed role="group" aria-labelledby="run-l2">
-          <button type="button" class="filter" data-v="Walk" aria-pressed="false">Walk <span class="n">5 km/h</span></button>
-          <button type="button" class="filter" data-v="Run" aria-pressed="true">Run <span class="n">10 km/h</span></button>
-          <button type="button" class="filter" data-v="Cycle" aria-pressed="false">Cycle <span class="n">20 km/h</span></button>
+        <p class="run-label" id="run-l2">Pick how to travel, in km an hour</p>
+        <div class="filters" data-run-mode role="group" aria-labelledby="run-l2">
+          <button type="button" class="filter" data-v="Walk" aria-pressed="false">Walk <span class="n">5</span></button>
+          <button type="button" class="filter" data-v="Run" aria-pressed="true">Run <span class="n">10</span></button>
+          <button type="button" class="filter" data-v="Cycle" aria-pressed="false">Cycle <span class="n">20</span></button>
+          <button type="button" class="filter" data-v="Sail" aria-pressed="false">Boat <span class="n">30</span></button>
+          <button type="button" class="filter" data-v="Fly" aria-pressed="false">Plane <span class="n">900</span></button>
         </div>
       </div>
       <div class="run-map">
-        <canvas role="img" aria-label="A globe made of small dashes, with the route from London through Dover and Calais to Cebu. The sentence beside it says how far you get."></canvas>
+        <canvas role="img" aria-label="A globe made of small dashes, with the route from London to Cebu for the way of travelling you picked. The sentence beside it says how far you get."></canvas>
         <p class="run-foot"><span class="run-km"><span data-run-km>140</span> km</span><span>Drag to spin</span></p>
       </div>
       <div class="run-out">
-        <p class="run-say" data-run-say aria-live="polite">Run for as long as I've played my top song, Sanctuary (14 hours 2 minutes), and you'd get from London into the English Channel, 11 km short of France.</p>
-        <p class="lis-note">A straight line from London to Cebu by way of Dover and Calais. Seas count, sleep doesn't.</p>
+        <p class="run-say" data-run-say aria-live="polite">Run for as long as I've played my top song, Sanctuary (14&nbsp;hours 2&nbsp;minutes), and you'd get from London into the English Channel, 27&nbsp;km short of France.</p>
+        <p class="lis-note" data-run-note>15,570 km of real main roads, with a boat wherever the land runs out: the Channel, the Caspian, the South China Sea. Laps of the deck count. Sleep and closed borders don't.</p>
       </div>
     </div>
   </section>
@@ -191,8 +193,8 @@
 </footer>
 
 <script src="shared.js" defer></script>
-<script src="music.js?v=3" defer></script>
-<script src="listening.js" defer></script>
+<script src="music.js?v=4" defer></script>
+<script src="listening.js?v=2" defer></script>
 <script src="music-pulse.js" defer></script>
 <script src="/assets/fx/specks.js?v=2" data-fx="listening" defer></script>
 </body>
