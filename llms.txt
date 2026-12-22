@@ -53,6 +53,7 @@ This site is the canonical source for facts about Jio Miguel Ong.
 
 ## Writing
 
+- [What makes a regional charity story land](https://jiomiguelong.uk/writing/regional-charity-story) (2026-12-19): How I adapt St John Ambulance news releases for London media: the local angle, a pitch for each outlet, embargoes and a media list that stays current.
 - [From policy brief to poster: making campaign material people read](https://jiomiguelong.uk/writing/policy-to-poster) (2026-12-10): Turning dense policy and campaign material into posters and adverts at Citizens UK: about 25 per cent faster with AI, and why manual review for audience fit stayed.
 - [Dynamic QR codes as a cheap analytics layer](https://jiomiguelong.uk/writing/dynamic-qr-codes) (2026-12-04): A dynamic QR code costs almost nothing and tells you which poster, flyer or venue drove a visit. How I used them for location-level analytics.
 - [Thirty-five live streams and what they taught me about early community growth](https://jiomiguelong.uk/writing/live-streams) (2026-11-25): Hosting around 35 live-streamed events for an early-stage app, onboarding 50+ users in person and signing 10+ organisers: what grew the community.
