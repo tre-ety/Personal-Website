@@ -1,6 +1,6 @@
 /* Work: results confetti. When a case's results panel counts up its figures, the first figure to land throws a
    small handful of confetti, once per case: a beat for the numbers, not for every line. Only counted figures
-   (data-count) take part; worded results ("Informed", "Mayor of London") never do. The confetti stays inside the
+   (data-count) take part; worded results ("Informed", "Mayor of Tower Hamlets") never do. The confetti stays inside the
    panel (clipped to its rounded box), rises about 35px and is gone within about half a second; the text guard in
    specks.js keeps it off the captions. Colours: the two brand colours the panel is not, plus ink and paper, so it
    shows on the amber, plum and teal panels. The figures themselves are never touched.
