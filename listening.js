@@ -323,7 +323,7 @@
       var R = Math.exp(cam.lr), c = cam.c, ax = axes(c), e = ax.e, n = ax.n, cx = W / 2, cy = H / 2;
       function put(p) { return { x: cx + R * dot(p, e), y: cy - R * dot(p, n), z: dot(p, c) }; }
       g.clearRect(0, 0, W, H);
-      var ball = 1 - step(cam.lr, Math.log(W * 0.55), Math.log(W));
+      var ball = 1 - step(cam.lr, Math.log(W * 0.5), Math.log(W * 0.72));
       if (ball > 0) {   /* the sea: a pale disc that comes in as the view pulls out, so the globe reads as a ball */
         g.globalAlpha = ball; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = PAPER; g.fill();
       }
