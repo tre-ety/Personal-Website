@@ -47,6 +47,73 @@
     return img;
   }
 
+  /* ---------- Key words, underlined in pen ----------
+     The song, the place and the figure in each sentence get the stroke that Writing's titles get
+     (assets/fx/fx-writing.js): 2px dashes in ink with a few in teal, written left to right as each slides a few pixels
+     into place, then still. Here it is always on, on phones too, because these words are not links to hover. It is drawn
+     on a canvas of the sentence's own, in the clear band under the letters. key('...') marks a word; pen(p) gives back
+     the function that writes a sentence into p, from strings and nodes. */
+  function key(s) { return '\u0001' + s + '\u0002'; }
+  function pen(p) {
+    var cv = el('canvas', 'pen'), g = cv.getContext('2d'), PAD = 8, seen = false, marks = [], raf = 0, wide = 0, thick = 2;
+    cv.setAttribute('aria-hidden', 'true');
+    function lay(write) {
+      if (!seen) return;
+      if (cv.parentNode !== p) p.appendChild(cv);
+      var box = p.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), cs = getComputedStyle(p);
+      var size = parseFloat(cs.fontSize), k = Math.max(1, Math.sqrt(size / 27)), teal = cs.getPropertyValue('--lead-ink').trim();
+      wide = p.clientWidth; thick = 2 * k; marks = [];
+      cv.style.width = wide + PAD * 2 + 'px'; cv.style.height = p.clientHeight + PAD * 2 + 'px';
+      cv.width = Math.round((wide + PAD * 2) * dpr); cv.height = Math.round((p.clientHeight + PAD * 2) * dpr);
+      g.setTransform(dpr, 0, 0, dpr, PAD * dpr, PAD * dpr);
+      $$('.key', p).forEach(function (word) {
+        var ink = getComputedStyle(word).color;
+        [].forEach.call(word.getClientRects(), function (r) {
+          if (r.width < 5) return;
+          var n = Math.max(2, Math.round(r.width / (5 * k))), step = r.width / n;
+          for (var i = 0; i < n; i++) marks.push({
+            to: r.left - box.left + step * (i + 0.5), y: r.bottom - box.top + 0.5 - Math.max(0, size - 27) * 0.05,
+            half: (2 + Math.random() * 0.75) * k, tilt: (Math.random() - 0.5) * 0.08, ink: Math.random() < 0.78 ? ink : teal, v: 0
+          });
+        });
+      });
+      var t = performance.now(), gap = Math.min(5, 600 / marks.length);
+      marks.forEach(function (m, i) { m.x = write ? m.to - 6 : m.to; m.fade = write ? 0 : 1; m.at = write ? t + i * gap : 0; });
+      cancelAnimationFrame(raf); step(t);
+    }
+    function step(now) {
+      var busy = false;
+      g.clearRect(-PAD, -PAD, wide + PAD * 2, cv.height);
+      g.lineCap = 'round'; g.lineWidth = thick;
+      marks.forEach(function (m) {
+        if (now < m.at) { busy = true; return; }
+        m.fade = Math.min(1, m.fade + 0.25); m.v = (m.v + (m.to - m.x) * 0.2) * 0.6; m.x += m.v;
+        if (m.fade < 1 || Math.abs(m.v) > 0.03 || Math.abs(m.to - m.x) > 0.2) busy = true; else { m.x = m.to; m.v = 0; }
+        var dx = Math.cos(m.tilt) * m.half, dy = Math.sin(m.tilt) * m.half;
+        g.globalAlpha = 0.9 * m.fade; g.strokeStyle = m.ink;
+        g.beginPath(); g.moveTo(m.x - dx, m.y - dy); g.lineTo(m.x + dx, m.y + dy); g.stroke();
+      });
+      if (busy) raf = requestAnimationFrame(step);
+    }
+    var io = new IntersectionObserver(function (es) {   /* written when it is first read, not before */
+      if (!es[0].isIntersecting) return;
+      io.disconnect(); seen = true; lay(!calm());
+    }, { threshold: 0.6 });
+    io.observe(p);
+    new ResizeObserver(function () { if (p.clientWidth !== wide) lay(false); }).observe(p);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { lay(false); });
+    return function (parts) {
+      parts = [].concat(parts);
+      if (parts.length === 1 && p.textContent === parts[0].replace(/[\u0001\u0002]/g, '')) return;   /* the same words again would be read out again */
+      p.textContent = '';
+      parts.forEach(function (part) {
+        if (typeof part !== 'string') { p.appendChild(part); return; }
+        part.split(/[\u0001\u0002]/).forEach(function (s, i) { if (s) p.appendChild(i % 2 ? el('span', 'key', s) : document.createTextNode(s)); });
+      });
+      lay(!calm());
+    };
+  }
+
   var allTime = null;
   function history() {
     return allTime || (allTime = fetch('/listening-all-time.json').then(function (r) {
@@ -157,7 +224,7 @@
      main roads and sea crossings for walking, running and cycling, a cargo ship's lane for the boat, and the one-stop
      flight through Hong Kong for the plane. */
   function howFar(d, map) {
-    var box = $('[data-run]'), canvas = $('canvas', box), say = $('[data-run-say]', box), odo = $('[data-run-km]', box), note = $('[data-run-note]', box);
+    var box = $('[data-run]'), canvas = $('.run-map canvas', box), say = $('[data-run-say]', box), odo = $('[data-run-km]', box), note = $('[data-run-note]', box);
     var EARTH = 6371, RAD = Math.PI / 180;
     var MODE = {   /* km/h: a brisk walk, an easy run, a steady ride, a cargo ship at 16 knots, a jet at cruising height */
       Walk: { speed: 5, on: 'foot' }, Run: { speed: 10, on: 'foot' }, Cycle: { speed: 20, on: 'foot' },
@@ -170,12 +237,12 @@
     };
     var loud = d.years.reduce(function (a, b) { return b.hours > a.hours ? b : a; }), first = d.years[0].year;
     var FUEL = {
-      song: { h: d.topSong.hours, label: d.topSong.name, kind: 'Top song, ', why: 'I\'ve played my top song, ' + d.topSong.name + ',' },
-      artist: { h: d.topArtist.hours, label: d.topArtist.name, kind: 'Top artist, ', why: 'I\'ve played my top artist, ' + d.topArtist.name + ',' },
-      year: { h: loud.hours, label: String(loud.year), kind: 'Top year, ', why: 'I had music on in ' + loud.year },
-      all: { h: d.hours, label: 'Everything', kind: '', why: 'I\'ve had music on since ' + first }
+      song: { h: d.topSong.hours, label: d.topSong.name, kind: 'Top song, ', why: 'I\'ve played my top song, ' + key(d.topSong.name) + ',' },
+      artist: { h: d.topArtist.hours, label: d.topArtist.name, kind: 'Top artist, ', why: 'I\'ve played my top artist, ' + key(d.topArtist.name) + ',' },
+      year: { h: loud.hours, label: String(loud.year), kind: 'Top year, ', why: 'I had music on in ' + key(loud.year) },
+      all: { h: d.hours, label: 'Everything', kind: '', why: 'I\'ve had music on since ' + key(first) }
     };
-    var fuelBar = $('[data-run-fuel]', box), modeBar = $('[data-run-mode]', box);
+    var fuelBar = $('[data-run-fuel]', box), modeBar = $('[data-run-mode]', box), tell = pen(say);
     $$('button', fuelBar).forEach(function (b) {
       var f = FUEL[b.dataset.v];
       b.textContent = f.label + ' ';
@@ -210,26 +277,27 @@
     var DOVER = map.foot.sea[0][0], CALAIS = map.foot.sea[0][1];
     function index(km) { var a = 0, b = way.K.length - 2; while (a < b) { var m = (a + b + 1) >> 1; if (way.K[m] <= km) a = m; else b = m - 1; } return a; }
     function point(km) { var i = index(km); return between(way.P[i], way.P[i + 1], Math.min(1, (km - way.K[i]) / (way.K[i + 1] - way.K[i]))); }
-    function place(km) { return way.places.filter(function (p) { return p[0] <= km; }).pop()[1]; }
+    function place(km) { return way.places.filter(function (p) { return p[0] <= km; }).pop()[1].replace(/^(the )?(.*)$/, function (all, the, name) { return (the || '') + key(name); }); }
 
     var NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
-    function times(n) { return n === 1 ? '' : n === 2 ? ' twice' : ' ' + num(n) + ' times'; }
+    function times(n) { return n === 1 ? '' : ' ' + key(n === 2 ? 'twice' : num(n) + ' times'); }
+    var CEBU = key('Cebu') + ', where I\'m from, ';
     function outcome(verb, km, speed) {
       var laps = Math.floor(km / way.km), rest = km - laps * way.km, trips = Math.floor(laps / 2);
-      var spare = Math.round(rest / speed * 60), close = spare < 60 ? 'with ' + count(spare, 'minute') + ' to spare.' : '';
+      var spare = Math.round(rest / speed * 60), close = spare < 60 ? 'with ' + key(count(spare, 'minute')) + ' to spare.' : '';
       if (!laps) {
-        if (way === ROUTE.foot && km < DOVER) return 'you\'d still be in ' + place(km) + ', ' + num(DOVER - km) + ' km short of the sea.';
-        if (way === ROUTE.foot && km < CALAIS) return 'you\'d get from London into the English Channel, ' + num(CALAIS - km) + ' km short of France.';
+        if (way === ROUTE.foot && km < DOVER) return 'you\'d still be in ' + place(km) + ', ' + key(num(DOVER - km) + ' km') + ' short of the sea.';
+        if (way === ROUTE.foot && km < CALAIS) return 'you\'d get from London into the ' + key('English Channel') + ', ' + key(num(CALAIS - km) + ' km') + ' short of France.';
         return 'you\'d get from London as far as ' + place(km) + '.';
       }
       if (laps % 2) {
         var home = close || 'and get as far as ' + place(way.km - rest) + ' on the way home.';
-        return trips ? 'you\'d ' + verb + ' to Cebu, where I\'m from, and back' + times(trips) + ', reach Cebu once more ' + home
-          : 'you\'d reach Cebu, where I\'m from, ' + home;
+        return trips ? 'you\'d ' + verb + ' to ' + CEBU + 'and back' + times(trips) + ', reach Cebu once more ' + home
+          : 'you\'d reach ' + CEBU + home;
       }
       var short = way.km - rest;
-      return 'you\'d ' + verb + ' to Cebu, where I\'m from, and back' + times(trips) + (close ? ' ' + close :
-        ', then ' + (short < 100 ? 'fall ' + num(short) + ' km short of Cebu' : 'get as far as ' + place(rest)) + ' on the ' + (NTH[trips + 1] || 'next') + ' go.');
+      return 'you\'d ' + verb + ' to ' + CEBU + 'and back' + times(trips) + (close ? ' ' + close :
+        ', then ' + (short < 100 ? 'fall ' + key(num(short) + ' km') + ' short of Cebu' : 'get as far as ' + place(rest)) + ' on the ' + (NTH[trips + 1] || 'next') + ' go.');
     }
 
     /* ---- the land: three grids of land or sea, coarse for the world, finer for Europe, finest round the Channel ---- */
@@ -421,7 +489,7 @@
       var time = ' (' + (f.h < 100 ? duration(f.h * 60) : count(f.h, 'hour')) + ')';
       var words = verb + ' for as long as ' + (/,$/.test(f.why) ? f.why.slice(0, -1) + time + ',' : f.why + time) + ' and ' + outcome(verb.toLowerCase(), total, m.speed);
       words = words.replace(/(\d) (?=hour|minute|km|times)/g, '$1\u00a0');   /* a figure never parts from its unit */
-      if (say.textContent !== words) say.textContent = words;   /* the same words again would be read out again */
+      tell(words);
       note.textContent = num(way.km) + NOTE[m.on];
       turned(false); km = total; pos = reduced(total);
       if (!play || calm()) return settle();
@@ -490,14 +558,14 @@
     var chart = $('[data-years]'), panel = $('[data-year-detail]');
     var top = d.years.reduce(function (a, b) { return b.hours > a.hours ? b : a; });
     var head = el('div', 'yd-head'), name = el('p', 'yd-year display'), say = el('p', 'yd-say'), songs = null;
-    say.setAttribute('aria-live', 'polite');   /* the sentence stays put and changes its words, so a screen reader says them */
+    var tell = pen(say);
+    say.setAttribute('aria-live', 'polite'); say.setAttribute('aria-atomic', 'true');   /* the sentence stays put and changes its words, so a screen reader says them */
     head.appendChild(name); head.appendChild(say); panel.appendChild(head);
     function show(y) {
       $$('button', chart).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === String(y.year))); });
       name.textContent = y.year;
-      say.textContent = num(y.hours) + ' hours, or ' + duration(y.minutesADay) + ' a day. ';
-      say.appendChild(link(y.artist.url, 'text-link', y.artist.name));
-      say.appendChild(document.createTextNode(' came first with ' + count(y.artist.plays, 'play') + '.'));
+      tell([key(num(y.hours) + ' hours') + ', or ' + duration(y.minutesADay) + ' a day. ', link(y.artist.url, 'text-link', y.artist.name),
+        ' came first with ' + key(count(y.artist.plays, 'play')) + '.']);
       var ol = el('ol', 'yd-songs');
       y.songs.forEach(function (s) {
         var li = el('li'); li.appendChild(art(s.image, 'rank-art yd-art', 300));
@@ -529,7 +597,7 @@
   /* ---------- Which have I played more? ---------- */
   function pairs(d) {
     var box = $('[data-pair]'), said = $('[data-pair-say]'), next = $('[data-pair-next]');
-    var run = 0, best = 0, used = [], now = null, following = null;
+    var tell = pen(said), run = 0, best = 0, used = [], now = null, following = null;
     function pick() {
       for (var tries = 0; tries < 200; tries++) {
         var a = d.pairs[Math.floor(Math.random() * d.pairs.length)], b = d.pairs[Math.floor(Math.random() * d.pairs.length)];
@@ -550,8 +618,8 @@
         var open = link(s.url, 'text-link', 'Open in Spotify'); open.appendChild(el('span', 'sr-only', ': ' + s.name)); line.appendChild(open);
         side.appendChild(line);
       });
-      said.textContent = (right ? 'Right. ' : 'No, ') + more.name + (right ? ' wins, ' : ' wins, ') + more.plays + ' to ' + less.plays + '.' +
-        (right && run > 1 ? ' That\'s ' + run + ' in a row.' : !right && best > 1 ? ' Your best run is ' + best + '.' : '');
+      tell((right ? 'Right. ' : 'No, ') + key(more.name) + ' wins, ' + key(more.plays + ' to ' + less.plays) + '.' +
+        (right && run > 1 ? ' That\'s ' + run + ' in a row.' : !right && best > 1 ? ' Your best run is ' + best + '.' : ''));
       next.hidden = false; next.focus({ preventScroll: true });
       following = pick();
       following.forEach(function (s) { new Image().src = s.image; });   /* fetched while you read the answer */
@@ -566,7 +634,7 @@
         b.addEventListener('click', function () { answer(i); });
         side.appendChild(b); box.appendChild(side);
       });
-      said.textContent = 'Pick the one you think I\'ve played more.'; next.hidden = true;
+      tell('Pick the one you think I\'ve played more.'); next.hidden = true;
       if (!first) $('button', box).focus({ preventScroll: true });
     }
     next.addEventListener('click', function () { deal(false); });
@@ -575,17 +643,17 @@
 
   /* ---------- What else it adds up to ---------- */
   function addsUp(d) {
-    var bar = $('[data-sum-pick]'), out = $('[data-sum]');
+    var bar = $('[data-sum-pick]'), tell = pen($('[data-sum]'));
     var TITANIC = 194.6 / 60, MOON = 384400 * 2, SOUND = 0.343 * 3600, WEMBLEY = 90000, ALBERT = 5272;   /* hours, km there and back, km an hour, seats, places */
     var SAY = {
-      films: function () { return num(Math.round(d.hours / TITANIC / 10) * 10) + ' viewings of Titanic. It sinks every time.'; },
-      moon: function () { return Math.floor(d.hours * SOUND / MOON) + ' trips to the Moon and back at the speed of sound. Shame sound can\'t travel through space.'; },
-      wembley: function () { return 'One song for every seat at Wembley, with ' + num(d.plays - WEMBLEY) + ' people still queuing outside.'; },
-      albert: function () { return num(d.artistCount) + ' artists. Put them all in the Royal Albert Hall and there\'s room for ' + num(ALBERT - d.artistCount) + ' people to watch.'; },
-      days: function () { return Math.floor(d.topArtist.hours / 24) + ' days and nights of nothing but ' + d.topArtist.name + ', who gets one play in every ' + Math.round(d.plays / d.topArtist.plays) + '.'; },
-      skips: function () { return num(d.skips) + ' songs skipped inside 30 seconds. That\'s one in every ' + Math.round(d.started / d.skips) + ' I start.'; }
+      films: function () { return key(num(Math.round(d.hours / TITANIC / 10) * 10)) + ' viewings of ' + key('Titanic') + '. It sinks every time.'; },
+      moon: function () { return key(Math.floor(d.hours * SOUND / MOON)) + ' trips to the ' + key('Moon') + ' and back at the ' + key('speed of sound') + '. Shame sound can\'t travel through space.'; },
+      wembley: function () { return 'One song for every seat at ' + key('Wembley') + ', with ' + key(num(d.plays - WEMBLEY)) + ' people still queuing outside.'; },
+      albert: function () { return key(num(d.artistCount) + ' artists') + '. Put them all in the ' + key('Royal Albert Hall') + ' and there\'s room for ' + num(ALBERT - d.artistCount) + ' people to watch.'; },
+      days: function () { return key(Math.floor(d.topArtist.hours / 24) + ' days and nights') + ' of nothing but ' + key(d.topArtist.name) + ', who gets one play in every ' + Math.round(d.plays / d.topArtist.plays) + '.'; },
+      skips: function () { return key(num(d.skips) + ' songs') + ' skipped inside ' + key('30 seconds') + '. That\'s one in every ' + Math.round(d.started / d.skips) + ' I start.'; }
     };
-    function show(k) { out.textContent = SAY[k](); }
+    function show(k) { tell(SAY[k]()); }
     chips(bar, show); show(chosen(bar));
   }
 })();

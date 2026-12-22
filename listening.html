@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="shared.css">
 <script src="/transition.js"></script>
 <link rel="stylesheet" href="music.css?v=4">
-<link rel="stylesheet" href="listening.css?v=4">
+<link rel="stylesheet" href="listening.css?v=5">
 <link rel="preconnect" href="https://music.jiomiguelong.uk" crossorigin>
 </head>
 <body>
@@ -85,7 +85,7 @@
           <button type="button" class="filter" data-v="Fly" aria-pressed="false">Plane <span class="n">900</span></button>
         </div>
       </div>
-      <p class="run-say" data-run-say aria-live="polite">Run for as long as I've played my top song, Sanctuary (14&nbsp;hours 2&nbsp;minutes), and you'd get from London into the English Channel, 27&nbsp;km short of France.</p>
+      <p class="run-say" data-run-say aria-live="polite" aria-atomic="true">Run for as long as I've played my top song, <span class="key">Sanctuary</span> (14&nbsp;hours 2&nbsp;minutes), and you'd get from London into the <span class="key">English Channel</span>, <span class="key">27&nbsp;km</span> short of France.</p>
       <div class="run-map">
         <canvas tabindex="0" role="application" aria-roledescription="globe" aria-label="The route from London to Cebu for the way of travelling you picked. The sentence before it says how far you get. Arrow keys spin it."></canvas>
         <p class="run-foot"><span class="run-km"><span data-run-km>140</span> km</span><span data-run-hint>Drag to spin</span><button type="button" class="text-link" data-run-back hidden>Re-centre</button></p>
@@ -108,7 +108,7 @@
   <section class="plate-deep lis-game" aria-labelledby="pair-h" data-history>
     <div class="shell pair-grid">
       <h2 id="pair-h" class="lis-h">Which have I played more?</h2>
-      <p class="pair-say" data-pair-say aria-live="polite">Pick the one you think I've played more.</p>
+      <p class="pair-say" data-pair-say aria-live="polite" aria-atomic="true">Pick the one you think I've played more.</p>
       <div class="pair" data-pair></div>
       <p class="pair-next"><button type="button" class="btn btn-lead" data-pair-next hidden>Next pair</button></p>
     </div>
@@ -132,7 +132,7 @@
       <button type="button" class="filter" data-v="days" aria-pressed="false">In days of Joji</button>
       <button type="button" class="filter" data-v="skips" aria-pressed="false">In skips</button>
     </div>
-    <p class="sum display" data-sum aria-live="polite">1,550 viewings of Titanic. It sinks every time.</p>
+    <p class="sum display" data-sum aria-live="polite" aria-atomic="true"><span class="key">1,550</span> viewings of <span class="key">Titanic</span>. It sinks every time.</p>
   </section>
 
   <section class="shell lis-section" aria-labelledby="lyr-h" data-lyrics-top hidden>
@@ -198,7 +198,7 @@
 
 <script src="shared.js" defer></script>
 <script src="music.js?v=5" defer></script>
-<script src="listening.js?v=4" defer></script>
+<script src="listening.js?v=5" defer></script>
 <script src="music-pulse.js" defer></script>
 <script src="/assets/fx/specks.js?v=2" data-fx="listening" defer></script>
 </body>

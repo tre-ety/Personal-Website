@@ -8,6 +8,11 @@
 .lis-foot .music-credit { margin-top: 32px; }
 .plays { display: block; font-size: var(--t-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
 
+/* Key words in the worked-out sentences: underlined in pen, as Writing's titles are (drawn by pen() in listening.js) */
+.run-say, .pair-say, .yd-say, .sum { position: relative; }
+.key { color: var(--ink); }
+.pen { position: absolute; top: -8px; left: -8px; pointer-events: none; }
+
 /* ---------- Opener: the title, and the sleeve that is playing with its record behind it ---------- */
 .lis-head h1 { font-size: clamp(56px, 11.5vw, 148px); line-height: .92; max-width: none; margin-bottom: 32px; }
 .lis-head { padding-block: calc(var(--nav-h) + 72px) 72px; }
@@ -39,13 +44,13 @@
 .run .filter { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: auto; min-height: 60px; min-width: 0; padding: 8px 12px; border-radius: 8px; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
 .run-say { grid-area: say; font-size: var(--t-xl); font-weight: 440; line-height: 1.32; letter-spacing: -.012em; min-height: 8.4em; padding-top: 12px; }   /* room for the longest answer at each width, so picking another never moves the page */
 .run .lis-note { margin-top: 14px; min-height: 4.8em; max-width: 64ch; }
-.run canvas {
+.run-map canvas {
   display: block; width: 100%; aspect-ratio: 1; cursor: grab; touch-action: pan-y;
   --fade: transparent, #000 5%, #000 95%, transparent;   /* a close-up of the map fades out at its edges */
   -webkit-mask-image: linear-gradient(to right, var(--fade)), linear-gradient(to bottom, var(--fade)); -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to right, var(--fade)), linear-gradient(to bottom, var(--fade)); mask-composite: intersect;
 }
-.run canvas:active { cursor: grabbing; }
+.run-map canvas:active { cursor: grabbing; }
 .run-map:has(canvas:focus-visible) { outline: 2px solid var(--lead-ink); outline-offset: 6px; border-radius: 4px; }   /* on the box, because the fade would swallow it */
 .run-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 44px; margin-top: 4px; font-size: var(--t-sm); color: var(--muted); }
 .run-km { font-size: var(--t-2xl); font-weight: 440; line-height: 1; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -111,7 +116,7 @@
 .yd-art { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--panel-2); margin-bottom: 22px; }
 
 /* ---------- What else it adds up to ---------- */
-.sum { font-size: clamp(34px, 6vw, 76px); line-height: 1.06; text-wrap: balance; max-width: 17em; min-height: 3.2em; padding-top: 12px; }
+.sum { font-size: clamp(34px, 6vw, 76px); line-height: 1.16; text-wrap: balance; max-width: 17em; min-height: 3.65em; padding-top: 12px; }   /* open enough for the pen line between two lines */
 
 /* ---------- Lyrics I keep pulling up: two columns on a laptop, one on a phone, always read downwards ---------- */
 .rank-lyrics { display: grid; grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--half), auto); column-gap: 48px; }
@@ -178,9 +183,9 @@
   .yd-songs { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .yd-songs li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 20px; align-items: center; }
   .yd-art { margin-bottom: 0; }
-  .sum { min-height: 4.4em; }
+  .sum { min-height: 5em; }
 }
-@media (max-width: 400px) { .run-say { min-height: 9.5em; } }
-@media (max-width: 340px) { .run-say { min-height: 10.8em; } }
+@media (max-width: 400px) { .run-say { min-height: 9.5em; } .sum { min-height: 6.2em; } }
+@media (max-width: 340px) { .run-say { min-height: 10.8em; } .sum { min-height: 7.35em; } }
 @media (prefers-reduced-motion: reduce) { .lis-now .np.is-playing::before { animation: none; } }
 .is-calm .lis-now .np.is-playing::before { animation: none; }   /* Pause motion, chosen on the homepage */
