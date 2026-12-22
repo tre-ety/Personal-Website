@@ -17,10 +17,10 @@ and no frameworks.
 | --- | --- | --- |
 | Home | `index.html` | Introduction and short personal story |
 | Work | `work.html` | Four case studies: the brief, what I did, what came of it |
-| Writing | `writing.html` | Index of posts; each post is its own page in `writing/`, published weekly by a scheduled task |
+| Writing | `writing.html` | Index of posts; each post is its own page in `writing/`, published by hand, about one a week |
 | Research | `research.html` | The dissertation: abstract, convergence model, findings, full PDF |
 | Now | `now.html` | What I'm doing at the moment, dated, with what I'm playing on Spotify |
-| Listening | `listening.html` | Spotify: playing now, top tracks and artists (4 weeks, 6 months, a year, all time), and things to play with: the real routes from London to Cebu on foot, by bike, boat or plane on a globe, a year at a time, a guessing game, facts |
+| Listening | `listening.html` | Spotify: playing now, top tracks and artists (4 weeks, 6 months, a year, all time), and things to play with: the real routes from London to Cebu on foot, by bike, boat or plane on a globe, a year at a time, a guessing game, facts, a record you drop the needle on, a slider that thins out every song, a word search and a car ride |
 | Year in music | `year-in-music.html` | Spotify year in music, frozen each 31 December |
 | Timeline | `timeline.html` | Schools, roles and certifications since 2010, filterable |
 | Uses | `uses.html` | The toolkit and what each tool is for |
@@ -46,6 +46,8 @@ and no frameworks.
 ├── music.js / music.css   # Spotify data from music.jiomiguelong.uk (Cloudflare Worker, source kept privately)
 ├── listening.js / listening.css   # The Listening page's own layout and the things you can play with
 ├── listening-all-time.json  # All-time totals only, made from my Spotify history export by a private script
+├── listening-play.json     # Totals for the record, the slider and the car ride, from the same script
+├── listening-words.json    # Words in song titles, for "Is your name in there?", from the same script
 ├── listening-map.json       # Routes from London to Cebu and the land around them, made from Natural Earth map data (public domain)
 ├── timeline.html
 ├── uses.html

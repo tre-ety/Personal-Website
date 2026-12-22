@@ -1,8 +1,9 @@
-/* Listening page: most played, and the parts you can play with (how far would it get you, a year at a time, which
-   have I played more, what it adds up to). Needs music.js first, for its helpers (window.siteMusic).
-   Live lists come from the music Worker. Everything since 2016 comes from listening-all-time.json: totals only,
-   worked out from my Spotify history file by _not-for-repo/tools/all_time_stats.py, because Spotify's own API stops
-   at about a year. Every number in a sentence below is worked out from that file, so a new file updates them all. */
+/* Listening page: most played, and the parts you can play with (how far would it get you, drop the needle, which have I
+   played more, a year at a time, what it adds up to, which songs make the cut, is your name in there, could we share a
+   car). Needs music.js first, for its helpers (window.siteMusic).
+   Live lists come from the music Worker. Everything since 2016 comes from listening-all-time.json, listening-play.json
+   and listening-words.json: totals only, worked out from my Spotify history file by _not-for-repo/tools/all_time_stats.py, because Spotify's own API stops
+   at about a year. Every number in a sentence below is worked out from those files, so new ones update them all. */
 (function () {
   'use strict';
   var M = window.siteMusic;
@@ -114,13 +115,9 @@
     };
   }
 
+  function file(name) { return fetch('/' + name + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   var allTime = null;
-  function history() {
-    return allTime || (allTime = fetch('/listening-all-time.json').then(function (r) {
-      if (!r.ok) throw new Error(r.status);
-      return r.json();
-    }));
-  }
+  function history() { return allTime || (allTime = file('listening-all-time')); }
 
   /* ---------- Most played: a wall of covers and a line-up ---------- */
   (function () {
@@ -200,16 +197,26 @@
 
   /* ---------- Everything since 2016 ---------- */
   if (calm()) document.documentElement.classList.add('is-calm');
-  var routes = fetch('/listening-map.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  var routes = file('listening-map');
   routes.catch(function () {});   /* dealt with below, once the totals are in */
   function after(work) { return new Promise(function (ok, no) { setTimeout(function () { try { ok(work()); } catch (e) { no(e); } }, 0); }); }   /* each part in a task of its own, so a tap never waits for all of them */
   history().then(function (d) {
     facts(d);
     routes.then(function (map) { return after(function () { howFar(d, map); }); }).catch(function () { $('[data-run]').closest('section').hidden = true; });   /* no map, no journey */
-    return after(function () { years(d); }).then(function () { return after(function () { pairs(d); addsUp(d); }); });
+    return after(function () { years(d); }).then(function () { return after(function () { pairs(d); addsUp(d); }); }).then(function () { near(d); });
   }).catch(function () {
-    $$('[data-history]').forEach(function (s) { s.hidden = true; });   /* no file: the page keeps the live parts */
+    $$('[data-history], [data-more]').forEach(function (s) { s.hidden = true; });   /* no file: the page keeps the live parts */
   });
+  function near(d) {   /* the second file is fetched once, when the first part that needs it is a screen or so away */
+    var parts = $$('[data-more]'), io = new IntersectionObserver(function (es) {
+      if (!es.some(function (e) { return e.isIntersecting; })) return;
+      io.disconnect();
+      file('listening-play').then(function (p) {
+        return after(function () { needle(p, d); }).then(function () { return after(function () { cut(p, d); car(p, d); }); });
+      }).catch(function () { parts.forEach(function (s) { s.hidden = true; }); });
+    }, { rootMargin: '900px 0px' });
+    parts.forEach(function (s) { io.observe(s); });
+  }
 
   function facts(d) {
     function date(iso, o) { o.month = 'long'; o.year = 'numeric'; o.timeZone = 'Europe/London'; return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', o); }
@@ -655,5 +662,309 @@
     };
     function show(k) { tell(SAY[k]()); }
     chips(bar, show); show(chosen(bar));
+  }
+
+  /* Numbers that look shuffled but come out the same on every visit */
+  function shuffler(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
+  function shuffle(a, rnd) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function colour(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  /* Fits a canvas to its box and draws again whenever that changes */
+  function fit(canvas, draw) {
+    var g = canvas.getContext('2d'), w = 0, h = 0;
+    function size() {
+      if (!canvas.clientWidth || (canvas.clientWidth === w && canvas.clientHeight === h)) return;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); draw(g, w, h, true);
+    }
+    size(); new ResizeObserver(size).observe(canvas);
+    return function () { if (w) draw(g, w, h, false); };
+  }
+  function firstSeen(node, run) {
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); run(); } }, { threshold: 0.5 });
+    io.observe(node);
+  }
+
+  /* ---------- Drop the needle ----------
+     A record with one groove a month, a little lighter the more I played that month's song, and a wider gap at each new
+     year. Drag or tap to put the needle down, use the arrow keys, or press a button. The arm moves once and stops. */
+  function needle(p, d) {
+    var box = $('[data-needle]'), tell = pen($('[data-needle-say]')), list = p.months, N = list.length;
+    var CX = 236, CY = 264, OUT = 214, IN = 90, PX = 458, PY = 40, ARM = 268, GAP = 1.8, REST = 253;   /* in 500ths of the box; REST is just off the edge */
+    var NS = 'http://www.w3.org/2000/svg', most = Math.max.apply(null, list.map(function (m) { return m[4] || 0; }));
+    var first = +list[0][0].slice(0, 4), place = list.map(function (m, i) { return i + (+m[0].slice(0, 4) - first) * GAP; }), pitch = (OUT - IN) / place[N - 1];
+    var radius = place.map(function (x) { return OUT - x * pitch; });
+    function add(parent, tag, o, text) { var e = document.createElementNS(NS, tag); Object.keys(o).forEach(function (k) { e.setAttribute(k, o[k]); }); if (text) e.textContent = text; parent.appendChild(e); return e; }
+    var svg = add(box, 'svg', { viewBox: '0 0 500 500', 'aria-hidden': 'true', focusable: 'false' });
+    add(svg, 'circle', { cx: CX, cy: CY, r: 230, fill: '#0D0B0A' });
+    list.forEach(function (m, i) {
+      if (m[1]) add(svg, 'circle', { cx: CX, cy: CY, r: radius[i].toFixed(2), fill: 'none', stroke: '#FBFAF7', 'stroke-width': pitch * 0.5, 'stroke-opacity': (0.13 + 0.35 * m[4] / most).toFixed(2) });
+    });
+    var ring = add(svg, 'circle', { cx: CX, cy: CY, r: 0, fill: 'none', stroke: colour('--teal-light'), 'stroke-width': 2.6 });
+    add(svg, 'circle', { cx: CX, cy: CY, r: 78, fill: colour('--amber') });
+    var month = add(svg, 'text', { x: CX, y: CY - 20, 'class': 'ndl-label', 'font-size': 23, 'font-weight': 500 });
+    var year = add(svg, 'text', { x: CX, y: CY + 48, 'class': 'ndl-label', 'font-size': 42, 'font-weight': 440, 'letter-spacing': -1 });
+    add(svg, 'circle', { cx: CX, cy: CY, r: 5, fill: colour('--bg') });
+    var arm = add(svg, 'g', {}), INK = colour('--ink'), METAL = colour('--panel-2');
+    add(arm, 'path', { d: 'M-34 0H222L' + (ARM - 14) + ' 7', fill: 'none', stroke: INK, 'stroke-width': 10, 'stroke-linejoin': 'round' });
+    add(arm, 'path', { d: 'M-34 0H222L' + (ARM - 14) + ' 7', fill: 'none', stroke: METAL, 'stroke-width': 6.5, 'stroke-linejoin': 'round' });
+    add(arm, 'rect', { x: -52, y: -12, width: 26, height: 24, rx: 4, fill: INK });
+    add(arm, 'path', { d: 'M' + (ARM - 30) + ' -7L' + (ARM + 5) + ' -3L' + (ARM + 3) + ' 14L' + (ARM - 32) + ' 12Z', fill: INK });
+    add(arm, 'circle', { cx: ARM - 1, cy: 5, r: 2.6, fill: colour('--teal-light') });
+    add(svg, 'circle', { cx: PX, cy: PY, r: 23, fill: INK }); add(svg, 'circle', { cx: PX, cy: PY, r: 9, fill: METAL });
+
+    var reach = Math.sqrt((CX - PX) * (CX - PX) + (CY - PY) * (CY - PY)), toward = Math.atan2(CY - PY, CX - PX);
+    function swing(r) { arm.setAttribute('transform', 'translate(' + PX + ' ' + PY + ') rotate(' + ((toward - Math.acos((ARM * ARM + reach * reach - r * r) / (2 * ARM * reach))) * 180 / Math.PI).toFixed(3) + ')'); }
+    function when(m, o) { return new Date(m + '-15T12:00:00Z').toLocaleDateString('en-GB', Object.assign({ timeZone: 'UTC' }, o)); }
+    function called(i) { return when(list[i][0], { month: 'long', year: 'numeric' }); }
+
+    var at = 0, r = REST, speed = 0, raf = 0, before = 0, held = false, tap = false, late = 0, seen = false;
+    list.forEach(function (m, i) { if ((m[4] || 0) > (list[at][4] || 0)) at = i; });   /* starts on the month with the most-played song */
+    function show(x) {
+      swing(x);
+      var i = nearest(x), on = x <= OUT + 3;
+      ring.setAttribute('r', on ? radius[i] : 0);
+      month.textContent = on ? when(list[i][0], { month: 'long' }) : 'Side A'; year.textContent = on ? list[i][0].slice(0, 4) : '';
+    }
+    function nearest(x) { var a = 0, b = N - 1; while (a < b) { var m = (a + b) >> 1; if (radius[m] - x > x - radius[m + 1]) a = m + 1; else b = m; } return a; }
+    function frame(now) {
+      var dt = Math.min(0.04, (now - before) / 1000 || 0.016), to = radius[at]; before = now;
+      speed += ((to - r) * (held ? 900 : 90) - speed * (held ? 60 : 19)) * dt; r += speed * dt;
+      if (Math.abs(to - r) < 0.05 && Math.abs(speed) < 0.5) { r = to; speed = 0; raf = 0; } else raf = requestAnimationFrame(frame);
+      show(r);
+    }
+    function go() {
+      if (calm()) { r = radius[at]; show(r); return; }
+      if (!raf) { before = performance.now(); raf = requestAnimationFrame(frame); }
+    }
+    function sentence(i) {
+      var m = list[i], n = m[4], name = called(i);
+      if (!n) return [key(name) + ' is blank. Not one song all month. The record skips.'];
+      var days = new Date(Date.UTC(+m[0].slice(0, 4), +m[0].slice(5), 0)).getUTCDate(), part = m[0] === d.to.slice(0, 7) && +d.to.slice(8) < days;
+      if (part) days = +d.to.slice(8);
+      for (var run = 1; list[i - run] && list[i - run][3] === m[3];) run++;
+      var rate = n / days, whole = Math.round(rate), off = Math.abs(rate - whole);
+      if (off > 0.25) whole = Math.floor(rate);
+      var tail = run > 1 ? ' That\'s the ' + (['', '', 'second', 'third', 'fourth', 'fifth'][run] || run + 'th') + ' month running.' : rate >= 1.75 ? ' That\'s ' + (off < 0.02 ? '' : off > 0.25 ? 'more than ' : 'about ') + (whole === 2 ? 'twice' : ['', '', '', 'three', 'four', 'five'][whole] + ' times') + ' a day.' :
+        rate > 1.05 ? ' That\'s more than once a day.' : n <= 3 ? ' It was a quiet month.' : '';
+      return [part ? 'In the first ' + days + ' days of ' + key(name) + ' I played ' : 'In ' + key(name) + ' I played ', link('https://open.spotify.com/track/' + m[3], 'text-link', m[1]),
+        ' by ' + m[2] + ' ' + key(n === 1 ? 'once' : n === 2 ? 'twice' : num(n) + '\u00a0times') + '.' + tail];
+    }
+    function set(i, wait) {
+      at = Math.max(0, Math.min(N - 1, i)); seen = true;
+      box.setAttribute('aria-valuenow', at + 1); box.setAttribute('aria-valuetext', called(at));
+      go(); clearTimeout(late); late = setTimeout(function () { tell(sentence(at)); }, wait);   /* the sentence waits for the needle to settle */
+    }
+    function under(e) {
+      var b = svg.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 500 - CX, y = (e.clientY - b.top) / b.height * 500 - CY;
+      return Math.sqrt(x * x + y * y);
+    }
+    box.addEventListener('pointerdown', function (e) {
+      if (e.button || under(e) > 262) return;
+      held = true; box.setPointerCapture(e.pointerId);
+      tap = e.pointerType === 'touch' && [e.clientX, e.clientY];   /* a finger may only be scrolling past, so the needle waits for a tap or a sideways drag */
+      if (!tap) set(nearest(under(e)), 300);
+    });
+    box.addEventListener('pointermove', function (e) {
+      if (tap && Math.abs(e.clientX - tap[0]) < Math.max(8, Math.abs(e.clientY - tap[1]))) return;
+      if (held) { tap = false; set(nearest(under(e)), 160); }
+    });
+    box.addEventListener('pointerup', function (e) { if (held && tap) set(nearest(under(e)), 300); held = tap = false; });
+    box.addEventListener('pointercancel', function () { held = tap = false; });
+    var KEYS = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 12, PageDown: -12, Home: -N, End: N };
+    box.addEventListener('keydown', function (e) {
+      if (!KEYS[e.key] || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault(); set(at + KEYS[e.key], 200);
+    });
+    $$('[data-needle-go]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var by = b.dataset.needleGo, to = at + +by;
+        if (by === 'any') do to = Math.floor(Math.random() * N); while (Math.abs(to - at) < 6);
+        set(to, by === 'any' ? 500 : 120);
+      });
+    });
+    box.setAttribute('aria-valuemax', N);
+    show(REST); box.setAttribute('aria-valuenow', at + 1); box.setAttribute('aria-valuetext', called(at)); tell(sentence(at));
+    firstSeen(box, function () { if (!seen) go(); });
+  }
+
+  /* ---------- Which songs make the cut? ----------
+     A field with a dash for every song. The bar rises, the songs that fall short go, and the ones left grow. */
+  function cut(p, d) {
+    var range = $('#cut-r'), canvas = $('[data-cut-field]'), tell = pen($('[data-cut-say]')), said = $('[data-cut-at]'), left = $('[data-cut-left]');
+    var reached = p.reached, total = reached[0], most = reached.length, steps = [];
+    for (var t = 0; t <= 100; t++) { var n = Math.round(Math.exp(Math.log(most) * t / 100)); if (steps.indexOf(n) < 0) steps.push(n); }   /* even steps on a log scale, 1 up to the top song, then the round numbers */
+    [10, 25, 50, 100, 150, 200, 250].forEach(function (n) { if (n < most && steps.indexOf(n) < 0) steps.push(n); });
+    steps.sort(function (a, b) { return a - b; });
+    var TEAL = colour('--teal'), INK = colour('--ink'), PAPER = colour('--bg'), FADE = 260;
+    var gone = new Float64Array(total), spot = null, cell = 0, cols = 0, ghost = document.createElement('canvas'), alive = total, raf = 0, late = 0, touched = false;
+    function lay(g, w, h) {
+      cell = Math.sqrt(w * h / total); cols = Math.ceil(w / cell);
+      while (cols * Math.floor(h / (w / cols)) < total) cols++;
+      cell = w / cols;
+      var rows = Math.floor(h / cell), all = [];
+      for (var i = 0; i < cols * rows; i++) all.push(i);
+      spot = shuffle(all, shuffler(2016)).slice(0, total);
+      ghost.width = canvas.width; ghost.height = canvas.height;
+      var q = ghost.getContext('2d'); q.setTransform(g.getTransform()); q.fillStyle = INK; q.globalAlpha = 0.13;
+      spot.forEach(function (s) { q.fillRect(s % cols * cell + cell * 0.18, Math.floor(s / cols) * cell + cell * 0.4, cell * 0.64, Math.max(0.8, cell * 0.24)); });
+    }
+    var draw = fit(canvas, function (g, w, h, fresh) {
+      if (fresh) lay(g, w, h);
+      var now = performance.now(), grow = Math.min(9, Math.pow(total / alive, 0.36)), long = Math.min(30, cell * 0.64 * grow), thick = Math.min(9, Math.max(0.8, cell * 0.24) * grow), busy = false, i, s;
+      g.clearRect(0, 0, w, h); g.globalAlpha = 1; g.drawImage(ghost, 0, 0, w, h);
+      function x(s) { return Math.max(long / 2 + 2, Math.min(w - long / 2 - 2, (s % cols + 0.5) * cell)); }
+      function y(s) { return Math.max(thick / 2 + 2, Math.min(h - thick / 2 - 2, (Math.floor(s / cols) + 0.52) * cell)); }
+      g.fillStyle = g.strokeStyle = TEAL;
+      if (thick < 2.4) for (i = 0; i < alive; i++) { s = spot[i]; g.fillRect(x(s) - long / 2, y(s) - thick / 2, long, thick); }
+      else {
+        g.lineCap = 'round'; g.lineWidth = thick; g.beginPath();
+        for (i = 0; i < alive; i++) { s = spot[i]; g.moveTo(x(s) - (long - thick) / 2, y(s)); g.lineTo(x(s) + (long - thick) / 2, y(s)); }
+        g.stroke();
+      }
+      for (i = alive; i < total; i++) if (gone[i]) {   /* the ones that have just gone sink a little and fade */
+        var f = (now - gone[i]) / FADE;
+        if (f >= 1) { gone[i] = 0; continue; }
+        busy = true; s = spot[i]; g.globalAlpha = 1 - f; g.fillRect(x(s) - long / 2, y(s) - thick / 2 + f * 7, long, thick);
+      }
+      if (alive <= 5) {   /* the last few get their names, where there is room */
+        var taken = [];
+        g.globalAlpha = 1; g.font = '600 15px "Bricolage Grotesque", sans-serif'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = PAPER; g.fillStyle = INK;
+        d.tracks.slice(0, alive).forEach(function (song, i) {
+          var a = x(spot[i]), b = y(spot[i]), wide = g.measureText(song.name).width, l = a + long / 2 + 8;
+          if (l + wide > w) l = a - long / 2 - 8 - wide;
+          if (l < 0) { l = Math.max(0, Math.min(w - wide, a - wide / 2)); b += b > h - 24 ? -18 : 18; }   /* no room beside it: above or below */
+          if (taken.some(function (t) { return l < t[1] + 8 && l + wide > t[0] - 8 && Math.abs(b - t[2]) < 17; })) return;
+          taken.push([Math.min(l, a - long / 2), Math.max(l + wide, a + long / 2), b]); g.strokeText(song.name, l, b); g.fillText(song.name, l, b);
+        });
+      }
+      if (busy && !raf) raf = requestAnimationFrame(function () { raf = 0; draw(); });
+    });
+    function names(n) {
+      var a = d.tracks.slice(0, n).map(function (t) { return key(t.name); });
+      return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+    }
+    function sentence(at) {
+      var n = reached[at - 1], once = total - reached[1];
+      if (at === 1) return key(num(total) + ' songs') + ', from the ones I live in to the ones I regret.';
+      if (at === 2) return key(num(once) + ' songs') + ' got one play and were never asked back.';
+      if (n === 1) return 'Only ' + names(1) + ' got this far. Second place stopped at ' + key(num(d.tracks[1].plays) + ' plays') + '.';
+      if (n <= 5) return 'Only ' + names(n) + ' made it to ' + key(at + ' plays') + '.';
+      return key(num(n) + ' songs') + ' made it to ' + key(at + ' plays') + '. That\'s about ' + (total / n < 9.5 ? num(n / total * 100) + ' per cent of them.' : 'one in ' + num(total / n) + '.');
+    }
+    function set(k, wait) {
+      var at = steps[k], n = reached[at - 1], now = calm() ? 0 : performance.now();
+      for (var i = n; i < alive; i++) gone[i] = now;
+      for (i = alive; i < n; i++) gone[i] = 0;
+      alive = n;
+      said.textContent = at === 1 ? 'once' : at === 2 ? 'twice' : at + ' times'; left.textContent = count(n, 'song') + ' left';
+      range.style.setProperty('--at', k / (steps.length - 1) * 100 + '%');
+      range.setAttribute('aria-valuetext', said.textContent + ', ' + left.textContent);
+      draw(); clearTimeout(late); late = setTimeout(function () { tell(sentence(at)); }, wait);
+    }
+    range.max = steps.length - 1;
+    var start = 0; while (steps[start] < 50) start++;
+    range.addEventListener('input', function () { touched = true; set(+range.value, 180); });
+    range.value = start; set(start, 0); gone.fill(0);
+    if (calm()) { draw(); return; }
+    alive = total; draw();   /* full to begin with; the bar goes up once, when it is first in view */
+    firstSeen(canvas, function () {
+      var t0 = performance.now();
+      (function rise(now) {
+        if (touched) return;
+        var f = Math.min(1, Math.max(0, now - t0) / 1500), k = Math.round(start * (1 - Math.pow(1 - f, 3)));
+        range.value = k; set(k, 200);
+        if (f < 1) requestAnimationFrame(rise);
+      })(t0);
+    });
+  }
+
+  /* ---------- Is your name in there? ----------
+     The words in the titles of songs I've played more than once. The list is fetched when someone first goes to type,
+     and the looking up happens here, so nothing typed leaves the page. */
+  (function () {
+    var form = $('[data-word]'), input = $('#wrd-i'), tell = pen($('[data-word-say]')), ready = null, late = 0;
+    if (!form) return;
+    var SMALL = /^(the|a|an|my|is|of|to|in|on|and|for|i|i'm|im)$/;
+    function load() {
+      return ready || (ready = file('listening-words').then(function (f) {
+        var map = new Map();
+        f.words.split('\n').forEach(function (l) { l = l.split(' '); map.set(l[0], l); });
+        f.map = map; return f;
+      }));
+    }
+    function plain(s) { return s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\u2019/g, '\'').toLowerCase(); }
+    function number(w) { var h = 5381; for (var i = 0; i < w.length; i++) h = (h * 33 + w.charCodeAt(i)) % 4294967296; return h; }
+    function look() {
+      var typed = input.value.trim(), list = typed.match(/[^\s.,!?;:"()\/-]+/g) || [];
+      if (!list.length) return;
+      load().then(function (f) {
+        if (input.value.trim() !== typed) return;
+        var word = list.filter(function (w) { return !SMALL.test(plain(w)); })[0] || list[0], w = plain(word), hit = f.map.get(w);
+        var shown = word.charAt(0).toUpperCase() + word.slice(1);
+        if (f.hush.indexOf(number(w)) >= 0) return tell('Not that one. Try another word.');
+        if (!hit) {
+          var send = link('mailto:jiomiguelong@outlook.com?subject=' + encodeURIComponent('A song with ' + shown + ' in the title'), 'text-link', 'send it over');
+          send.removeAttribute('target'); send.removeAttribute('rel');
+          return tell([/^(miguel|jio|ong)$/.test(w) ? key(shown) + '? Not one. Nobody I listen to has written about me yet. If you know a song, ' : 'No ' + key(shown) + ' in any of the titles. If you know a good one, ', send, '.']);
+        }
+        var n = +hit[1], plays = +hit[2], song = hit[3] === '-1' ? null : f.songs[hit[3]].split('\t');
+        var open = song && link('https://open.spotify.com/search/' + encodeURIComponent(song[0] + ' ' + song[1]), 'text-link', song[0]);
+        if (n === 1) return tell(song ? [key(shown) + ' is in ' + key('one title') + ': ', open, ' by ' + song[1] + ', which I\'ve played ' + (plays === 2 ? 'twice' : num(plays) + ' times') + '.'] : key(shown) + ' is in ' + key('one title') + ', but not one I can print here.');
+        tell([key(shown) + ' is in ' + key(num(n) + ' titles') + ', played ' + num(plays) + ' times between them.'].concat(song ? [' The favourite is ', open, ' by ' + song[1] + '.'] : []));
+      }, function () { ready = null; tell('The list of songs did not load. Try again in a moment.'); });
+    }
+    input.addEventListener('focus', load, { once: true });
+    input.addEventListener('input', function () { clearTimeout(late); late = setTimeout(look, 450); });
+    form.addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(late); if (input.value.trim()) look(); else input.focus(); });
+    $('[data-word-try]').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (b) { input.value = b.textContent; look(); }
+    });
+  })();
+
+  /* ---------- Could we share a car? ----------
+     Ten hours of my music on shuffle: a dash a minute, handed out by each artist's share of all the hours I've played. */
+  function car(p, d) {
+    var box = $('[data-car]'), canvas = $('[data-car-road]'), tell = pen($('[data-car-say]'));
+    var MIN = 600, SONG = 3, TEAL = colour('--teal'), INK = colour('--ink'), MUTED = colour('--muted'), rnd = shuffler(2026);
+    var owner = new Int8Array(MIN).fill(-1), lit = new Float64Array(MIN), slots = [], raf = 0, late = 0;
+    for (var i = 0; i < MIN / SONG; i++) slots.push(i);
+    shuffle(slots, rnd);
+    var who = p.crew.map(function (a, k) {   /* three minutes at a time, so it falls like songs */
+      var mins = Math.round(a[1] / d.hours * MIN), rest = mins;
+      while (rest > 0) { var s = slots.pop(); for (var j = 0; j < SONG && rest > 0; j++, rest--) owner[s * SONG + j] = k; }
+      return { name: a[0], mins: mins, on: false };
+    });
+    var draw = fit(canvas, function (g, w, h) {
+      var row = h / 10, side = 44, step = (w - side) / 60, now = performance.now(), busy = false;
+      g.clearRect(0, 0, w, h); g.lineCap = 'round'; g.lineWidth = 3; g.textBaseline = 'middle'; g.font = '450 13px "Bricolage Grotesque", sans-serif';
+      for (var i = 0; i < MIN; i++) {
+        var r = Math.floor(i / 60), x = side + (i % 60) * step + step / 2, y = (r + 0.5) * row, a = who[owner[i]], f = a && a.on ? Math.min(1, Math.max(0, (now - lit[i]) / 180)) : 0, half = step * 0.3 - 0.6;
+        if (i % 60 === 0) { g.globalAlpha = 1; g.fillStyle = MUTED; g.fillText(r + ':00', 0, y); }
+        if (a && a.on && f < 1) busy = true;
+        g.globalAlpha = 0.2 + 0.8 * f; g.strokeStyle = f ? TEAL : INK; g.lineWidth = 3 + 2.5 * f;
+        g.beginPath(); g.moveTo(x - half, y); g.lineTo(x + half + 0.01, y); g.stroke();
+      }
+      if (busy && !raf) raf = requestAnimationFrame(function () { raf = 0; draw(); });
+    });
+    function sentence() {
+      var on = who.filter(function (a) { return a.on; }), mins = on.reduce(function (n, a) { return n + a.mins; }, 0);
+      if (!on.length) return 'Nobody yet? That\'s ' + key('ten hours') + ' of a stranger\'s music.';
+      if (on.length === who.length) return 'All twelve get you ' + key(duration(mins)) + '. The rest is ' + key(num(d.artistCount - who.length) + ' other artists') + ', so you\'re coming with me.';
+      return 'You\'d sing along for ' + key(duration(mins)) + ' and put up with me for ' + key(duration(MIN - mins)) + '.' + (mins < 30 ? ' Bring headphones.' : mins < 75 ? ' We\'d manage.' : ' Get in.');
+    }
+    who.forEach(function (a, k) {
+      var b = el('button', 'filter', a.name); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () {
+        a.on = !a.on; b.setAttribute('aria-pressed', String(a.on));
+        var t = calm() ? -1e6 : performance.now(), seen = 0;
+        for (var i = 0; i < MIN; i++) if (owner[i] === k) lit[i] = t + seen++ * 14;   /* they light up in the order you'd hear them */
+        draw(); clearTimeout(late); late = setTimeout(function () { tell(sentence()); }, 120);
+      });
+      box.appendChild(b);
+    });
+    tell(sentence());
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
   }
 })();

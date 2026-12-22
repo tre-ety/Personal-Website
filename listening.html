@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="shared.css">
 <script src="/transition.js"></script>
 <link rel="stylesheet" href="music.css?v=4">
-<link rel="stylesheet" href="listening.css?v=5">
+<link rel="stylesheet" href="listening.css?v=6">
 <link rel="preconnect" href="https://music.jiomiguelong.uk" crossorigin>
 </head>
 <body>
@@ -105,6 +105,22 @@
     <div data-top aria-busy="true"><p class="music-status">Loading…</p></div>
   </section>
 
+  <section class="shell lis-section ndl" aria-labelledby="ndl-h" data-more>
+    <div class="ndl-top">
+      <h2 id="ndl-h" class="lis-h">Drop the needle</h2>
+      <p class="lis-sub">One groove for every month since September 2016. Put the needle down on one to see the song I played most.</p>
+    </div>
+    <div class="ndl-disc" data-needle role="slider" tabindex="0" aria-label="Month on the record" aria-valuemin="1" aria-valuemax="124" aria-valuenow="80" aria-valuetext="April 2023"></div>
+    <div class="ndl-end">
+      <p class="ndl-say" data-needle-say aria-live="polite" aria-atomic="true">In <span class="key">April 2023</span> I played Shouldn't Be by Luke Chiang <span class="key">90 times</span>. That's three times a day.</p>
+      <div class="filters" role="group" aria-label="Move the needle">
+        <button type="button" class="filter" data-needle-go="-1">Month before</button>
+        <button type="button" class="filter" data-needle-go="1">Month after</button>
+        <button type="button" class="filter" data-needle-go="any">Drop it anywhere</button>
+      </div>
+    </div>
+  </section>
+
   <section class="plate-deep lis-game" aria-labelledby="pair-h" data-history>
     <div class="shell pair-grid">
       <h2 id="pair-h" class="lis-h">Which have I played more?</h2>
@@ -134,6 +150,46 @@
     </div>
     <p class="sum display" data-sum aria-live="polite" aria-atomic="true"><span class="key">1,550</span> viewings of <span class="key">Titanic</span>. It sinks every time.</p>
   </section>
+
+  <section class="shell lis-section cut" aria-labelledby="cut-h" data-more>
+    <h2 id="cut-h" class="lis-h">Which songs make the cut?</h2>
+    <p class="lis-sub">Every dash is a song I've played since 2016. Raise the bar and see how many are left.</p>
+    <canvas data-cut-field aria-hidden="true"></canvas>
+    <div class="cut-bar">
+      <label for="cut-r">Played at least <span data-cut-at>50 times</span></label>
+      <span class="cut-left" data-cut-left>429 songs left</span>
+      <input type="range" id="cut-r" min="0" max="71" value="36" aria-valuetext="50 times, 429 songs left">
+    </div>
+    <p class="cut-say" data-cut-say aria-live="polite" aria-atomic="true"><span class="key">429 songs</span> made it to <span class="key">50 plays</span>. That's about one in 30.</p>
+  </section>
+
+  <div class="shell lis-section duo">
+    <section aria-labelledby="wrd-h">
+      <h2 id="wrd-h" class="lis-h">Is your name in there?</h2>
+      <p class="lis-sub">Type a name, a place or any word, and see whether it's in the title of a song I've gone back to.</p>
+      <form class="wrd" data-word>
+        <label for="wrd-i" class="sr-only">A name, a place or any word</label>
+        <input type="text" id="wrd-i" maxlength="24" placeholder="Your name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search">
+        <button type="submit" class="btn btn-lead">Look</button>
+      </form>
+      <div class="filters" data-word-try role="group" aria-label="Words to try">
+        <button type="button" class="filter">Love</button>
+        <button type="button" class="filter">Coffee</button>
+        <button type="button" class="filter">Paris</button>
+        <button type="button" class="filter">Miguel</button>
+      </div>
+      <p class="wrd-say" data-word-say aria-live="polite" aria-atomic="true">There are <span class="key">7,120 songs</span> to look through.</p>
+      <p class="lis-note">The looking happens on your device. Nothing you type is sent anywhere.</p>
+    </section>
+    <section aria-labelledby="car-h" data-more>
+      <h2 id="car-h" class="lis-h">Could we share a car?</h2>
+      <p class="lis-sub">Ten hours on the road, my music on shuffle, no skipping. Tap everyone you'd sing along to.</p>
+      <div class="filters" data-car role="group" aria-label="Artists you'd sing along to"></div>
+      <p class="car-say" data-car-say aria-live="polite" aria-atomic="true">Nobody yet? That's <span class="key">ten hours</span> of a stranger's music.</p>
+      <canvas data-car-road aria-hidden="true"></canvas>
+      <p class="lis-note">One dash a minute, one row an hour, shared out by how much I've played each artist since 2016.</p>
+    </section>
+  </div>
 
   <section class="shell lis-section" aria-labelledby="lyr-h" data-lyrics-top hidden>
     <h2 id="lyr-h" class="lis-h">Lyrics I keep pulling up</h2>
@@ -198,7 +254,7 @@
 
 <script src="shared.js" defer></script>
 <script src="music.js?v=5" defer></script>
-<script src="listening.js?v=5" defer></script>
+<script src="listening.js?v=6" defer></script>
 <script src="music-pulse.js" defer></script>
 <script src="/assets/fx/specks.js?v=2" data-fx="listening" defer></script>
 </body>

@@ -9,7 +9,7 @@
 .plays { display: block; font-size: var(--t-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* Key words in the worked-out sentences: underlined in pen, as Writing's titles are (drawn by pen() in listening.js) */
-.run-say, .pair-say, .yd-say, .sum { position: relative; }
+.run-say, .pair-say, .yd-say, .sum, .ndl-say, .cut-say, .wrd-say, .car-say { position: relative; }
 .key { color: var(--ink); }
 .pen { position: absolute; top: -8px; left: -8px; pointer-events: none; }
 
@@ -118,6 +118,43 @@
 /* ---------- What else it adds up to ---------- */
 .sum { font-size: clamp(34px, 6vw, 76px); line-height: 1.16; text-wrap: balance; max-width: 17em; min-height: 3.65em; padding-top: 12px; }   /* open enough for the pen line between two lines */
 
+/* ---------- Drop the needle: a record with a groove for every month ---------- */
+.ndl { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); grid-template-areas: "disc top" "disc end"; grid-template-rows: auto 1fr; column-gap: 72px; align-items: start; }
+.ndl-top { grid-area: top; padding-top: 32px; }
+.ndl-end { grid-area: end; }
+.ndl-disc { grid-area: disc; width: 100%; max-width: 560px; aspect-ratio: 1; border-radius: 8px; cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.ndl-disc:active { cursor: grabbing; }
+.ndl-disc svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ndl-label { font-family: inherit; fill: #0D0B0A; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.ndl-say, .cut-say, .wrd-say, .car-say { font-size: var(--t-xl); font-weight: 440; line-height: 1.32; letter-spacing: -.012em; }
+.ndl-say { min-height: 5.3em; margin-bottom: 20px; }   /* room for the longest answer, so the buttons stay put */
+
+/* ---------- Which songs make the cut? ---------- */
+.cut canvas { display: block; width: 100%; height: 300px; }
+.cut-bar { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 24px; margin-top: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cut-left { color: var(--lead-ink); }
+.cut-bar input { grid-column: 1 / -1; }
+.cut-say { min-height: 2.64em; margin-top: 16px; }
+.cut input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; }
+.cut input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--ink) var(--at, 51%), var(--line-2) 0); }
+.cut input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--ink) var(--at, 51%), var(--line-2) 0); }
+.cut input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -12px; border: 0; border-radius: 6px; background: var(--ink); }
+.cut input::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 6px; background: var(--ink); }
+.cut input:focus-visible { outline: 2px solid var(--lead-ink); outline-offset: 2px; border-radius: 6px; }
+
+/* ---------- Is your name in there? and Could we share a car? ---------- */
+.duo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 96px; }
+.wrd { display: flex; gap: 8px; margin-bottom: 12px; }
+.wrd input { flex: 1; min-width: 0; height: 52px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--bg); color: var(--ink); font: inherit; font-size: var(--t-lg); }
+.wrd input::placeholder { color: var(--muted); }
+.wrd input:focus-visible { outline: 2px solid var(--lead-ink); outline-offset: 2px; }
+.wrd .btn { height: 52px; }
+.duo .filters { margin-bottom: 24px; }
+.wrd-say { min-height: 5.3em; margin-bottom: 16px; overflow-wrap: anywhere; }
+.car-say { min-height: 2.64em; margin-bottom: 20px; }
+.duo canvas { display: block; width: 100%; height: 220px; margin-bottom: 16px; }
+.duo .pen { width: auto; height: auto; margin: 0; }
+
 /* ---------- Lyrics I keep pulling up: two columns on a laptop, one on a phone, always read downwards ---------- */
 .rank-lyrics { display: grid; grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--half), auto); column-gap: 48px; }
 .rank-lyrics li { grid-template-columns: 28px 56px minmax(0, 1fr) auto; }
@@ -136,6 +173,13 @@
   .pair-say { min-height: 2.6em; }
   .pair-next { min-height: 0; margin-top: 20px; }
   .yd { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .ndl { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "disc" "end"; grid-template-rows: none; row-gap: 24px; }
+  .ndl-top { padding-top: 0; }
+  .ndl .lis-sub { margin-bottom: 0; }
+  .ndl-disc { max-width: 460px; justify-self: center; }
+  .ndl-say { min-height: 2.64em; }
+  .duo { grid-template-columns: minmax(0, 1fr); gap: 80px; }
+  .wrd-say { min-height: 3.96em; }
 }
 @media (min-width: 981px) and (max-width: 1240px) {
   .run [data-run-mode] .filter { padding-inline: 8px; }
@@ -184,6 +228,13 @@
   .yd-songs li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 20px; align-items: center; }
   .yd-art { margin-bottom: 0; }
   .sum { min-height: 5em; }
+  .ndl-say, .cut-say, .wrd-say, .car-say { font-size: 23px; }
+  .ndl-say { min-height: 5.3em; }
+  .cut-say { min-height: 3.96em; }
+  .wrd-say { min-height: 6.6em; }
+  .car-say { min-height: 5.3em; }
+  .cut canvas { height: 380px; }
+  .cut-bar { gap: 4px 12px; font-size: var(--t-sm); }
 }
 @media (max-width: 400px) { .run-say { min-height: 9.5em; } .sum { min-height: 6.2em; } }
 @media (max-width: 340px) { .run-say { min-height: 10.8em; } .sum { min-height: 7.35em; } }
