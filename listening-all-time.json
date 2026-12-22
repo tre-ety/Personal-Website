@@ -1,0 +1,302 @@
+{
+ "from": "2016-08-31",
+ "to": "2026-12-20",
+ "hours": 5029,
+ "plays": 97855,
+ "songs": 12803,
+ "artistCount": 3962,
+ "years": [
+  {
+   "year": 2016,
+   "hours": 153,
+   "artist": {
+    "name": "Cash Cash",
+    "url": "https://open.spotify.com/artist/1LOB7jTeEV14pHai6EXSzF"
+   }
+  },
+  {
+   "year": 2017,
+   "hours": 319,
+   "artist": {
+    "name": "Imagine Dragons",
+    "url": "https://open.spotify.com/artist/53XhwfbYqKCa1cC15pYq2q"
+   }
+  },
+  {
+   "year": 2018,
+   "hours": 267,
+   "artist": {
+    "name": "Maroon 5",
+    "url": "https://open.spotify.com/artist/04gDigrS5kc9YWfZHwBETP"
+   }
+  },
+  {
+   "year": 2019,
+   "hours": 343,
+   "artist": {
+    "name": "Ben&Ben",
+    "url": "https://open.spotify.com/artist/4DAcJXcjX0zlQAZAPAx4Zb"
+   }
+  },
+  {
+   "year": 2020,
+   "hours": 346,
+   "artist": {
+    "name": "Rex Orange County",
+    "url": "https://open.spotify.com/artist/7pbDxGE6nQSZVfiFdq9lOL"
+   }
+  },
+  {
+   "year": 2021,
+   "hours": 481,
+   "artist": {
+    "name": "Phum Viphurit",
+    "url": "https://open.spotify.com/artist/5mqguTgtaoCMNMZD6txCh6"
+   }
+  },
+  {
+   "year": 2022,
+   "hours": 569,
+   "artist": {
+    "name": "khai dreams",
+    "url": "https://open.spotify.com/artist/0lawSNBxNgJFQYJnQzLH8c"
+   }
+  },
+  {
+   "year": 2023,
+   "hours": 1221,
+   "artist": {
+    "name": "GIVĒON",
+    "url": "https://open.spotify.com/artist/4fxd5Ee7UefO4CUXgwJ7IP"
+   }
+  },
+  {
+   "year": 2024,
+   "hours": 509,
+   "artist": {
+    "name": "Wallows",
+    "url": "https://open.spotify.com/artist/0NIPkIjTV8mB795yEIiPYL"
+   }
+  },
+  {
+   "year": 2025,
+   "hours": 390,
+   "artist": {
+    "name": "Joji",
+    "url": "https://open.spotify.com/artist/3MZsBdqDrRTJihTHQrO6Dq"
+   }
+  },
+  {
+   "year": 2026,
+   "hours": 432,
+   "artist": {
+    "name": "Joji",
+    "url": "https://open.spotify.com/artist/3MZsBdqDrRTJihTHQrO6Dq"
+   }
+  }
+ ],
+ "tracks": [
+  {
+   "name": "Sanctuary",
+   "url": "https://open.spotify.com/track/3xaugmCyXrVkrDTXbFkMW3",
+   "artists": [
+    {
+     "name": "Joji",
+     "url": "https://open.spotify.com/artist/3MZsBdqDrRTJihTHQrO6Dq"
+    }
+   ],
+   "album": {
+    "image": "https://i.scdn.co/image/ab67616d00001e02a67b20cc424172b849896a99"
+   },
+   "plays": 295
+  },
+  {
+   "name": "SLOW DANCING IN THE DARK",
+   "url": "https://open.spotify.com/track/0rKtyWc8bvkriBthvHKY8d",
+   "artists": [
+    {
+     "name": "Joji",
+     "url": "https://open.spotify.com/artist/3MZsBdqDrRTJihTHQrO6Dq"
+    }
+   ],
+   "album": {
+    "image": "https://i.scdn.co/image/ab67616d00001e0260ba1d6104d0475c7555a6b2"
+   },
+   "plays": 268
+  },
+  {
+   "name": "Glimpse of Us",
+   "url": "https://open.spotify.com/track/6xGruZOHLs39ZbVccQTuPZ",
+   "artists": [
+    {
+     "name": "Joji",
+     "url": "https://open.spotify.com/artist/3MZsBdqDrRTJihTHQrO6Dq"
+    }
+   ],
+   "album": {
+    "image": "https://i.scdn.co/image/ab67616d00001e0208596cc28b9f5b00bfe08ae7"
+   },
+   "plays": 227
+  },
+  {
+   "name": "Mars",
+   "url": "https://open.spotify.com/track/5NP7NmjaFKsG5ywXrAmP4S",
+   "artists": [
+    {
+     "name": "Alexander 23",
+     "url": "https://open.spotify.com/artist/6sFHvCyqklnJpXC9Nh1aag"
+    }
+   ],
+   "album": {
+    "image": "https://i.scdn.co/image/ab67616d00001e02fc5a2c8fc6755d9ada66cd0a"
+   },
+   "plays": 227
+  },
+  {
+   "name": "Buwan",
+   "url": "https://open.spotify.com/track/5f9808hpiCpuNyqqdXmpF2",
+   "artists": [
+    {
+     "name": "juan karlos",
+     "url": "https://open.spotify.com/artist/0a4r2EnsevvHCukoJ1xFwJ"
+    }
+   ],
+   "album": {
+    "image": "https://i.scdn.co/image/ab67616d00001e021916f5fab42ee22fd89b18cd"
+   },
+   "plays": 223
+  },
+  {
+   "name": "Nothing",
+   "url": "https://open.spotify.com/track/2IAR0DziHCjSu16gR4ihvy",
+   "artists": [
+    {
+     "name": "Bruno Major",
+     "url": "https://open.spotify.com/artist/0hDjKSKjl1DC7ovYTDJHe8"
+    }
+   ],
+   "album": {
+    "image": "https://i.scdn.co/image/ab67616d00001e0295998c6ca2c759356eee3c3b"
+   },
+   "plays": 192
+  },
+  {
+   "name": "Sunflower",
+   "url": "https://open.spotify.com/track/4EpZ4eYuZOwPSSwyqpdHnJ",
+   "artists": [
+    {
+     "name": "Rex Orange County",
+     "url": "https://open.spotify.com/artist/7pbDxGE6nQSZVfiFdq9lOL"
+    }
+   ],
+   "album": {
+    "image": "https://i.scdn.co/image/ab67616d00001e0215f4cfd072793fa7532e674a"
+   },
+   "plays": 190
+  },
+  {
+   "name": "ATTENTION",
+   "url": "https://open.spotify.com/track/5aqu5xhPqoOWqF71PkfgM8",
+   "artists": [
+    {
+     "name": "Joji",
+     "url": "https://open.spotify.com/artist/3MZsBdqDrRTJihTHQrO6Dq"
+    }
+   ],
+   "album": {
+    "image": "https://i.scdn.co/image/ab67616d00001e0260ba1d6104d0475c7555a6b2"
+   },
+   "plays": 184
+  },
+  {
+   "name": "Happiness",
+   "url": "https://open.spotify.com/track/2rXVtoLBHuXcNB5DVfIc9p",
+   "artists": [
+    {
+     "name": "Rex Orange County",
+     "url": "https://open.spotify.com/artist/7pbDxGE6nQSZVfiFdq9lOL"
+    }
+   ],
+   "album": {
+    "image": "https://i.scdn.co/image/ab67616d00001e0294c6cd33b8be451c2372c6fa"
+   },
+   "plays": 169
+  },
+  {
+   "name": "Best Friend",
+   "url": "https://open.spotify.com/track/47Bg6IrMed1GPbxRgwH2aC",
+   "artists": [
+    {
+     "name": "Rex Orange County",
+     "url": "https://open.spotify.com/artist/7pbDxGE6nQSZVfiFdq9lOL"
+    }
+   ],
+   "album": {
+    "image": "https://i.scdn.co/image/ab67616d00001e0233a6b45fa8354efe37633964"
+   },
+   "plays": 167
+  }
+ ],
+ "artists": [
+  {
+   "name": "Joji",
+   "url": "https://open.spotify.com/artist/3MZsBdqDrRTJihTHQrO6Dq",
+   "image": "https://i.scdn.co/image/ab67616100005174b6d7836808e8b99fc8c7aadc",
+   "plays": 5784
+  },
+  {
+   "name": "Rex Orange County",
+   "url": "https://open.spotify.com/artist/7pbDxGE6nQSZVfiFdq9lOL",
+   "image": "https://i.scdn.co/image/ab676161000051747f6cc3c192e15b0b402ee6c3",
+   "plays": 1948
+  },
+  {
+   "name": "GIVĒON",
+   "url": "https://open.spotify.com/artist/4fxd5Ee7UefO4CUXgwJ7IP",
+   "image": "https://i.scdn.co/image/ab67616100005174e357870455bc56f7ef4147f8",
+   "plays": 1748
+  },
+  {
+   "name": "The Weeknd",
+   "url": "https://open.spotify.com/artist/1Xyo4u8uXC1ZmMpatF05PJ",
+   "image": "https://i.scdn.co/image/ab6761610000517489d3ba07127dd8c954bcb70f",
+   "plays": 1682
+  },
+  {
+   "name": "Ben&Ben",
+   "url": "https://open.spotify.com/artist/4DAcJXcjX0zlQAZAPAx4Zb",
+   "image": "https://i.scdn.co/image/ab676161000051747888fd4f6f101d28d47cbdb5",
+   "plays": 1563
+  },
+  {
+   "name": "Wallows",
+   "url": "https://open.spotify.com/artist/0NIPkIjTV8mB795yEIiPYL",
+   "image": "https://i.scdn.co/image/ab67616100005174fde4e7d59f6d8868e2ffdaf5",
+   "plays": 1195
+  },
+  {
+   "name": "Bruno Major",
+   "url": "https://open.spotify.com/artist/0hDjKSKjl1DC7ovYTDJHe8",
+   "image": "https://i.scdn.co/image/ab676161000051745b43a1fdff498297feb1d128",
+   "plays": 1134
+  },
+  {
+   "name": "Imagine Dragons",
+   "url": "https://open.spotify.com/artist/53XhwfbYqKCa1cC15pYq2q",
+   "image": "https://i.scdn.co/image/ab676161000051740563df43397d9f3dbbbf7fe9",
+   "plays": 1031
+  },
+  {
+   "name": "Kanye West",
+   "url": "https://open.spotify.com/artist/5K4W6rqBFWDnAN6FQUkS6x",
+   "image": "https://i.scdn.co/image/ab676161000051746e835a500e791bf9c27a422a",
+   "plays": 1021
+  },
+  {
+   "name": "Phum Viphurit",
+   "url": "https://open.spotify.com/artist/5mqguTgtaoCMNMZD6txCh6",
+   "image": "https://i.scdn.co/image/ab676161000051749519facbd1d177323004b0cd",
+   "plays": 976
+  }
+ ]
+}

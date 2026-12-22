@@ -20,7 +20,7 @@ and no frameworks.
 | Writing | `writing.html` | Index of posts; each post is its own page in `writing/`, published weekly by a scheduled task |
 | Research | `research.html` | The dissertation: abstract, convergence model, findings, full PDF |
 | Now | `now.html` | What I'm doing at the moment, dated, with what I'm playing on Spotify |
-| Listening | `listening.html` | Spotify: playing now, top tracks and artists (4 weeks, 6 months, a year) |
+| Listening | `listening.html` | Spotify: playing now, top tracks and artists (4 weeks, 6 months, a year, all time), hours a year since 2016 |
 | Year in music | `year-in-music.html` | Spotify year in music, frozen each 31 December |
 | Timeline | `timeline.html` | Every school, role and certification since 2010, filterable |
 | Uses | `uses.html` | The toolkit and what each tool is for |
@@ -44,6 +44,7 @@ and no frameworks.
 ├── listening.html
 ├── year-in-music.html
 ├── music.js / music.css   # Spotify data from music.jiomiguelong.uk (Cloudflare Worker, source kept privately)
+├── listening-all-time.json  # All-time totals only, made from my Spotify history export by a private script
 ├── timeline.html
 ├── uses.html
 ├── colophon.html
