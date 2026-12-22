@@ -39,6 +39,8 @@
   --site-radius-card: 12px;
   --site-radius-chip: 4px;
   --site-shell: 1200px;
+  --site-col: 760px;
+  --site-measure: 56ch;
   --site-gutter: 32px;
   --site-nav-h: 64px;
 }
