@@ -37,8 +37,9 @@
 .run-label { font-size: var(--t-sm); font-weight: 600; color: var(--muted); margin-bottom: 10px; }
 .run .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 24px; }
 .run [data-run-mode] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.run .filter { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: 60px; padding: 0 12px; border-radius: 8px; line-height: 1.4; text-align: left; }
+.run .filter { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: auto; min-height: 60px; min-width: 0; padding: 8px 12px; border-radius: 8px; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
 .run-say { font-size: var(--t-xl); font-weight: 440; line-height: 1.28; letter-spacing: -.012em; min-height: 6.4em; margin-bottom: 20px; }
+.run .lis-note { min-height: 4.8em; }   /* room for the longest, so picking another never moves the page */
 .run canvas {
   display: block; width: 100%; aspect-ratio: 1; cursor: grab; touch-action: pan-y;
   --fade: transparent, #000 5%, #000 95%, transparent;   /* a close-up of the map fades out at its edges */
@@ -132,6 +133,11 @@
   .pair-next { min-height: 0; margin-top: 20px; }
   .yd { grid-template-columns: minmax(0, 1fr); gap: 36px; }
 }
+@media (max-width: 600px), (min-width: 981px) and (max-width: 1240px) {   /* names need more than a quarter of the column */
+  .run [data-run-fuel] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .run [data-run-mode] .filter { padding-inline: 8px; }
+}
+@media (min-width: 981px) and (max-width: 1240px) { .run-say { min-height: 7.7em; } }
 @media (min-width: 601px) and (max-width: 980px) {   /* the song sits beside its record instead of under it */
   .lis-now .np { display: flex; align-items: flex-end; gap: calc(var(--sleeve) * .42 + 32px); }
   .lis-now .np-art { margin-bottom: 0; }
@@ -156,10 +162,10 @@
   .filter { height: 44px; padding: 0 14px; }
   .run { padding: 32px 16px 28px; margin-inline: -8px; }
   .run .filters { margin-bottom: 18px; }
-  .run [data-run-fuel] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .run [data-run-mode] { gap: 6px; }
-  .run [data-run-mode] .filter { align-items: center; padding: 0; }
+  .run [data-run-mode] .filter { align-items: center; padding: 8px 0; }
   .run-say { font-size: 23px; min-height: 7.7em; }
+  .run .lis-note { min-height: 6.4em; }
   .wall { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .wall li:not(:first-child) { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; align-items: center; }
   .wall li:not(:first-child) .wall-text { padding-top: 0; }
