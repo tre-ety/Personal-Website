@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -29,18 +29,17 @@
   .post-head { padding-block: calc(var(--nav-h) + 72px) 28px; }
   .post-head h1 { font-size: clamp(36px, 5.5vw, 64px); max-width: 20ch; margin-bottom: 18px; }
   .post-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: var(--t-sm); color: var(--muted); }
-  .post-back { display: inline-block; margin-bottom: 26px; font-size: var(--t-sm); font-weight: 600; color: var(--amber-ink); }
+  .post-back { display: inline-flex; align-items: center; margin-bottom: 26px; font-size: var(--t-sm); font-weight: 600; color: var(--lead-ink); }
   .post-back:hover { text-decoration: underline; }
   .post-body { padding-bottom: 96px; }
-  .post-body > * { max-width: 66ch; }
+  .post-body > * { max-width: var(--measure); }
   .post-body p { font-size: var(--t-md); line-height: 1.75; color: var(--ink-2); }
   .post-body p + p { margin-top: 18px; }
   .post-body strong { color: var(--ink); font-weight: 600; }
-  .post-body a { color: var(--ink); border-bottom: 1px solid var(--line-2); transition: border-color .18s; }
-  .post-body a:hover { border-color: var(--ink); }
-  .post-body .aside { font-size: var(--t-sm); color: var(--muted); padding-top: 14px; border-top: 1px solid var(--line); margin-top: 28px; }
+  /* smaller type, so a narrower line; the rule above it still runs the full column */
+  .post-body .aside { font-size: var(--t-sm); color: var(--muted); max-width: calc(var(--measure) * 17 / 15); padding: 14px 4.5em 0 0; border-top: 1px solid var(--line); margin-top: 28px; }
   .post-end { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line-2); display: flex; gap: 10px; flex-wrap: wrap; }
-  @media (max-width: 820px) { .post-body { padding-bottom: 72px; } }
+  @media (max-width: 820px) { .post-body { padding-bottom: 72px; } .post-body .aside { padding-right: 0; } }
 </style>
 </head>
 <body>
@@ -73,7 +72,7 @@
     <div class="post-meta"><time datetime="2026-11-25">25 November 2026</time><span>2 min read</span><span class="tag tag-amber">Product</span></div>
   </header>
 
-  <article class="shell post-body">
+  <article class="shell post-body text-links">
     <p>At CIRQL I produced and hosted around 35 live-streamed events. Over the same period the community grew by about 20 per cent, I onboarded more than 50 new users face to face at live events, and we brought on more than ten event-organiser partners. Those numbers are modest by consumer-app standards, but they are accurate, and I learned more from them than a bigger figure would have taught me.</p>
     <p><strong>Turn up regularly.</strong> Early on it is tempting to treat each stream as a show that has to impress. An audience builds when you show up at times people can predict, with something worth watching. A dependable rhythm gives people a reason to come back; one polished event gives them a reason to watch once.</p>
     <p><strong>Watch people use the product.</strong> Live events put the product in front of real people in real time. Where they got confused, what they asked, which features they ignored: we saw it as it happened. The interface problems we later prioritised, from unclear go-live flows to awkward event selection, are the kind of thing a live audience shows you before any written feedback does.</p>
@@ -84,7 +83,7 @@
     <p>Thirty-five streams did not make CIRQL famous. They helped the people using it, and the people building it, understand it better, and at that stage that was worth more.</p>
     <div class="post-end">
       <a href="/writing" class="btn btn-ghost">More writing</a>
-      <a href="mailto:jiomiguelong@outlook.com" class="btn btn-amber">Write to me about this</a>
+      <a href="mailto:jiomiguelong@outlook.com" class="btn btn-lead">Write to me about this</a>
     </div>
   </article>
 </main>
@@ -106,17 +105,18 @@
       <a href="/experience">Experience</a>
       <a href="/education">Education</a>
       <a href="/timeline">Timeline</a>
-    </div>
-    <div class="fc-col">
-      <p class="fc-title">More</p>
-      <a href="/photography">Photography</a>
       <a href="/now">Now</a>
       <a href="/uses">Uses</a>
-      <a href="/colophon">Colophon</a>
-      <a href="/privacy">Privacy</a>
     </div>
     <div class="fc-col">
-      <p class="fc-title">Elsewhere</p>
+      <p class="fc-title">Outside work</p>
+      <a href="/photography">Photography</a>
+      <a href="/bookshelf">Bookshelf</a>
+      <a href="/listening">Listening</a>
+      <a href="/year-in-music">Year in music</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Get in touch</p>
       <a href="mailto:jiomiguelong@outlook.com">Email</a>
       <a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener">LinkedIn</a>
       <a href="/socials">All channels</a>
@@ -124,7 +124,7 @@
   </nav>
   <div class="shell foot">
     <span>© 2026 Jio Miguel Ong, London</span>
-    <a href="#main">Back to top</a>
+    <span class="foot-links"><a href="/colophon">Colophon</a><a href="/privacy">Privacy</a><a href="#main">Back to top</a></span>
   </div>
 </footer>
 

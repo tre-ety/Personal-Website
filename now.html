@@ -22,18 +22,14 @@
 <link rel="preconnect" href="https://music.jiomiguelong.uk" crossorigin>
 <style>
   .now { padding-bottom: 120px; }
-  .now > * { max-width: 70ch; }
+  .now > * { max-width: var(--col); }
   .now-stamp { font-size: var(--t-sm); color: var(--muted); margin-bottom: 28px; }
   .now-list { border-top: 1px solid var(--line-2); }
   .now-item { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 24px; padding: 26px 0; border-bottom: 1px solid var(--line); }
   .now-item dt { font-size: var(--t-sm); font-weight: 600; color: var(--ink); padding-top: 3px; }
   .now-item dd { font-size: var(--t-md); line-height: 1.65; color: var(--ink-2); }
-  .now-item dd a { color: var(--ink); border-bottom: 1px solid var(--line-2); transition: border-color .18s; }
-  .now-item dd a:hover { border-color: var(--ink); }
-  .now-item dd .np a { border-bottom: 0; }
   .now-music-more { margin-top: 12px; font-size: var(--t-sm); color: var(--muted); }
-  .now-note { margin-top: 28px; font-size: var(--t-sm); color: var(--muted); line-height: 1.6; }
-  .now-note a { color: var(--ink); border-bottom: 1px solid var(--line-2); }
+  .now .now-note { margin-top: 28px; font-size: var(--t-sm); color: var(--muted); line-height: 1.6; max-width: var(--measure); }
   @media (max-width: 820px) {
     .now-item { grid-template-columns: 1fr; gap: 6px; padding: 20px 0; }
     .now { padding-bottom: 80px; }
@@ -68,7 +64,7 @@
   <header class="page-head has-photo plate-teal">
     <div class="shell"><div class="opener-text">
       <h1 class="display">Right now.</h1>
-      <p class="lede">What I'm working on, learning and doing at the moment. <span class="hi">A snapshot</span>, and it changes.</p>
+      <p class="lede">What I'm working on, learning and doing at the moment. <span class="hi" style="white-space: nowrap">A snapshot,</span> and it changes.</p>
     </div></div>
     <img class="opener-photo" src="photos/web/dsc_0993.jpg" srcset="photos/openers/dsc_0993-640.webp 640w, photos/openers/dsc_0993-768.webp 768w, photos/openers/dsc_0993-1024.webp 1024w, photos/openers/dsc_0993-1600.webp 1600w" sizes="(max-width: 820px) 100vw, max(42vw, 840px)" alt="Greylag goose resting on a lakeside path, facing the camera" width="1800" height="1200" style="object-position: 52% 60%" fetchpriority="high">
   </header>
@@ -90,26 +86,26 @@
       </div>
       <div class="now-item">
         <dt>Writing</dt>
-        <dd>Short pieces on product ownership and organising, from <a href="/writing/ticket-memory">why the ticket is the product's memory</a> to <a href="/writing/check-the-data">checking the data before describing the product</a>; <a href="/writing">the rest are here</a>.</dd>
+        <dd class="text-links">Short pieces on product ownership and organising, from <a href="/writing/ticket-memory">why the ticket is the product's memory</a> to <a href="/writing/check-the-data">checking the data before describing the product</a>; <a href="/writing">the rest are here</a>.</dd>
       </div>
       <div class="now-item">
         <dt>Shooting</dt>
-        <dd>Wildlife on a Nikon Z50 with the 16–50mm kit lens, across London's parks and zoos. The latest are in <a href="/photography">the gallery</a>.</dd>
+        <dd class="text-links">Wildlife on a Nikon Z50 with the 16–50mm kit lens, across London's parks and zoos. The latest are in <a href="/photography">the gallery</a>.</dd>
       </div>
       <div class="now-item">
         <dt>Reading</dt>
-        <dd>A stack on persuasion, decisions and how people think, from Cialdini's <em>Influence</em> to Kissinger's <em>Diplomacy</em>, with <em>The Hitchhiker's Guide to the Galaxy</em> for balance. <a href="/bookshelf">The whole shelf is here</a>.</dd>
+        <dd class="text-links">A stack on persuasion, decisions and how people think, from Cialdini's <em>Influence</em> to Kissinger's <em>Diplomacy</em>, with <em>The Hitchhiker's Guide to the Galaxy</em> for balance. <a href="/bookshelf">The whole shelf is here</a>.</dd>
       </div>
       <div class="now-item" data-music-optional>
         <dt data-music-pulse>Listening to</dt>
-        <dd><div data-now-playing><p class="music-status">Checking Spotify…</p></div><p class="now-music-more">Live from my Spotify. <a href="/listening">What I've had on repeat</a> and <a href="/year-in-music">my year in music</a>.</p></dd>
+        <dd><div data-now-playing><p class="music-status">Checking Spotify…</p></div><p class="now-music-more text-links">Live from my Spotify. <a href="/listening">What I've had on repeat</a> and <a href="/year-in-music">my year in music</a>.</p></dd>
       </div>
       <div class="now-item">
         <dt>Open to</dt>
-        <dd>Conversations about product and strategy roles, campaigns and communications, and anything to do with Philippine politics and disinformation. <a href="mailto:jiomiguelong@outlook.com">Email</a> is fastest.</dd>
+        <dd class="text-links">Conversations about product and strategy roles, campaigns and communications, and anything to do with Philippine politics and disinformation. <a href="mailto:jiomiguelong@outlook.com">Email</a> is fastest.</dd>
       </div>
     </dl>
-    <p class="now-note">This is a <a href="https://nownownow.com/about" target="_blank" rel="noopener">now page</a>. It gets updated every month or two, and the date above tells you how fresh it is.</p>
+    <p class="now-note text-links">This is a <a href="https://nownownow.com/about" target="_blank" rel="noopener">now page</a>. It gets updated every month or two, and the date above tells you how fresh it is.</p>
   </section>
 
   <section class="cta-band plate-ink" aria-label="Get in touch">
@@ -139,17 +135,18 @@
       <a href="/experience">Experience</a>
       <a href="/education">Education</a>
       <a href="/timeline">Timeline</a>
-    </div>
-    <div class="fc-col">
-      <p class="fc-title">More</p>
-      <a href="/photography">Photography</a>
       <a href="/now">Now</a>
       <a href="/uses">Uses</a>
-      <a href="/colophon">Colophon</a>
-      <a href="/privacy">Privacy</a>
     </div>
     <div class="fc-col">
-      <p class="fc-title">Elsewhere</p>
+      <p class="fc-title">Outside work</p>
+      <a href="/photography">Photography</a>
+      <a href="/bookshelf">Bookshelf</a>
+      <a href="/listening">Listening</a>
+      <a href="/year-in-music">Year in music</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Get in touch</p>
       <a href="mailto:jiomiguelong@outlook.com">Email</a>
       <a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener">LinkedIn</a>
       <a href="/socials">All channels</a>
@@ -157,7 +154,7 @@
   </nav>
   <div class="shell foot">
     <span>© 2026 Jio Miguel Ong, London</span>
-    <a href="#main">Back to top</a>
+    <span class="foot-links"><a href="/colophon">Colophon</a><a href="/privacy">Privacy</a><a href="#main">Back to top</a></span>
   </div>
 </footer>
 

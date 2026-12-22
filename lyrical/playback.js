@@ -364,7 +364,7 @@ const PB_CSS = `
   html.tv.sleep-dim #screen { filter: none; }
 
   /* P1: song position, a row across the dock between the song and the playback row */
-  #hud { grid-template-areas: "now now panels" "seek seek seek" "timing play save"; }
+  #hud { grid-template-areas: "top top top" "seek seek seek" "timing play save"; }
   #hudSeek { grid-area: seek; display: flex; align-items: center; gap: 12px; min-width: 0; margin: -4px 0; }
   #hudSeek[hidden] { display: none; }
   #hudSeek .t { flex: none; min-width: 3.4em; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--site-ink-2); }
@@ -388,6 +388,7 @@ const PB_CSS = `
      gets a row of its own (was 760 px before batch 2), so a portrait tablet keeps every button on screen. */
   @media (max-width: 960px) {
     #hud { grid-template-columns: 1fr auto; grid-template-areas: "now panels" "seek seek" "play play" "timing save"; gap: 12px 16px; }
+    .dock-top { display: contents; }
     .transport, #hud #btnReconnect { justify-self: center; }
   }
   @media (max-width: 520px) {

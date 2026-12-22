@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,24 +23,23 @@
 <link rel="stylesheet" href="/shared.css">
 <script src="/transition.js"></script>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "The ticket is the product's memory", "description": "Why every story I hand over carries a user story, Given/When/Then criteria, what is out of scope and who it depends on.", "datePublished": "2026-10-28", "dateModified": "2026-10-28", "wordCount": 224, "keywords": "Product", "inLanguage": "en-GB", "url": "https://jiomiguelong.uk/writing/ticket-memory", "author": {"@type": "Person", "name": "Jio Miguel Ong", "url": "https://jiomiguelong.uk/"}, "image": "https://jiomiguelong.uk/og-image.png"}
+{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "The ticket is the product's memory", "description": "Why every story I hand over carries a user story, Given/When/Then criteria, what is out of scope and who it depends on.", "datePublished": "2026-10-28", "dateModified": "2026-10-28", "wordCount": 213, "keywords": "Product", "inLanguage": "en-GB", "url": "https://jiomiguelong.uk/writing/ticket-memory", "author": {"@type": "Person", "name": "Jio Miguel Ong", "url": "https://jiomiguelong.uk/"}, "image": "https://jiomiguelong.uk/og-image.png"}
 </script>
 <style>
   .post-head { padding-block: calc(var(--nav-h) + 72px) 28px; }
   .post-head h1 { font-size: clamp(36px, 5.5vw, 64px); max-width: 20ch; margin-bottom: 18px; }
   .post-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: var(--t-sm); color: var(--muted); }
-  .post-back { display: inline-block; margin-bottom: 26px; font-size: var(--t-sm); font-weight: 600; color: var(--amber-ink); }
+  .post-back { display: inline-flex; align-items: center; margin-bottom: 26px; font-size: var(--t-sm); font-weight: 600; color: var(--lead-ink); }
   .post-back:hover { text-decoration: underline; }
   .post-body { padding-bottom: 96px; }
-  .post-body > * { max-width: 66ch; }
+  .post-body > * { max-width: var(--measure); }
   .post-body p { font-size: var(--t-md); line-height: 1.75; color: var(--ink-2); }
   .post-body p + p { margin-top: 18px; }
   .post-body strong { color: var(--ink); font-weight: 600; }
-  .post-body a { color: var(--ink); border-bottom: 1px solid var(--line-2); transition: border-color .18s; }
-  .post-body a:hover { border-color: var(--ink); }
-  .post-body .aside { font-size: var(--t-sm); color: var(--muted); padding-top: 14px; border-top: 1px solid var(--line); margin-top: 28px; }
+  /* smaller type, so a narrower line; the rule above it still runs the full column */
+  .post-body .aside { font-size: var(--t-sm); color: var(--muted); max-width: calc(var(--measure) * 17 / 15); padding: 14px 4.5em 0 0; border-top: 1px solid var(--line); margin-top: 28px; }
   .post-end { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line-2); display: flex; gap: 10px; flex-wrap: wrap; }
-  @media (max-width: 820px) { .post-body { padding-bottom: 72px; } }
+  @media (max-width: 820px) { .post-body { padding-bottom: 72px; } .post-body .aside { padding-right: 0; } }
 </style>
 </head>
 <body>
@@ -73,14 +72,14 @@
     <div class="post-meta"><time datetime="2026-10-28">28 October 2026</time><span>1 min read</span><span class="tag tag-amber">Product</span></div>
   </header>
 
-  <article class="shell post-body">
+  <article class="shell post-body text-links">
     <p>In my first eight weeks as a product owner I wrote more than 200 Jira tickets for one shared development team that serves four departments. Sales, operations, finance and HR all raise requests directly, and a backlog that records what each request means is what stops them colliding.</p>
     <p>Every story I hand over has the same four parts. <strong>A user story</strong> says who it is for and why. <strong>Given/When/Then acceptance criteria</strong> make "done" something you can test. <strong>What is out of scope</strong> gets written down, because scope creep rarely arrives as a decision; it usually arrives as an assumption that sounded reasonable at the time. And <strong>the cross-functional dependencies</strong> are listed, so the finance rule that affects an operations screen is visible before anyone builds the screen.</p>
     <p>Big pieces get split into sub-tasks the developers can estimate. At that size the team can commit to a plan. One big ticket would only be a wish.</p>
     <p>The ticket also outlives the conversation. If someone asks in six weeks why a rule works the way it does, the answer is in the ticket, along with who agreed it and what they chose not to do. Written this way, the backlog is the product's memory. Without that, it is a to-do list that forgets.</p>
     <div class="post-end">
       <a href="/writing" class="btn btn-ghost">More writing</a>
-      <a href="mailto:jiomiguelong@outlook.com" class="btn btn-amber">Write to me about this</a>
+      <a href="mailto:jiomiguelong@outlook.com" class="btn btn-lead">Write to me about this</a>
     </div>
   </article>
 </main>
@@ -102,17 +101,18 @@
       <a href="/experience">Experience</a>
       <a href="/education">Education</a>
       <a href="/timeline">Timeline</a>
-    </div>
-    <div class="fc-col">
-      <p class="fc-title">More</p>
-      <a href="/photography">Photography</a>
       <a href="/now">Now</a>
       <a href="/uses">Uses</a>
-      <a href="/colophon">Colophon</a>
-      <a href="/privacy">Privacy</a>
     </div>
     <div class="fc-col">
-      <p class="fc-title">Elsewhere</p>
+      <p class="fc-title">Outside work</p>
+      <a href="/photography">Photography</a>
+      <a href="/bookshelf">Bookshelf</a>
+      <a href="/listening">Listening</a>
+      <a href="/year-in-music">Year in music</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Get in touch</p>
       <a href="mailto:jiomiguelong@outlook.com">Email</a>
       <a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener">LinkedIn</a>
       <a href="/socials">All channels</a>
@@ -120,7 +120,7 @@
   </nav>
   <div class="shell foot">
     <span>© 2026 Jio Miguel Ong, London</span>
-    <a href="#main">Back to top</a>
+    <span class="foot-links"><a href="/colophon">Colophon</a><a href="/privacy">Privacy</a><a href="#main">Back to top</a></span>
   </div>
 </footer>
 

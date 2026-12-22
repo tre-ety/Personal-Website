@@ -87,7 +87,8 @@
       if (state.textContent) text.appendChild(state);
       text.appendChild(link(t.url, 'np-track', t.name));
       var by = el('p', 'np-by'); by.appendChild(names(t.artists));
-      if (t.album) { by.appendChild(document.createTextNode(' · ')); by.appendChild(link(t.album.url, '', t.album.name)); }
+      /* a single is its own album: naming it twice says nothing */
+      if (t.album && t.album.name.toLowerCase() !== t.name.toLowerCase()) { by.appendChild(document.createTextNode(' · ')); by.appendChild(link(t.album.url, '', t.album.name)); }
       text.appendChild(by);
       card.appendChild(text);
       box.appendChild(card);
@@ -141,19 +142,20 @@
       yearBox.appendChild(hero);
     }
     /* Figures */
+    /* sentences, not number tiles: a song called "777" set large read as a count */
     var figs = el('div', 'yr-figs');
-    function fig(big, small) { var f = el('div', 'yr-fig'); f.appendChild(el('strong', '', String(big))); f.appendChild(el('span', '', small)); figs.appendChild(f); }
-    fig(d.tracks[0].name, 'Most played track, by ' + d.tracks[0].artists.map(function (a) { return a.name; }).join(', '));
-    fig(s.artistsInTopTracks, 'Different artists across my top ' + s.sample + ' tracks');
+    function fig(before, strong, after) { var f = el('p'); f.appendChild(document.createTextNode(before)); f.appendChild(el('strong', '', String(strong))); f.appendChild(document.createTextNode(after)); figs.appendChild(f); }
+    fig('My most played track was ', d.tracks[0].name, ', by ' + d.tracks[0].artists.map(function (a) { return a.name; }).join(', ') + '.');
+    fig('My top ' + s.sample + ' tracks came from ', s.artistsInTopTracks + ' different artists', '.');
     if (s.decades.length) {
       var topDec = s.decades.slice().sort(function (a, b) { return b.count - a.count; })[0];
-      fig(topDec.decade + 's', 'The decade most of those tracks come from');
+      if (topDec.count > s.sample / 2) fig('Most of them were released in the ', topDec.decade + 's', '.');   /* no clear majority: the bars below say it better */
     }
     yearBox.appendChild(figs);
 
     /* Top tracks and artists */
     var cols = el('div', 'top-grid');
-    var tc = el('div', 'top-col'); tc.appendChild(el('h3', '', 'Top tracks'));
+    var tc = el('div', 'top-col'); tc.appendChild(el('h2', '', 'Top tracks'));
     var tl = el('ol', 'rank rank-tracks');
     d.tracks.slice(0, 10).forEach(function (t) {
       var li = el('li'); li.appendChild(art(t.album && t.album.image, 'rank-art', 56));
@@ -161,7 +163,7 @@
       var by = el('p', 'rank-by'); by.appendChild(names(t.artists)); b.appendChild(by); li.appendChild(b); tl.appendChild(li);
     });
     tc.appendChild(tl);
-    var ac = el('div', 'top-col'); ac.appendChild(el('h3', '', 'Top artists'));
+    var ac = el('div', 'top-col'); ac.appendChild(el('h2', '', 'Top artists'));
     var al = el('ol', 'rank rank-artists');
     d.artists.slice(0, 10).forEach(function (a) {
       var li = el('li'); li.appendChild(art(a.image, 'rank-art', 56));

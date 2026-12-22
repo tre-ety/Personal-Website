@@ -26,6 +26,15 @@
   var BRAND = [rgb('--site-amber', '#EDB183'), rgb('--site-teal', '#1E555C'), rgb('--site-plum', '#D4636E')];
   var INK = rgb('--site-ink', '#0D0B0A');
   var P = { x: -1e4, y: -1e4, k: 0, on: false };
+  /* Behind the card's words the specks fade to a faint texture, as the homepage's do behind its body text; the edge of
+     the card (EDGE px) blends the two. A speck caught by the pointer or a burst (inf) keeps its full strength. */
+  var card = setup.querySelector('.card'), C = null, EDGE = 48, FAINT = 0.28;
+  function measure() { var r = card && card.getBoundingClientRect(); C = r && r.width ? r : null; }
+  function calm(x, y) {
+    if (!C) return 1;
+    var dx = Math.max(C.left - x, 0, x - C.right), dy = Math.max(C.top - y, 0, y - C.bottom);
+    return FAINT + (1 - FAINT) * Math.min(1, Math.sqrt(dx * dx + dy * dy) / EDGE);
+  }
   /* after a burst the specks fly out for FLY frames, then spring back to a ring round B (or round the pointer) */
   var B = { x: 0, y: 0 }, FLY = 100, BACK = 78;
 
@@ -61,7 +70,7 @@
         var r = Math.round(d.rest[0] + (d.c[0] - d.rest[0]) * f), g = Math.round(d.rest[1] + (d.c[1] - d.rest[1]) * f), b = Math.round(d.rest[2] + (d.c[2] - d.rest[2]) * f);
         ctx.strokeStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
       }
-      ctx.globalAlpha = d.o + (0.9 - d.o) * f;
+      var o = d.o * calm(d.x, d.y); ctx.globalAlpha = o + (0.9 - o) * f;
       ctx.beginPath(); ctx.moveTo(d.x - dx, d.y - dy); ctx.lineTo(d.x + dx, d.y + dy); ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -108,7 +117,7 @@
     requestAnimationFrame(tick);
   }
   function start() { if (!running && !reduce && showing()) { running = true; requestAnimationFrame(tick); } }
-  function wake() { if (setup.hidden) return; size(); draw(); start(); }
+  function wake() { if (setup.hidden) return; size(); measure(); draw(); start(); }
 
   /* Pointer: the ring follows a mouse, or a finger while it touches. Clicks and taps on controls, text and form
      fields never burst, nor do drags, text selection or very fast repeat taps. */
@@ -153,5 +162,8 @@
   }
   /* the set-up screen is shown and hidden by lyrical.js (the hidden attribute): run only while it shows */
   new MutationObserver(wake).observe(setup, { attributes: true, attributeFilter: ['hidden'] });
-  window.addEventListener('resize', function () { if (!setup.hidden) { size(); if (!running) draw(); } });
+  window.addEventListener('resize', function () { if (!setup.hidden) { size(); measure(); if (!running) draw(); } });
+  /* the card grows and shrinks with its steps, and scrolls on a short window */
+  if (window.ResizeObserver && card) new ResizeObserver(function () { if (!setup.hidden) { measure(); if (!running) draw(); } }).observe(card);
+  setup.addEventListener('scroll', measure, { passive: true });
 })();

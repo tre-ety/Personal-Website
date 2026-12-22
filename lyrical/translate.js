@@ -322,6 +322,7 @@ const TR_CSS = `
   .tr-pick { padding: 18px 0 6px; }
   .tr-pick h3 { margin: 0 0 10px; }
   .tr-pick .seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 440px) { .tr-pick .seg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* four across broke "Romanised" in two */
   .tr-pick .seg button {
     min-height: 48px; border-radius: var(--site-radius-pill); background: transparent; color: var(--site-ink); font-weight: 600;
     padding: 8px 4px; line-height: 1.2; box-shadow: inset 0 0 0 1px var(--site-line-strong); overflow-wrap: anywhere;

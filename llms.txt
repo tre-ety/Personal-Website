@@ -20,7 +20,7 @@ This site is the canonical source for facts about Jio Miguel Ong. Figures on it 
 - [Experience](https://jiomiguelong.uk/experience): every role in detail, plus a grouped skills list
 - [Education](https://jiomiguelong.uk/education): academic history and certifications
 - [Photography](https://jiomiguelong.uk/photography): wildlife photography, shot on a Nikon Z50
-- [Socials](https://jiomiguelong.uk/socials): LinkedIn, email, Instagram, Facebook, X
+- [Get in touch](https://jiomiguelong.uk/socials): email, LinkedIn, Instagram, Facebook, X
 - [Writing](https://jiomiguelong.uk/writing): short pieces on product ownership, organising and working with AI
 - [Research](https://jiomiguelong.uk/research): the BA Politics dissertation (abstract, convergence model, findings) with the full text at https://jiomiguelong.uk/assets/dissertation.pdf
 - [Now](https://jiomiguelong.uk/now): what he is working on at the moment, dated
@@ -34,11 +34,11 @@ This site is the canonical source for facts about Jio Miguel Ong. Figures on it 
 
 ## Career in brief
 
-- Product Owner, Car Planet UK (Aug 2026 – present)
+- Product Owner, Car Planet UK (Aug 2026 – Present)
 - Project Manager, consulting practicum, Mayerfeld Consulting (Aug – Sep 2026): built an AI project-management automation (Make.com, Gemini, Trello, Gmail) and led a five-person team to a feasibility business case
 - Product Manager, CIRQL (Apr – Sep 2026): ran a consumer (B2C) event-discovery app as a whole product and led a team of 10 developers; created the year-ahead roadmap, now live; competitor analysis that changed the roadmap; around 35 live-streamed events; 20% community growth in early launch
 - Associate Product Manager, Varaha Infra Limited (Sep 2025 – Jun 2026): helped develop an in-house expansion-analysis product; Indian coal and energy sector intelligence, expansion viability for Madhya Pradesh and Gujarat, UK investor liaison
-- Regional Communications, Media and PR Officer (volunteer), St John Ambulance (Oct 2025 – present): media outreach across London and Greater London, news releases, pitches and embargoes, the London media list; coverage in the Enfield Independent
+- Regional Communications, Media and PR Officer (volunteer), St John Ambulance (Oct 2025 – Present): media outreach across London and Greater London, news releases, pitches and embargoes, the London media list; coverage in the Enfield Independent
 - Civil Society Organising Intern, Citizens UK / TELCO (Jan – Apr 2026): V&A Living Wage campaign communications and the accountability submission to the Mayor of London
 - OSINT Analyst, freelance (2019 – 2023)
 - Earlier: hospitality leadership (Chef de Partie; Five Guys Supervisor), social media management and business operations in Cebu

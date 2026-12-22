@@ -111,7 +111,8 @@
     var labels = {}; (bar.dataset.tagLabels || '').split(';').forEach(function (pair) { var kv = pair.split('='); if (kv[1]) labels[kv[0].trim()] = kv[1].trim(); });
     var counts = {};
     items.forEach(function (it) { it.dataset.tags.split(' ').forEach(function (t) { if (t) counts[t] = (counts[t] || 0) + 1; }); });
-    var keys = Object.keys(labels).filter(function (k) { return counts[k]; }).concat(Object.keys(counts).filter(function (k) { return !labels[k]; }));
+    /* a topic with a single item gets no chip: it would filter the list down to one card */
+    var keys = Object.keys(labels).filter(function (k) { return counts[k] > 1; }).concat(Object.keys(counts).filter(function (k) { return !labels[k] && counts[k] > 1; }));
     if (keys.length < 2) return;
     function chip(key, text, n) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'filter'; b.dataset.filter = key;

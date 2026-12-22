@@ -9,30 +9,30 @@
   if (window.sitePalette) return;
 
   var PAGES = [
-    ['/', 'About', 'Home, introduction, product owner, london'],
-    ['/work', 'Work', 'Case studies, projects, results'],
+    ['/', 'About', 'Home, introduction, product owner, car planet uk, london, how I work'],
+    ['/work', 'Work', 'Case studies, projects, results, portfolio'],
     ['/writing', 'Writing', 'Blog, posts, musings, articles'],
-    ['/research', 'Research', 'Dissertation, deep dive, policy, study'],
-    ['/experience', 'Experience', 'Jobs, roles, career, cv'],
-    ['/education', 'Education', 'Queen Mary, QMUL, degree, PSPO, certificates'],
-    ['/photography', 'Photography', 'Photos, gallery, wildlife, lens'],
-    ['/socials', 'Socials', 'Contact, email, LinkedIn, Instagram, find me online'],
+    ['/research', 'Research', 'Dissertation, disinformation, Philippine election, politics, study'],
+    ['/experience', 'Experience', 'Jobs, roles, career, cv, resume, car planet uk, cirql, varaha, mayerfeld, st john ambulance, citizens uk, telco, osint, hospitality, five guys, volunteering, st luke\'s, skills, sql, languages, english, tagalog, cebuano, spanish'],
+    ['/education', 'Education', 'Queen Mary, QMUL, degree, politics, university, school, Ateneo, San Jose-Recoletos, PSPO, scrum, certifications, certificates'],
+    ['/photography', 'Photography', 'Photos, pictures, gallery, wildlife, nikon, camera, lens'],
+    ['/socials', 'Get in touch', 'Contact, email, socials, channels, LinkedIn, Instagram, Facebook, X, Twitter, find me online'],
     ['/now', 'Now', 'What I am up to, current, this month'],
     ['/listening', 'Listening', 'Music, Spotify, now playing'],
     ['/year-in-music', 'Year in music', 'Music, Spotify, top artists, wrapped'],
-    ['/bookshelf', 'Bookshelf', 'Books, reading, favourites, recommendations'],
-    ['/timeline', 'Timeline', 'Cebu to London, history, journey'],
-    ['/uses', 'Uses', 'Toolkit, tools, apps, kit'],
-    ['/colophon', 'Colophon', 'How this site is built, fonts, credits'],
-    ['/privacy', 'Privacy', 'What the site collects and how to opt out']
+    ['/bookshelf', 'Bookshelf', 'Books, reading, reading list, university, recommendations'],
+    ['/timeline', 'Timeline', 'Cebu to London, history, journey, dates'],
+    ['/uses', 'Uses', 'Toolkit, tools, apps, software, kit, jira, confluence, figma, make.com, mailchimp, chatgpt, claude, gemini, cursor, lovable, excel, powerpoint, canva, premiere, photoshop, nikon'],
+    ['/colophon', 'Colophon', 'How this site is built, design, colours, fonts, typeface, accessibility, credits'],
+    ['/privacy', 'Privacy', 'Data, cookies, tracking, analytics, what the site collects and how to opt out']
   ];
   var CASES = [
-    ['/work#cirql', 'Driving growth at CIRQL, from research to roadmap', 'Product, growth'],
-    ['/work#living-wage', 'Taking the V&A Living Wage campaign to Tower Hamlets Town Hall', 'Citizens UK, organising'],
-    ['/work/living-wage-film', 'Making the Living Wage case to the V&A, on film', 'Citizens UK, deep case study, campaign film, decision'],
-    ['/work#st-john', 'Earning media for first aid and volunteer recruitment', 'St John Ambulance, communications, PR'],
-    ['/work#varaha', 'Coal market intelligence for an Indian infrastructure firm', 'Varaha Infra, research'],
-    ['/work#mayerfeld', 'An AI project-management automation and a go/no-go business case', 'Mayerfeld, AI, business case']
+    ['/work#cirql', 'Growing CIRQL, from research to roadmap', 'Product, growth, app, startup'],
+    ['/work#living-wage', 'Taking the V&A Living Wage campaign to Tower Hamlets Town Hall', 'Citizens UK, TELCO, organising, mayor, museum, campaign'],
+    ['/work/living-wage-film', 'Making the Living Wage case to the V&A, on film', 'Citizens UK, TELCO, deep case study, campaign film, mayor, museum, decision'],
+    ['/work#st-john', 'Earning media for first aid and volunteer recruitment', 'St John Ambulance, communications, media, press, PR, charity, volunteer'],
+    ['/work#varaha', 'Coal market intelligence for an Indian infrastructure firm', 'Varaha Infra, India, energy, research, strategy'],
+    ['/work#mayerfeld', 'An AI project-management automation and a go/no-go business case', 'Mayerfeld Consulting, Make.com, Trello, project management']
   ];
   /* Fallback if /writing cannot be fetched; replaced by the live list when it can. */
   var POSTS = [

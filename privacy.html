@@ -22,11 +22,10 @@
   .privacy { padding-bottom: 120px; }
   .privacy h2 { font-size: var(--t-xl); margin: 40px 0 10px; }
   .privacy h2:first-child { margin-top: 0; }
-  .privacy p, .privacy li { font-size: var(--t-md); line-height: 1.7; color: var(--ink-2); max-width: 70ch; }
+  .privacy p, .privacy li { font-size: var(--t-md); line-height: 1.7; color: var(--ink-2); max-width: var(--measure); }
   .privacy p + p { margin-top: 14px; }
-  .privacy ul { list-style: disc; padding-left: 20px; display: grid; gap: 8px; max-width: 70ch; margin: 12px 0 16px; }
+  .privacy ul { list-style: disc; padding-left: 20px; display: grid; gap: 8px; margin: 12px 0 16px; }
   .privacy li::marker { color: var(--lead-ink); }
-  .privacy a:not(.btn) { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   .optout { margin: 18px 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
   .optout p { margin: 0; }
   @media (max-width: 820px) { .privacy { padding-bottom: 80px; } }
@@ -60,11 +59,11 @@
   <header class="page-head plate-teal">
     <div class="shell">
       <h1 class="display">Privacy.</h1>
-      <p class="lede">What this site collects when you visit, <span class="hi">why, how long it keeps it</span>, and how to switch it off.</p>
+      <p class="lede">What this site collects when you visit, <span class="hi">why, how long it keeps it,</span> and how to switch it off.</p>
     </div>
   </header>
 
-  <section class="shell privacy" aria-label="Privacy notice">
+  <section class="shell privacy text-links" aria-label="Privacy notice">
 
     <h2>Who I am</h2>
     <p>This is the personal website of Jio Miguel Ong, London. I decide what the site collects and I am responsible for it. Write to me at <a href="mailto:jiomiguelong@outlook.com">jiomiguelong@outlook.com</a> about anything on this page.</p>
@@ -95,7 +94,7 @@
 
     <h2>Music, email and hosting</h2>
     <ul>
-      <li>The Now, Listening and Year in music pages show my own Spotify listening. Your browser fetches it from my server at music.jiomiguelong.uk, which stores nothing about you.</li>
+      <li>The Now, Listening and Year in music pages show my own Spotify listening. Your browser fetches it from my server at music.jiomiguelong.uk, which stores nothing about you. The album and artist pictures on those pages come straight from Spotify's image server, so Spotify sees your IP address when they load.</li>
       <li>If you email me, I keep the conversation only as long as it is useful, and never share it.</li>
       <li>The site is hosted by GitHub Pages. GitHub may log visitors' IP addresses for security, under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">its own privacy statement</a>.</li>
     </ul>
@@ -103,7 +102,7 @@
     <h2>Your rights</h2>
     <p>You can ask me what I hold about you, ask me to delete it, or object to it being used. Because the counter never stores who you are, I usually cannot pick out your visits, but I will tell you what I can. If you are unhappy with how I have handled your data, tell me first. You can also complain to the <a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener">Information Commissioner's Office</a>.</p>
 
-    <p><em>Last updated 12 December 2026.</em></p>
+    <p><em>Last updated 22 December 2026.</em></p>
   </section>
 
 </main>
@@ -125,17 +124,18 @@
       <a href="/experience">Experience</a>
       <a href="/education">Education</a>
       <a href="/timeline">Timeline</a>
-    </div>
-    <div class="fc-col">
-      <p class="fc-title">More</p>
-      <a href="/photography">Photography</a>
       <a href="/now">Now</a>
       <a href="/uses">Uses</a>
-      <a href="/colophon">Colophon</a>
-      <a href="/privacy">Privacy</a>
     </div>
     <div class="fc-col">
-      <p class="fc-title">Elsewhere</p>
+      <p class="fc-title">Outside work</p>
+      <a href="/photography">Photography</a>
+      <a href="/bookshelf">Bookshelf</a>
+      <a href="/listening">Listening</a>
+      <a href="/year-in-music">Year in music</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Get in touch</p>
       <a href="mailto:jiomiguelong@outlook.com">Email</a>
       <a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener">LinkedIn</a>
       <a href="/socials">All channels</a>
@@ -143,7 +143,7 @@
   </nav>
   <div class="shell foot">
     <span>© 2026 Jio Miguel Ong, London</span>
-    <a href="#main">Back to top</a>
+    <span class="foot-links"><a href="/colophon">Colophon</a><a href="/privacy">Privacy</a><a href="#main">Back to top</a></span>
   </div>
 </footer>
 

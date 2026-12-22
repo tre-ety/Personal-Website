@@ -88,7 +88,7 @@
       uniHead = [uh, intro];
       uni.forEach(function (y) {
         var d = el('details', 'uni-year');
-        var sm = el('summary', null);
+        var sm = el('summary', 'expander');
         sm.appendChild(el('span', 'uni-year-name', y.year));
         var cnt = el('span', 'uni-count', y.items.length + ' readings');
         sm.appendChild(cnt);
@@ -108,6 +108,7 @@
           if (it.url && /^https?:\/\//.test(it.url)) {
             li.appendChild(document.createTextNode(' '));
             var a = el('a', 'text-link', 'Link'); a.href = it.url; a.target = '_blank'; a.rel = 'noopener';
+            a.setAttribute('aria-label', 'Link: ' + it.ref);   /* three hundred links all called "Link" say nothing read out of context */
             li.appendChild(a);
           }
           if (it.summary) li.appendChild(el('span', 'uni-sum', it.summary));

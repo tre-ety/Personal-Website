@@ -181,6 +181,7 @@
     .my-note, .my-hint { margin: 0; font-size: var(--site-t-sm); color: var(--site-muted); }
     #myDialog .my-f { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; color: var(--site-ink); font-size: 15px; font-weight: 400; }
     .my-f > span, .my-f > legend { font-weight: 600; font-size: 15px; padding: 0; }
+    .my-f > legend { margin-bottom: 10px; }   /* a legend takes no part in the gap, and the picked colour's ring touched it */
     #myDialog .my-f input[type="text"], #myDialog .my-f select {
       min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--site-ink); background: var(--site-bg);
       border: 0; border-radius: var(--site-radius-chip); box-shadow: inset 0 0 0 1px var(--site-line-strong);

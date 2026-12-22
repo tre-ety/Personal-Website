@@ -24,12 +24,9 @@
   .skills-label { font-size: var(--t-sm); font-weight: 600; color: var(--ink); margin: 22px 0 10px; }
   .skills-label:first-child { margin-top: 24px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  /* Shorter by default (audit, 12 Dec): three bullets a role and two skills a group; the rest one tap away */
-  .is-trimmed { display: none !important; }
-  .more-btn { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; font: inherit; font-size: var(--t-sm);
-    color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; cursor: pointer; }
-  .more-btn:hover { text-decoration-color: currentColor; }
-  button.chip.more-chip { cursor: pointer; color: var(--ink); background: none; border-style: dashed; }
+  button.chip.more-chip { cursor: pointer; color: var(--lead-ink); font-weight: 600; background: none; border-color: var(--line-strong); }
+  button.chip.more-chip:hover { background: var(--lead-soft); }
+  @media (max-width: 820px), (hover: none) { button.chip.more-chip { min-height: 44px; padding-inline: 16px; } .chips { align-items: center; } }
 
   /* Printable: the page doubles as a CV */
   @media print {
@@ -42,8 +39,7 @@
     .entry { break-inside: avoid; padding: 14px 0; }
     .entry-bullets li, .entry-org, .entry-when, .chip, .tag { color: #000; }
     .chip { border-color: #999; background: none; }
-    .is-trimmed { display: revert !important; }
-    .more-btn, .more-chip { display: none !important; }
+    .more-chip { display: none !important; }
   }
 </style>
 </head>
@@ -75,7 +71,7 @@
   <header class="page-head plate-deep">
     <div class="shell">
       <h1 class="display">Every role, in detail.</h1>
-      <p class="lede">A full account of my professional experience, <span class="hi">organised by field</span>: product, strategy and research roles, hospitality leadership, and volunteering and community engagement.</p>
+      <p class="lede">A full account of my professional experience, <span class="hi">organised by field:</span> product, strategy and research roles, hospitality leadership, and volunteering and community engagement.</p>
     </div>
   </header>
 
@@ -88,7 +84,7 @@
         <a href="#community" class="rail-link">Volunteering and community</a>
         <a href="#skills" class="rail-link">Skills</a>
       </nav>
-      <p class="rail-note">Discipline colours: amber for product and strategy, plum for policy and organising, teal for communications.</p>
+      <p class="rail-note">Discipline colours: amber for product and strategy, plum for policy, organising and community, teal for communications.</p>
     </aside>
 
     <section aria-label="Experience timeline" data-tl-draw>
@@ -153,7 +149,7 @@
               <li>Led user acquisition through direct networking at live events, onboarding 50+ new users and representing the platform to target audiences across London.</li>
               <li>Sourced and onboarded 10+ event-organiser partnerships, expanding the breadth and quality of listings and strengthening the platform's supply-side ecosystem.</li>
             </ul>
-            <div class="entry-foot"><span class="tag tag-amber">Strategy &amp; product</span></div>
+            <div class="entry-foot"><span class="tag tag-amber">Product &amp; strategy</span></div>
           </div>
         </article>
 
@@ -219,7 +215,7 @@
               <li>Developed expertise in open-source research methodologies, refining information-gathering and media analysis techniques across a sustained period of independent practice.</li>
               <li>Acquired foundational knowledge in cybersecurity disciplines, including penetration testing and operational security, broadening the analytical and technical scope of investigative work undertaken.</li>
             </ul>
-            <div class="entry-foot"><span class="tag tag-teal">OSINT</span></div>
+            <div class="entry-foot"><span class="tag">OSINT</span></div>
           </div>
         </article>
 
@@ -309,7 +305,7 @@
               <li>Supported the planning and operational delivery of large-scale community events, including seasonal festivals and stall management.</li>
               <li>Facilitated daily community programming, including the over-55s Lunch Club, in line with safeguarding standards.</li>
             </ul>
-            <div class="entry-foot"><span class="tag">Community</span></div>
+            <div class="entry-foot"><span class="tag tag-plum">Community</span></div>
           </div>
         </article>
 
@@ -323,7 +319,7 @@
               <li>Cultivated an inclusive, collaborative learning environment encouraging independent enquiry and structured problem-solving.</li>
               <li>Modelled time management and exam strategies while directing students to relevant university resources.</li>
             </ul>
-            <div class="entry-foot"><span class="tag">Mentoring</span></div>
+            <div class="entry-foot"><span class="tag tag-plum">Mentoring</span></div>
           </div>
         </article>
       </div>
@@ -365,37 +361,14 @@
       </div>
 
     </section>
+    <script src="/fold.js"></script>
     <script>
-    /* Trim before first paint so nothing below moves: bullets after the third and skills after the second in
-       each group fold behind a button. Everything stays in the HTML (and in print), so the CV sync can keep
-       rewriting the lists. Languages are short and always shown. */
+    /* Three bullets a role and five skills a group; the rest one tap away. Languages are short and always shown. */
     (function () {
-      var n = 0;
-      function fold(items, keep, makeBtn, label) {
-        if (items.length <= keep + 1) return;
-        var rest = [].slice.call(items, keep), ids = [];
-        rest.forEach(function (el) { el.classList.add('is-trimmed'); el.id = el.id || 'trim-' + (++n); ids.push(el.id); });
-        var b = makeBtn();
-        b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', ids.join(' '));
-        b.textContent = label(rest.length, false);
-        b.addEventListener('click', function () {
-          var open = b.getAttribute('aria-expanded') !== 'true';
-          rest.forEach(function (el) { el.classList.toggle('is-trimmed', !open); });
-          b.setAttribute('aria-expanded', String(open));
-          b.textContent = label(rest.length, open);
-        });
-        return b;
-      }
-      [].forEach.call(document.querySelectorAll('.entry-bullets'), function (ul) {
-        var b = fold(ul.children, 3, function () { var x = document.createElement('button'); x.className = 'more-btn'; return x; },
-          function (k, open) { return open ? 'Show fewer' : 'Show ' + k + ' more'; });
-        if (b) ul.parentNode.insertBefore(b, ul.nextSibling);
-      });
+      [].forEach.call(document.querySelectorAll('.entry-bullets'), function (ul) { siteFoldList(ul, 3); });
       [].forEach.call(document.querySelectorAll('#skills .chips'), function (box) {
-        var lab = box.previousElementSibling;
-        if (lab && /languages/i.test(lab.textContent)) return;
-        var b = fold(box.children, 2, function () { var x = document.createElement('button'); x.className = 'chip more-chip'; return x; },
-          function (k, open) { return open ? 'Fewer' : '+' + k + ' more'; });
+        var b = siteFold(box.children, 5, { className: 'chip more-chip',
+          label: function (k, open) { return open ? 'Fewer' : '+' + k + ' more'; } });
         if (b) box.appendChild(b);
       });
     })();
@@ -429,17 +402,18 @@
       <a href="/experience">Experience</a>
       <a href="/education">Education</a>
       <a href="/timeline">Timeline</a>
-    </div>
-    <div class="fc-col">
-      <p class="fc-title">More</p>
-      <a href="/photography">Photography</a>
       <a href="/now">Now</a>
       <a href="/uses">Uses</a>
-      <a href="/colophon">Colophon</a>
-      <a href="/privacy">Privacy</a>
     </div>
     <div class="fc-col">
-      <p class="fc-title">Elsewhere</p>
+      <p class="fc-title">Outside work</p>
+      <a href="/photography">Photography</a>
+      <a href="/bookshelf">Bookshelf</a>
+      <a href="/listening">Listening</a>
+      <a href="/year-in-music">Year in music</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Get in touch</p>
       <a href="mailto:jiomiguelong@outlook.com">Email</a>
       <a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener">LinkedIn</a>
       <a href="/socials">All channels</a>
@@ -447,7 +421,7 @@
   </nav>
   <div class="shell foot">
     <span>© 2026 Jio Miguel Ong, London</span>
-    <a href="#main">Back to top</a>
+    <span class="foot-links"><a href="/colophon">Colophon</a><a href="/privacy">Privacy</a><a href="#main">Back to top</a></span>
   </div>
 </footer>
 

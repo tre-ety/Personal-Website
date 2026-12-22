@@ -90,7 +90,7 @@
     padding: 20px 24px; color: #F0EBE3;
   }
   .reel-cap { flex: 1 1 220px; min-width: 0; font-size: var(--t-sm); font-weight: 500; }
-  .reel-cap a { color: #F0EBE3; border-bottom: 1px solid rgba(240,235,227,.45); margin-left: 6px; white-space: nowrap; }
+  .reel-cap a { color: #F0EBE3; border-bottom: 1px solid rgba(240,235,227,.45); white-space: nowrap; }
   .reel-cap a:hover { border-color: #F0EBE3; }
   .reel-dots { display: flex; gap: 2px; }
   .reel-dot { width: 34px; height: 28px; padding: 0; display: flex; align-items: center; justify-content: center; }
@@ -194,7 +194,9 @@
   .section-title { font-size: clamp(32px, 3.6vw, 48px); font-weight: 440; letter-spacing: -.035em; line-height: 1.04; margin-bottom: 40px; }
 
   /* ── ABOUT ── */
-  .about-prose { max-width: 62ch; }
+  .about-prose { max-width: var(--measure); }
+  /* the facts follow the introduction in the page (and on phones); on a wide screen they sit in the left column */
+  @media (min-width: 1001px) { #about .rail { order: -1; } }
   .about-prose p { font-size: var(--t-md); line-height: 1.7; color: var(--ink-2); margin-bottom: 22px; }
   .about-prose p:last-child { margin-bottom: 0; }
   .about-prose strong { color: var(--ink); font-weight: 600; }
@@ -209,20 +211,6 @@
   .how h3 { font-size: var(--t-xl); font-weight: 480; letter-spacing: -.025em; margin-bottom: 10px; }
   .how p { font-size: var(--t-md); line-height: 1.65; color: var(--ink-2); max-width: 46ch; }
   .how-more { margin-top: 10px; }
-  .how-more summary {
-    display: inline-flex; align-items: center; gap: 8px; cursor: pointer; list-style: none;
-    font-size: var(--t-sm); font-weight: 600; color: var(--lead-ink);
-    padding: 6px 12px 6px 10px; margin-left: -10px; border-radius: var(--radius-pill);
-    transition: background-color .18s;
-  }
-  .how-more summary::-webkit-details-marker { display: none; }
-  .how-more summary:hover { background: var(--lead-soft); }
-  .how-more summary::before {
-    content: ''; width: 6px; height: 6px; margin-left: 2px;
-    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
-    transform: rotate(-45deg); transition: transform .2s;
-  }
-  .how-more[open] summary::before { transform: rotate(45deg); }
   .how-more p { margin-top: 8px; font-size: var(--t-sm); animation: fadein .35s cubic-bezier(.2,.7,.2,1) both; }
   @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
@@ -233,8 +221,6 @@
   .contact-sub { font-size: var(--t-md); color: var(--ink-2); max-width: 46ch; line-height: 1.6; }
   .contact-actions { display: grid; gap: 10px; min-width: 300px; }
   .contact-more { margin-top: 8px; font-size: var(--t-sm); color: var(--muted); line-height: 1.6; }
-  .contact-more a { color: var(--ink); border-bottom: 1px solid var(--line-2); transition: border-color .18s; }
-  .contact-more a:hover { border-color: var(--ink); }
   .copy-email.is-copied { background: #0D0B0A; color: #F0EBE3; border-color: #0D0B0A; }
 
   /* Lists stagger in as they arrive; without JavaScript they are simply visible */
@@ -265,6 +251,9 @@
     .reel { aspect-ratio: 4 / 3; }
     .reel-bar { padding: 14px 16px; gap: 10px; }
     .reel-cap { flex-basis: 100%; }
+    .reel-dot { width: 44px; height: 44px; }
+    .reel-dots { margin-left: -9px; }   /* the bars, not their tap areas, line up with the caption */
+    .reel-toggle { height: 44px; }
     .mq-item { height: 42px; }
     .mq-toggle { width: 44px; height: 44px; }
     /* the names fade out before the pause button, so none slides underneath it */
@@ -446,7 +435,7 @@
       <div class="sc-text">
         <span class="tag tag-teal">Communications</span>
         <h3>Stories that earn coverage</h3>
-        <p>As Regional Communications, Media and PR Officer for St John Ambulance I draft and place press releases, gather real case studies and work with the national press team on editorial and safeguarding standards.</p>
+        <p>As volunteer Regional Communications, Media and PR Officer for St John Ambulance I draft and place press releases, gather real case studies and work with the national press team on editorial and safeguarding standards.</p>
         <a href="/work#st-john" class="btn btn-ghost">The St John Ambulance case study</a>
       </div>
       <div class="sc-card sc-teal">
@@ -489,15 +478,22 @@
 
   <section id="about" class="section" aria-label="About">
     <div class="shell rail-layout" style="padding-bottom:0">
-      <aside class="rail">
+      <div>
+        <h2 class="section-title">About</h2>
+        <div class="about-prose">
+          <p>I'm a Product Owner in London, working across product, strategy and politics. At <strong>Car Planet UK</strong> I own the backlog, roadmap and release testing for a portfolio of in-house web, mobile and AI products used daily across the business, prioritising requests from sales, operations, finance and HR into one roadmap for a single development team. Before that I was a <strong>Product Manager at CIRQL</strong>, running a consumer event-discovery app as a whole product, from competitor analysis and user feedback to the roadmap and hands-on growth.</p>
+          <p>That product instinct grew out of a political education. I am a <strong>Politics graduate of Queen Mary University of London</strong>, with Upper Second Class Honours and a dissertation on how disinformation, voter predispositions and contested historical memory shaped the 2022 Philippine presidential election.</p>
+          <p>Alongside this I volunteer as <strong>Regional Communications, Media and PR Officer</strong> for St John Ambulance, have organised in East London with <strong>Citizens UK</strong>, and spent four years as a freelance <strong>open-source investigator</strong>. I research, build, write, film and organise.</p>
+        </div>
+      </div>
+      <aside class="rail" aria-label="At a glance">
         <dl class="glance">
-          <div><dt>Name</dt><dd>Jio Miguel Ong</dd></div>
           <div><dt>Role</dt><dd>Product Owner, Car Planet UK</dd></div>
           <div><dt>Based</dt><dd>London, United Kingdom</dd></div>
           <div><dt>From</dt><dd>Cebu, Philippines</dd></div>
           <div><dt>Degree</dt><dd>BA (Hons) Politics, 2:1, Queen Mary University of London</dd></div>
           <div><dt>Certified</dt><dd>Scrum.org PSPO II (99.3%) and PSPO I (100%)</dd></div>
-          <div><dt>Languages</dt><dd>English, Tagalog, Cebuano, Spanish</dd></div>
+          <div><dt>Languages</dt><dd>English, Tagalog, Cebuano, Spanish (B1)</dd></div>
         </dl>
         <div class="glance-tags">
           <span class="chip chip-amber">Strategy</span>
@@ -507,14 +503,6 @@
           <span class="chip">OSINT</span>
         </div>
       </aside>
-      <div>
-        <h2 class="section-title">About</h2>
-        <div class="about-prose">
-          <p>I'm a Product Owner in London, working across product, strategy and politics. At <strong>Car Planet UK</strong> I own the backlog, roadmap and release testing for a portfolio of in-house web, mobile and AI products used daily across the business, prioritising requests from sales, operations, finance and HR into one roadmap for a single development team. Before that I was a <strong>Product Manager at CIRQL</strong>, running a consumer event-discovery app as a whole product, from competitor analysis and user feedback to the roadmap and hands-on growth.</p>
-          <p>That product instinct grew out of a political education. I am a <strong>Politics graduate of Queen Mary University of London</strong>, with Upper Second Class Honours and a dissertation on how disinformation, voter predispositions and contested historical memory shaped the 2022 Philippine presidential election.</p>
-          <p>Alongside this I serve as <strong>Regional Communications, Media and PR Officer</strong> for St John Ambulance, have organised in East London with <strong>Citizens UK</strong>, and spent four years as a freelance <strong>open-source investigator</strong>. I research, build, write, film and organise.</p>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -525,22 +513,22 @@
         <div class="how">
           <h3>Write it down before building it</h3>
           <p>Every story I hand over carries a user story, Given/When/Then acceptance criteria, what is out of scope, and the teams it depends on. Big pieces get split into sub-tasks the developers can estimate.</p>
-          <details class="how-more"><summary>In practice</summary><p>500+ Jira tickets at Car Planet UK between September and mid-December 2026, with every story written this way and the large pieces broken into sub-tasks the team could estimate.</p></details>
+          <details class="how-more"><summary class="expander">In practice</summary><p>500+ Jira tickets at Car Planet UK between September and mid-December 2026, with every story written this way and the large pieces broken into sub-tasks the team could estimate.</p></details>
         </div>
         <div class="how">
           <h3>Verify before describing</h3>
           <p>Before a ticket says what the product does today, I check the product's own data. Guessing at current behaviour is how bugs get written into requirements.</p>
-          <details class="how-more"><summary>In practice</summary><p>At CIRQL I read the app's Flutter, Dart and Firebase code with AI assistance before scoping features, which cut scoping time by about a working day and let me argue feasibility from the code rather than from assumptions.</p></details>
+          <details class="how-more"><summary class="expander">In practice</summary><p>At CIRQL I read the app's Flutter, Dart and Firebase code with AI assistance before scoping features, which cut scoping time by about a working day and let me argue feasibility from the code rather than from assumptions.</p></details>
         </div>
         <div class="how">
           <h3>Design first, then build</h3>
           <p>A redesign starts as a canvas the team can review, and the decisions get captured as a shared design language, so the next module is consistent with the last without anyone re-deciding.</p>
-          <details class="how-more"><summary>In practice</summary><p>At Car Planet UK a redesign went to review as a design canvas before any build, and delivery was re-sequenced design-first after that review.</p></details>
+          <details class="how-more"><summary class="expander">In practice</summary><p>At Car Planet UK a redesign went to review as a design canvas before any build, and delivery was re-sequenced design-first after that review.</p></details>
         </div>
         <div class="how">
           <h3>AI for speed, people for judgement</h3>
           <p>I use AI to compress research, drafting and code reading, and keep a human check on everything it touches: manual verification on the dissertation, review for audience fit on campaign material, and legal and data-protection review before any customer data is used.</p>
-          <details class="how-more"><summary>In practice</summary><p>Dissertation research moved about 40 per cent faster with manual verification throughout. Citizens UK campaign materials came together about 25 per cent faster, with every piece reviewed for audience fit. A call-deflection pilot for an AI assistant was scoped with legal and data-protection review before a single transcript was used.</p></details>
+          <details class="how-more"><summary class="expander">In practice</summary><p>Dissertation research moved about 40 per cent faster with manual verification throughout. Citizens UK campaign materials came together about 25 per cent faster, with every piece reviewed for audience fit. A call-deflection pilot for an AI assistant was scoped with legal and data-protection review before a single transcript was used.</p></details>
         </div>
       </div>
     </div>
@@ -556,7 +544,7 @@
         <a href="mailto:jiomiguelong@outlook.com" class="btn btn-lead">Email jiomiguelong@outlook.com</a>
         <button type="button" class="btn btn-ghost copy-email" data-email="jiomiguelong@outlook.com" aria-live="polite">Copy the address</button>
         <a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener" class="btn btn-ghost">Connect on LinkedIn</a>
-        <p class="contact-more">Or read the <a href="/experience">full role history</a> and find <a href="/socials">all my channels</a>.</p>
+        <p class="contact-more text-links">Or read the <a href="/experience">full role history</a> and find <a href="/socials">all my channels</a>.</p>
       </div>
     </div>
   </section>
@@ -580,17 +568,18 @@
       <a href="/experience">Experience</a>
       <a href="/education">Education</a>
       <a href="/timeline">Timeline</a>
-    </div>
-    <div class="fc-col">
-      <p class="fc-title">More</p>
-      <a href="/photography">Photography</a>
       <a href="/now">Now</a>
       <a href="/uses">Uses</a>
-      <a href="/colophon">Colophon</a>
-      <a href="/privacy">Privacy</a>
     </div>
     <div class="fc-col">
-      <p class="fc-title">Elsewhere</p>
+      <p class="fc-title">Outside work</p>
+      <a href="/photography">Photography</a>
+      <a href="/bookshelf">Bookshelf</a>
+      <a href="/listening">Listening</a>
+      <a href="/year-in-music">Year in music</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Get in touch</p>
       <a href="mailto:jiomiguelong@outlook.com">Email</a>
       <a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener">LinkedIn</a>
       <a href="/socials">All channels</a>
@@ -598,7 +587,7 @@
   </nav>
   <div class="shell foot">
     <span>© 2026 Jio Miguel Ong, London</span>
-    <a href="#main">Back to top</a>
+    <span class="foot-links"><a href="/colophon">Colophon</a><a href="/privacy">Privacy</a><a href="#main">Back to top</a></span>
   </div>
 </footer>
 

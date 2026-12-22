@@ -69,7 +69,7 @@ function openPick() {
   const item = player.item;
   if (!item || !player.trackId) return;
   pick.item = item;
-  $('pickSong').textContent = item.name + (songArtists(item) ? ' — ' + songArtists(item) : '');
+  $('pickSong').textContent = item.name + (songArtists(item) ? ' · ' + songArtists(item) : '');
   $('pickInput').value = cleanTitle(item.name) + ' ' + (item.artists?.[0]?.name || '');
   $('pickList').replaceChildren();
   markPickButtons();

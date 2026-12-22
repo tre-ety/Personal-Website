@@ -2951,7 +2951,7 @@ function render() {
     const artists = (player.item?.artists || []).map((a) => a.name).join(', ');
     // failed: LRCLIB could not be reached and there is no saved copy (not the same as "this song has none").
     return setMessage((L.failed ? "Couldn't load the lyrics\n" : 'No lyrics found\n') +
-      (player.item?.name || '') + (artists ? ' — ' + artists : '') + (L.failed ? '\nTrying again' : ''));
+      (player.item?.name || '') + (artists ? ' · ' + artists : '') + (L.failed ? '\nTrying again' : ''));
   }
   const view = currentView();
   const style = STYLES[currentStyle];
@@ -3033,7 +3033,7 @@ async function poll() {
     if (result.nothing || !data || !data.item) {
       player.trackId = null; player.item = null; player.playing = false;
       player.idleMessage = data && data.currently_playing_type === 'ad' ? 'Advert playing' :
-        data && data.currently_playing_type === 'episode' ? 'Podcast playing — no lyrics' : 'Nothing playing on Spotify';
+        data && data.currently_playing_type === 'episode' ? 'Podcast playing, no lyrics' : 'Nothing playing on Spotify';
       next = POLL_IDLE_MS;
     } else {
       const item = data.item;
@@ -3669,7 +3669,24 @@ function applyAlbum() {
   root.classList.toggle('album', !!mine || albumOn());
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim() || '#0D0B0A';
   document.querySelector('meta[name="theme-color"]').content = bg;
+  root.style.setProperty('--msg', messageColour(bg));
   markColours();
+}
+/* The colour of a message on the empty screen ("Nothing playing on Spotify", "No lyrics found"). It is the neighbouring
+   lines' colour, which is meant for large lyrics (about 4:1) and in some styles only for a note, a bubble or a receipt:
+   on the bare background Receipt's message could not be seen at all (22 Dec). So the same colour, less see-through,
+   until it has 4.8:1; plain paper or ink, faded, if it can't. Night stays dim on purpose. */
+function messageColour(bg) {
+  const behind = rgbOf(bg), el = $('message');
+  root.style.removeProperty('--msg');
+  const own = getComputedStyle(el).color, n = /^rgba?\(/.test(own) ? own.match(/[\d.]+/g).map(Number) : null;
+  if (!n || currentStyle === 'night') return own;
+  for (let a = n[3] ?? 1; ; a = Math.min(1, a + 0.02)) {
+    const c = n.slice(0, 3).map((v, i) => Math.round(v * a + behind[i] * (1 - a)));
+    if (contrast(c, behind) >= 4.8) return hex(c);
+    if (a >= 1) break;
+  }
+  return hex(fadeTo(contrast(WHITE, behind) >= contrast(INK, behind) ? WHITE : INK, 7, [behind]));
 }
 /* resetStage takes off the full-screen button colour Colour block sets per block; this puts album's back. */
 function restoreFsFg() {
@@ -3910,9 +3927,10 @@ function renderJumps(kind) {
   row.append(...items.map(([label, n, key]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.jump = 'grp-' + kind + '-' + key;
-    b.append(label === 'Favourites' ? '★ Favourites' : label === 'Mono and retro' ? 'Mono' : label);
+    // named by its own words ("Bold 20"), so voice control finds what is on the screen; the star is only decoration
+    if (label === 'Favourites') { const s = document.createElement('span'); s.setAttribute('aria-hidden', 'true'); s.textContent = '★ '; b.append(s); }
+    b.append(label === 'Mono and retro' ? 'Mono' : label, ' ');
     const c = document.createElement('span'); c.className = 'n'; c.textContent = n; b.append(c);
-    b.setAttribute('aria-label', label + ', ' + n);
     return b;
   }));
 }
@@ -3993,8 +4011,8 @@ function buildChooser() {
   renderFavs('font'); renderJumps('font');
   [['S', 'Small', 0.85], ['M', 'Medium', 1], ['L', 'Large', 1.15], ['XL', 'Extra large', 1.3]].forEach(([label, long, v]) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.dataset.pickScale = String(v); b.setAttribute('aria-label', long);
-    const aa = document.createElement('span'); aa.className = 'aa'; aa.textContent = 'Aa'; aa.style.fontSize = Math.round(20 * v) + 'px';
+    b.type = 'button'; b.dataset.pickScale = String(v); b.setAttribute('aria-label', label + ', ' + long.toLowerCase());
+    const aa = document.createElement('span'); aa.className = 'aa'; aa.style.fontSize = Math.round(20 * v) + 'px';
     aa.setAttribute('aria-hidden', 'true');
     const l = document.createElement('span'); l.className = 'lbl'; l.textContent = label; l.setAttribute('aria-hidden', 'true');
     b.append(aa, l);
