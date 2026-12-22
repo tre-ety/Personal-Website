@@ -1,4 +1,4 @@
-/* Listening: record groove. With a mouse, resting on any album or artist picture (Right now, Most played) for a
+/* Listening: record groove. With a mouse, resting on a cover (a year's three songs, the lyrics list) for a
    moment forms a ring of specks round it, like a record on the deck: the homepage's black hole ring, in miniature.
    The specks fade in on the ring itself, take their colours from the cover (Spotify's images allow it, with brand
    colours as the fallback), turn about a quarter of a revolution and come to rest: the ring is still within about
@@ -11,7 +11,7 @@
   var S = window.siteSpecks;
   if (!S) return;
   var C = S.C, ring = [], fading = [], cover = null, centre = null, hold = 0, last = null;
-  var ART = '.np-art, .rank-art, .album-art, .yr-hero-art';
+  var ART = '.yd-art, .rank-art';   /* covers with clear space round them: the wall and the pairs sit too close together */
   var palettes = {};
 
   S.system({

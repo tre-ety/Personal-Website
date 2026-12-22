@@ -1,8 +1,7 @@
-/* Spotify listening: the Now page card, the Listening page and the Year in music page.
+/* Spotify listening: the now-playing card (Now and Listening pages) and the Year in music page. The rest of the
+   Listening page is in listening.js, which uses the helpers shared at the end of this file (window.siteMusic).
    Data comes from the music.jiomiguelong.uk Worker (source in _not-for-repo/music-worker/), which holds the
-   Spotify sign-in; this file only reads its JSON. Everything Spotify returns is inserted as text, never HTML.
-   All-time figures are the exception: Spotify's API stops at about a year, so they are totals worked out from my own
-   Spotify history file and saved in listening-all-time.json (made by _not-for-repo/tools/all_time_stats.py). */
+   Spotify sign-in; this file only reads its JSON. Everything Spotify returns is inserted as text, never HTML. */
 (function () {
   'use strict';
   var API = window.MUSIC_API || 'https://music.jiomiguelong.uk';
@@ -14,13 +13,6 @@
     return fetch(API + path, { credentials: 'omit', signal: ctl ? ctl.signal : undefined }).then(function (r) {
       return r.json().then(function (d) { if (!r.ok) { var e = new Error(d.error || r.status); e.status = r.status; e.data = d; throw e; } return d; });
     }).finally(function () { clearTimeout(timer); });
-  }
-  var allTime = null;
-  function history() {
-    return allTime || (allTime = fetch('/listening-all-time.json').then(function (r) {
-      if (!r.ok) throw new Error(r.status);
-      return r.json();
-    }));
   }
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -59,10 +51,7 @@
     box.textContent = '';
     box.appendChild(el('p', 'music-status', text));
   }
-  function num(n) { return n.toLocaleString('en-GB'); }
-  function day(iso) { return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' }); }
   var OFFLINE = 'Spotify is not answering just now, so there is nothing to show. Try again later.';
-  var NO_HISTORY = 'The all-time figures did not load. Refresh the page to try again.';
 
   /* ---------- Now playing (Now page and Listening page) ---------- */
   [].forEach.call(document.querySelectorAll('[data-now-playing]'), function (box) {
@@ -109,117 +98,6 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden) clearTimeout(timer); else poll(); });
     poll();
   });
-
-  /* ---------- Top tracks and artists (Listening page) ---------- */
-  var topBox = document.querySelector('[data-top]');
-  if (topBox) {
-    var bar = document.querySelector('[data-top-ranges]');
-    var memo = {}, wanted = '';
-    function list(items, kind) {
-      var ol = el('ol', 'rank rank-' + kind + (items[0] && items[0].plays ? ' rank-counted' : ''));
-      items.forEach(function (it) {
-        var li = el('li');
-        li.appendChild(art(kind === 'tracks' ? it.album && it.album.image : it.image, 'rank-art', 56));
-        var body = el('div', 'rank-text');
-        body.appendChild(link(it.url, 'rank-name', it.name));
-        if (kind === 'tracks') { var by = el('p', 'rank-by'); by.appendChild(names(it.artists)); body.appendChild(by); }
-        else if (it.genres && it.genres.length) body.appendChild(el('p', 'rank-by', it.genres.slice(0, 2).join(', ')));
-        li.appendChild(body);
-        if (it.plays) li.appendChild(el('span', 'rank-n', num(it.plays) + ' plays'));   /* all time only: Spotify's API gives no counts */
-        ol.appendChild(li);
-      });
-      return ol;
-    }
-    function drawTop(d) {
-      topBox.textContent = '';
-      if (!d.tracks.length && !d.artists.length) { setStatus(topBox, 'Not enough listening in this window yet.'); return; }
-      var t = el('div', 'top-col'); t.appendChild(el('h3', '', 'Tracks')); t.appendChild(list(d.tracks, 'tracks'));
-      var a = el('div', 'top-col'); a.appendChild(el('h3', '', 'Artists')); a.appendChild(list(d.artists, 'artists'));
-      topBox.appendChild(t); topBox.appendChild(a);
-      topBox.setAttribute('aria-busy', 'false');
-    }
-    function load(range) {
-      var past = range === 'all_time';
-      wanted = range;
-      topBox.setAttribute('aria-busy', 'true');
-      (memo[range] || (memo[range] = past ? history() : get('/top?range=' + range))).then(function (d) {
-        if (wanted === range) drawTop(d);   /* a slow answer never lands under another chip */
-      }, function () {
-        delete memo[range];
-        if (past) allTime = null;
-        if (wanted !== range) return;
-        setStatus(topBox, past ? NO_HISTORY : OFFLINE); topBox.setAttribute('aria-busy', 'false');
-      });
-    }
-    bar.hidden = false;
-    bar.addEventListener('click', function (e) {
-      var b = e.target.closest('button[data-range]');
-      if (!b || b.getAttribute('aria-pressed') === 'true') return;
-      [].forEach.call(bar.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-      load(b.dataset.range);
-    });
-    load(bar.querySelector('[aria-pressed="true"]').dataset.range);
-  }
-
-  /* ---------- All time (Listening page) ----------
-     Totals since 2016 and one bar a year. Hidden until the file has loaded, and if it does not. */
-  var allBox = document.querySelector('[data-all-time]');
-  if (allBox) {
-    history().then(function (d) {
-      var figs = allBox.querySelector('[data-all-figs]'), years = allBox.querySelector('[data-all-years]'), lead = d.artists[0];
-      [[num(d.hours) + ' hours', 'Of music, or ' + num(Math.round(d.hours / 24)) + ' days without a break'],
-       [num(d.plays) + ' plays', 'Of ' + num(d.songs) + ' different songs, at least 30 seconds each time'],
-       [num(d.artistCount) + ' artists', lead.name + ' alone is ' + num(lead.plays) + ' of those plays']].forEach(function (f) {
-        var box = el('div', 'yr-fig'); box.appendChild(el('strong', '', f[0])); box.appendChild(el('span', '', f[1])); figs.appendChild(box);
-      });
-      var max = Math.max.apply(null, d.years.map(function (y) { return y.hours; }));
-      d.years.forEach(function (y) {
-        var li = el('li'); li.appendChild(el('span', 'bar-label', String(y.year)));
-        var track = el('span', 'bar-track'), fill = el('span', 'bar-fill');
-        fill.style.width = (y.hours / max * 100) + '%'; track.appendChild(fill); li.appendChild(track);
-        li.appendChild(el('span', 'bar-n', num(y.hours) + ' hours'));
-        li.appendChild(link(y.artist.url, 'bar-who', y.artist.name));
-        years.appendChild(li);
-      });
-      allBox.querySelector('[data-all-from]').textContent = day(d.from);
-      allBox.querySelector('[data-all-to]').textContent = day(d.to);
-      allBox.hidden = false;
-    }).catch(function () { /* no file: the section stays hidden */ });
-  }
-
-  /* ---------- Lyrics I keep pulling up (Listening page) ----------
-     The songs whose words I had up most on my lyrics screen, counted once a play by the music Worker (18 Dec 2026).
-     The section stays hidden until the Worker has at least three, and whenever it does not answer. */
-  var lyrBox = document.querySelector('[data-lyrics-top]');
-  if (lyrBox) {
-    get('/lyrical/top').then(function (d) {
-      if (!d.tracks || d.tracks.length < 3) return;
-      var grid = el('div', 'top-grid');
-      var half = Math.ceil(d.tracks.length / 2);
-      [d.tracks.slice(0, half), d.tracks.slice(half)].forEach(function (part, c) {
-        if (!part.length) return;
-        var col = el('div', 'top-col');
-        var ol = el('ol', 'rank rank-tracks rank-lyrics');
-        if (c) { ol.start = half + 1; ol.style.counterReset = 'rank ' + half; }   /* the second column goes on from 6 */
-        part.forEach(function (t) {
-          var li = el('li');
-          li.appendChild(art(t.album && t.album.image, 'rank-art', 56));
-          var body = el('div', 'rank-text');
-          body.appendChild(link(t.url, 'rank-name', t.name));
-          var by = el('p', 'rank-by'); by.appendChild(names(t.artists || [])); body.appendChild(by);
-          li.appendChild(body);
-          li.appendChild(el('span', 'rank-n', t.reads === 1 ? 'once' : t.reads === 2 ? 'twice' : t.reads + ' times'));
-          ol.appendChild(li);
-        });
-        col.appendChild(ol);
-        grid.appendChild(col);
-      });
-      var since = lyrBox.querySelector('[data-lyrics-since]');
-      if (since && d.since) since.textContent = day(d.since);
-      lyrBox.querySelector('[data-lyrics-list]').appendChild(grid);
-      lyrBox.hidden = false;
-    }, function () { /* not switched on yet, or the Worker is down: the section stays hidden */ });
-  }
 
   /* ---------- Year in music ---------- */
   var yearBox = document.querySelector('[data-year]');
@@ -321,4 +199,6 @@
       g.appendChild(gl); yearBox.appendChild(g);
     }
   }
+
+  window.siteMusic = { get: get, el: el, link: link, art: art, names: names, setStatus: setStatus, OFFLINE: OFFLINE };
 })();

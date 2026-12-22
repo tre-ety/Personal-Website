@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>What Jio Miguel Ong is listening to</title>
-<meta name="description" content="What Jio Miguel Ong is listening to on Spotify right now, plus his most-played tracks and artists over the past 4 weeks, 6 months, year and all time since 2016.">
+<meta name="description" content="What Jio Miguel Ong is listening to on Spotify right now, how far you could run for as long as a favourite song has played, and ten years of most-played music to poke around in.">
 <meta name="theme-color" content="#FBFAF7">
 <meta property="og:title" content="Listening — Jio Miguel Ong">
-<meta property="og:description" content="What I am listening to right now, and what I have had on repeat.">
+<meta property="og:description" content="What I am listening to right now, and ten years of it turned into things you can play with.">
 <meta property="og:image" content="https://jiomiguelong.uk/og-image.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jiomiguelong.uk/listening">
@@ -18,15 +18,9 @@
 <link rel="preload" href="/assets/fonts/bricolage-grotesque-core.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="shared.css">
 <script src="/transition.js"></script>
-<link rel="stylesheet" href="music.css">
+<link rel="stylesheet" href="music.css?v=3">
+<link rel="stylesheet" href="listening.css">
 <link rel="preconnect" href="https://music.jiomiguelong.uk" crossorigin>
-<style>
-  .music-section { margin-bottom: 72px; }
-  .music-h { font-size: var(--t-2xl); font-weight: 440; margin-bottom: 20px; }
-  .music-more { margin-top: 32px; }
-  .music-foot .music-more { margin-top: 0; }
-  @media (max-width: 820px) { .music-section { margin-bottom: 52px; } }
-</style>
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to main content</a>
@@ -53,46 +47,98 @@
 
 <main id="main">
 
-  <header class="page-head plate-teal">
-    <div class="shell">
-      <h1 class="display">On repeat.</h1>
-      <p class="lede">What I'm listening to, straight from my Spotify. <span class="hi">It updates as I listen</span>, so judge accordingly.</p>
+  <header class="page-head plate-teal lis-head">
+    <div class="shell lis-open">
+      <div>
+        <h1 class="display">On repeat.</h1>
+        <p class="lede">What I'm listening to, straight from my Spotify, and <span class="hi">ten years of it to play with</span>. Judge accordingly.</p>
+      </div>
+      <section class="lis-now" aria-labelledby="np-h">
+        <h2 id="np-h" class="lis-now-h" data-music-pulse>Right now</h2>
+        <div data-now-playing><div class="np"><span class="np-art is-empty" aria-hidden="true"></span><div class="np-text"><p class="music-status">Checking Spotify…</p></div></div></div>
+      </section>
     </div>
   </header>
 
-  <section class="shell music-section" aria-labelledby="np-h">
-    <h2 id="np-h" class="music-h" data-music-pulse>Right now</h2>
-    <div data-now-playing><p class="music-status">Checking Spotify…</p></div>
+  <section class="shell lis-section" aria-labelledby="run-h" data-history>
+    <div class="framed run" data-run>
+      <div class="run-pick">
+        <h2 id="run-h" class="lis-h">How far would it get you?</h2>
+        <p class="run-label" id="run-l1">Pick the music</p>
+        <div class="filters" data-run-fuel role="group" aria-labelledby="run-l1">
+          <button type="button" class="filter" data-v="song" aria-pressed="true">Sanctuary <span class="n">14 h</span></button>
+          <button type="button" class="filter" data-v="artist" aria-pressed="false">Joji <span class="n">245 h</span></button>
+          <button type="button" class="filter" data-v="year" aria-pressed="false">2023 <span class="n">1,221 h</span></button>
+          <button type="button" class="filter" data-v="all" aria-pressed="false">Everything since 2016 <span class="n">5,029 h</span></button>
+        </div>
+        <p class="run-label" id="run-l2">Pick the pace</p>
+        <div class="filters" data-run-speed role="group" aria-labelledby="run-l2">
+          <button type="button" class="filter" data-v="Walk" aria-pressed="false">Walk <span class="n">5 km/h</span></button>
+          <button type="button" class="filter" data-v="Run" aria-pressed="true">Run <span class="n">10 km/h</span></button>
+          <button type="button" class="filter" data-v="Cycle" aria-pressed="false">Cycle <span class="n">20 km/h</span></button>
+        </div>
+      </div>
+      <div class="run-map">
+        <canvas role="img" aria-label="A globe made of small dashes, with the route from London through Dover and Calais to Cebu. The sentence beside it says how far you get."></canvas>
+        <p class="run-foot"><span class="run-km"><span data-run-km>140</span> km</span><span>Drag to spin</span></p>
+      </div>
+      <div class="run-out">
+        <p class="run-say" data-run-say aria-live="polite">Run for as long as I've played my top song, Sanctuary (14 hours 2 minutes), and you'd get from London into the English Channel, 11 km short of France.</p>
+        <p class="lis-note">A straight line from London to Cebu by way of Dover and Calais. Seas count, sleep doesn't.</p>
+      </div>
+    </div>
   </section>
 
-  <section class="shell music-section" aria-labelledby="top-h">
-    <h2 id="top-h" class="music-h">Most played</h2>
-    <div class="filters range-bar" data-top-ranges role="group" aria-label="Time window" hidden>
-      <button type="button" class="filter" data-range="short_term" aria-pressed="true">Past 4 weeks</button>
-      <button type="button" class="filter" data-range="medium_term" aria-pressed="false">Past 6 months</button>
-      <button type="button" class="filter" data-range="long_term" aria-pressed="false">Past year</button>
-      <button type="button" class="filter" data-range="all_time" aria-pressed="false">All time</button>
+  <section class="shell lis-section" aria-labelledby="top-h">
+    <h2 id="top-h" class="lis-h">Most played</h2>
+    <div class="filters" data-top-ranges role="group" aria-label="Time window">
+      <button type="button" class="filter" data-v="short_term" aria-pressed="true">Past 4 weeks</button>
+      <button type="button" class="filter" data-v="medium_term" aria-pressed="false">Past 6 months</button>
+      <button type="button" class="filter" data-v="long_term" aria-pressed="false">Past year</button>
+      <button type="button" class="filter" data-v="all_time" aria-pressed="false">All time</button>
     </div>
     <div data-top aria-busy="true"><p class="music-status">Loading…</p></div>
   </section>
 
-  <section class="shell music-section" aria-labelledby="all-h" data-all-time hidden>
-    <h2 id="all-h" class="music-h">All time</h2>
-    <p class="music-sub">Every song I've played since <span data-all-from>August 2016</span>, from the full history Spotify keeps on me. Counted up to <span data-all-to>December 2026</span>.</p>
-    <div class="yr-figs" data-all-figs></div>
-    <h3 class="all-sub">Hours a year, and who I played most</h3>
-    <ul class="bars bars-years" data-all-years></ul>
+  <section class="plate-deep lis-game" aria-labelledby="pair-h" data-history>
+    <div class="shell pair-grid">
+      <h2 id="pair-h" class="lis-h">Which have I played more?</h2>
+      <p class="pair-say" data-pair-say aria-live="polite">Pick the one you think I've played more.</p>
+      <div class="pair" data-pair></div>
+      <p class="pair-next"><button type="button" class="btn btn-lead" data-pair-next hidden>Next pair</button></p>
+    </div>
   </section>
 
-  <section class="shell music-section" aria-labelledby="lyr-h" data-lyrics-top hidden>
-    <h2 id="lyr-h" class="music-h">Lyrics I keep pulling up</h2>
-    <p class="music-sub">The songs I've had the words up for most since <span data-lyrics-since>December 2026</span>, counted once a play.</p>
+  <section class="shell lis-section" aria-labelledby="yrs-h" data-history>
+    <h2 id="yrs-h" class="lis-h">A year at a time</h2>
+    <p class="lis-sub">Hours of music a year, with that year's top artist standing on the bar. Pick a year.</p>
+    <ol class="yc-chart" data-years></ol>
+    <div class="yd" data-year-detail></div>
+  </section>
+
+  <section class="shell lis-section" aria-labelledby="sum-h" data-history>
+    <h2 id="sum-h" class="lis-h">What else it adds up to</h2>
+    <p class="lis-sub" data-totals>5,029 hours, 97,855 plays and 3,962 artists since August 2016. In other words:</p>
+    <div class="filters" data-sum-pick role="group" aria-label="Count it another way">
+      <button type="button" class="filter" data-v="films" aria-pressed="true">In films</button>
+      <button type="button" class="filter" data-v="moon" aria-pressed="false">In Moon trips</button>
+      <button type="button" class="filter" data-v="wembley" aria-pressed="false">At Wembley</button>
+      <button type="button" class="filter" data-v="albert" aria-pressed="false">At the Royal Albert Hall</button>
+      <button type="button" class="filter" data-v="days" aria-pressed="false">In days of Joji</button>
+      <button type="button" class="filter" data-v="skips" aria-pressed="false">In skips</button>
+    </div>
+    <p class="sum display" data-sum aria-live="polite">1,550 viewings of Titanic. It sinks every time.</p>
+  </section>
+
+  <section class="shell lis-section" aria-labelledby="lyr-h" data-lyrics-top hidden>
+    <h2 id="lyr-h" class="lis-h">Lyrics I keep pulling up</h2>
+    <p class="lis-sub">The songs I've had the words up for most since <span data-lyrics-since>December 2026</span>, counted once a play.</p>
     <div data-lyrics-list></div>
   </section>
 
-  <div class="shell music-section music-foot">
-    <p class="music-more"><a href="/year-in-music" class="btn btn-ghost">See my year in music</a> <a href="/bookshelf" class="btn btn-ghost">What I'm reading</a></p>
-    <p class="music-credit"><a class="spotify-mark" href="https://www.spotify.com" target="_blank" rel="noopener" aria-label="Spotify"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="#1ED760" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg></a>Listening data from <a href="https://www.spotify.com" target="_blank" rel="noopener">Spotify</a>, refreshed every few hours (now playing every half minute; all time is a snapshot). Album art and photos belong to their owners; every title links to it on Spotify. Podcasts and private sessions are left out.</p>
+  <div class="shell lis-section lis-foot">
+    <p><a href="/year-in-music" class="btn btn-ghost">See my year in music</a> <a href="/bookshelf" class="btn btn-ghost">What I'm reading</a></p>
+    <p class="music-credit"><a class="spotify-mark" href="https://www.spotify.com" target="_blank" rel="noopener" aria-label="Spotify"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="#1ED760" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg></a>Listening data from <a href="https://www.spotify.com" target="_blank" rel="noopener">Spotify</a>, refreshed every few hours (now playing every half minute; everything since 2016 is a snapshot from <span data-to>20 December 2026</span>). Album art and photos belong to their owners; every title links to it on Spotify. Podcasts and private sessions are left out.</p>
   </div>
 
   <section class="cta-band plate-ink" aria-label="Get in touch">
@@ -145,7 +191,8 @@
 </footer>
 
 <script src="shared.js" defer></script>
-<script src="music.js" defer></script>
+<script src="music.js?v=3" defer></script>
+<script src="listening.js" defer></script>
 <script src="music-pulse.js" defer></script>
 <script src="/assets/fx/specks.js?v=2" data-fx="listening" defer></script>
 </body>
