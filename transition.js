@@ -102,6 +102,8 @@
     /* on a phone the jump comes from the open menu: shut it first, so the bar matches the next page's and stays put */
     var tg = document.querySelector('.nav-toggle[aria-expanded="true"]'), menu = tg && document.getElementById(tg.getAttribute('aria-controls'));
     if (menu) { tg.setAttribute('aria-expanded', 'false'); menu.classList.remove('is-open'); }
+    var more = document.querySelector('.nav-more[aria-expanded="true"]');   /* and the open "Creatives" list */
+    if (more) more.setAttribute('aria-expanded', 'false');
     doc.classList.add('bh-out');
     try {
       var g = grain(cell());

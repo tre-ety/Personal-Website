@@ -16,16 +16,16 @@ and no frameworks.
 | Page | File | Description |
 | --- | --- | --- |
 | Home | `index.html` | Introduction and short personal story |
-| Work | `work.html` | Five case studies: the brief, what I did, what came of it |
+| Work | `work.html` | Four case studies: the brief, what I did, what came of it |
 | Writing | `writing.html` | Index of posts; each post is its own page in `writing/`, published weekly by a scheduled task |
 | Research | `research.html` | The dissertation: abstract, convergence model, findings, full PDF |
 | Now | `now.html` | What I'm doing at the moment, dated, with what I'm playing on Spotify |
 | Listening | `listening.html` | Spotify: playing now, top tracks and artists (4 weeks, 6 months, a year, all time), and things to play with: the real routes from London to Cebu on foot, by bike, boat or plane on a globe, a year at a time, a guessing game, facts |
 | Year in music | `year-in-music.html` | Spotify year in music, frozen each 31 December |
-| Timeline | `timeline.html` | Every school, role and certification since 2010, filterable |
+| Timeline | `timeline.html` | Schools, roles and certifications since 2010, filterable |
 | Uses | `uses.html` | The toolkit and what each tool is for |
 | Colophon | `colophon.html` | How the site is made |
-| Experience | `experience.html` | Full professional history, each role detailed |
+| Experience | `experience.html` | Professional history, each role detailed |
 | Education | `education.html` | Academic history with modules and subjects |
 | Photography | `photography.html` | Wildlife photography gallery with a lightbox |
 | Socials | `socials.html` | Links to all my profiles and contact channels |

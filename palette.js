@@ -13,14 +13,14 @@
     ['/work', 'Work', 'Case studies, projects, results, portfolio'],
     ['/writing', 'Writing', 'Blog, posts, musings, articles'],
     ['/research', 'Research', 'Dissertation, disinformation, Philippine election, politics, study'],
-    ['/experience', 'Experience', 'Jobs, roles, career, cv, resume, car planet uk, cirql, varaha, mayerfeld, st john ambulance, citizens uk, telco, osint, hospitality, five guys, volunteering, st luke\'s, skills, sql, languages, english, tagalog, cebuano, spanish'],
-    ['/education', 'Education', 'Queen Mary, QMUL, degree, politics, university, school, Ateneo, San Jose-Recoletos, PSPO, scrum, certifications, certificates'],
-    ['/photography', 'Photography', 'Photos, pictures, gallery, wildlife, nikon, camera, lens'],
+    ['/experience', 'Experience', 'Jobs, roles, career, cv, resume, car planet uk, cirql, varaha, st john ambulance, citizens uk, telco, osint, hospitality, five guys, volunteering, st luke\'s, skills, sql, languages, english, tagalog, cebuano, spanish'],
+    ['/education', 'Education', 'Queen Mary, QMUL, degree, politics, university, school, Ateneo, San Jose-Recoletos, PSPO, scrum, certifications, certificates, mayerfeld, project management'],
+    ['/photography', 'Photography', 'Creatives, photos, pictures, gallery, wildlife, nikon, camera, lens'],
     ['/socials', 'Get in touch', 'Contact, email, socials, channels, LinkedIn, Instagram, Facebook, X, Twitter, find me online'],
     ['/now', 'Now', 'What I am up to, current, this month'],
-    ['/listening', 'Listening', 'Music, Spotify, now playing'],
+    ['/listening', 'Listening', 'Creatives, music, Spotify, now playing'],
     ['/year-in-music', 'Year in music', 'Music, Spotify, top artists, wrapped'],
-    ['/bookshelf', 'Bookshelf', 'Books, reading, reading list, university, recommendations'],
+    ['/bookshelf', 'Bookshelf', 'Creatives, books, reading, reading list, university, recommendations'],
     ['/timeline', 'Timeline', 'Cebu to London, history, journey, dates'],
     ['/uses', 'Uses', 'Toolkit, tools, apps, software, kit, jira, confluence, figma, make.com, mailchimp, chatgpt, claude, gemini, cursor, lovable, excel, powerpoint, canva, premiere, photoshop, nikon'],
     ['/colophon', 'Colophon', 'How this site is built, design, colours, fonts, typeface, accessibility, credits'],
@@ -31,8 +31,7 @@
     ['/work#living-wage', 'Taking the V&A Living Wage campaign to Tower Hamlets Town Hall', 'Citizens UK, TELCO, organising, mayor, museum, campaign'],
     ['/work/living-wage-film', 'Making the Living Wage case to the V&A, on film', 'Citizens UK, TELCO, deep case study, campaign film, mayor, museum, decision'],
     ['/work#st-john', 'Earning media for first aid and volunteer recruitment', 'St John Ambulance, communications, media, press, PR, charity, volunteer'],
-    ['/work#varaha', 'Coal market intelligence for an Indian infrastructure firm', 'Varaha Infra, India, energy, research, strategy'],
-    ['/work#mayerfeld', 'An AI project-management automation and a go/no-go business case', 'Mayerfeld Consulting, Make.com, Trello, project management']
+    ['/work#varaha', 'Coal market intelligence for an Indian infrastructure firm', 'Varaha Infra, India, energy, research, strategy']
   ];
   /* Fallback if /writing cannot be fetched; replaced by the live list when it can. */
   var POSTS = [

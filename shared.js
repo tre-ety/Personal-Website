@@ -4,6 +4,27 @@
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var IO = 'IntersectionObserver' in window;
 
+  /* Menu groups ("Creatives"): a button in the top bar that opens a short list of pages. Closes on a click
+     elsewhere, on Escape, when focus moves on, and before the page is left, so Back never shows it open. */
+  [].forEach.call(document.querySelectorAll('.nav-more'), function (btn) {
+    var group = btn.parentNode, sub = document.getElementById(btn.getAttribute('aria-controls'));
+    if (!sub) return;
+    function isOpen() { return btn.getAttribute('aria-expanded') === 'true'; }
+    function set(open) { btn.setAttribute('aria-expanded', String(open)); }
+    btn.addEventListener('click', function () { set(!isOpen()); });
+    document.addEventListener('click', function (e) { if (isOpen() && !group.contains(e.target)) set(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !isOpen()) return;
+      if (group.contains(document.activeElement)) btn.focus();
+      set(false);
+    });
+    group.addEventListener('focusout', function (e) {
+      /* in the folded phone menu the list is part of the column, so it stays open */
+      if (e.relatedTarget && !group.contains(e.relatedTarget) && getComputedStyle(sub).position === 'absolute') set(false);
+    });
+    window.addEventListener('pagehide', function () { set(false); });
+  });
+
   /* Mobile menu */
   var toggle = document.querySelector('.nav-toggle');
   var menu = document.getElementById('nav-menu');

@@ -287,9 +287,14 @@
     <li><a href="/work" class="nav-link">Work</a></li>
     <li><a href="/writing" class="nav-link">Writing</a></li>
     <li><a href="/experience" class="nav-link">Experience</a></li>
-    <li><a href="/photography" class="nav-link">Photography</a></li>
-    <li><a href="/bookshelf" class="nav-link">Bookshelf</a></li>
-    <li><a href="/listening" class="nav-link">Listening</a></li>
+    <li class="nav-group">
+      <button type="button" class="nav-link nav-more" aria-expanded="false" aria-controls="nav-creatives">Creatives<svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg></button>
+      <ul class="nav-sub" id="nav-creatives">
+        <li><a href="/photography" class="nav-link">Photography</a></li>
+        <li><a href="/bookshelf" class="nav-link">Bookshelf</a></li>
+        <li><a href="/listening" class="nav-link">Listening</a></li>
+      </ul>
+    </li>
     <li><a href="#contact" class="nav-link nav-cta">Get in touch</a></li>
   </ul>
   <div class="nav-end">
@@ -305,7 +310,7 @@
   <section class="hero shell" aria-label="Introduction">
     <button type="button" class="motion-toggle" hidden><svg viewBox="0 0 12 12" aria-hidden="true" fill="currentColor"><rect x="2" y="1" width="3" height="10" rx="1"/><rect x="7" y="1" width="3" height="10" rx="1"/></svg><span>Pause motion</span></button>
     <h1 class="display nameplate">Jio Miguel Ong</h1>
-    <p class="hero-lede"><span class="hi">Product Owner at Car Planet UK.</span> Politics graduate and communications officer, from Cebu and based in London.</p>
+    <p class="hero-lede"><span class="hi">Product Owner at Car Planet UK.</span> Based in London, running one roadmap for sales, operations, finance and HR, and testing releases with the people who use them.</p>
     <div class="hero-cta">
       <a href="#work" class="btn btn-ghost">Selected work</a>
       <a href="#contact" class="btn btn-lead">Get in touch</a>
@@ -334,26 +339,26 @@
         <ul class="mq-list">
           <li class="mq-item"><i class="a"></i>Car Planet UK</li>
           <li class="mq-item"><i class="a"></i>CIRQL</li>
-          <li class="mq-item"><i class="a"></i>Mayerfeld Consulting</li>
           <li class="mq-item"><i class="a"></i>Varaha Infra</li>
           <li class="mq-item"><i class="p"></i>Citizens UK</li>
           <li class="mq-item"><i class="t"></i>St John Ambulance</li>
           <li class="mq-item"><i class="p"></i>St Luke's Community Centre</li>
           <li class="mq-item"><i></i>Queen Mary University of London</li>
           <li class="mq-item"><i></i>Scrum.org</li>
+          <li class="mq-item"><i></i>Mayerfeld Consulting</li>
           <li class="mq-item"><i></i>Ateneo de Cebu</li>
           <li class="mq-item"><i></i>University of San Jose-Recoletos</li>
         </ul>
         <ul class="mq-list" aria-hidden="true">
           <li class="mq-item"><i class="a"></i>Car Planet UK</li>
           <li class="mq-item"><i class="a"></i>CIRQL</li>
-          <li class="mq-item"><i class="a"></i>Mayerfeld Consulting</li>
           <li class="mq-item"><i class="a"></i>Varaha Infra</li>
           <li class="mq-item"><i class="p"></i>Citizens UK</li>
           <li class="mq-item"><i class="t"></i>St John Ambulance</li>
           <li class="mq-item"><i class="p"></i>St Luke's Community Centre</li>
           <li class="mq-item"><i></i>Queen Mary University of London</li>
           <li class="mq-item"><i></i>Scrum.org</li>
+          <li class="mq-item"><i></i>Mayerfeld Consulting</li>
           <li class="mq-item"><i></i>Ateneo de Cebu</li>
           <li class="mq-item"><i></i>University of San Jose-Recoletos</li>
         </ul>
@@ -386,15 +391,17 @@
       <div class="sc-card sc-amber">
         <div class="sc-art ticket">
           <div class="tk-top"><span>Story</span><span class="tk-ready">Ready for sprint</span></div>
-          <p class="tk-title">Filter events by date</p>
+          <p class="tk-title">Catch an empty postcode</p>
           <dl>
-            <dt>User story</dt><dd>As a student, I want to filter events by date, so that I only see what I can attend.</dd>
-            <dt>Given</dt><dd>I am on the events list</dd>
-            <dt>When</dt><dd>I choose "This weekend"</dd>
-            <dt>Then</dt><dd>only Saturday and Sunday events are shown</dd>
-            <dt>Out of scope</dt><dd>Saving a filter for next time</dd>
+            <dt>User story</dt><dd>As a customer, I want to see what I left out of the form, so that I can finish it.</dd>
+            <dt>Given</dt><dd>a customer has left the postcode field empty</dd>
+            <dt>When</dt><dd>they press Continue</dd>
+            <dt>Then</dt><dd>the form stays on screen, the postcode field is marked, and a message says what is missing</dd>
+            <dt>Edge case</dt><dd>A postcode typed in lower case or without a space is accepted</dd>
+            <dt>Out of scope</dt><dd>Finding the address from the postcode</dd>
+            <dt>Depends on</dt><dd>Agreed wording for the message</dd>
           </dl>
-          <p class="tk-note">An illustrative example of the format, not a real ticket.</p>
+          <p class="tk-note text-links">A worked example, built on the one in <a href="/writing/testable-criteria">my article on testable criteria</a>.</p>
         </div>
       </div>
     </article>
@@ -544,7 +551,7 @@
         <a href="mailto:jiomiguelong@outlook.com" class="btn btn-lead">Email jiomiguelong@outlook.com</a>
         <button type="button" class="btn btn-ghost copy-email" data-email="jiomiguelong@outlook.com" aria-live="polite">Copy the address</button>
         <a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener" class="btn btn-ghost">Connect on LinkedIn</a>
-        <p class="contact-more text-links">Or read the <a href="/experience">full role history</a> and find <a href="/socials">all my channels</a>.</p>
+        <p class="contact-more text-links">Or read my <a href="/experience">role history</a> and find <a href="/socials">all my channels</a>.</p>
       </div>
     </div>
   </section>
