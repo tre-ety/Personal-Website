@@ -38,7 +38,7 @@
 .run-say { font-size: var(--t-xl); font-weight: 440; line-height: 1.28; letter-spacing: -.012em; min-height: 6.4em; margin-bottom: 20px; }
 .run canvas {
   display: block; width: 100%; aspect-ratio: 1; cursor: grab; touch-action: pan-y;
-  --fade: transparent, #000 9%, #000 91%, transparent;   /* a close-up of the map fades out at its edges */
+  --fade: transparent, #000 5%, #000 95%, transparent;   /* a close-up of the map fades out at its edges */
   -webkit-mask-image: linear-gradient(to right, var(--fade)), linear-gradient(to bottom, var(--fade)); -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to right, var(--fade)), linear-gradient(to bottom, var(--fade)); mask-composite: intersect;
 }
