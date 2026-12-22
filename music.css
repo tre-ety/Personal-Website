@@ -55,7 +55,7 @@
 .album-art { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 8px; object-fit: cover; margin-bottom: 10px; background: var(--panel-2); }
 .album-name { font-weight: 600; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
 .genre-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.music-credit { margin-top: 48px; font-size: var(--t-sm); color: var(--muted); line-height: 1.6; max-width: 70ch; }
+.music-credit { margin-top: 48px; font-size: var(--t-sm); color: var(--muted); line-height: 1.6; max-width: 56ch; }
 .music-credit a { color: var(--ink); border-bottom: 1px solid var(--line-2); }
 .music-credit .spotify-mark { display: inline-block; vertical-align: -6px; margin-right: 8px; border-bottom: 0; }
 .music-credit .spotify-mark svg { display: block; width: 24px; height: 24px; }

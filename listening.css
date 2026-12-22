@@ -30,16 +30,15 @@
 .lis-now .np-text { min-height: 80px; }   /* the space the song takes, held while Spotify answers */
 
 /* ---------- How far would it get you? ---------- */
-.run { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-areas: "pick map" "out map"; grid-template-rows: auto 1fr; column-gap: 40px; padding: 48px; }
+.run { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-areas: "pick map" "say map"; grid-template-rows: auto 1fr; column-gap: 40px; padding: 48px; }
 .run-pick { grid-area: pick; }
-.run-out { grid-area: out; padding-top: 12px; }
 .run-map { grid-area: map; min-width: 0; }
 .run-label { font-size: var(--t-sm); font-weight: 600; color: var(--muted); margin-bottom: 10px; }
-.run .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 24px; }
+.run .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 8px; margin-bottom: 24px; }
 .run [data-run-mode] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .run .filter { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: auto; min-height: 60px; min-width: 0; padding: 8px 12px; border-radius: 8px; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
-.run-say { font-size: var(--t-xl); font-weight: 440; line-height: 1.28; letter-spacing: -.012em; min-height: 6.4em; margin-bottom: 20px; }
-.run .lis-note { min-height: 4.8em; }   /* room for the longest, so picking another never moves the page */
+.run-say { grid-area: say; font-size: var(--t-xl); font-weight: 440; line-height: 1.32; letter-spacing: -.012em; min-height: 8.4em; padding-top: 12px; }   /* room for the longest answer at each width, so picking another never moves the page */
+.run .lis-note { margin-top: 14px; min-height: 4.8em; max-width: 64ch; }
 .run canvas {
   display: block; width: 100%; aspect-ratio: 1; cursor: grab; touch-action: pan-y;
   --fade: transparent, #000 5%, #000 95%, transparent;   /* a close-up of the map fades out at its edges */
@@ -47,7 +46,8 @@
   mask-image: linear-gradient(to right, var(--fade)), linear-gradient(to bottom, var(--fade)); mask-composite: intersect;
 }
 .run canvas:active { cursor: grabbing; }
-.run-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 8px; font-size: var(--t-sm); color: var(--muted); }
+.run-map:has(canvas:focus-visible) { outline: 2px solid var(--lead-ink); outline-offset: 6px; border-radius: 4px; }   /* on the box, because the fade would swallow it */
+.run-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 44px; margin-top: 4px; font-size: var(--t-sm); color: var(--muted); }
 .run-km { font-size: var(--t-2xl); font-weight: 440; line-height: 1; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ---------- Most played: a wall of covers, then the line-up ---------- */
@@ -121,10 +121,9 @@
 @media (max-width: 980px) {
   .lis-open { grid-template-columns: minmax(0, 1fr); gap: 44px; align-items: start; }
   .lis-now { --sleeve: clamp(200px, 30vw, 272px); min-height: 0; }
-  .run { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pick" "map" "out"; grid-template-rows: none; padding: 36px 28px; }
+  .run { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pick" "say" "map"; grid-template-rows: none; padding: 36px 28px; }   /* the answer sits right under the choice, on the same screen */
   .run-map { max-width: 560px; width: 100%; justify-self: center; }
-  .run-out { padding-top: 28px; }
-  .run-say { min-height: 5.2em; }
+  .run-say { min-height: 5.45em; padding-top: 4px; margin-bottom: 20px; }
   .wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .wall li:first-child { grid-area: auto / 1 / auto / -1; padding-right: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 28px; align-items: end; }
   .pair-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "h" "say" "pair" "next"; grid-template-rows: none; }
@@ -133,11 +132,11 @@
   .pair-next { min-height: 0; margin-top: 20px; }
   .yd { grid-template-columns: minmax(0, 1fr); gap: 36px; }
 }
-@media (max-width: 600px), (min-width: 981px) and (max-width: 1240px) {   /* names need more than a quarter of the column */
-  .run [data-run-fuel] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 981px) and (max-width: 1240px) {
   .run [data-run-mode] .filter { padding-inline: 8px; }
 }
-@media (min-width: 981px) and (max-width: 1240px) { .run-say { min-height: 7.7em; } }
+@media (min-width: 981px) and (max-width: 1060px) { .run-say { min-height: 9.75em; } }
+@media (max-width: 680px) { .run-say { min-height: 6.8em; } }
 @media (min-width: 601px) and (max-width: 980px) {   /* the song sits beside its record instead of under it */
   .lis-now .np { display: flex; align-items: flex-end; gap: calc(var(--sleeve) * .42 + 32px); }
   .lis-now .np-art { margin-bottom: 0; }
@@ -164,7 +163,7 @@
   .run .filters { margin-bottom: 18px; }
   .run [data-run-mode] { gap: 6px; }
   .run [data-run-mode] .filter { align-items: center; padding: 8px 0; }
-  .run-say { font-size: 23px; min-height: 7.7em; }
+  .run-say { font-size: 23px; min-height: 8.15em; }
   .run .lis-note { min-height: 6.4em; }
   .wall { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .wall li:not(:first-child) { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; align-items: center; }
@@ -181,5 +180,7 @@
   .yd-art { margin-bottom: 0; }
   .sum { min-height: 4.4em; }
 }
+@media (max-width: 400px) { .run-say { min-height: 9.5em; } }
+@media (max-width: 340px) { .run-say { min-height: 10.8em; } }
 @media (prefers-reduced-motion: reduce) { .lis-now .np.is-playing::before { animation: none; } }
 .is-calm .lis-now .np.is-playing::before { animation: none; }   /* Pause motion, chosen on the homepage */

@@ -57,6 +57,8 @@
   [].forEach.call(document.querySelectorAll('[data-now-playing]'), function (box) {
     var timer = null, lastKey = '';
     var hideOff = box.closest('[data-music-optional]');
+    /* Listening page: the heading itself says whether this is on now or was the last thing, so the card needn't */
+    var title = box.dataset.nowPlaying === 'first' && box.closest('section').querySelector('h2');
     function draw(d) {
       if (!d.track) { setStatus(box, 'Nothing played lately.'); lastKey = ''; return; }
       var key = d.playing + '|' + d.track.url + '|' + (d.played_at || '');
@@ -78,7 +80,11 @@
       } else {
         state.textContent = d.played_at ? 'Last played ' + ago(d.played_at) : 'Last played';
       }
-      text.appendChild(state);
+      if (title) {
+        title.firstChild.data = d.playing ? 'Right now' : 'Last played';
+        state.textContent = d.playing || !d.played_at ? '' : ago(d.played_at).replace(/^a/, 'A').replace(/^y/, 'Y');
+      }
+      if (state.textContent) text.appendChild(state);
       text.appendChild(link(t.url, 'np-track', t.name));
       var by = el('p', 'np-by'); by.appendChild(names(t.artists));
       if (t.album) { by.appendChild(document.createTextNode(' · ')); by.appendChild(link(t.album.url, '', t.album.name)); }

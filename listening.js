@@ -170,16 +170,16 @@
     };
     var loud = d.years.reduce(function (a, b) { return b.hours > a.hours ? b : a; }), first = d.years[0].year;
     var FUEL = {
-      song: { h: d.topSong.hours, label: d.topSong.name, why: 'I\'ve played my top song, ' + d.topSong.name + ',' },
-      artist: { h: d.topArtist.hours, label: d.topArtist.name, why: 'I\'ve played my top artist, ' + d.topArtist.name + ',' },
-      year: { h: loud.hours, label: String(loud.year), why: 'I had music on in ' + loud.year },
-      all: { h: d.hours, label: 'Everything', why: 'I\'ve had music on since ' + first }
+      song: { h: d.topSong.hours, label: d.topSong.name, kind: 'Top song, ', why: 'I\'ve played my top song, ' + d.topSong.name + ',' },
+      artist: { h: d.topArtist.hours, label: d.topArtist.name, kind: 'Top artist, ', why: 'I\'ve played my top artist, ' + d.topArtist.name + ',' },
+      year: { h: loud.hours, label: String(loud.year), kind: 'Top year, ', why: 'I had music on in ' + loud.year },
+      all: { h: d.hours, label: 'Everything', kind: '', why: 'I\'ve had music on since ' + first }
     };
     var fuelBar = $('[data-run-fuel]', box), modeBar = $('[data-run-mode]', box);
     $$('button', fuelBar).forEach(function (b) {
       var f = FUEL[b.dataset.v];
       b.textContent = f.label + ' ';
-      b.appendChild(el('span', 'n', num(f.h) + ' h'));
+      b.appendChild(el('span', 'n', f.kind + num(f.h) + '\u00a0h'));
     });
 
     function vec(lat, lon) { var c = Math.cos(lat * RAD); return [c * Math.cos(lon * RAD), c * Math.sin(lon * RAD), Math.sin(lat * RAD)]; }
@@ -423,7 +423,7 @@
       words = words.replace(/(\d) (?=hour|minute|km|times)/g, '$1\u00a0');   /* a figure never parts from its unit */
       if (say.textContent !== words) say.textContent = words;   /* the same words again would be read out again */
       note.textContent = num(way.km) + NOTE[m.on];
-      dragged = false; km = total; pos = reduced(total);
+      turned(false); km = total; pos = reduced(total);
       if (!play || calm()) return settle();
       km = pos = 0; go = { km: total, t: 0, over: false };
       wake();
@@ -431,17 +431,33 @@
     chips(fuelBar, function () { seen = true; set(true); });
     chips(modeBar, function () { seen = true; set(true); });
 
-    /* spin it: sideways and up or down with a mouse, sideways on a touch screen so the page still scrolls */
-    var hold = null;
+    /* spin it: sideways and up or down with a mouse or the arrow keys, sideways on a touch screen so the page still
+       scrolls. Once it has been turned, the hint gives way to a button that puts the journey back in the middle. */
+    var hold = null, hint = $('[data-run-hint]', box), back = $('[data-run-back]', box);
+    function turned(on) { dragged = on; hint.hidden = on; back.hidden = !on; }
+    function spin(x, y) {
+      var R = Math.max(Math.exp(cam.lr), 1), c = cam.c, lat = Math.asin(c[2]), lon = Math.atan2(c[1], c[0]);
+      lon -= x / R / Math.max(0.3, Math.cos(lat));
+      if (y) lat = Math.max(-1.3, Math.min(1.3, lat + y / R));
+      cam.c = vec(lat / RAD, lon / RAD);
+      if (!dragged) turned(true);
+      wake();   /* one drawing a frame, however fast the pointer or the key repeats */
+    }
+    var KEYS = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+    canvas.addEventListener('keydown', function (e) {
+      var k = KEYS[e.key];
+      if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault(); spin(k[0] * W * 0.08, k[1] * W * 0.08);
+    });
+    back.addEventListener('click', function () {
+      turned(false); canvas.focus({ preventScroll: true });
+      if (calm()) settle(); else wake();
+    });
     canvas.addEventListener('pointerdown', function (e) { hold = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointermove', function (e) {
       if (!hold) return;
-      var R = Math.max(Math.exp(cam.lr), 1), c = cam.c, lat = Math.asin(c[2]), lon = Math.atan2(c[1], c[0]);
-      lon -= (e.clientX - hold.x) / R / Math.max(0.3, Math.cos(lat));
-      if (e.pointerType === 'mouse') lat = Math.max(-1.3, Math.min(1.3, lat + (e.clientY - hold.y) / R));
+      spin(e.clientX - hold.x, e.pointerType === 'mouse' ? e.clientY - hold.y : 0);
       hold = { x: e.clientX, y: e.clientY };
-      cam.c = vec(lat / RAD, lon / RAD); dragged = true;
-      wake();   /* one drawing a frame, however fast the pointer reports */
     });
     ['pointerup', 'pointercancel'].forEach(function (n) { canvas.addEventListener(n, function () { hold = null; }); });
 
@@ -473,16 +489,15 @@
   function years(d) {
     var chart = $('[data-years]'), panel = $('[data-year-detail]');
     var top = d.years.reduce(function (a, b) { return b.hours > a.hours ? b : a; });
+    var head = el('div', 'yd-head'), name = el('p', 'yd-year display'), say = el('p', 'yd-say'), songs = null;
+    say.setAttribute('aria-live', 'polite');   /* the sentence stays put and changes its words, so a screen reader says them */
+    head.appendChild(name); head.appendChild(say); panel.appendChild(head);
     function show(y) {
       $$('button', chart).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === String(y.year))); });
-      panel.textContent = '';
-      var head = el('div', 'yd-head');
-      head.appendChild(el('p', 'yd-year display', String(y.year)));
-      var say = el('p', 'yd-say', num(y.hours) + ' hours, or ' + duration(y.minutesADay) + ' a day. ');
+      name.textContent = y.year;
+      say.textContent = num(y.hours) + ' hours, or ' + duration(y.minutesADay) + ' a day. ';
       say.appendChild(link(y.artist.url, 'text-link', y.artist.name));
       say.appendChild(document.createTextNode(' came first with ' + count(y.artist.plays, 'play') + '.'));
-      head.appendChild(say);
-      panel.appendChild(head);
       var ol = el('ol', 'yd-songs');
       y.songs.forEach(function (s) {
         var li = el('li'); li.appendChild(art(s.image, 'rank-art yd-art', 300));
@@ -490,7 +505,8 @@
         t.appendChild(link(s.url, 'wall-name', s.name)); t.appendChild(el('p', 'wall-by', s.artist)); t.appendChild(el('span', 'plays', count(s.plays, 'play')));
         li.appendChild(t); ol.appendChild(li);
       });
-      panel.appendChild(ol);
+      if (songs) panel.replaceChild(ol, songs); else panel.appendChild(ol);
+      songs = ol;
     }
     d.years.forEach(function (y) {
       var li = el('li'), b = el('button', 'yc'); b.type = 'button'; b.dataset.v = y.year;
