@@ -28,6 +28,7 @@
   ];
   var CASES = [
     ['/work#cirql', 'Growing CIRQL, from research to roadmap', 'Product, growth, app, startup'],
+    ['/work/cirql-user-push', "Moving CIRQL's user push from April to August", 'CIRQL, deep case study, product, roadmap, decision, trade-off, competitor analysis, startup, growth'],
     ['/work#living-wage', 'Taking the V&A Living Wage campaign to Tower Hamlets Town Hall', 'Citizens UK, TELCO, organising, mayor, museum, campaign'],
     ['/work/living-wage-film', 'Making the Living Wage case to the V&A, on film', 'Citizens UK, TELCO, deep case study, campaign film, mayor, museum, decision'],
     ['/work#st-john', 'Earning media for first aid and volunteer recruitment', 'St John Ambulance, communications, media, press, PR, charity, volunteer'],
