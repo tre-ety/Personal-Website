@@ -628,6 +628,9 @@
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     document.body.insertBefore(cv, document.body.firstChild);
     var BRAND = [[237, 177, 131], [30, 85, 92], [212, 99, 110]], INK = [13, 11, 10];
+    /* How fast the specks drift when nothing is pulling at them: 1 is the calm speed, the same on every screen. Until 23 Dec
+       2026 the drift counted frames, so a 240 Hz screen showed what 4 would show now. */
+    var DRIFT = 1;
     var P = { x: -1e4, y: -1e4, k: 0, on: false };
     /* Easter egg: a click or tap flings the nearby specks outwards, then they drift back to a ring round
        that spot (or round the pointer, if it is still on the page) and carry on as before. B is the spot. */
@@ -854,11 +857,13 @@
       SPIN *= 0.99; if (SPIN < 0.005) SPIN = 0;
       var rk = 1 - 0.45 * CH, rout = ROUT * (1 + 0.35 * CH), sk = (1 + 1.5 * CH) * (1 + SPIN);
       if (comet) moveComet();
-      /* The drift steps once a frame. Coming off the intro's magnet a speck steps by the clock instead (dt, 1 at 60 frames
-         a second), so the fall looks the same on every screen, and eases into the usual step as it settles. */
-      var dt = Math.min(3, Math.max(0.2, (t - lastT) * 60)); lastT = t;
+      /* The drift, and the fall off the intro's magnet, step by the clock (dt, 1 at 60 frames a second), so they look the same on
+         every screen. The ring and the burst step once a frame, as they always have: a speck eases from one to the other as they
+         catch it (inf). st is the step this speck takes. */
+      var dt = Math.min(3, Math.max(0.05, (t - lastT) * 60)); lastT = t;
       for (var i = 0; i < dots.length; i++) {
-        var d = dots[i], w = 0, st = d.mag ? 1 + (dt - 1) * Math.min(1, d.mag * 4) : 1;
+        var d = dots[i], w = 0, st = dt * (DRIFT + (1 - DRIFT) * Math.min(1, d.mag * 4));
+        st = d.bt ? 1 : st + (1 - st) * Math.min(1, d.inf * 4);
         if (d.hold) {   /* still where the intro's magnet left it, until its turn comes or the pointer's ring reaches it */
           var near = P.k > 0.05 && Math.abs(d.x - P.x) < R * 1.6 && Math.abs(d.y - P.y) < R * 1.6;
           if (!near && !d.bt && t * 1000 < d.hold) continue;
