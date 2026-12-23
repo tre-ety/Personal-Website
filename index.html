@@ -624,11 +624,9 @@
      then drift on when it moves away. Motion is force-based (nothing snaps to a target), so specks never
      jump across the ring. Still when motion is reduced. */
   if (window.requestAnimationFrame) {
-    var cv = document.createElement('canvas');
-    cv.className = 'speck-field'; cv.setAttribute('aria-hidden', 'true');
-    document.body.insertBefore(cv, document.body.firstChild);
-    var ctx = cv.getContext('2d'), dots = [], W = 0, H = 0, R = 160, ROUT = 350, running = false, held = false;
+    var cv = canvas(), dots = [], W = 0, H = 0, R = 160, ROUT = 350, running = false, held = false;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    document.body.insertBefore(cv, document.body.firstChild);
     var BRAND = [[237, 177, 131], [30, 85, 92], [212, 99, 110]], INK = [13, 11, 10];
     var P = { x: -1e4, y: -1e4, k: 0, on: false };
     /* Easter egg: a click or tap flings the nearby specks outwards, then they drift back to a ring round
@@ -660,14 +658,128 @@
         mag: 0, ml: 0, hold: 0   /* only while the first-visit intro's magnet has it: see adopt() */
       };
     }
-    function tint(d) { d.rest = BRANDED || !d.ink ? d.c : INK; d.rs = null; return d; }
+    function tint(d) { d.rest = BRANDED || !d.ink ? d.c : INK; return d; }
+
+    /* Drawing. draw() below writes what there is to draw into one list, ten numbers a stroke: its middle, half its length as
+       a vector, its colour (r, g, b, a), half its width, and 1 if the intro's cut-out applies to it. Two painters can take
+       the list, and they look the same. strokes() is the 2D canvas: one call a speck, 0.9 ms a frame on a fast PC, which is
+       a fifth of a frame at 240 Hz. card() sends the whole list to the graphics card in one call: 0.03 ms. The page opens
+       with strokes(), so nothing waits, and changes over once it has loaded and the shader has compiled (see tick). Without a
+       graphics card, or if the browser takes it away, it is strokes() from there on. */
+    var F = 10, list = new Float32Array(640 * F), count = 0, paint = strokes(cv), next = null;   /* next: the card, getting ready; false once that is settled */
+    function canvas() {
+      var el = document.createElement('canvas');
+      el.className = 'speck-field'; el.setAttribute('aria-hidden', 'true');
+      return el;
+    }
+    function put(x, y, dx, dy, r, g, b, a, half, cut) {
+      var i = count++ * F;
+      list[i] = x; list[i + 1] = y; list[i + 2] = dx; list[i + 3] = dy;
+      list[i + 4] = r; list[i + 5] = g; list[i + 6] = b; list[i + 7] = a; list[i + 8] = half; list[i + 9] = cut;
+    }
+    function strokes(el) {
+      var ctx = el.getContext('2d'), names = {}, half = 0;   /* names: each colour's string is built once, not once a speck a frame */
+      function run(from, to) {
+        for (var i = from * F; i < to * F; i += F) {
+          var r = list[i + 4], g = list[i + 5], b = list[i + 6], key = r << 16 | g << 8 | b, x = list[i], y = list[i + 1], dx = list[i + 2], dy = list[i + 3];
+          ctx.strokeStyle = names[key] || (names[key] = 'rgb(' + r + ',' + g + ',' + b + ')');
+          ctx.globalAlpha = list[i + 7];
+          if (list[i + 8] !== half) { half = list[i + 8]; ctx.lineWidth = half * 2; }
+          ctx.beginPath(); ctx.moveTo(x - dx, y - dy); ctx.lineTo(x + dx, y + dy); ctx.stroke();
+        }
+      }
+      return {
+        size: function () { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'round'; half = 0; },
+        draw: function (specks) {
+          ctx.clearRect(0, 0, W, H);
+          run(0, specks);
+          if (veil && !veil(ctx, performance.now())) veil = null;
+          run(specks, count);
+        }
+      };
+    }
+    /* Each stroke is a small rectangle, turned to lie along it, and the shader rounds its ends: the distance to the stroke's
+       middle line, with a one-pixel soft edge. view is the canvas in CSS px, px in its own. */
+    var VERT = 'attribute vec2 v;attribute vec4 p;attribute vec4 c;attribute vec2 w;uniform vec2 view;uniform float dpr;' +
+      'varying vec2 at;varying vec2 cap;varying vec4 col;varying float cutme;void main(){' +
+      'float hl=length(p.zw);vec2 d=hl>0.0?p.zw/hl:vec2(1.0,0.0);at=v*(vec2(hl,0.0)+w.x+1.0/dpr);' +
+      'vec2 q=p.xy+d*at.x+vec2(-d.y,d.x)*at.y;cap=vec2(hl,w.x);col=vec4(c.rgb/255.0*c.a,c.a);cutme=w.y;' +
+      'gl_Position=vec4(q.x/view.x*2.0-1.0,1.0-q.y/view.y*2.0,0.0,1.0);}';
+    var FRAG = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' +
+      'varying vec2 at;varying vec2 cap;varying vec4 col;varying float cutme;uniform sampler2D page;uniform vec2 px;uniform float dpr;uniform float cut;void main(){' +
+      'float d=length(vec2(max(abs(at.x)-cap.x,0.0),at.y));gl_FragColor=col*clamp((cap.y-d)*dpr+0.5,0.0,1.0)*' +
+      '(1.0-cut*cutme*texture2D(page,vec2(gl_FragCoord.x/px.x,1.0-gl_FragCoord.y/px.y)).a);}';
+    function card() {
+      var el = canvas(), gl = null, U = {}, me, made = 0;   /* made: which cut-out the card has */
+      try { gl = el.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true }); } catch (e) {}
+      var many = gl && gl.getExtension('ANGLE_instanced_arrays'), info = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      /* a graphics card played by the processor is slower than strokes(), and not every browser owns up to it */
+      if (!many || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) return false;
+      var later = gl.getExtension('KHR_parallel_shader_compile'), prog = gl.createProgram();
+      [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]].forEach(function (x) {
+        var sh = gl.createShader(x[0]);
+        gl.shaderSource(sh, x[1]); gl.compileShader(sh); gl.attachShader(prog, sh);
+      });
+      gl.linkProgram(prog);
+      el.addEventListener('webglcontextlost', function () {
+        if (next === me) next = false;
+        if (paint !== me) return;
+        var old = canvas();
+        use(old, strokes(old)); draw();
+      });
+      function nothing() { made = 0; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
+      return (me = {
+        el: el,
+        /* 0 while the shader compiles (off the main thread, where the browser can), then 1, or -1 if it will not */
+        ready: function () {
+          if (later && !gl.getProgramParameter(prog, later.COMPLETION_STATUS_KHR)) return 0;
+          if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return -1;
+          gl.useProgram(prog);
+          ['view', 'dpr', 'px', 'cut'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+          gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+          var v = gl.getAttribLocation(prog, 'v');
+          gl.enableVertexAttribArray(v); gl.vertexAttribPointer(v, 2, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+          gl.bufferData(gl.ARRAY_BUFFER, list.byteLength, gl.DYNAMIC_DRAW);
+          [['p', 4, 0], ['c', 4, 4], ['w', 2, 8]].forEach(function (a) {
+            var loc = gl.getAttribLocation(prog, a[0]);
+            gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, a[1], gl.FLOAT, false, F * 4, a[2] * 4); many.vertexAttribDivisorANGLE(loc, 1);
+          });
+          gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); nothing();
+          [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (x) { gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]); });
+          gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
+          return 1;
+        },
+        size: function () {
+          gl.viewport(0, 0, el.width, el.height);
+          gl.uniform2f(U.view, W, H); gl.uniform2f(U.px, el.width, el.height); gl.uniform1f(U.dpr, dpr);
+        },
+        draw: function () {
+          var v = null;
+          try { v = veil && veil(null, performance.now()); } catch (e) {}   /* an older transition.js, from the browser's cache */
+          if (!v || !v.image) { veil = null; if (made) nothing(); }
+          else if (v.made !== made) { made = v.made; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v.image); }
+          gl.uniform1f(U.cut, made ? v.strength : 0);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, list.subarray(0, count * F));
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          many.drawArraysInstancedANGLE(gl.TRIANGLE_STRIP, 0, 4, count);
+        }
+      });
+    }
+    function use(el, painter) {   /* change painters, on a canvas of its own in the same place */
+      cv.parentNode.replaceChild(el, cv);
+      cv = el; paint = painter; fill();
+    }
+    function fill() { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); paint.size(); }
+
     /* The bitmap always matches the canvas's on-screen size, so specks are never stretched and the ring
        sits exactly under the pointer. Existing specks are kept on resize; only the count is topped up. */
     function size() {
       var w = cv.clientWidth, h = cv.clientHeight;
       if (!w || !h || (w === W && h === H)) return;
       W = w; H = h;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fill();
       R = Math.max(110, Math.min(200, W * 0.13)); ROUT = R * 2.2;
       var n = Math.min(600, Math.round(W * H / 3600));
       while (dots.length < n) dots.push(tint(spawn(Math.random() * W, Math.random() * H)));
@@ -680,39 +792,28 @@
     var hero = document.querySelector('.hero'), heroEnd = 0;
     function measureHero() { heroEnd = hero ? hero.offsetTop + hero.offsetHeight : H; }
     function draw() {
-      ctx.clearRect(0, 0, W, H); ctx.lineCap = 'round'; ctx.lineWidth = 2;
       var end = heroEnd || H, calm = Math.max(0.3, Math.min(1, 1 - 0.7 * (window.scrollY - end * 0.4) / (end * 0.6)));
+      count = 0;
       for (var i = 0; i < dots.length; i++) {
         var d = dots[i], f = d.inf, m = d.mag > f ? d.mag : f, sp = Math.sqrt(d.vx * d.vx + d.vy * d.vy) || 1;
         /* blend the speck's own heading with its direction of travel, so ringed specks point round the ring */
         var hx = Math.cos(d.a) * (1 - f) + d.vx / sp * f, hy = Math.sin(d.a) * (1 - f) + d.vy / sp * f, hl0 = Math.sqrt(hx * hx + hy * hy) || 1;
-        var hl = (d.len * (1 + f * 0.5) + (d.ml - d.len) * d.mag) / 2, dx = hx / hl0 * hl, dy = hy / hl0 * hl;
+        var hl = (d.len * (1 + f * 0.5) + (d.ml - d.len) * d.mag) / 2;
         /* m is how far a speck has taken on its colour: caught by the ring (f) or by the intro's magnet (mag) */
-        /* most specks are at rest (m = 0): reuse their colour string rather than build one per speck per frame */
-        if (m < 0.002) ctx.strokeStyle = d.rs || (d.rs = 'rgb(' + d.rest[0] + ',' + d.rest[1] + ',' + d.rest[2] + ')');
-        else {
-          var r = Math.round(d.rest[0] + (d.c[0] - d.rest[0]) * m), g = Math.round(d.rest[1] + (d.c[1] - d.rest[1]) * m), b = Math.round(d.rest[2] + (d.c[2] - d.rest[2]) * m);
-          ctx.strokeStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
-        }
-        ctx.globalAlpha = d.o * calm + (0.9 - d.o * calm) * m;
-        ctx.beginPath(); ctx.moveTo(d.x - dx, d.y - dy); ctx.lineTo(d.x + dx, d.y + dy); ctx.stroke();
+        put(d.x, d.y, hx / hl0 * hl, hy / hl0 * hl, Math.round(d.rest[0] + (d.c[0] - d.rest[0]) * m), Math.round(d.rest[1] + (d.c[1] - d.rest[1]) * m),
+          Math.round(d.rest[2] + (d.c[2] - d.rest[2]) * m), d.o * calm + (0.9 - d.o * calm) * m, 1, 1);
       }
-      if (veil && !veil(ctx, performance.now())) veil = null;
       if (comet) drawComet();
-      ctx.globalAlpha = 1;
+      paint.draw(dots.length);
     }
     /* The comet: a plum head with a tapering amber tail of its last few positions. */
     function drawComet() {
       var tr = comet.trail, n = tr.length, fade = comet.fade;
-      ctx.strokeStyle = 'rgb(237,177,131)';
       for (var j = 1; j < n; j++) {
-        var q = j / n;
-        ctx.globalAlpha = 0.9 * q * fade; ctx.lineWidth = 0.8 + 3 * q;
-        ctx.beginPath(); ctx.moveTo(tr[j - 1][0], tr[j - 1][1]); ctx.lineTo(tr[j][0], tr[j][1]); ctx.stroke();
+        var q = j / n, a = tr[j - 1], b = tr[j];
+        put((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / 2, (b[1] - a[1]) / 2, 237, 177, 131, 0.9 * q * fade, 0.4 + 1.5 * q, 0);
       }
-      ctx.globalAlpha = fade; ctx.fillStyle = 'rgb(212,99,110)';
-      ctx.beginPath(); ctx.arc(comet.x, comet.y, 3.2, 0, 6.2832); ctx.fill();
-      ctx.lineWidth = 2;
+      put(comet.x, comet.y, 0.01, 0, 212, 99, 110, fade, 3.2, 0);   /* a dot: a stroke with no length at all is not drawn */
     }
     function moveComet() {
       var c = comet;
@@ -801,7 +902,11 @@
     }
     function tick(now) {
       if (document.hidden || held) { running = false; return; }
-      step(now / 1000); draw();
+      step(now / 1000);
+      /* over to the graphics card: asked for once the page has loaded (or the intro has just let go, when it matters most) */
+      if (next === null && (veil || document.readyState === 'complete')) next = card();
+      if (next) { var ok = next.ready(); if (ok > 0) use(next.el, next); if (ok) next = false; }
+      draw();
       requestAnimationFrame(tick);
     }
     function start() { if (!running && !reduce && !held && !document.hidden) { running = true; requestAnimationFrame(tick); } }
@@ -923,6 +1028,8 @@
       }
     }
     window.addEventListener('resize', function () { size(); measureHero(); if (!running) draw(); });
+    /* the page change (transition.js) copies what is on screen, and a graphics card's canvas can only be copied just after it is drawn */
+    ['pageswap', 'pagereveal'].forEach(function (n) { window.addEventListener(n, draw, true); });
     var EGG = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'], eggAt = 0;
     document.addEventListener('keydown', function (e) {
       var t = e.target, k = (e.key || '').toLowerCase();

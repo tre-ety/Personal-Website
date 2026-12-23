@@ -957,12 +957,14 @@
     }
     g.restore();
   }
-  /* the homepage's field cuts itself with this until its specks are back to normal. False once there is no more to do. */
+  /* the homepage's field cuts itself with this until its specks are back to normal. False once there is no more to do;
+     until then, what to cut and how far, for a field drawn by the graphics card (g is a plain canvas, cut here). */
   function veil(g, now) {
-    var t = now - freed;
+    var t = now - freed, p = 1 - smooth((t - 2200) / 1400);
     if (t > 3600 || dropped) return false;
-    refresh(now); cut(g, 1 - smooth((t - 2200) / 1400));
-    return true;
+    refresh(now);
+    if (g) cut(g, p);
+    return { image: mask.canvas, made: cutAt, strength: p };
   }
 
   /* ---------- The run ---------- */
