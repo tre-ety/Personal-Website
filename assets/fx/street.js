@@ -452,9 +452,12 @@
     g.globalAlpha = 1;
   }
 
-  var running = false;
+  /* What falls steps by the clock: dt is 1 at 60 frames a second, 0.25 at 240. Counting frames, as it did until 23 Dec, a
+     240 Hz screen had the whole fall over in under a second. */
+  var running = false, last = 0;
   function frame(now) {
-    var busy = false;
+    var busy = false, dt = Math.min(3, Math.max(0.1, (now - last) * 0.06));
+    last = now;
     PLACES.forEach(function (p) {
       if (!p.strokes || !p.open) return;
       var growing = p.at < p.strokes.length;
@@ -471,7 +474,7 @@
         p.fell = true; flurry(p);
       }
       if (still()) p.air = [];   /* Pause motion, pressed part-way through the fall */
-      p.air = p.air.filter(function (f) { return fall(p, f); });
+      p.air = p.air.filter(function (f) { return fall(p, f, dt); });
       show(p);
       if (p.at < p.strokes.length || p.air.length) busy = true;
     });
@@ -526,16 +529,16 @@
     }
     wake();
   }
-  function fall(p, f) {   /* one step; false once it has landed or gone */
-    f.age++;
+  function fall(p, f, dt) {   /* one step; false once it has landed or gone */
+    f.age += dt;
     if (f.bird) {
-      f.vx += f.bird * 0.07; f.vy += f.age < 24 ? -0.02 : 0.012;
-      f.x += f.vx; f.y += f.vy;
+      f.vx += f.bird * 0.07 * dt; f.vy += (f.age < 24 ? -0.02 : 0.012) * dt;
+      f.x += f.vx * dt; f.y += f.vy * dt;
       return f.age < 80 && f.x > -20 && f.x < p.W + 20 && f.y > -20;
     }
-    if (f.wait-- > 0) return true;
-    f.vy += (f.top - f.vy) * 0.05; f.vx = Math.sin(f.age * 0.07 + f.ph) * 0.6;   /* sways as it comes down */
-    f.x += f.vx; f.y += f.vy; f.a += f.va;
+    if (f.wait > 0) { f.wait -= dt; return true; }
+    f.vy += (f.top - f.vy) * 0.05 * dt; f.vx = Math.sin(f.age * 0.07 + f.ph) * 0.6;   /* sways as it comes down */
+    f.x += f.vx * dt; f.y += f.vy * dt; f.a += f.va * dt;
     if (f.y < p.H - 1 - f.rest) return true;
     if (p.lies.g0 && (f.x < p.lies.g0 || f.x > p.lies.g1)) return f.y < p.H + 10;   /* past the end of the ground */
     f.y = p.H - 1 - f.rest;
