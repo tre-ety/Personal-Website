@@ -16,7 +16,7 @@ resized copies and one line in photography.html.
 
 3. Make the WebP copies the page actually shows (smaller and sharper per byte):
       python _not-for-repo/tools/photo_webp.py
-   This writes photos/gallery/NAME-480/960/1200/1800.webp from photos/web.
+   This writes photos/gallery/NAME-480/640/960/1200/1800.webp from photos/web.
    If you skip it, the photo still appears (the page falls back to the
    JPEGs), it just loads more slowly.
 
