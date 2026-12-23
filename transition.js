@@ -22,7 +22,7 @@
    - Loaded in <head> without defer on every page with the top bar: the arriving page has to read the click
      point before its first frame. The fixed parts are in shared.css (search "page transition").
    - Lyrical (/lyrical/) is left out: it does not opt in, and a jump there is never recorded.
-   This file also holds the first-visit intro (an ink curtain with the jm mark that lifts, shedding confetti): see
+   This file also holds the first-visit intro (the jm mark lines up confetti like a magnet, then lets it go): see
    the second part, after the transition. */
 (function () {
   'use strict';
@@ -504,39 +504,53 @@
   }
 })();
 
-/* First-visit intro (13 Dec 2026). Miguel: "a startup animation for when the page first opens from being searched",
-   and "it has to be different from when we navigate between pages". So it shares nothing with the black hole above:
-   no hole, no page turned to particles, nothing pulled in. An ink curtain covers the page with the jm mark, which
-   draws itself in white (ring, letters, dot; Miguel: "it should always be white logo for this intro", so it is fixed
-   white, not a token); then the curtain lifts like a stage curtain, its bottom edge shaking off the homepage's
-   confetti specks (round dashes 2 px by 3 to 10 px, brand colours and a little ink), which tumble down over the page
-   and fade. Page fully uncovered at about 2.2 s, specks gone by about 3.8 s.
+/* First-visit intro: Magnet (23 Dec 2026; it replaced the ink curtain of 13 Dec). Miguel picked it from five options,
+   then: "the position of the magnetised confetti should imprint on the background of the live website and then start
+   to fall off continuing its current live movement".
+
+   An ink cover on which the jm mark draws itself in white, exactly as it did under the curtain (Miguel, 23 Dec: "the
+   logo should load as it does today but with the magnetised effect on top"; 13 Dec: "it should always be white logo for
+   this intro", so it is fixed white, not a token). Round it lies the homepage's confetti, at random, like iron filings.
+   As the page loads the specks line up round the mark along the field of a bar magnet, from the mark outwards: how far
+   they have got is how much of the page is ready. Then the ink fades and every speck is still exactly where it was, now
+   part of the page, in the brand colours. The magnet lets go, furthest specks first:
+   - Homepage: the specks its own field needs (index.html) are handed to it in place. Each dips as it comes loose and is
+     carried off by the field's usual drift, so there is one confetti throughout and no restart. The rest, which only
+     the magnet needed, fall away behind the page and fade.
+   - Every other page has no field, so all of them fall away and fade. There the openers are solid plates, so the
+     specks lie over the page in colours that suit the ground under them, and are kept off words, pictures, buttons and
+     the top bar.
+   It must stay unlike the black hole above: no hole, no page turned to particles, nothing pulled in.
 
    - When: the first page of a visit (one per tab, sessionStorage "bh-intro"), and only when the visitor came from
      outside the site: a search result, another site, a typed or bookmarked address. Any page counts (a blog post or
      a Work case from a search too), because that is where the visitor first meets the site. A reload, back/forward,
      a link opened from the site in a new tab, a page in a frame, crawlers and link-preview bots never get it.
-   - Never in the way: off with reduced motion, Save-Data or a 2G connection, and when the page itself took over
-     1.5 s to start (that visitor has waited enough). It never waits for the page to load: it runs on its own clock
-     from the first paint, so it adds at most about 2.2 s. Any key, click, tap or wheel skips it at once.
-   - A tab opened in the background, or a page the browser prerendered from the search results, holds the curtain
-     still and plays when the visitor first sees it.
-   - The homepage's hero entrance waits under the curtain (html.bh-intro-hold, rule in index.html) and starts as the
-     curtain lifts, so it is not spent unseen.
-   - The mark is the one in .github/icons/make_icons.js (strokes 10, rings 5, scale .7), always white on ink; the
-     curtain and specks take their colours from the shared.css tokens. If the mark's shape changes, change it here too.
+   - Never in the way: off with reduced motion, Save-Data or a 2G connection. The page is clear about 1.8 s after the
+     first paint when it loads quickly, and by 4 s whatever happens. Any key, click, tap or wheel lets go at once.
+   - "Ready" means the HTML is read, the typeface is in and the pictures on the first screen have arrived.
+   - A tab opened in the background, or a page the browser prerendered from the search results, holds the cover still
+     and plays when the visitor first sees it.
+   - The homepage's hero entrance waits under the cover (html.bh-intro-hold, rule in index.html) and starts as the ink
+     fades, so it is not spent unseen. The street trees (assets/fx/street.js) wait for the same class.
+   - The mark is the one in .github/icons/make_icons.js (strokes 10, rings 5, scale .7). If its shape changes, change
+     it here too.
    - ?intro in the address plays it anyway (to preview it), unless reduced motion is on.
    - 404.html opts out with data-intro="off" on <html>. Lyrical does not load this file. */
 (function () {
   'use strict';
   var KEY = 'bh-intro', doc = document.documentElement, ss = null, seen = false;
-  /* ms from the first paint: the ring draws, the letters write, the dot lands, then the curtain lifts */
-  /* (Miguel, 13 Dec: "make it slower so it's more obvious": about twice the first version's timings) */
-  var RING = [80, 820], JM = [320, 760], DOT = [980, 300], LIFT = [1350, 880];
+  /* the mark, [start, length] in ms from the first paint: the ring draws, the letters write, the dot lands (as it always
+     has: Miguel, 13 Dec, "make it slower so it's more obvious") */
+  var RING = [80, 820], JM = [320, 760], DOT = [980, 300], DRAWN = 1350;
+  /* ms: the quickest the specks can line up, the pause once they have, the ink's fade, how long the finished pattern
+     stays on the page, and when to stop waiting for a slow file */
+  var SPREAD = 1150, REST = 120, FADE = 440, STAY = 420, GIVE_UP = 2200, SKIP_FADE = 160;
   var force = /[?&]intro\b/.test(location.search);
   try { ss = window.sessionStorage; seen = !!ss.getItem(KEY); ss.setItem(KEY, '1'); } catch (e) {}
   if (!ss && !force) return;
   if (!window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!window.requestAnimationFrame || !document.createElement('canvas').getContext) return;
   if (!force) {
     if (seen || doc.getAttribute('data-intro') === 'off') return;
     try { if (window.top !== window.self) return; } catch (e) { return; }
@@ -547,11 +561,10 @@
     if (/bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|headlesschrome/i.test(navigator.userAgent || '')) return;
     var net = navigator.connection;
     if (net && (net.saveData || /2g/.test(net.effectiveType || ''))) return;
-    if (!document.prerendering && performance.now() > 1500) return;
   }
 
-  /* From here the curtain is up from the first paint. html.bh-intro::before covers the page until the curtain
-     element is in (it goes in as soon as <body> exists, before anything in it is painted). */
+  /* From here the cover is up from the first paint. html.bh-intro::before covers the page until the cover element is
+     in (it goes in as soon as <body> exists, before anything in it is painted). */
   doc.classList.add('bh-intro', 'bh-intro-hold');
   var css = document.createElement('style');
   css.textContent =
@@ -559,46 +572,276 @@
     'html.bh-intro::before{content:"";position:fixed;top:0;left:0;width:100%;height:100%;z-index:2147482000;background:var(--ink,#0D0B0A)}' +
     'html.bh-intro.bh-intro-in::before{content:none}' +
     '.bh-intro-layer{position:fixed;top:0;left:0;width:100%;height:100%;z-index:2147482000;pointer-events:none}' +
+    '.bh-intro-layer canvas{position:absolute;top:0;left:0;width:100%;height:100%}' +
+    '.bh-intro-under{z-index:-1}' +   /* the homepage: with its own field, behind every section */
     '.bh-intro-cover{position:absolute;top:0;left:0;width:100%;height:100%;background:var(--ink,#0D0B0A);pointer-events:auto;' +
-      'display:flex;align-items:center;justify-content:center;will-change:transform;' +
-      'animation:bh-lift ' + LIFT[1] + 'ms cubic-bezier(.62,0,.24,1) ' + LIFT[0] + 'ms both}' +
+      'display:flex;align-items:center;justify-content:center}' +
     '.bh-intro-mark{width:clamp(92px,10vw,140px);height:auto;overflow:visible}' +
     '.bh-intro-mark g{fill:none;stroke:#fff}' +
     '.bh-i-ring,.bh-i-jm{animation:bh-draw var(--d) cubic-bezier(.2,.7,.2,1) var(--w) both}' +
     '.bh-i-ring{--w:' + RING[0] + 'ms;--d:' + RING[1] + 'ms}.bh-i-jm{--w:' + JM[0] + 'ms;--d:' + JM[1] + 'ms}' +
     '.bh-i-dot{transform-box:fill-box;transform-origin:center;animation:bh-dot ' + DOT[1] + 'ms cubic-bezier(.2,.7,.2,1) ' + DOT[0] + 'ms both}' +
-    '.bh-intro-specks{position:absolute;top:0;left:0;width:100%;height:100%}' +
     '.bh-intro-paused *{animation-play-state:paused!important}' +
-    '.bh-intro-skip{opacity:0;transition:opacity .16s ease-out}.bh-intro-skip .bh-intro-cover{pointer-events:none}' +
-    '@keyframes bh-lift{to{transform:translateY(-100%)}}' +
     '@keyframes bh-draw{to{stroke-dashoffset:0}}' +
     '@keyframes bh-dot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}' +
     '}@media print{html.bh-intro::before{content:none}.bh-intro-layer{display:none}}';
   document.head.appendChild(css);
 
-  var layer = null, cover = null, cv = null, over = false, running = false, lifted = false, safety = 0;
+  var layer = null, cover = null, logo = null, top = null, under = null;
+  var over = false, running = false, freed = 0, fade = FADE, safety = 0, W = 0, H = 0, dpr = 1, reach = 0, far = 1;
+  var specks = [], home = false, boxes = [], boxesAt = 0;
   var EVENTS = ['pointerdown', 'keydown', 'wheel'];
 
+  function smooth(p) { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }
+  function listen(on) {
+    EVENTS.forEach(function (n) { window[on ? 'addEventListener' : 'removeEventListener'](n, skip, on ? { capture: true, passive: true } : true); });
+  }
   function end() {   /* everything off: the page as it always is */
     if (over) return;
     over = true;
     clearTimeout(safety);
-    EVENTS.forEach(function (n) { window.removeEventListener(n, skip, true); });
+    listen(false);
+    window.removeEventListener('scroll', drop);
     document.removeEventListener('visibilitychange', wake);
     document.removeEventListener('prerenderingchange', wake);
-    if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
+    [layer, under && under.canvas.parentNode].forEach(function (el) { if (el && el.parentNode) el.parentNode.removeChild(el); });
     doc.classList.remove('bh-intro', 'bh-intro-in', 'bh-intro-hold');
   }
-  function skip() {   /* any key, click, tap or wheel: fade out at once */
-    if (over) return;
-    doc.classList.remove('bh-intro-hold');
-    if (!layer) { end(); return; }
-    layer.classList.add('bh-intro-skip');
-    running = false;
-    setTimeout(end, 170);
-  }
-  EVENTS.forEach(function (n) { window.addEventListener(n, skip, { capture: true, passive: true }); });
+  listen(true);
   window.addEventListener('pagehide', end);
+
+  /* ---------- The specks ---------- */
+
+  /* The homepage's dash (2 px, round ends, 3 to 10 px long at rest), stretched while the magnet holds it. Per speck:
+     x, y; a, its angle now; rest and to, its angles before and after it lines up; len and o, its length and strength at
+     rest; ml and mo, the same while held; c, its brand colour; ink, whether it goes back to ink (as 7 in 10 do on the
+     homepage); cov, its colour on the ink cover. */
+  var BRAND = [[237, 177, 131], [30, 85, 92], [212, 99, 110]], ON_INK = [[237, 177, 131], [159, 211, 218], [212, 99, 110]], WHITE = [255, 255, 255];
+  function scatter() {
+    var small = W < 600, C = Math.max(small ? 19 : 27, Math.sqrt(W * H / 2200)), M = Math.max(92, Math.min(140, W * 0.1)) * 0.56;
+    far = Math.sqrt(W * W + H * H) / 2;
+    for (var j = 0; j * C < H + C; j++) {
+      for (var i = 0; i * C < W + C; i++) {
+        var x = (i + Math.random() * 0.8 - 0.1) * C, y = (j + Math.random() * 0.8 - 0.1) * C, dx = x - W / 2, dy = y - H / 2, d = Math.sqrt(dx * dx + dy * dy);
+        if (d < M || x > W + 6 || y > H + 6) continue;
+        /* the field of a bar magnet standing on end: at angle th round it, the line points along 2 th + 90 degrees.
+           Each speck takes the shorter way round to it. */
+        var rest = Math.random() * Math.PI, to = 2 * Math.atan2(dy, dx) + Math.PI / 2, c = Math.floor(Math.random() * 3), ink = Math.random() < 0.66;
+        to -= Math.round((to - rest) / Math.PI) * Math.PI;
+        specks.push({
+          x: x, y: y, d: d, a: rest, rest: rest, to: to, k: 0,
+          len: 3 + Math.random() * 7, ml: (small ? 9.5 : 12) + Math.random() * 8, o: 0.3 + Math.random() * 0.35, mo: 0.64 + Math.random() * 0.28,
+          c: BRAND[c], ink: ink, cov: ink ? WHITE : ON_INK[c],
+          /* how it falls: its top speed in px per ms, its sway, its tumble and how long it takes to fade */
+          vt: 0.09 + Math.random() * 0.13, sw: 5 + Math.random() * 12, ph: Math.random() * 6.3, sp: (Math.random() - 0.5) * 0.006, life: 900 + Math.random() * 700, go: 0
+        });
+      }
+    }
+  }
+  function sheet(cv) {
+    var g = cv.getContext('2d');
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = 'round'; g.lineWidth = 2;
+    return g;
+  }
+  function dash(g, x, y, a, len) {
+    var hx = Math.cos(a) * len / 2, hy = Math.sin(a) * len / 2;
+    g.beginPath(); g.moveTo(x - hx, y - hy); g.lineTo(x + hx, y + hy); g.stroke();
+  }
+  function rgb(a, b, p) {
+    return 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * p) + ',' + Math.round(a[1] + (b[1] - a[1]) * p) + ',' + Math.round(a[2] + (b[2] - a[2]) * p) + ')';
+  }
+  /* lined up as far as reach, turning from their cover colours into the page's as the ink fades (p) */
+  function held(g, p) {
+    for (var i = 0; i < specks.length; i++) {
+      var s = specks[i];
+      if (s.gone) continue;
+      if (!freed) { s.k = smooth((reach - s.d) / 170); s.a = s.rest + (s.to - s.rest) * s.k; }
+      g.globalAlpha = s.mo * (0.28 + 0.72 * s.k);
+      g.strokeStyle = rgb(s.cov, s.c, p);
+      dash(g, s.x, s.y, s.a, s.ml * (0.74 + 0.26 * s.k));
+    }
+    g.globalAlpha = 1;
+  }
+  /* let go: each keeps its place until its turn, then falls like paper, swaying and tumbling, and fades */
+  function falling(g, now) {
+    var left = 0;
+    for (var i = 0; i < specks.length; i++) {
+      var s = specks[i], age = now - s.go, y = s.y, x = s.x, a = s.a, al = s.mo * (0.28 + 0.72 * s.k);
+      if (s.gone) continue;
+      if (age > 0) {
+        if (age >= s.life) { s.gone = true; continue; }
+        y += s.vt * (age - 220 * (1 - Math.exp(-age / 220)));
+        x += (Math.sin(s.ph + age * 0.004) - Math.sin(s.ph)) * s.sw * Math.min(1, age / 400);
+        a += s.sp * age * Math.min(1, age / 400);
+        al *= 1 - smooth((age / s.life - 0.3) / 0.7);
+      }
+      left++;
+      g.globalAlpha = al; g.strokeStyle = s.cs || (s.cs = rgb(s.c, s.c, 0));
+      dash(g, x, y, a, s.ml * (0.74 + 0.26 * s.k));
+    }
+    g.globalAlpha = 1;
+    return left;
+  }
+
+  /* ---------- How much of the page is ready, 0 to 1 ---------- */
+
+  var pics = null, got = 0, gotAt = 0, shown = 0, speed = 0;
+  function ready(t) {
+    var parsed = document.readyState !== 'loading', p = 0.15;
+    if (parsed) {
+      if (!pics) pics = [].filter.call(document.images, function (m) {
+        var r = m.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && r.top < H && r.bottom > 0 && r.left < W && r.right > 0;
+      });
+      var done = pics.filter(function (m) { return m.complete; }).length;
+      p = 0.5 + (!document.fonts || document.fonts.status === 'loaded' ? 0.2 : 0) + 0.3 * (pics.length ? done / pics.length : 1);
+    }
+    if (t > GIVE_UP || p > 0.995) p = 1;
+    if (p > got) { got = p; gotAt = t; }
+    return got;
+  }
+  /* The specks follow it smoothly, no faster than SPREAD from nothing to all. While a file is slow they creep a little
+     past the last thing to arrive, so it never looks stuck, but never finish early. True once they are all lined up. */
+  function follow(t, dt) {
+    var r = ready(t), aim = r < 1 ? r + 0.08 * (1 - Math.exp(-(t - gotAt) / 900)) : 1.02;
+    speed += (Math.max(0, Math.min(1, (aim - shown) / 0.1)) - speed) * Math.min(1, dt / 90);
+    shown = Math.min(1, shown + speed * dt / (SPREAD - 90));
+    reach = shown * (far + 175);
+    return shown >= 0.995;
+  }
+
+  /* ---------- Handing over to the page ---------- */
+
+  /* when each speck is let go, in ms from now: the magnet weakens from the outside in */
+  function release(now, first, across, loose) {
+    specks.forEach(function (s) { s.go = now + first + across * Math.max(0, 1 - s.d / far) + Math.random() * loose; });
+  }
+  function reveal(now, hurry) {
+    if (freed) return;
+    freed = now; fade = hurry ? SKIP_FADE : FADE;
+    clearTimeout(safety);
+    safety = setTimeout(end, 7000);
+    listen(false);
+    cover.style.pointerEvents = 'none';
+    if (hurry) release(now, SKIP_FADE, 450, 200); else release(now, FADE + STAY, 900, 380);
+    /* Does this page have a field of its own? The homepage answers by taking the specks it needs, at random from all
+       over the screen, and keeping them where they are. */
+    var ask;
+    try {
+      ask = new CustomEvent('bh-intro-specks', { cancelable: true, detail: {
+        take: function (n) {
+          var mine = [];
+          for (n = Math.min(n, specks.length); n > 0; n--) mine.push(specks.splice(Math.floor(Math.random() * specks.length), 1)[0]);
+          handed = mine;
+          return mine;
+        },
+        drop: drop
+      } });
+      home = !document.dispatchEvent(ask);
+    } catch (e) { home = false; }
+    if (home) {
+      var div = document.createElement('div');
+      div.className = 'bh-intro-layer bh-intro-under'; div.setAttribute('aria-hidden', 'true');
+      div.appendChild(document.createElement('canvas'));
+      document.body.insertBefore(div, document.body.firstChild);
+      under = sheet(div.firstChild);
+    } else if (hurry) specks.length = 0;   /* in a hurry elsewhere: they go with the cover */
+    else {
+      grounds(); measure(now);
+      EVENTS.concat('scroll').forEach(function (n) { window.addEventListener(n, drop, { passive: true, once: true }); });
+    }
+    doc.classList.remove('bh-intro-hold');   /* the hero's entrance and the street trees can go */
+  }
+  var handed = [], dropped = 0;
+  /* the specks still falling fade at once: scrolling or clicking on a page where they lie over it, or Pause motion */
+  function drop() { if (freed && !dropped) dropped = performance.now(); }
+  function skip() {   /* any key, click, tap or wheel: let go at once */
+    if (over || freed) return;
+    if (!running) { end(); return; }
+    reveal(performance.now(), true);
+  }
+
+  /* Pages without a field: what each speck lies on decides its colours */
+  function grounds() {
+    var known = [], sets = [], DARK = [[237, 177, 131], [159, 211, 218], [255, 255, 255]];
+    function dark(el) {
+      for (; el && el !== doc; el = el.parentElement) {
+        var at = known.indexOf(el);
+        if (at > -1) return sets[at];
+        var m = /rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(el).backgroundColor);
+        if (m && (m[4] === undefined || +m[4] > 0.6)) {
+          known.push(el); sets.push(0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3] < 140);
+          return sets[sets.length - 1];
+        }
+      }
+      return false;
+    }
+    specks.forEach(function (s) { if (dark(document.elementFromPoint(s.x, s.y))) s.c = DARK[BRAND.indexOf(s.c)]; });
+  }
+  /* ... and nothing is drawn on words, pictures, controls or the top bar */
+  function measure(now) {
+    boxes.length = 0; boxesAt = now;
+    function add(r, by) { if (r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < H) boxes.push([r.left - by, r.top - by, r.width + 2 * by, r.height + 2 * by]); }
+    var walk = document.createTreeWalker(document.body, 4), rg = document.createRange(), n;
+    while ((n = walk.nextNode())) {
+      if (!/\S/.test(n.nodeValue) || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(n.parentNode.nodeName)) continue;
+      rg.selectNodeContents(n);
+      var r = rg.getBoundingClientRect();
+      if (r.bottom <= 0 || r.top >= H) continue;
+      [].forEach.call(rg.getClientRects(), function (q) { add(q, 2); });
+    }
+    [].forEach.call(document.querySelectorAll('nav.nav, img, video, iframe, button, input, select, textarea, a[class*="btn"], canvas:not([aria-hidden])'), function (el) {
+      if (!layer.contains(el)) add(el.getBoundingClientRect(), 1);
+    });
+  }
+  function clearBoxes(g, p) {
+    g.globalCompositeOperation = 'destination-out'; g.globalAlpha = p; g.fillStyle = '#000';
+    boxes.forEach(function (b) { g.fillRect(b[0], b[1], b[2], b[3]); });
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  }
+
+  /* ---------- The run ---------- */
+
+  function play() {
+    if (running || over) return;
+    running = true;
+    safety = setTimeout(end, GIVE_UP + 2500);   /* whatever happens, the page is never left covered */
+    var t0 = null, prev = null, set = 0;
+    function frame(now) {
+      if (over) return;
+      try { draw(now); } catch (e) { end(); return; }
+      if (!over) requestAnimationFrame(frame);
+    }
+    function draw(now) {
+      if (t0 === null) { t0 = prev = now; }
+      var dt = Math.min(50, now - prev); prev = now;
+      if (!freed) {
+        if (follow(now - t0, dt)) { if (!set) set = now; if (now - set >= REST && now - t0 >= DRAWN) reveal(now); }
+        top.clearRect(0, 0, W, H); held(top, 0);
+        if (!freed) return;
+      }
+      var p = Math.max(0, (now - freed) / fade), q = smooth(p), left = 0;
+      if (p < 1) {
+        cover.style.opacity = 1 - q; logo.style.opacity = 1 - smooth(p * 2.4);
+        top.clearRect(0, 0, W, H);
+        if (home) {
+          /* the same specks lie in the page behind it already, so this layer turns their colour and then lets
+             theirs show, and they sink behind the words */
+          var all = specks; specks = all.concat(handed); held(top, smooth(p / 0.55)); specks = all;
+          top.canvas.style.opacity = 1 - smooth((p - 0.55) / 0.45);
+        } else { held(top, q); clearBoxes(top, q); }
+      } else if (cover.parentNode) { layer.removeChild(cover); if (home) layer.removeChild(top.canvas); }
+      var g = home ? under : p < 1 ? null : top;
+      if (!g) return;
+      g.clearRect(0, 0, W, H);
+      left = falling(g, now);
+      if (!home) { if (now - boxesAt > 300) measure(now); clearBoxes(g, 1); }
+      if (dropped) { g.canvas.style.opacity = Math.max(0, 1 - (now - dropped) / 180); if (now - dropped > 180) left = 0; }
+      if (!left && p >= 1) end();
+    }
+    requestAnimationFrame(frame);
+  }
 
   function hidden() { return document.hidden || document.prerendering; }
   function wake() {   /* a background tab or a prerendered page: play once it is seen */
@@ -606,7 +849,6 @@
     layer.classList.remove('bh-intro-paused');
     play();
   }
-
   function build() {
     if (layer || over || !document.body) return;
     try { make(document.body); } catch (e) { end(); }   /* never leave the page covered */
@@ -620,8 +862,8 @@
       '<g transform="scale(.7)" stroke-width="5"><circle class="bh-i-ring" r="64.3" transform="rotate(-90)"/>' +
       '<g transform="translate(-5.5 -14)"><circle class="bh-i-dot" cy="-28.45" r="6"/>' +
       '<path class="bh-i-jm" stroke-width="10" d="M-28 34V44A14 14 0 0 0 0 44V0A11 11 0 0 1 22 0V20M22 0A11 11 0 0 1 44 0V20"/>' +
-      '</g></g></svg></div><canvas class="bh-intro-specks"></canvas>';
-    cover = layer.firstChild; cv = layer.lastChild;
+      '</g></g></svg></div><canvas></canvas>';
+    cover = layer.firstChild; logo = cover.firstChild;
     /* the strokes start undrawn: a dash as long as the stroke, pushed off by its own length */
     [['.bh-i-ring', 404.01], ['.bh-i-jm', 207.1]].forEach(function (s) {
       var el = layer.querySelector(s[0]), len = s[1];
@@ -632,78 +874,16 @@
     if (hidden()) layer.classList.add('bh-intro-paused');
     body.insertBefore(layer, body.firstChild);
     doc.classList.add('bh-intro-in');
-    cover.addEventListener('animationstart', function (e) {   /* the lift begins: the hero's entrance can go */
-      if (e.animationName === 'bh-lift') doc.classList.remove('bh-intro-hold');
-    });
-    cover.addEventListener('animationend', function (e) { if (e.animationName === 'bh-lift') lifted = true; });
+    /* the layer's own size, not the window's: a scroll bar takes some of the window */
+    W = layer.clientWidth || window.innerWidth; H = layer.clientHeight || window.innerHeight; dpr = Math.min(window.devicePixelRatio || 1, 2);
+    top = sheet(layer.lastChild);
+    scatter(); held(top, 0);
     document.addEventListener('visibilitychange', wake);
     document.addEventListener('prerenderingchange', wake);
     if (!hidden()) play();
   }
 
-  /* The specks shaken off the curtain's bottom edge: for every pixel the edge rises, a few more along its width.
-     Each gets a small upward flick, then falls at its own gentle speed, fluttering sideways and tumbling (its length
-     shortens and grows as it turns), and fades out. Drawn in a 2D canvas above the curtain. */
-  function play() {
-    if (running || over) return;
-    running = true;
-    safety = setTimeout(end, LIFT[0] + LIFT[1] + 2500);   /* whatever happens, the page is never left covered */
-    var ctx = cv.getContext && cv.getContext('2d');
-    var W = window.innerWidth, H = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (ctx) {
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'round'; ctx.lineWidth = 2;
-    }
-    var cs = getComputedStyle(doc);
-    function tok(n, f) { return cs.getPropertyValue(n).trim() || f; }
-    var BRAND = [tok('--teal', '#1E555C'), tok('--plum', '#D4636E'), tok('--amber', '#EDB183')], INK = tok('--ink', '#0D0B0A');
-    var TOTAL = Math.max(50, Math.min(230, W * H / 6500)), PER = TOTAL / H, G = 0.0009;
-    var specks = [], edge = H, owed = 0, prev = null, n = 0;
-    function spawn(y0, y1) {
-      owed += (y0 - y1) * PER;
-      for (; owed >= 1; owed--) {
-        specks.push({
-          x: Math.random() * W, y: y1 + Math.random() * (y0 - y1),
-          vx: (Math.random() - 0.5) * 0.1, vy: -(0.04 + Math.random() * 0.16), vt: 0.11 + Math.random() * 0.13,
-          a: Math.random() * 6.2832, spin: (Math.random() - 0.5) * 0.014,
-          ph: Math.random() * 6.2832, fl: 0.003 + Math.random() * 0.005,
-          len: 3 + Math.random() * 7, life: 950 + Math.random() * 650, age: 0,
-          c: Math.random() < 0.78 ? BRAND[n++ % 3] : INK, o: 0.75 + Math.random() * 0.25
-        });
-      }
-    }
-    function frame(now) {
-      if (!running || over) return;
-      var dt = prev === null ? 16 : Math.min(40, now - prev);
-      prev = now;
-      var b = Math.min(H, cover.getBoundingClientRect().bottom);
-      if (b < edge) { spawn(edge, Math.max(0, b)); edge = Math.max(0, b); }
-      if (ctx) {
-        ctx.clearRect(0, 0, W, H);
-        for (var i = specks.length - 1; i >= 0; i--) {
-          var s = specks[i];
-          s.age += dt;
-          if (s.age >= s.life) { specks.splice(i, 1); continue; }
-          s.vy = Math.min(s.vy + G * dt, s.vt);
-          s.x += s.vx * dt + Math.sin(s.ph + s.age * s.fl) * 0.035 * dt;
-          s.y += s.vy * dt;
-          s.a += s.spin * dt;
-          var k = s.age / s.life, fade = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
-          var l = s.len * (0.45 + 0.55 * Math.abs(Math.cos(s.ph + s.age * s.fl * 0.8))) / 2;
-          var hx = Math.cos(s.a) * l, hy = Math.sin(s.a) * l;
-          ctx.globalAlpha = s.o * Math.min(1, s.age / 110) * fade * fade * (3 - 2 * fade);
-          ctx.strokeStyle = s.c;
-          ctx.beginPath(); ctx.moveTo(s.x - hx, s.y - hy); ctx.lineTo(s.x + hx, s.y + hy); ctx.stroke();
-        }
-        ctx.globalAlpha = 1;
-      }
-      if ((lifted || b <= 0) && !specks.length) { end(); return; }
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-  }
-
-  /* a curtain that never got going (no <body> in time, a script error) is taken down; a hidden tab waits to be seen */
+  /* a cover that never got going (no <body> in time, a script error) is taken down; a hidden tab waits to be seen */
   setTimeout(function check() {
     if (over || running) return;
     if (layer && hidden()) { setTimeout(check, 2500); return; }

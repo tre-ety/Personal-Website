@@ -66,7 +66,7 @@
   .hero > .hero-cta { animation-delay: .18s; }
   .hero > .reel { animation-delay: .28s; }
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-  /* First-visit intro (transition.js): while its curtain is down the entrance waits, and it starts as the curtain lifts */
+  /* First-visit intro (transition.js): while its ink cover is up the entrance waits, and it starts as the ink fades */
   html.bh-intro-hold .hero > .nameplate, html.bh-intro-hold .hero > .hero-lede, html.bh-intro-hold .hero > .hero-cta,
   html.bh-intro-hold .hero > .reel, html.bh-intro-hold .hero-lede .hi { animation-play-state: paused; }
 
@@ -654,7 +654,8 @@
         x: x, y: y, vx: 0, vy: -up, up: up, ph: Math.random() * 6.3, inf: 0,
         len: 3 + Math.random() * 7, a: Math.random() * Math.PI * 2, va: (Math.random() - 0.5) * 0.006,
         c: c, ink: Math.random() >= 0.3, o: 0.3 + Math.random() * 0.35,
-        rj: 0.72 + Math.random() * 0.56
+        rj: 0.72 + Math.random() * 0.56,
+        mag: 0, ml: 0, hold: 0   /* only while the first-visit intro's magnet has it: see adopt() */
       };
     }
     function tint(d) { d.rest = BRANDED || !d.ink ? d.c : INK; d.rs = null; return d; }
@@ -680,17 +681,18 @@
       ctx.clearRect(0, 0, W, H); ctx.lineCap = 'round'; ctx.lineWidth = 2;
       var end = heroEnd || H, calm = Math.max(0.3, Math.min(1, 1 - 0.7 * (window.scrollY - end * 0.4) / (end * 0.6)));
       for (var i = 0; i < dots.length; i++) {
-        var d = dots[i], f = d.inf, sp = Math.sqrt(d.vx * d.vx + d.vy * d.vy) || 1;
+        var d = dots[i], f = d.inf, m = d.mag > f ? d.mag : f, sp = Math.sqrt(d.vx * d.vx + d.vy * d.vy) || 1;
         /* blend the speck's own heading with its direction of travel, so ringed specks point round the ring */
         var hx = Math.cos(d.a) * (1 - f) + d.vx / sp * f, hy = Math.sin(d.a) * (1 - f) + d.vy / sp * f, hl0 = Math.sqrt(hx * hx + hy * hy) || 1;
-        var hl = d.len * (1 + f * 0.5) / 2, dx = hx / hl0 * hl, dy = hy / hl0 * hl;
-        /* most specks are at rest (f = 0): reuse their colour string rather than build one per speck per frame */
-        if (f < 0.002) ctx.strokeStyle = d.rs || (d.rs = 'rgb(' + d.rest[0] + ',' + d.rest[1] + ',' + d.rest[2] + ')');
+        var hl = (d.len * (1 + f * 0.5) + (d.ml - d.len) * d.mag) / 2, dx = hx / hl0 * hl, dy = hy / hl0 * hl;
+        /* m is how far a speck has taken on its colour: caught by the ring (f) or by the intro's magnet (mag) */
+        /* most specks are at rest (m = 0): reuse their colour string rather than build one per speck per frame */
+        if (m < 0.002) ctx.strokeStyle = d.rs || (d.rs = 'rgb(' + d.rest[0] + ',' + d.rest[1] + ',' + d.rest[2] + ')');
         else {
-          var r = Math.round(d.rest[0] + (d.c[0] - d.rest[0]) * f), g = Math.round(d.rest[1] + (d.c[1] - d.rest[1]) * f), b = Math.round(d.rest[2] + (d.c[2] - d.rest[2]) * f);
+          var r = Math.round(d.rest[0] + (d.c[0] - d.rest[0]) * m), g = Math.round(d.rest[1] + (d.c[1] - d.rest[1]) * m), b = Math.round(d.rest[2] + (d.c[2] - d.rest[2]) * m);
           ctx.strokeStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
         }
-        ctx.globalAlpha = d.o * calm + (0.9 - d.o * calm) * f;
+        ctx.globalAlpha = d.o * calm + (0.9 - d.o * calm) * m;
         ctx.beginPath(); ctx.moveTo(d.x - dx, d.y - dy); ctx.lineTo(d.x + dx, d.y + dy); ctx.stroke();
       }
       if (comet) drawComet();
@@ -750,6 +752,13 @@
       if (comet) moveComet();
       for (var i = 0; i < dots.length; i++) {
         var d = dots[i], w = 0;
+        if (d.hold) {   /* still where the intro's magnet left it, until its turn comes or the pointer's ring reaches it */
+          var near = P.k > 0.05 && Math.abs(d.x - P.x) < R * 1.6 && Math.abs(d.y - P.y) < R * 1.6;
+          if (!near && !d.bt && t * 1000 < d.hold) continue;
+          if (!near && !d.bt) { d.vy = 0.5 + Math.random() * 1.1; d.vx = (Math.random() - 0.5) * 0.6; }   /* it drops a little, then the drift has it */
+          d.hold = 0;
+        }
+        if (d.mag) d.mag = d.mag < 0.01 ? 0 : d.mag * 0.955;
         /* free drift: ease towards a slow upward float with a gentle sideways sway */
         d.vx += (Math.sin(t * 0.4 + d.ph) * 0.12 - d.vx) * 0.03;
         d.vy += (-d.up - d.vy) * 0.03;
@@ -846,6 +855,28 @@
       /* a quick click is the normal burst (power 1); a full charge throws the specks about 1.9 times as hard */
       lastBurst = e.timeStamp; burst(e.clientX, e.clientY, 1 + 0.9 * ch);
     }
+    /* The first-visit intro (transition.js) ends with its specks lined up round the logo, and asks the page to take over
+       as its cover fades. This field's own specks have not been seen yet, so they are swapped for the intro's, in the same
+       places and at the same angles. Each stays put until the magnet lets it go (go), drops a little, and is carried
+       off by the drift above. The intro has more specks than a field needs; it drops the rest itself. */
+    var dropRest = null;
+    function adopt(e) {
+      if (!W || held) return;
+      e.preventDefault();
+      dropRest = e.detail.drop;
+      dots = e.detail.take(dots.length).map(function (s) {
+        var d = spawn(s.x, s.y);
+        d.vx = d.vy = 0; d.a = s.a; d.len = s.len; d.o = s.o; d.c = s.c; d.ink = s.ink;
+        d.mag = 0.4 + 0.6 * s.k; d.ml = s.ml; d.hold = s.go;
+        return tint(d);
+      });
+      draw(); start();
+    }
+    function settle() {   /* Pause motion part-way through: nothing is left hanging */
+      if (dropRest) dropRest();
+      dots.forEach(function (d) { d.mag = d.hold = 0; });
+      draw();
+    }
     size(); measureHero(); draw();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureHero);
     window.addEventListener('load', measureHero);
@@ -864,7 +895,8 @@
       document.addEventListener('visibilitychange', start);
       /* the first frame is drawn above; the drift starts once the page has loaded, so it never competes with loading */
       if (document.readyState === 'complete') start(); else window.addEventListener('load', function () { setTimeout(start, 0); }, { once: true });
-      movers.push({ moving: function () { return !held; }, set: function (on) { held = !on; if (held) HOLD = null; start(); } });
+      movers.push({ moving: function () { return !held; }, set: function (on) { held = !on; if (held) { HOLD = null; settle(); } start(); } });
+      document.addEventListener('bh-intro-specks', adopt, { once: true });
       /* The comet is rolled once per page load; it waits until the hero is on screen, motion is on and the
          tab is visible, and gives up after about half a minute. */
       var forceComet = /[?&]comet\b/.test(location.search), seen = false;

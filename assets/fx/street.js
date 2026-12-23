@@ -460,7 +460,7 @@
       var growing = p.at < p.strokes.length;
       if (!growing && !p.air.length && p.fell) return;
       if (growing) {
-        /* under the first-visit curtain (transition.js) it waits, and grows as the curtain lifts */
+        /* under the first-visit intro's cover (transition.js) it waits, and grows as the cover fades */
         if (doc.classList.contains('bh-intro-hold')) { busy = true; return; }
         if (!p.t0) p.t0 = now;
         var t = Math.min(1, (now - p.t0) / GROW);
