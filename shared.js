@@ -212,6 +212,19 @@
   });
 })();
 
+/* The next page sooner: when the pointer rests on a link to another page here (or a phone settles on one), the browser may fetch
+   that page's HTML ahead of the click. Only the HTML is fetched and none of it runs, so the visit counter and the page change
+   (transition.js) see an ordinary visit. Browsers without speculation rules ignore it, and Chrome skips it on Save-Data. */
+(function () {
+  if (!window.HTMLScriptElement || !HTMLScriptElement.supports || !HTMLScriptElement.supports('speculationrules')) return;
+  var s = document.createElement('script');
+  s.type = 'speculationrules';
+  s.textContent = JSON.stringify({ prefetch: [{ eagerness: 'moderate', where: { and: [
+    { href_matches: '/*' }, { not: { href_matches: ['/*.*', '/lyrical/*', '/lyrics/*'] } }   /* pages only: no files, and Lyrical looks after itself */
+  ] } }] });
+  document.head.appendChild(s);
+})();
+
 /* Visit counter: cookieless, nothing stored in the browser except an opt-out. Sends the path and referrer to
    stats.jiomiguelong.uk (private Worker, see HANDOVER). Opt out with the button on /privacy or ?stats=off (?stats=on
    undoes it); Global Privacy Control and Do Not Track also stop it. Lyrical does not load this file. */
