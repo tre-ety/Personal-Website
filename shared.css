@@ -617,7 +617,6 @@ html[data-season="autumn"] {
    photo reel, on the foot of a page's opener and along the foot of its closing band. The room it needs is set here, so
    the page is the right height before the script arrives. */
 .street { position: absolute; pointer-events: none; z-index: -1; }
-.hero > .street { z-index: -2; }   /* behind the homepage's speck field */
 html[data-season] .page-head, html[data-season] .cta-band, html[data-season] .contact { position: relative; isolation: isolate; }
 @media screen {
   html[data-season] .cta-band, html[data-season] .contact { padding-bottom: 232px; }

@@ -517,9 +517,12 @@
    - Homepage: the specks its own field needs (index.html) are handed to it in place. Each dips as it comes loose and is
      carried off by the field's usual drift, so there is one confetti throughout and no restart. The rest, which only
      the magnet needed, fall away behind the page and fade.
-   - Every other page has no field, so all of them fall away and fade. There the openers are solid plates, so the
-     specks lie over the page in colours that suit the ground under them, and are kept off words, pictures, buttons and
-     the top bar.
+   - Every other page has no field, so all of them fall away and fade, in colours that suit the ground under them.
+   The pattern is background: it lies immediately behind everything on the page (Miguel, 23 Dec: "it has to be
+   immediately behind the elements. it has to be background"). On the homepage it is a real layer under the trees and
+   the text. Elsewhere the openers are solid plates with nothing to slide a layer under, so it is drawn above the page
+   with every element cut out of it, which looks the same. Both use the cut-out below (gather, refresh, cut): words,
+   pictures, cards, buttons, rules, the top bar and the trees, so no speck shows between letters or branches either.
    It must stay unlike the black hole above: no hole, no page turned to particles, nothing pulled in.
 
    - When: the first page of a visit (one per tab, sessionStorage "bh-intro"), and only when the visitor came from
@@ -531,8 +534,8 @@
    - "Ready" means the HTML is read, the typeface is in and the pictures on the first screen have arrived.
    - A tab opened in the background, or a page the browser prerendered from the search results, holds the cover still
      and plays when the visitor first sees it.
-   - The homepage's hero entrance waits under the cover (html.bh-intro-hold, rule in index.html) and starts as the ink
-     fades, so it is not spent unseen. The street trees (assets/fx/street.js) wait for the same class.
+   - The homepage's hero is in place, solid, when the ink fades, with no entrance of its own: fading in, it would let the
+     pattern show through. Its highlight and the street trees (assets/fx/street.js) wait for html.bh-intro-hold to go.
    - The mark is the one in .github/icons/make_icons.js (strokes 10, rings 5, scale .7). If its shape changes, change
      it here too.
    - ?intro in the address plays it anyway (to preview it), unless reduced motion is on.
@@ -573,7 +576,7 @@
     'html.bh-intro.bh-intro-in::before{content:none}' +
     '.bh-intro-layer{position:fixed;top:0;left:0;width:100%;height:100%;z-index:2147482000;pointer-events:none}' +
     '.bh-intro-layer canvas{position:absolute;top:0;left:0;width:100%;height:100%}' +
-    '.bh-intro-under{z-index:-1}' +   /* the homepage: with its own field, behind every section */
+    '.bh-intro-under{z-index:-2}' +   /* the homepage: with its own field, behind the trees and every section */
     '.bh-intro-cover{position:absolute;top:0;left:0;width:100%;height:100%;background:var(--ink,#0D0B0A);pointer-events:auto;' +
       'display:flex;align-items:center;justify-content:center}' +
     '.bh-intro-mark{width:clamp(92px,10vw,140px);height:auto;overflow:visible}' +
@@ -589,7 +592,7 @@
 
   var layer = null, cover = null, logo = null, top = null, under = null;
   var over = false, running = false, freed = 0, fade = FADE, safety = 0, W = 0, H = 0, dpr = 1, reach = 0, far = 1;
-  var specks = [], home = false, boxes = [], boxesAt = 0;
+  var specks = [], home = false;
   var EVENTS = ['pointerdown', 'keydown', 'wheel'];
 
   function smooth(p) { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }
@@ -736,7 +739,8 @@
           handed = mine;
           return mine;
         },
-        drop: drop
+        drop: drop,
+        veil: veil
       } });
       home = !document.dispatchEvent(ask);
     } catch (e) { home = false; }
@@ -746,12 +750,13 @@
       div.appendChild(document.createElement('canvas'));
       document.body.insertBefore(div, document.body.firstChild);
       under = sheet(div.firstChild);
+      gather(); refresh(now);
     } else if (hurry) specks.length = 0;   /* in a hurry elsewhere: they go with the cover */
     else {
-      grounds(); measure(now);
+      grounds(); gather(); refresh(now);
       EVENTS.concat('scroll').forEach(function (n) { window.addEventListener(n, drop, { passive: true, once: true }); });
     }
-    doc.classList.remove('bh-intro-hold');   /* the hero's entrance and the street trees can go */
+    doc.classList.remove('bh-intro-hold');   /* the hero's highlight and the street trees can go */
   }
   var handed = [], dropped = 0;
   /* the specks still falling fade at once: scrolling or clicking on a page where they lie over it, or Pause motion */
@@ -779,26 +784,89 @@
     }
     specks.forEach(function (s) { if (dark(document.elementFromPoint(s.x, s.y))) s.c = DARK[BRAND.indexOf(s.c)]; });
   }
-  /* ... and nothing is drawn on words, pictures, controls or the top bar */
-  function measure(now) {
-    boxes.length = 0; boxesAt = now;
-    function add(r, by) { if (r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < H) boxes.push([r.left - by, r.top - by, r.width + 2 * by, r.height + 2 * by]); }
-    var walk = document.createTreeWalker(document.body, 4), rg = document.createRange(), n;
+
+  /* ---------- The cut-out: everything on the page that the pattern lies behind ---------- */
+
+  /* parts: what is on or just below the screen, found once (computed styles are the slow bit). Each is { n } for a run
+     of text (lh its line height), or { el, box, r, top, right, bottom, left } for something with a face of its own (box, with corner radius r)
+     or only a rule along some of its sides. Plates as wide as the page are ground, not elements, except on the homepage,
+     where they do cover the field. */
+  var parts = [], trees = [], shape = null, crowns = null, spots = [], cutAt = -1e4, cutY = 0, SOLID = /^(IMG|VIDEO|IFRAME|BUTTON|INPUT|SELECT|TEXTAREA|CANVAS|svg)$/;
+  function alpha(c) { var m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return c === 'transparent' ? 0 : 1; m = m[1].split(','); return m.length > 3 ? +m[3] : 1; }
+  function ground(el) {   /* the colour an element stands on: a panel in the same colour has no edge to hide behind */
+    while ((el = el.parentElement)) { var c = getComputedStyle(el).backgroundColor; if (alpha(c) > 0.6) return c; }
+    return '';
+  }
+  function gather() {
+    parts = []; trees = []; cutAt = -1e4;
+    var walk = document.createTreeWalker(document.body, 5, { acceptNode: function (n) {
+      if (n.nodeType === 3) return /\S/.test(n.nodeValue) ? 1 : 3;
+      if (n === layer || (under && n === under.canvas.parentNode) || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|svg)$/.test(n.parentNode.nodeName)) return 2;
+      if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(n.nodeName)) return 2;
+      return 1;
+    } }), n;
     while ((n = walk.nextNode())) {
-      if (!/\S/.test(n.nodeValue) || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(n.parentNode.nodeName)) continue;
-      rg.selectNodeContents(n);
-      var r = rg.getBoundingClientRect();
-      if (r.bottom <= 0 || r.top >= H) continue;
-      [].forEach.call(rg.getClientRects(), function (q) { add(q, 2); });
+      if (n.nodeType === 3) { parts.push({ n: n, lh: parseFloat(getComputedStyle(n.parentNode).lineHeight) || 0 }); continue; }
+      if (n.nodeName === 'CANVAS' && n.getAttribute('aria-hidden')) { if (/\bstreet\b/.test(n.className)) trees.push(n); continue; }
+      var q = n.getBoundingClientRect();
+      if (q.width < 1 || q.height < 1 || q.bottom < 0 || q.top > 2 * H) continue;
+      var c = getComputedStyle(n), wide = q.width > W * 0.97, p = { el: n, box: false, r: parseFloat(c.borderTopLeftRadius) || 0 }, sides = 0, face = alpha(c.backgroundColor);
+      ['top', 'right', 'bottom', 'left'].forEach(function (k) {
+        var K = k.charAt(0).toUpperCase() + k.slice(1), w = c['border' + K + 'Style'] === 'none' ? 0 : parseFloat(c['border' + K + 'Width']);
+        if (w && alpha(c['border' + K + 'Color']) > 0.02) { p[k] = w; sides++; }
+      });
+      p.box = SOLID.test(n.nodeName) || n.nodeName === 'NAV' && n.classList.contains('nav') ||
+        (wide ? home && face > 0.9 : face > 0.02 && (home || c.backgroundColor !== ground(n)) || c.backgroundImage !== 'none' || sides === 4);
+      if (p.box || (sides && !wide)) parts.push(p);
     }
-    [].forEach.call(document.querySelectorAll('nav.nav, img, video, iframe, button, input, select, textarea, a[class*="btn"], canvas:not([aria-hidden])'), function (el) {
-      if (!layer.contains(el)) add(el.getBoundingClientRect(), 1);
+  }
+  function refresh(now) {   /* redrawn while the trees grow or the page scrolls, up to 10 times a second */
+    if (shape && now - cutAt < 100 && cutY === window.scrollY) return;
+    cutAt = now; cutY = window.scrollY;
+    /* every face, rule and line of text in one path: all wound one way, so it fills as their union */
+    var g = shape = new Path2D(), rg = document.createRange();
+    parts.forEach(function (p) {
+      var el = p.el || p.n.parentElement;
+      if (p.box && home && now - freed > fade) return;   /* the ink has gone: solid things on the homepage hide the field themselves */
+      if (!el || el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+      if (p.n) { rg.selectNodeContents(p.n); var t = rg.getBoundingClientRect(); if (!t.width || t.bottom <= 0 || t.top >= H) return; }
+      [].forEach.call((p.n ? rg : p.el).getClientRects(), function (q) {
+        if (q.width < 1 || q.height < 1 || q.bottom <= 0 || q.top >= H) return;
+        if (p.n) { var by = Math.max(1, (p.lh - q.height) / 2 + 0.5); g.rect(q.left - 4, q.top - by, q.width + 8, q.height + 2 * by); }   /* to the next line, so no crumbs of specks lie between lines */
+        else if (p.box) { if (p.r && g.roundRect) g.roundRect(q.left - 1, q.top - 1, q.width + 2, q.height + 2, Math.min(p.r + 1, q.height / 2 + 1, q.width / 2 + 1)); else g.rect(q.left - 1, q.top - 1, q.width + 2, q.height + 2); }
+        else {
+          if (p.top) g.rect(q.left, q.top - 1, q.width, p.top + 2);
+          if (p.bottom) g.rect(q.left, q.bottom - p.bottom - 1, q.width, p.bottom + 2);
+          if (p.left) g.rect(q.left - 1, q.top, p.left + 2, q.height);
+          if (p.right) g.rect(q.right - p.right - 1, q.top, p.right + 2, q.height);
+        }
+      });
+    });
+    /* the trees, a few px fatter than drawn, so the specks stop short of the branches instead of filling the gaps */
+    spots = [];
+    trees.forEach(function (cv) {
+      var q = cv.getBoundingClientRect(), x = Math.max(0, Math.floor(q.left - 4)), y = Math.max(0, Math.floor(q.top - 4));
+      var w = Math.min(W, Math.ceil(q.right + 4)) - x, h = Math.min(H, Math.ceil(q.bottom + 4)) - y;
+      if (!cv.width || !q.width || w <= 0 || h <= 0) return;
+      if (!crowns) { crowns = document.createElement('canvas').getContext('2d'); crowns.canvas.width = W; crowns.canvas.height = H; }
+      crowns.clearRect(x, y, w, h);
+      [[0, 0], [-4, -4], [4, -4], [-4, 4], [4, 4]].forEach(function (o) { crowns.drawImage(cv, q.left + o[0], q.top + o[1], q.width, q.height); });
+      spots.push([x, y, w, h]);
     });
   }
-  function clearBoxes(g, p) {
-    g.globalCompositeOperation = 'destination-out'; g.globalAlpha = p; g.fillStyle = '#000';
-    boxes.forEach(function (b) { g.fillRect(b[0], b[1], b[2], b[3]); });
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  function cut(g, p) {
+    if (!shape || p <= 0) return;
+    g.save(); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = Math.min(1, p); g.fillStyle = '#000';
+    g.fill(shape);
+    spots.forEach(function (s) { g.drawImage(crowns.canvas, s[0], s[1], s[2], s[3], s[0], s[1], s[2], s[3]); });
+    g.restore();
+  }
+  /* the homepage's field cuts itself with this until its specks are back to normal. False once there is no more to do. */
+  function veil(g, now) {
+    var t = now - freed;
+    if (t > 3600 || dropped) return false;
+    refresh(now); cut(g, 1 - smooth((t - 2200) / 1400));
+    return true;
   }
 
   /* ---------- The run ---------- */
@@ -827,16 +895,17 @@
         top.clearRect(0, 0, W, H);
         if (home) {
           /* the same specks lie in the page behind it already, so this layer turns their colour and then lets
-             theirs show, and they sink behind the words */
+             theirs show. What is on the page is cut out of it before the ink is thin enough to see any of it. */
           var all = specks; specks = all.concat(handed); held(top, smooth(p / 0.55)); specks = all;
+          refresh(now); cut(top, smooth(p / 0.35));
           top.canvas.style.opacity = 1 - smooth((p - 0.55) / 0.45);
-        } else { held(top, q); clearBoxes(top, q); }
+        } else { held(top, q); if (specks.length) { refresh(now); cut(top, smooth(p / 0.35)); } }
       } else if (cover.parentNode) { layer.removeChild(cover); if (home) layer.removeChild(top.canvas); }
       var g = home ? under : p < 1 ? null : top;
       if (!g) return;
       g.clearRect(0, 0, W, H);
       left = falling(g, now);
-      if (!home) { if (now - boxesAt > 300) measure(now); clearBoxes(g, 1); }
+      refresh(now); cut(g, 1);
       if (dropped) { g.canvas.style.opacity = Math.max(0, 1 - (now - dropped) / 180); if (now - dropped > 180) left = 0; }
       if (!left && p >= 1) end();
     }

@@ -33,9 +33,9 @@
 
   /* ── HERO: name, one line, two buttons and a photo reel; the speck field fills the screen behind it ── */
   .hero { padding-block: calc(var(--nav-h) + 104px) 80px; text-align: center; position: relative; }
-  /* Fixed to the viewport so it covers the whole screen; z-index -1 keeps it under every section but above
-     the page colour (which body paints on the canvas). Width and height are explicit: a canvas ignores inset. */
-  .speck-field { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+  /* Fixed to the viewport so it covers the whole screen; z-index -2 keeps it under every section and the street trees
+     (-1) but above the page colour (which body paints on the canvas). Width and height are explicit: a canvas ignores inset. */
+  .speck-field { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: -2; }
   /* One control for everything that keeps moving: specks, reel and strip */
   .motion-toggle {
     position: absolute; top: calc(var(--nav-h) + 16px); right: var(--gutter); z-index: 1;
@@ -61,12 +61,14 @@
   }
   @keyframes mark { to { background-size: 100% 100%; } }
   .hero-cta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 56px; }
+  .hero-cta .btn-ghost:not(:hover) { background: var(--bg); }   /* solid, so specks pass behind it */
   .hero > .nameplate, .hero > .hero-lede, .hero > .hero-cta, .hero > .reel { animation: rise .8s cubic-bezier(.2,.7,.2,1) both; }
   .hero > .hero-lede { animation-delay: .1s; }
   .hero > .hero-cta { animation-delay: .18s; }
   .hero > .reel { animation-delay: .28s; }
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-  /* First-visit intro (transition.js): while its ink cover is up the entrance waits, and it starts as the ink fades */
+  /* First-visit intro (transition.js): while its ink cover is up the entrance waits. As the ink fades, adopt() below puts
+     the hero in place at once, solid, so the intro's pattern never shows through it; only the highlight still draws. */
   html.bh-intro-hold .hero > .nameplate, html.bh-intro-hold .hero > .hero-lede, html.bh-intro-hold .hero > .hero-cta,
   html.bh-intro-hold .hero > .reel, html.bh-intro-hold .hero-lede .hi { animation-play-state: paused; }
 
@@ -695,6 +697,7 @@
         ctx.globalAlpha = d.o * calm + (0.9 - d.o * calm) * m;
         ctx.beginPath(); ctx.moveTo(d.x - dx, d.y - dy); ctx.lineTo(d.x + dx, d.y + dy); ctx.stroke();
       }
+      if (veil && !veil(ctx, performance.now())) veil = null;
       if (comet) drawComet();
       ctx.globalAlpha = 1;
     }
@@ -859,11 +862,14 @@
        as its cover fades. This field's own specks have not been seen yet, so they are swapped for the intro's, in the same
        places and at the same angles. Each stays put until the magnet lets it go (go), drops a little, and is carried
        off by the drift above. The intro has more specks than a field needs; it drops the rest itself. */
-    var dropRest = null;
+    var dropRest = null, veil = null;   /* veil cuts what is on the page out of the pattern until the specks are back to normal */
     function adopt(e) {
+      document.querySelectorAll('.hero > *').forEach(function (el) {
+        if (el.getAnimations) el.getAnimations().forEach(function (a) { if (a.animationName === 'rise') a.finish(); });
+      });
       if (!W || held) return;
       e.preventDefault();
-      dropRest = e.detail.drop;
+      dropRest = e.detail.drop; veil = e.detail.veil;
       dots = e.detail.take(dots.length).map(function (s) {
         var d = spawn(s.x, s.y);
         d.vx = d.vy = 0; d.a = s.a; d.len = s.len; d.o = s.o; d.c = s.c; d.ink = s.ink;
@@ -874,6 +880,7 @@
     }
     function settle() {   /* Pause motion part-way through: nothing is left hanging */
       if (dropRest) dropRest();
+      veil = null;
       dots.forEach(function (d) { d.mag = d.hold = 0; });
       draw();
     }
