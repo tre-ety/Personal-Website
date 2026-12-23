@@ -76,7 +76,7 @@
      arrived at through the black hole (transition.js), which is rebuilt from its own picture and needs them in it. */
   function trees() {
     var s = document.createElement('script');
-    s.src = '/assets/fx/street.js?v=1';
+    s.src = '/assets/fx/street.js?v=2';
     s.async = true;
     document.head.appendChild(s);
   }
