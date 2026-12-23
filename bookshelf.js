@@ -197,8 +197,11 @@
     if (q) { input.value = q; run(); }
   }
 
-  fetch('/bookshelf.json', { cache: 'no-cache' })
-    .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+  /* bookshelf.html asks for the file early; if that did not work out, ask again */
+  Promise.resolve(window.shelfData)
+    .then(function (d) {
+      return d || fetch('/bookshelf.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    })
     .then(render)
     .catch(function () {
       root.textContent = '';

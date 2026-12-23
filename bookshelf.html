@@ -17,10 +17,13 @@
 <link rel="canonical" href="https://jiomiguelong.uk/bookshelf">
 <link rel="preload" href="/assets/fonts/bricolage-grotesque-core.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="shared.css">
+<!-- the books are asked for here, before anything is drawn, so they are often in by the time bookshelf.js wants them -->
+<script>window.shelfData = fetch('/bookshelf.json', { cache: 'no-cache', priority: 'low' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });</script>
 <script src="/season.js"></script>
 <script src="/transition.js"></script>
 <style>
   .shelf { padding-bottom: 120px; }
+  .shelf[aria-busy="true"] { min-height: 100vh; }   /* room for the books, so the closing band does not jump down the screen when they arrive */
   .shelf > * { max-width: var(--col); }
   .shelf h2 { font-size: var(--t-xl); margin: 48px 0 8px; }
   .shelf h2:first-of-type { margin-top: 0; }
