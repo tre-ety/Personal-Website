@@ -1,14 +1,20 @@
-/* Which season it is in London (23 Dec 2026). Sets data-season="winter|spring|summer|autumn" on <html>, which switches
-   the season's colours on (the SEASONS block at the end of shared.css), and data-season-at, how far through the season
-   today is (0 to 1), which assets/fx/street.js uses to draw the street trees as they look this week. It also loads
-   that file.
+/* Which design a visitor sees, and which season it is in London (23 Dec 2026).
 
-   - Seasons are the Met Office's: they start on 1 December, 1 March, 1 June and 1 September. The date is London's,
+   Two designs share the site: the normal one (shared.css as it stands) and the one for the season. Each visit gets one
+   of them at random, 50/50 (Miguel, 23 Dec), and keeps it on every page.
+   - Normal: nothing is set on <html>, so the page is plain shared.css.
+   - Seasonal: data-season="winter|spring|summer|autumn" switches on that season's colours (the SEASONS block at the end
+     of shared.css), and data-season-at says how far through the season today is (0 to 1), which assets/fx/street.js,
+     loaded from here, uses to draw the street trees as they look this week.
+   - The seasons are the Met Office's: they start on 1 December, 1 March, 1 June and 1 September. The date is London's,
      wherever the visitor is.
-   - To look at another season: add ?season=winter, spring, summer or autumn to any address. It holds for that tab, so
-     the links keep it, and shows the middle of the season. ?season=auto goes back to today.
+   - The draw holds for the life of the tab, and is shared with any other tab opened within half an hour of the last
+     page, so opening links in new tabs does not mix the two.
+   - To look at one yourself, add to any address: ?season=normal, ?season=today (what the seasonal half sees now), or
+     ?season=winter, spring, summer or autumn (the middle of that season). It holds for that tab. ?season=auto forgets
+     it and draws again.
    - Loaded in <head> without defer, after shared.css and before transition.js, on every page with the top bar, so the
-     colours are right in the first frame. If it never runs, the page keeps the plain colours of shared.css.
+     colours are right in the first frame. If it never runs, or the browser keeps nothing, the design is the normal one.
    Lyrical (/lyrical/) does not load it. */
 (function () {
   'use strict';
@@ -30,13 +36,34 @@
   var start = Date.UTC(year, first, 1), end = Date.UTC(year, first + 3, 1);
   var name = NAMES[i], at = (Date.UTC(d[0], d[1] - 1, d[2]) - start) / (end - start);
 
+  /* The design: a preview if one was asked for, else this visit's draw, else a new draw */
+  var DRAWS = ['normal', 'today'], look = 'normal';
   try {
-    var ask = (/[?&]season=([a-z]+)/.exec(location.search) || [])[1], ss = window.sessionStorage;
-    if (ask === 'auto') ss.removeItem('season');
-    else if (NAMES.indexOf(ask) > -1) ss.setItem('season', ask);
-    var held = ss.getItem('season');
-    if (NAMES.indexOf(held) > -1) { name = held; at = 0.5; }
-  } catch (e) {}
+    var ss = window.sessionStorage, ls = window.localStorage, HALF_HOUR = 18e5;
+    var ask = (/[?&]season=([a-z]+)/.exec(location.search) || [])[1];
+    if (ask === 'auto') { ss.removeItem('season'); ss.removeItem('design'); ls.removeItem('design'); }
+    else if (NAMES.concat(DRAWS).indexOf(ask) > -1) ss.setItem('season', ask);
+    var preview = ss.getItem('season'), drawn = ss.getItem('design');
+    if (NAMES.concat(DRAWS).indexOf(preview) > -1) look = preview;
+    else {
+      if (DRAWS.indexOf(drawn) < 0) {
+        var last = (ls.getItem('design') || '').split(' '), age = Date.now() - last[1];   /* another tab of this visit */
+        drawn = DRAWS.indexOf(last[0]) > -1 && age >= 0 && age < HALF_HOUR ? last[0] : DRAWS[Math.random() < 0.5 ? 0 : 1];
+        ss.setItem('design', drawn);
+      }
+      ls.setItem('design', drawn + ' ' + Date.now());
+      look = drawn;
+    }
+  } catch (e) { look = 'normal'; }
+  if (NAMES.indexOf(look) > -1) { name = look; at = 0.5; }
+
+  /* The jm mark in the browser tab, the footer and the colophon takes the design's colours */
+  var mark = '/assets/mark/' + (look === 'normal' ? 'normal' : name) + '.svg', tab = document.querySelector('link[rel="icon"]');
+  if (tab) tab.href = mark;
+  document.addEventListener('DOMContentLoaded', function () {
+    [].forEach.call(document.querySelectorAll('img[src="/assets/favicon.svg"]'), function (m) { m.src = mark; });
+  });
+  if (look === 'normal') return;
 
   doc.setAttribute('data-season', name);
   doc.setAttribute('data-season-at', at.toFixed(3));

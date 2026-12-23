@@ -2,6 +2,8 @@
 // The site's own icons (favicon, home-screen icon, share image) wear the season's colours, like the pages do: the
 // html[data-season] block in shared.css for today's date in London. Lyrical has no seasons, and the private brand
 // files are kept for a long time, so those two use the base colours from :root.
+// Half of all visits get the normal design (season.js), so every page points its own mark at assets/mark/<design>.svg,
+// one for each season and "normal" for the base. The files above can only be one of them, and stay the season's.
 // Runs automatically on GitHub (.github/workflows/icons.yml) whenever shared.css changes and on the first day of
 // each season. Locally:
 //   node .github/icons/make_icons.js .                         (site icons)
@@ -19,17 +21,20 @@ const base = read(css.match(/:root\s*\{([\s\S]*?)\n\}/)[1]);
 // The same dates as season.js: Met Office seasons, by the date in London.
 const month = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', month: 'numeric' }).format(new Date());
 const season = process.env.SEASON || ['winter', 'spring', 'summer', 'autumn'][Math.floor((month % 12) / 3)];
-const own = season === 'none' ? '' : (css.match(new RegExp('html\\[data-season="' + season + '"\\]\\s*\\{([^}]*)\\}')) || [])[1];
-if (own === undefined) throw new Error('shared.css has no colours for ' + season);
 function palette(vars) {
   const get = (n) => { let v = vars[n]; for (let i = 0; i < 5 && v && v.startsWith('var('); i++) v = vars[v.slice(6, -1)]; if (!v) throw new Error('missing --' + n); return v; };
   return { paper: get('bg'), ink: get('ink'), teal: get('lead'), tealLight: get('lead-light'), muted: vars.muted || 'rgba(13,11,10,.66)' };
 }
-const T = palette(base), S = palette({ ...base, ...read(own) });
+function seasonal(name) {
+  const own = name === 'none' ? '' : (css.match(new RegExp('html\\[data-season="' + name + '"\\]\\s*\\{([^}]*)\\}')) || [])[1];
+  if (own === undefined) throw new Error('shared.css has no colours for ' + name);
+  return palette({ ...base, ...read(own) });
+}
+const T = palette(base), S = seasonal(season);
 console.log('base', T, '\n' + season, S);
 const LETTERS = '<circle cy="-28.45" r="6" stroke-width="5"/><path d="M-28 34V44A14 14 0 0 0 0 44V0A11 11 0 0 1 22 0V20M22 0A11 11 0 0 1 44 0V20"/>';
 const head = (vb,w,h,c) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w}" height="${h}" role="img" aria-label="Jio Miguel Ong">\n  <!-- ${c} -->\n`;
-const favicon = (rx=22) => head('0 0 100 100',100,100,`jm monogram: the j's stem rises into the m's first arch, a lens ring is its dot, and its bowl
+const favicon = (rx=22, S=seasonal(season)) => head('0 0 100 100',100,100,`jm monogram: the j's stem rises into the m's first arch, a lens ring is its dot, and its bowl
        hooks left below the m, all inside a ring. Neutral ground, lead-colour strokes. Generated from shared.css by .github/icons/make_icons.js: do not edit by hand.
        Mark units: strokes 10, rings 5, arches radius 11.`)+
 `  <rect width="100" height="100" rx="${rx}" fill="${S.paper}"/>
@@ -84,6 +89,9 @@ function writeIco(pngs, out) { // PNG-in-ICO, sizes 16/32/48
 }
 (async () => {
   fs.writeFileSync(path.join(site,'assets/favicon.svg'), favicon());
+  fs.mkdirSync(path.join(site,'assets/mark'), { recursive: true });
+  for (const n of ['winter','spring','summer','autumn']) fs.writeFileSync(path.join(site,'assets/mark',n+'.svg'), favicon(22, seasonal(n)));
+  fs.writeFileSync(path.join(site,'assets/mark/normal.svg'), favicon(22, T));
   if (brand) for (const [n,s] of Object.entries(brandSvgs)) fs.writeFileSync(path.join(brand,n), s);
   const b = await chromium.launch(); const pg = await b.newPage();
   const shot = async (html, w, h, out, transparent=false) => {

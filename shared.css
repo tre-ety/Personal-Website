@@ -587,7 +587,8 @@ html.bh::view-transition-group(bh-confetti), html.bh::view-transition-new(bh-con
 }
 
 /* === SEASONS (23 Dec 2026): the site follows the year in London ===
-   season.js puts data-season on <html> from today's date in London, and each season swaps the paper, the panels and the
+   On half of all visits season.js puts data-season on <html> from today's date in London (the other half keep the plain
+   design above), and each season swaps the paper, the panels and the
    leading colour. Everything else stays the design above: type, layout, ink buttons, the discipline colours (amber, plum,
    teal) and the confetti. Each colour is something the season does to a London street: winter's blue hour at four o'clock,
    a plane tree's new leaf in spring, the lido in summer (the site's own teal), a conker in autumn.
