@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moving CIRQL's user push from April to August — Jio Miguel Ong</title>
+<meta name="description" content="A product case study from CIRQL: why I delayed a push for new users by four months to fix the app first, what the options were, and what I can and can't show for it.">
+<meta name="author" content="Jio Miguel Ong">
+<meta name="theme-color" content="#FBFAF7">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Moving CIRQL's user push from April to August">
+<meta property="og:description" content="A product case study from CIRQL: why I delayed a push for new users by four months to fix the app first, what the options were, and what I can and can't show for it.">
+<meta property="og:url" content="https://jiomiguelong.uk/work/cirql-user-push">
+<meta property="og:image" content="https://jiomiguelong.uk/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="canonical" href="https://jiomiguelong.uk/work/cirql-user-push">
+<link rel="alternate" type="application/rss+xml" title="Jio Miguel Ong: Writing" href="/feed.xml">
+<link rel="preload" href="/assets/fonts/bricolage-grotesque-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/shared.css">
+<script src="/season.js"></script>
+<script src="/transition.js"></script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "Article", "headline": "Moving CIRQL's user push from April to August", "description": "A product case study from CIRQL: why I delayed a push for new users by four months to fix the app first, what the options were, and what I can and can't show for it.", "inLanguage": "en-GB", "url": "https://jiomiguelong.uk/work/cirql-user-push", "author": {"@type": "Person", "name": "Jio Miguel Ong", "url": "https://jiomiguelong.uk/"}, "image": "https://jiomiguelong.uk/og-image.png"}
+</script>
+<style>
+  .post-head { padding-block: calc(var(--nav-h) + 72px) 28px; }
+  .post-head h1 { font-size: clamp(36px, 5.5vw, 64px); max-width: 20ch; margin-bottom: 18px; }
+  .post-lede { max-width: var(--measure); margin-bottom: 22px; font-size: var(--t-lg); line-height: 1.5; color: var(--ink-2); }
+  .post-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: var(--t-sm); color: var(--muted); }
+  .post-back { display: inline-flex; align-items: center; margin-bottom: 26px; font-size: var(--t-sm); font-weight: 600; color: var(--lead-ink); }
+  .post-back:hover { text-decoration: underline; }
+  .post-body { padding-bottom: 96px; }
+  .post-body > * { max-width: var(--measure); }
+  .post-body p { font-size: var(--t-md); line-height: 1.75; color: var(--ink-2); }
+  .post-body p + p { margin-top: 18px; }
+  .post-body strong { color: var(--ink); font-weight: 600; }
+  .post-end { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line-2); display: flex; gap: 10px; flex-wrap: wrap; }
+  @media (max-width: 820px) { .post-body { padding-bottom: 72px; } }
+  .post-body h2 { font-size: var(--t-xl); margin: 48px 0 14px; max-width: 30ch; }
+  .post-body ul, .post-body ol { font-size: var(--t-md); line-height: 1.7; color: var(--ink-2); padding-left: 1.2em; margin: 14px 0 18px; }
+  .post-body ul { list-style: disc; }
+  .post-body li + li { margin-top: 8px; }
+  .outcomes {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 22px 28px;
+    margin: 0 0 40px; padding: 28px 30px; border-radius: var(--radius-card); max-width: var(--col);
+    background: var(--amber); color: #0D0B0A;
+  }
+  .outcome { display: block; font-size: var(--t-sm); line-height: 1.45; }
+  .post-body .outcome strong { display: block; margin-bottom: 6px; font-size: clamp(24px, 2.4vw, 30px); font-weight: 440; line-height: 1.1; letter-spacing: -.03em; white-space: nowrap; color: inherit; }
+  .options { width: 100%; max-width: var(--col); border-collapse: collapse; margin: 18px 0 8px; font-size: var(--t-sm); line-height: 1.55; }
+  .options th, .options td { text-align: left; vertical-align: top; padding: 12px 14px 12px 0; border-top: 1px solid var(--line); color: var(--ink-2); }
+  .options th { color: var(--ink); font-weight: 600; }
+  .options thead th { border-top: 0; font-size: var(--t-xs); color: var(--muted); }
+  /* The plan against what we did: five months, two rows. Read out as one sentence (role="img"). */
+  .post-body .plan { max-width: var(--col); margin: 30px 0 8px; }
+  .plan-grid { display: grid; grid-template-columns: 7.5em repeat(5, minmax(0, 1fr)); gap: 8px 6px; font-size: var(--t-sm); line-height: 1.3; color: var(--ink); }
+  .plan-grid > span { display: flex; align-items: center; }
+  .plan-month { font-size: var(--t-xs); color: var(--muted); }
+  .plan-row { font-weight: 600; }
+  .plan-push, .plan-build { min-height: 52px; padding: 8px 12px; border-radius: 6px; color: #0D0B0A; }
+  .plan-push { background: var(--amber); }
+  .plan-build { background: var(--panel-2); }
+  .plan-build-4 { grid-column: span 4; }
+  @media (forced-colors: active) { .plan-push, .plan-build { border: 1px solid; } }
+  .plan figcaption { margin-top: 12px; font-size: var(--t-sm); line-height: 1.5; color: var(--muted); }
+  @media (max-width: 820px) { .outcomes { padding: 22px 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; } .options th, .options td { padding-right: 8px; } .plan-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .plan-row { grid-column: 1 / -1; margin-top: 8px; } .plan-corner { display: none !important; } .plan-push { padding-inline: 8px; } }
+</style>
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to main content</a>
+
+<nav class="nav" aria-label="Main">
+  <a href="/" class="nav-brand">Jio Miguel Ong</a>
+  <ul class="nav-menu" id="nav-menu">
+    <li><a href="/" class="nav-link">About</a></li>
+    <li><a href="/work" class="nav-link" aria-current="page">Work</a></li>
+    <li><a href="/writing" class="nav-link">Writing</a></li>
+    <li><a href="/experience" class="nav-link">Experience</a></li>
+    <li class="nav-group">
+      <button type="button" class="nav-link nav-more" aria-expanded="false" aria-controls="nav-creatives">Creatives<svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg></button>
+      <ul class="nav-sub" id="nav-creatives">
+        <li><a href="/photography" class="nav-link">Photography</a></li>
+        <li><a href="/bookshelf" class="nav-link">Bookshelf</a></li>
+        <li><a href="/listening" class="nav-link">Listening</a></li>
+      </ul>
+    </li>
+    <li><a href="/socials" class="nav-link nav-cta">Get in touch</a></li>
+  </ul>
+  <div class="nav-end">
+    <button class="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Menu">
+      <svg class="ico-open" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+      <svg class="ico-close" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l10 10M15 5 5 15"/></svg>
+    </button>
+  </div>
+</nav>
+
+<main id="main">
+  <header class="post-head shell">
+    <a href="/work#cirql" class="post-back">← All case studies</a>
+    <h1 class="display">Moving CIRQL's user push from April to August</h1>
+    <p class="post-lede">CIRQL planned to push for new users in April 2026. I moved the push to August so that we could fix the app first. It meant four months without a growth push, in a young company heading for investment rounds.</p>
+    <div class="post-meta"><span>Product Manager, CIRQL</span><span>April – September 2026</span><span>4 min read</span><span class="tag tag-amber">Product &amp; strategy</span></div>
+  </header>
+
+  <article class="shell post-body text-links">
+    <div class="outcomes" role="list" aria-label="At a glance">
+      <span class="outcome" role="listitem"><strong>10+</strong> platforms compared before I decided</span>
+      <span class="outcome" role="listitem"><strong>4 months</strong> between the planned push and the real one</span>
+      <span class="outcome" role="listitem"><strong>20%</strong> growth in events brought under CIRQL</span>
+      <span class="outcome" role="listitem"><strong>10</strong> developers in the team I managed</span>
+    </div>
+
+    <h2>The app was confusing the people already using it</h2>
+    <p><a href="https://www.cirql.uk/" target="_blank" rel="noopener">CIRQL</a> is a consumer app for finding events and campus social life, with live video from the events themselves. It was registered as a company in February 2026 and I started in April. The plan was to push for new users that month, ahead of pre-revenue investment rounds.</p>
+    <p>Two things told me it was too early. People were getting lost when they tried to go live or pick an event, and they had noticed the inconsistent icons and low-resolution branding. I also compared CIRQL with more than ten other platforms, including Eventbrite, Meetup and Ticketmaster UK. That showed gaps we could own, and an app that wasn't yet strong enough to win anyone who already had an alternative.</p>
+    <p>There were two sides to serve as well. People needed events worth finding, and organisers needed an audience worth listing for.</p>
+
+    <h2>Three ways to use the months from April</h2>
+    <p>Looking back, these were the options.</p>
+    <table class="options">
+      <thead><tr><th scope="col">Option</th><th scope="col">What it had going for it</th><th scope="col">What was wrong with it</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Push for users in April, as planned</th><td>Movement to show before the investment rounds</td><td>New users would land in the screens that already confused people</td></tr>
+        <tr><th scope="row">Push and fix at the same time</th><td>Some momentum while the app improved</td><td>The same 10 developers would be split between growth and repairs</td></tr>
+        <tr><th scope="row">Fix first, push in August</th><td>New users would meet an app with a better chance of keeping them</td><td>Four months without a growth push to point to</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Why I chose August</h2>
+    <p>I set CIRQL's roadmap, and I took the third option. Spending to attract people before the app could keep them looked like the more expensive mistake, because the people we wanted already had somewhere else to go.</p>
+    <p>It was an uncomfortable thing to recommend. In a young company, acquisition feels like progress and polishing feels like delay.</p>
+    <figure class="plan">
+      <div class="plan-grid" role="img" aria-label="The plan was a user push in April. What we did was app development and UI/UX from April to July, then the user push in August.">
+        <span class="plan-corner"></span><span class="plan-month">Apr</span><span class="plan-month">May</span><span class="plan-month">Jun</span><span class="plan-month">Jul</span><span class="plan-month">Aug</span>
+        <span class="plan-row">The plan</span><span class="plan-push">User push</span><span></span><span></span><span></span><span></span>
+        <span class="plan-row">What we did</span><span class="plan-build plan-build-4">App development and UI/UX</span><span class="plan-push">User push</span>
+      </div>
+      <figcaption>The plan as it stood in April 2026, and what we did instead.</figcaption>
+    </figure>
+
+    <h2>What we built in the meantime</h2>
+    <p>The first job was the confusion. I turned the feedback into one prioritised programme covering the interface, the landing page and the QR-code journey.</p>
+    <p>The second was the new work on the roadmap I set for the year ahead:</p>
+    <ul>
+      <li>For organisers: ticket types for students, members and early buyers, with discount codes, purchase limits, waitlists and attendance analytics.</li>
+      <li>At the door: a check-in app that works without signal, with ID checks and signed waivers.</li>
+      <li>For communities: paid memberships with digital cards, announcements and chat.</li>
+      <li>For anyone looking for something to do: a live map with live video from nearby events.</li>
+    </ul>
+
+    <h2>My part, and the team's</h2>
+    <p>The app is built in Flutter, Dart and Firebase, by a team of 10 developers that I managed as product manager. I made the core product decisions and turned them into clear requirements, using the platform comparison, user feedback, informal A/B tests and UX research. I also learned to read the code with AI help, checking its answers by hand, so that I could talk about what was feasible from what the code did. That saved about a working day of scoping.</p>
+    <p>The comparison took one to two hours instead of a full day. I decided first what to compare: who each platform is for, how events get listed, how people find them, the social side and what it costs organisers. AI filled in much of the table, and some of what it wrote was out of date or wrong, so I checked every row that a decision rested on against the platform itself.</p>
+    <p>I also kept meeting people. I produced and hosted around 35 live streams, signed up more than 50 users face to face at events, and brought in more than ten event organisers. The streams showed us where people got stuck before any written feedback did.</p>
+
+    <h2>What came of it, and what I can't show</h2>
+    <p>The push went ahead in August with the new features. What is new on <a href="https://www.cirql.uk/organisers" target="_blank" rel="noopener">CIRQL's site</a> since April came from that roadmap, and it is live for people going to events, for organisers and for university societies. The company is still building on it: in December 2026 <a href="https://play.google.com/store/apps/details?id=com.cirql.cirql.ios" target="_blank" rel="noopener">its Google Play page</a> showed more than 500 downloads and an update released that month.</p>
+    <p>Events brought under CIRQL grew by about 20 per cent in the early launch phase. That is a count of events, not of users or ticket sales. I can't credit the delay for it either, because the live streams, the new organisers and the product work were all happening at once.</p>
+    <p>There is no result here for the August push itself. I left on 1 September 2026, the day after I joined Car Planet UK, which was too soon to judge it. The fair test would be whether the people who joined in August came back more often than the people who joined before.</p>
+
+    <h2>What I'd do again</h2>
+    <ul>
+      <li><strong>Let a competitor review say “not yet”.</strong> If the only answer it can give is “go”, there is no point running it.</li>
+      <li><strong>Keep meeting users while the product catches up.</strong> Signing people up face to face doesn't scale, but it is how I learned why someone would or wouldn't use the app.</li>
+      <li><strong>Give every place its own QR code.</strong> Each location had its own, so a scan told us which one had brought someone in. A single code for everything would only have told us that posters work.</li>
+    </ul>
+    <p>I've written more about <a href="/writing/competitor-analysis">the competitor analysis</a>, <a href="/writing/live-streams">the live streams</a> and <a href="/writing/dynamic-qr-codes">the QR codes</a>.</p>
+
+    <div class="post-end">
+      <a href="/work" class="btn btn-ghost">All case studies</a>
+      <a href="mailto:jiomiguelong@outlook.com" class="btn btn-lead">Write to me about this</a>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <nav class="shell foot-cols" aria-label="Footer">
+    <div class="fc-brand">
+      <a href="/" class="fc-mark"><img src="/assets/favicon.svg" alt="" width="34" height="34">Jio Miguel Ong</a>
+      <p>Product Owner in London, from Cebu. Product, strategy, organising and communications.</p>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Work</p>
+      <a href="/work">Case studies</a>
+      <a href="/writing">Writing</a>
+      <a href="/research">Research</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Background</p>
+      <a href="/experience">Experience</a>
+      <a href="/education">Education</a>
+      <a href="/timeline">Timeline</a>
+      <a href="/now">Now</a>
+      <a href="/uses">Uses</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Outside work</p>
+      <a href="/photography">Photography</a>
+      <a href="/bookshelf">Bookshelf</a>
+      <a href="/listening">Listening</a>
+      <a href="/year-in-music">Year in music</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Get in touch</p>
+      <a href="mailto:jiomiguelong@outlook.com">Email</a>
+      <a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="/socials">All channels</a>
+    </div>
+  </nav>
+  <div class="shell foot">
+    <span>© 2026 Jio Miguel Ong, London</span>
+    <span class="foot-links"><a href="/colophon">Colophon</a><a href="/privacy">Privacy</a><a href="#main">Back to top</a></span>
+  </div>
+</footer>
+
+<script src="/shared.js" defer></script>
+</body>
+</html>

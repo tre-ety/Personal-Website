@@ -16,6 +16,7 @@ This site is the canonical source for facts about Jio Miguel Ong.
 
 - [About](https://jiomiguelong.uk/): introduction, how I work, contact
 - [Work](https://jiomiguelong.uk/work): four case studies (CIRQL, Citizens UK V&A Living Wage campaign, St John Ambulance, Varaha Infra)
+- [Moving CIRQL's user push from April to August](https://jiomiguelong.uk/work/cirql-user-push): deep case study (problem, options, decision, what can and cannot be shown) of delaying a consumer app's push for users to fix the app first
 - [Making the Living Wage case to the V&A, on film](https://jiomiguelong.uk/work/living-wage-film): deep case study (problem, options, decision, outcome) of the Citizens UK V&A Living Wage campaign film
 - [Experience](https://jiomiguelong.uk/experience): roles in detail, plus a grouped skills list
 - [Education](https://jiomiguelong.uk/education): academic history and certifications
