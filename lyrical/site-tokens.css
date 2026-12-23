@@ -25,8 +25,13 @@
   --site-lead: var(--site-teal);
   --site-lead-hover: #174449;
   --site-on-lead: #F0EBE3;
-  --site-lead-ink: var(--site-teal);
+  --site-lead-ink: var(--site-lead);
   --site-lead-soft: var(--site-teal-soft);
+  --site-lead-text: var(--site-lead);
+  --site-lead-light: var(--site-teal-light);
+  --site-lead-plate: var(--site-lead);
+  --site-lead-deep: var(--site-teal-deep);
+  --site-frame: rgba(214,204,188,.22);
   --site-t-xs: 13px;
   --site-t-sm: 15px;
   --site-t-md: 17px;

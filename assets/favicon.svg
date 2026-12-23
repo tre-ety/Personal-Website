@@ -2,8 +2,8 @@
   <!-- jm monogram: the j's stem rises into the m's first arch, a lens ring is its dot, and its bowl
        hooks left below the m, all inside a ring. Neutral ground, lead-colour strokes. Generated from shared.css by .github/icons/make_icons.js: do not edit by hand.
        Mark units: strokes 10, rings 5, arches radius 11. -->
-  <rect width="100" height="100" rx="22" fill="#FBFAF7"/>
-  <g transform="translate(50 50) scale(.7)" fill="none" stroke="#1E555C" stroke-width="5">
+  <rect width="100" height="100" rx="22" fill="#F7F9FB"/>
+  <g transform="translate(50 50) scale(.7)" fill="none" stroke="#213D62" stroke-width="5">
     <circle r="64.3"/>
     <g transform="translate(-5.5 -14)">
       <circle cy="-28.45" r="6"/>
