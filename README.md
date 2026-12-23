@@ -58,6 +58,8 @@ and no frameworks.
 ├── socials.html
 ├── lyrical/          # Lyrical, the private full-screen lyrics screen (noindex, not in the sitemap)
 ├── lyrics/           # old address: forwards to lyrical/ (Spotify sign-in returns here)
+├── season.js           # which season it is in London, from the date there; picks the colours at the end of shared.css
+├── assets/fx/street.js # the London street trees that change through the year
 ├── shared.css          # shared tokens, nav, footer, rail, timeline, reset
 ├── shared.js           # mobile menu and on-page rail highlighting
 ├── 404.html            # served by GitHub Pages for unknown addresses

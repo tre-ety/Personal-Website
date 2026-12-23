@@ -60,13 +60,19 @@
   --plum-soft:  rgba(212,99,110,.14);
   --teal-soft:  rgba(30,85,92,.12);
 
-  /* The leading colour: every button, highlight, tick, focus ring and selection reads these, and each plate
-     re-tunes them. Change the lead here, never in a component. */
+  /* The leading colour: every highlight, tick, focus ring, selection and page opener reads these, and each plate
+     re-tunes them. Change the lead here, never in a component: the seasons (end of this file) swap it, so anything
+     that means "the site's colour" uses --lead*, and --teal is only for communications and the confetti. */
   --lead:       var(--teal);
   --lead-hover: #174449;
   --on-lead:    #F0EBE3;
-  --lead-ink:   var(--teal);
+  --lead-ink:   var(--lead);
   --lead-soft:  var(--teal-soft);
+  --lead-text:  var(--lead);         /* the lead's own hue as text: turns to --lead-light on dark plates */
+  --lead-light: var(--teal-light);   /* the lead on dark grounds */
+  --lead-plate: var(--lead);         /* the opener ground */
+  --lead-deep:  var(--teal-deep);    /* the second opener ground */
+  --frame:      rgba(214,204,188,.22);   /* the framed panel's tint */
 
   /* Type scale (base 17, ratio ~1.25) */
   --t-xs: 13px;
@@ -237,20 +243,20 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* === PLATES (flat colour bands; children inherit the re-tuned tokens) === */
 .plate-teal, .plate-deep, .plate-plum, .plate-ink { background: var(--plate); color: var(--ink); border-top: 0; }
 .plate-teal, .plate-deep {
-  --plate: #1E555C;
+  --plate: var(--lead-plate);
   --ink: #F0EBE3; --ink-2: rgba(240,235,227,.9); --muted: rgba(240,235,227,.8); --dim: rgba(240,235,227,.74);
   --line: rgba(240,235,227,.16); --line-2: rgba(240,235,227,.3); --line-strong: rgba(240,235,227,.45);
   --panel: rgba(13,11,10,.18); --panel-2: rgba(13,11,10,.28);
-  --amber-ink: var(--amber); --plum-ink: #F0A3AB; --teal-text: var(--teal-light);
-  --lead: #F0EBE3; --lead-hover: #FFFFFF; --on-lead: #12383D; --lead-ink: #F0EBE3; --lead-soft: rgba(13,11,10,.26);
+  --amber-ink: var(--amber); --plum-ink: #F0A3AB; --teal-text: var(--teal-light); --lead-text: var(--lead-light);
+  --lead: #F0EBE3; --lead-hover: #FFFFFF; --on-lead: var(--lead-deep); --lead-ink: #F0EBE3; --lead-soft: rgba(13,11,10,.26);
 }
-.plate-deep { --plate: #12383D; --lead-soft: rgba(159,211,218,.16); }
+.plate-deep { --plate: var(--lead-deep); --lead-soft: color-mix(in srgb, var(--lead-light) 16%, transparent); }
 .plate-plum {
   --plate: #D4636E;
   --ink: #0D0B0A; --ink-2: #0D0B0A; --muted: rgba(13,11,10,.92); --dim: rgba(13,11,10,.9);
   --line: rgba(13,11,10,.16); --line-2: rgba(13,11,10,.32); --line-strong: rgba(13,11,10,.5);
   --panel: rgba(13,11,10,.07); --panel-2: rgba(13,11,10,.12);
-  --lead: #0D0B0A; --lead-hover: #2B2420; --on-lead: #F0EBE3; --lead-ink: #0D0B0A; --lead-soft: rgba(251,251,250,.3);
+  --lead: #0D0B0A; --lead-hover: #2B2420; --on-lead: #F0EBE3; --lead-ink: #0D0B0A; --lead-text: #0D0B0A; --lead-soft: rgba(251,251,250,.3);
 }
 /* Ink plate: the one dark section per page (Sanity's contrast). Children inherit light-on-dark tokens. */
 .plate-ink {
@@ -258,22 +264,22 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   --ink: #F0EBE3; --ink-2: rgba(240,235,227,.86); --muted: rgba(240,235,227,.72); --dim: rgba(240,235,227,.62);
   --line: rgba(240,235,227,.12); --line-2: rgba(240,235,227,.22); --line-strong: rgba(240,235,227,.42);
   --panel: rgba(240,235,227,.06); --panel-2: rgba(240,235,227,.1);
-  --amber-ink: var(--amber); --plum-ink: #F0A3AB; --teal-text: var(--teal-light); --amber-soft: rgba(237,177,131,.22);
-  --lead: var(--teal-light); --lead-hover: #BCE2E7; --on-lead: #0D0B0A; --lead-ink: var(--teal-light); --lead-soft: rgba(159,211,218,.2);
+  --amber-ink: var(--amber); --plum-ink: #F0A3AB; --teal-text: var(--teal-light); --lead-text: var(--lead-light); --amber-soft: rgba(237,177,131,.22);
+  --lead: var(--lead-light); --lead-hover: color-mix(in srgb, var(--lead-light) 70%, #FFFFFF); --on-lead: #0D0B0A; --lead-ink: var(--lead-light); --lead-soft: color-mix(in srgb, var(--lead-light) 20%, transparent);
 }
 
-/* === FRAMED PANEL: a cream panel inside the shell, hairline edge and four small teal corner marks.
+/* === FRAMED PANEL: a cream panel inside the shell, hairline edge and four small corner marks in the leading colour.
    Markup: <div class="framed">…</div> inside a .shell. Slightly see-through so the speck field and its ring still
    show on the homepage. === */
 .framed {
-  --mark: var(--teal);
+  --mark: var(--lead);
   position: relative;
   background:
     linear-gradient(var(--mark), var(--mark)) top 12px left 12px / 5px 5px no-repeat,
     linear-gradient(var(--mark), var(--mark)) top 12px right 12px / 5px 5px no-repeat,
     linear-gradient(var(--mark), var(--mark)) bottom 12px left 12px / 5px 5px no-repeat,
     linear-gradient(var(--mark), var(--mark)) bottom 12px right 12px / 5px 5px no-repeat,
-    rgba(214,204,188,.22);   /* reads as --panel on the paper ground, but lets the homepage specks show through */
+    var(--frame);   /* reads as --panel on the paper ground, but lets the homepage specks show through */
   border: 1px solid var(--line);
   border-radius: 2px;
 }
@@ -423,9 +429,11 @@ footer {
 /* === CHECKLIST (a small tick in a soft square of the leading colour) === */
 .checks { list-style: none; padding: 0; display: grid; gap: 12px; }
 .checks li { position: relative; padding-left: 32px; }
-.checks li::before {
-  content: ''; position: absolute; left: 0; top: .22em; width: 20px; height: 20px; border-radius: 4px;
-  background: var(--lead-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3 5 8.6l4.5-5' fill='none' stroke='%231E555C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
+.checks li::before, .checks li::after { content: ''; position: absolute; left: 0; top: .22em; width: 20px; height: 20px; }
+.checks li::before { border-radius: 4px; background: var(--lead-soft); }
+.checks li::after {   /* the tick is a mask, so it takes the leading colour */
+  background: var(--lead-text);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3 5 8.6l4.5-5' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3 5 8.6l4.5-5' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
 }
 
 /* === COPY BUTTON === */
@@ -577,3 +585,50 @@ html.bh::view-transition-group(bh-confetti), html.bh::view-transition-new(bh-con
   from { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
   to { -webkit-mask-position: 0 0; mask-position: 0 0; }
 }
+
+/* === SEASONS (23 Dec 2026): the site follows the year in London ===
+   season.js puts data-season on <html> from today's date in London, and each season swaps the paper, the panels and the
+   leading colour. Everything else stays the design above: type, layout, ink buttons, the discipline colours (amber, plum,
+   teal) and the confetti. Each colour is something the season does to a London street: winter's blue hour at four o'clock,
+   a plane tree's new leaf in spring, the lido in summer (the site's own teal), a conker in autumn.
+   Contrast is measured for every text colour on every ground; measure again after changing a value.
+   .github/icons/make_icons.js reads these blocks, so the icons change with the season too. */
+html[data-season="winter"] {
+  --bg: #F7F9FB; --panel: #ECF0F4; --panel-2: #DFE5EB; --frame: rgba(170,190,210,.2);
+  --lead: #213D62; --lead-hover: #182D4A; --on-lead: #EEF3F8; --lead-soft: rgba(33,61,98,.11);
+  --lead-light: #AECBEE; --lead-deep: #14243B;
+}
+html[data-season="spring"] {
+  --bg: #FCF9F8; --panel: #F6EEED; --panel-2: #EDE1E0; --frame: rgba(222,186,190,.2);
+  --lead: #2C5F3A; --lead-hover: #204829; --on-lead: #F1F5EC; --lead-soft: rgba(44,95,58,.12);
+  --lead-light: #B5DEB1; --lead-deep: #18402A;
+}
+html[data-season="summer"] {
+  --bg: #FDFBF3; --panel: #F6F1E2; --panel-2: #ECE5D1; --frame: rgba(220,202,152,.2);
+}
+html[data-season="autumn"] {
+  --bg: #F9F7F3; --panel: #F0ECE4; --panel-2: #E5DED2; --frame: rgba(200,180,150,.22);
+  --lead: #612C1C; --lead-hover: #482014; --on-lead: #F8EFE8; --lead-soft: rgba(97,44,28,.11);
+  --lead-light: #F0C09A; --lead-deep: #381910;
+}
+
+/* The street: London planes and a cherry or two, drawn in the homepage's dashes by assets/fx/street.js. It stands on the
+   photo reel, on the foot of a page's opener and along the foot of its closing band. The room it needs is set here, so
+   the page is the right height before the script arrives. */
+.street { position: absolute; pointer-events: none; z-index: -1; }
+.hero > .street { z-index: -2; }   /* behind the homepage's speck field */
+html[data-season] .page-head, html[data-season] .cta-band, html[data-season] .contact { position: relative; isolation: isolate; }
+@media screen {
+  html[data-season] .cta-band, html[data-season] .contact { padding-bottom: 232px; }
+}
+@media screen and (max-width: 1000px) {
+  html[data-season] .page-head:not(.has-photo):not(.lis-head) { padding-bottom: 156px; }
+}
+@media screen and (max-width: 900px) {
+  html[data-season] .hero-cta { margin-bottom: 124px; }
+}
+@media screen and (max-width: 820px) {
+  html[data-season] .cta-band, html[data-season] .contact { padding-bottom: 168px; }
+}
+@media print { .street { display: none; } }
+@media (forced-colors: active) { .street { display: none; } }

@@ -53,7 +53,7 @@
   });
 
   function accentOf(c) {
-    var d = S.discipline(c.querySelector('.pc-meta')) || C.teal;
+    var d = S.discipline(c.querySelector('.pc-meta')) || C.lead;
     for (var i = 0; i < SHADE.length; i++) if (SHADE[i][0] === d) return SHADE[i][1];
     return d;
   }

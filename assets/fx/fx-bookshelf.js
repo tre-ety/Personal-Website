@@ -49,7 +49,7 @@
     var room = (parseFloat(cs.paddingTop) || 16) + (parseFloat(cs.borderTopWidth) || 0);
     var x = r.right - 14, top = r.top + 1, rows = Math.max(3, Math.floor(room / 3) - 1);
     function add(tx, ty, a, len, k) {
-      var p = S.speck(tx, top, C.teal, 0.95);
+      var p = S.speck(tx, top, C.lead, 0.95);
       p.tx = tx; p.ty = ty; p.top = top; p.len = len; p.a = a; p.va = 0; p.vx = 0; p.vy = 0; p.fade = 0;
       p.at = t0 + k * 12;
       ribbon.push(p);

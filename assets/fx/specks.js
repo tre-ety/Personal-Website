@@ -1,5 +1,5 @@
 /* Page specks: the homepage's confetti, lent to the other top-menu pages.
-   Usage: <script src="/assets/fx/specks.js?v=2" data-fx="work" defer></script>, once per page, after shared.js.
+   Usage: <script src="/assets/fx/specks.js?v=3" data-fx="work" defer></script>, once per page, after shared.js.
    This file is the shared engine (one fixed canvas, one animation loop, the speck drawing). The page's own effect,
    assets/fx/fx-<name>.js, is fetched after the page has loaded, so it never competes with loading. Nothing is
    fetched at all with reduced motion or after Pause motion on the homepage (remembered for the visit by
@@ -41,6 +41,7 @@
   var C = {
     amber: token('--amber', [237, 177, 131]),
     teal: token('--teal', [30, 85, 92]),
+    lead: token('--lead', [30, 85, 92]),   /* the site's leading colour, which changes with the season */
     plum: token('--plum', [212, 99, 110]),
     ink: token('--ink', [13, 11, 10]),
     paper: token('--bg', [251, 250, 247]),
@@ -251,7 +252,7 @@
 
   function load() {
     var s = document.createElement('script');
-    s.src = new URL('fx-' + name + '.js?v=2', me.src).href;
+    s.src = new URL('fx-' + name + '.js?v=3', me.src).href;
     s.async = true;
     document.head.appendChild(s);
   }

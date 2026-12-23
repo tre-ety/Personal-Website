@@ -36,11 +36,11 @@
     /* the dot belongs to the entry level with it: the timeline adds dots in entry order */
     var group = dot.parentNode, dots = group ? [].slice.call(group.querySelectorAll('.tl-dot')) : [];
     var entries = group ? group.querySelectorAll('.entry') : [];
-    var own = S.discipline(entries[dots.indexOf(dot)] || null) || C.teal;
+    var own = S.discipline(entries[dots.indexOf(dot)] || null) || C.lead;
     var small = window.innerWidth <= 820, n = small ? 8 : 10, v = small ? 0.75 : 1.05;
     for (var i = 0; i < n; i++) {
       var ang = i / n * 6.283 + S.rand(-0.15, 0.15);
-      var p = S.speck(b.cx + Math.cos(ang) * 3, b.cy + Math.sin(ang) * 3, (i === 2 || i === 7) ? own : C.teal, 0.95);
+      var p = S.speck(b.cx + Math.cos(ang) * 3, b.cy + Math.sin(ang) * 3, (i === 2 || i === 7) ? own : C.lead, 0.95);
       var sp = v * S.rand(0.9, 1.1);
       p.vx = Math.cos(ang) * sp; p.vy = Math.sin(ang) * sp;
       p.ox = b.cx; p.oy = b.cy; p.spin = 0.08; p.len = S.rand(2.5, 4);

@@ -56,7 +56,7 @@
     S.wake();
   }
   function add(tx, ty, a, cx, cy, sx, sy) {
-    var p = S.speck(tx - sx * START, ty - sy * START, C.teal, 0.9);
+    var p = S.speck(tx - sx * START, ty - sy * START, C.lead, 0.9);
     p.tx = tx; p.ty = ty; p.vx = 0; p.vy = 0; p.a = a; p.va = 0; p.len = 5; p.fade = 0;
     p.sx = sx; p.sy = sy;
     frame.push(p);

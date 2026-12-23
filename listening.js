@@ -320,7 +320,7 @@
     });
     var css = getComputedStyle(document.documentElement);
     function token(n) { return css.getPropertyValue(n).trim(); }
-    var INK = token('--ink'), TEAL = token('--teal'), PLUM = token('--plum'), PAPER = token('--bg');
+    var INK = token('--ink'), TEAL = token('--lead'), PLUM = token('--plum'), PAPER = token('--bg');
     var g = canvas.getContext('2d'), W = 0, H = 0, DPR = 1;
     var under = document.createElement('canvas'), ug = under.getContext('2d', { willReadFrequently: true }), drawn = '';   /* the land, kept while the view stands still */
     var sheet = null, dots = null, BLANK = 0;   /* its pixels: always teal, only how solid each one is changes */
@@ -700,7 +700,7 @@
     list.forEach(function (m, i) {
       if (m[1]) add(svg, 'circle', { cx: CX, cy: CY, r: radius[i].toFixed(2), fill: 'none', stroke: '#FBFAF7', 'stroke-width': pitch * 0.5, 'stroke-opacity': (0.13 + 0.35 * m[4] / most).toFixed(2) });
     });
-    var ring = add(svg, 'circle', { cx: CX, cy: CY, r: 0, fill: 'none', stroke: colour('--teal-light'), 'stroke-width': 2.6 });
+    var ring = add(svg, 'circle', { cx: CX, cy: CY, r: 0, fill: 'none', stroke: colour('--lead-light'), 'stroke-width': 2.6 });
     add(svg, 'circle', { cx: CX, cy: CY, r: 78, fill: colour('--amber') });
     var month = add(svg, 'text', { x: CX, y: CY - 20, 'class': 'ndl-label', 'font-size': 23, 'font-weight': 500 });
     var year = add(svg, 'text', { x: CX, y: CY + 48, 'class': 'ndl-label', 'font-size': 42, 'font-weight': 440, 'letter-spacing': -1 });
@@ -710,7 +710,7 @@
     add(arm, 'path', { d: 'M-34 0H222L' + (ARM - 14) + ' 7', fill: 'none', stroke: METAL, 'stroke-width': 6.5, 'stroke-linejoin': 'round' });
     add(arm, 'rect', { x: -52, y: -12, width: 26, height: 24, rx: 4, fill: INK });
     add(arm, 'path', { d: 'M' + (ARM - 30) + ' -7L' + (ARM + 5) + ' -3L' + (ARM + 3) + ' 14L' + (ARM - 32) + ' 12Z', fill: INK });
-    add(arm, 'circle', { cx: ARM - 1, cy: 5, r: 2.6, fill: colour('--teal-light') });
+    add(arm, 'circle', { cx: ARM - 1, cy: 5, r: 2.6, fill: colour('--lead-light') });
     add(svg, 'circle', { cx: PX, cy: PY, r: 23, fill: INK }); add(svg, 'circle', { cx: PX, cy: PY, r: 9, fill: METAL });
 
     var reach = Math.sqrt((CX - PX) * (CX - PX) + (CY - PY) * (CY - PY)), toward = Math.atan2(CY - PY, CX - PX);
@@ -796,7 +796,7 @@
     for (var t = 0; t <= 100; t++) { var n = Math.round(Math.exp(Math.log(most) * t / 100)); if (steps.indexOf(n) < 0) steps.push(n); }   /* even steps on a log scale, 1 up to the top song, then the round numbers */
     [10, 25, 50, 100, 150, 200, 250].forEach(function (n) { if (n < most && steps.indexOf(n) < 0) steps.push(n); });
     steps.sort(function (a, b) { return a - b; });
-    var TEAL = colour('--teal'), INK = colour('--ink'), PAPER = colour('--bg'), FADE = 260;
+    var TEAL = colour('--lead'), INK = colour('--ink'), PAPER = colour('--bg'), FADE = 260;
     var gone = new Float64Array(total), spot = null, cell = 0, cols = 0, ghost = document.createElement('canvas'), alive = total, raf = 0, late = 0, touched = false;
     function lay(g, w, h) {
       cell = Math.sqrt(w * h / total); cols = Math.ceil(w / cell);
@@ -927,7 +927,7 @@
      Ten hours of my music on shuffle: a dash a minute, handed out by each artist's share of all the hours I've played. */
   function car(p, d) {
     var box = $('[data-car]'), canvas = $('[data-car-road]'), tell = pen($('[data-car-say]'));
-    var MIN = 600, SONG = 3, TEAL = colour('--teal'), INK = colour('--ink'), MUTED = colour('--muted'), rnd = shuffler(2026);
+    var MIN = 600, SONG = 3, TEAL = colour('--lead'), INK = colour('--ink'), MUTED = colour('--muted'), rnd = shuffler(2026);
     var owner = new Int8Array(MIN).fill(-1), lit = new Float64Array(MIN), slots = [], raf = 0, late = 0;
     for (var i = 0; i < MIN / SONG; i++) slots.push(i);
     shuffle(slots, rnd);

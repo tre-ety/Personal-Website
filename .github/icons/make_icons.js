@@ -1,6 +1,11 @@
 // Regenerates every logo and icon from the colour tokens in shared.css, so the icons always follow the design.
-// Runs automatically on GitHub (.github/workflows/icons.yml) whenever shared.css changes. Locally:
+// The site's own icons (favicon, home-screen icon, share image) wear the season's colours, like the pages do: the
+// html[data-season] block in shared.css for today's date in London. Lyrical has no seasons, and the private brand
+// files are kept for a long time, so those two use the base colours from :root.
+// Runs automatically on GitHub (.github/workflows/icons.yml) whenever shared.css changes and on the first day of
+// each season. Locally:
 //   node .github/icons/make_icons.js .                         (site icons)
+//   SEASON=spring node .github/icons/make_icons.js .           (as they will look in another season; "none" for base)
 //   node .github/icons/make_icons.js . _not-for-repo/brand     (also the private brand files)
 // Needs Node and Playwright (npm i playwright; npx playwright install chromium).
 // Rule (Jio, 12 Dec 2026): backgrounds are always neutral (--bg paper, or --ink for dark variants);
@@ -9,21 +14,26 @@ const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const [site, brand] = process.argv.slice(2);
 const css = fs.readFileSync(path.join(site, 'shared.css'), 'utf8');
-const root = css.match(/:root\s*\{([\s\S]*?)\n\}/)[1];
-const vars = {}; for (const m of root.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)) vars[m[1]] = m[2].trim();
-const leadName = (vars.lead.match(/var\(--([\w-]+)\)/) || [])[1];
-const get = (n) => { let v = vars[n]; for (let i = 0; i < 5 && v && v.startsWith('var('); i++) v = vars[v.slice(6, -1)]; if (!v) throw new Error('missing --' + n); return v; };
-const T = { paper: get('bg'), ink: get('ink'), teal: get('lead'),
-  tealLight: leadName && vars[leadName + '-light'] ? get(leadName + '-light') : get('bg'),
-  muted: vars.muted || 'rgba(13,11,10,.66)' };
-console.log('tokens', T);
+const read = (block) => { const v = {}; for (const m of block.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/--([\w-]+)\s*:\s*([^;}]+)/g)) v[m[1]] = m[2].trim(); return v; };
+const base = read(css.match(/:root\s*\{([\s\S]*?)\n\}/)[1]);
+// The same dates as season.js: Met Office seasons, by the date in London.
+const month = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', month: 'numeric' }).format(new Date());
+const season = process.env.SEASON || ['winter', 'spring', 'summer', 'autumn'][Math.floor((month % 12) / 3)];
+const own = season === 'none' ? '' : (css.match(new RegExp('html\\[data-season="' + season + '"\\]\\s*\\{([^}]*)\\}')) || [])[1];
+if (own === undefined) throw new Error('shared.css has no colours for ' + season);
+function palette(vars) {
+  const get = (n) => { let v = vars[n]; for (let i = 0; i < 5 && v && v.startsWith('var('); i++) v = vars[v.slice(6, -1)]; if (!v) throw new Error('missing --' + n); return v; };
+  return { paper: get('bg'), ink: get('ink'), teal: get('lead'), tealLight: get('lead-light'), muted: vars.muted || 'rgba(13,11,10,.66)' };
+}
+const T = palette(base), S = palette({ ...base, ...read(own) });
+console.log('base', T, '\n' + season, S);
 const LETTERS = '<circle cy="-28.45" r="6" stroke-width="5"/><path d="M-28 34V44A14 14 0 0 0 0 44V0A11 11 0 0 1 22 0V20M22 0A11 11 0 0 1 44 0V20"/>';
 const head = (vb,w,h,c) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w}" height="${h}" role="img" aria-label="Jio Miguel Ong">\n  <!-- ${c} -->\n`;
 const favicon = (rx=22) => head('0 0 100 100',100,100,`jm monogram: the j's stem rises into the m's first arch, a lens ring is its dot, and its bowl
        hooks left below the m, all inside a ring. Neutral ground, lead-colour strokes. Generated from shared.css by .github/icons/make_icons.js: do not edit by hand.
        Mark units: strokes 10, rings 5, arches radius 11.`)+
-`  <rect width="100" height="100" rx="${rx}" fill="${T.paper}"/>
-  <g transform="translate(50 50) scale(.7)" fill="none" stroke="${T.teal}" stroke-width="5">
+`  <rect width="100" height="100" rx="${rx}" fill="${S.paper}"/>
+  <g transform="translate(50 50) scale(.7)" fill="none" stroke="${S.teal}" stroke-width="5">
     <circle r="64.3"/>
     <g transform="translate(-5.5 -14)">
       <circle cy="-28.45" r="6"/>
@@ -56,11 +66,11 @@ const lyrical = (rx) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 51
 <path d="M154 348H358" stroke="${T.teal}" stroke-opacity=".4" stroke-width="36"/></g></svg>`;
 const fontCss = ['core','latin','latin-ext','latin-rest'].map(n=>`@font-face{font-family:B;src:url(data:font/woff2;base64,${fs.readFileSync(path.resolve(site,'assets/fonts/bricolage-grotesque-'+n+'.woff2')).toString('base64')});font-weight:200 800;font-stretch:75% 100%}`).join('');
 const og = `<html><head><style>${fontCss}
-*{margin:0;box-sizing:border-box}body{width:1200px;height:630px;background:${T.paper};font-family:B;color:${T.ink};position:relative;overflow:hidden}
+*{margin:0;box-sizing:border-box}body{width:1200px;height:630px;background:${S.paper};font-family:B;color:${S.ink};position:relative;overflow:hidden}
 .m{position:absolute;left:96px;top:84px;width:120px;height:120px}
 h1{position:absolute;left:90px;top:250px;font-size:96px;font-weight:600;letter-spacing:-.035em;line-height:1}
-p{position:absolute;left:96px;top:374px;font-size:32px;color:${T.muted};letter-spacing:-.005em}
-.b{position:absolute;left:0;right:0;bottom:0;height:100px;background:${T.ink};color:${T.paper};display:flex;justify-content:space-between;align-items:center;padding:0 96px;font-size:26px;font-weight:600}
+p{position:absolute;left:96px;top:374px;font-size:32px;color:${S.muted};letter-spacing:-.005em}
+.b{position:absolute;left:0;right:0;bottom:0;height:100px;background:${S.ink};color:${S.paper};display:flex;justify-content:space-between;align-items:center;padding:0 96px;font-size:26px;font-weight:600}
 </style></head><body><img class="m" src="data:image/svg+xml;base64,${Buffer.from(favicon()).toString('base64')}">
 <h1>Jio Miguel Ong</h1><p>Product Owner, London. Politics graduate and communications officer.</p>
 <div class="b"><span>jiomiguelong.uk</span><span>Product · Strategy · Communications</span></div></body></html>`;
