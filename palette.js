@@ -29,10 +29,15 @@
   var CASES = [
     ['/work#cirql', 'Growing CIRQL, from research to roadmap', 'Product, growth, app, startup'],
     ['/work/cirql-user-push', "Moving CIRQL's user push from April to August", 'CIRQL, deep case study, product, roadmap, decision, trade-off, competitor analysis, startup, growth'],
+    ['/work/cirql-events-growth', 'Growing CIRQL from 50 to around 112 events a week', 'CIRQL, deep case study, growth, live streams, organisers, supply, two-sided, QR codes'],
     ['/work#living-wage', 'Taking the V&A Living Wage campaign to Tower Hamlets Town Hall', 'Citizens UK, TELCO, organising, mayor, museum, campaign'],
     ['/work/living-wage-film', 'Making the Living Wage case to the V&A, on film', 'Citizens UK, TELCO, deep case study, campaign film, mayor, museum, decision'],
     ['/work#st-john', 'Earning media for first aid and volunteer recruitment', 'St John Ambulance, communications, media, press, PR, charity, volunteer'],
-    ['/work#varaha', 'Coal market intelligence for an Indian infrastructure firm', 'Varaha Infra, India, energy, research, strategy']
+    ['/work/st-john-london-media', "Getting a national charity's stories into London media", 'St John Ambulance, deep case study, press, PR, pitching, coverage, EC1 Echo, choking campaign'],
+    ['/work#varaha', 'Coal market intelligence for an Indian infrastructure firm', 'Varaha Infra, India, energy, research, strategy'],
+    ['/work/varaha-expansion', 'Judging where an infrastructure firm could expand in India', 'Varaha Infra, deep case study, Madhya Pradesh, Gujarat, build or buy, expansion, strategy'],
+    ['/work#this-website', 'This website, run as a product', 'personal project, product, site, privacy, analytics'],
+    ['/work/this-website', 'Running this website as a product', 'deep case study, visit counter, cookies, privacy, effects, decision, trade-off']
   ];
   /* Fallback if /writing cannot be fetched; replaced by the live list when it can. */
   var POSTS = [

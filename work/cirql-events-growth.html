@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Growing CIRQL from 50 to around 112 events a week — Jio Miguel Ong</title>
+<meta name="description" content="A product case study from CIRQL: how the events on a new two-sided app more than doubled, the four choices behind it, and why I can't say which one did the work.">
+<meta name="author" content="Jio Miguel Ong">
+<meta name="theme-color" content="#FBFAF7">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Growing CIRQL from 50 to around 112 events a week">
+<meta property="og:description" content="A product case study from CIRQL: how the events on a new two-sided app more than doubled, the four choices behind it, and why I can't say which one did the work.">
+<meta property="og:url" content="https://jiomiguelong.uk/work/cirql-events-growth">
+<meta property="og:image" content="https://jiomiguelong.uk/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="canonical" href="https://jiomiguelong.uk/work/cirql-events-growth">
+<link rel="alternate" type="application/rss+xml" title="Jio Miguel Ong: Writing" href="/feed.xml">
+<link rel="preload" href="/assets/fonts/bricolage-grotesque-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/shared.css">
+<script src="/season.js"></script>
+<script src="/transition.js"></script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "Article", "headline": "Growing CIRQL from 50 to around 112 events a week", "description": "A product case study from CIRQL: how the events on a new two-sided app more than doubled, the four choices behind it, and why I can't say which one did the work.", "inLanguage": "en-GB", "url": "https://jiomiguelong.uk/work/cirql-events-growth", "author": {"@type": "Person", "name": "Jio Miguel Ong", "url": "https://jiomiguelong.uk/"}, "image": "https://jiomiguelong.uk/og-image.png"}
+</script>
+<style>
+  .post-head { padding-block: calc(var(--nav-h) + 72px) 28px; }
+  .post-head h1 { font-size: clamp(36px, 5.5vw, 64px); max-width: 20ch; margin-bottom: 18px; }
+  .post-lede { max-width: var(--measure); margin-bottom: 22px; font-size: var(--t-lg); line-height: 1.5; color: var(--ink-2); }
+  .post-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: var(--t-sm); color: var(--muted); }
+  .post-back { display: inline-flex; align-items: center; margin-bottom: 26px; font-size: var(--t-sm); font-weight: 600; color: var(--lead-ink); }
+  .post-back:hover { text-decoration: underline; }
+  .post-body { padding-bottom: 96px; }
+  .post-body > * { max-width: var(--measure); }
+  .post-body p { font-size: var(--t-md); line-height: 1.75; color: var(--ink-2); }
+  .post-body p + p { margin-top: 18px; }
+  .post-body strong { color: var(--ink); font-weight: 600; }
+  .post-end { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line-2); display: flex; gap: 10px; flex-wrap: wrap; }
+  @media (max-width: 820px) { .post-body { padding-bottom: 72px; } }
+  .post-body h2 { font-size: var(--t-xl); margin: 48px 0 14px; max-width: 30ch; }
+  .post-body ul, .post-body ol { font-size: var(--t-md); line-height: 1.7; color: var(--ink-2); padding-left: 1.2em; margin: 14px 0 18px; }
+  .post-body ul { list-style: disc; }
+  .post-body li + li { margin-top: 8px; }
+  .outcomes {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 22px 28px;
+    margin: 0 0 40px; padding: 28px 30px; border-radius: var(--radius-card); max-width: var(--col);
+    background: var(--amber); color: #0D0B0A;
+  }
+  .outcome { display: block; font-size: var(--t-sm); line-height: 1.45; }
+  .post-body .outcome strong { display: block; margin-bottom: 6px; font-size: clamp(24px, 2.4vw, 30px); font-weight: 440; line-height: 1.1; letter-spacing: -.03em; white-space: nowrap; color: inherit; }
+  .options { width: 100%; max-width: var(--col); border-collapse: collapse; margin: 18px 0 8px; font-size: var(--t-sm); line-height: 1.55; }
+  .options th, .options td { text-align: left; vertical-align: top; padding: 12px 14px 12px 0; border-top: 1px solid var(--line); color: var(--ink-2); }
+  .options th { color: var(--ink); font-weight: 600; }
+  .post-body .options + p { margin-top: 20px; }
+  .options thead th { border-top: 0; font-size: var(--t-xs); color: var(--muted); }
+  /* Two weekly counts drawn to the same scale from zero: 50 is 44.6% of 112. */
+  .post-body .bars { max-width: var(--col); margin: 30px 0 24px; }
+  .bars-grid { display: grid; grid-template-columns: 10em minmax(0, 1fr); gap: 10px 14px; align-items: center; font-size: var(--t-sm); line-height: 1.3; color: var(--ink); }
+  .bar { display: flex; align-items: center; min-height: 48px; padding: 8px 14px; border-radius: 6px; font-weight: 600; color: #0D0B0A; background: var(--amber); }
+  .bar-then { width: 44.6%; background: var(--panel-2); }
+  .bars figcaption { margin-top: 12px; font-size: var(--t-sm); line-height: 1.5; color: var(--muted); }
+  @media (max-width: 820px) { .outcomes { padding: 22px 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; } .options th, .options td { padding-right: 8px; } .bars-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; } .bar-then { margin-bottom: 8px; } }
+</style>
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to main content</a>
+
+<nav class="nav" aria-label="Main">
+  <a href="/" class="nav-brand">Jio Miguel Ong</a>
+  <ul class="nav-menu" id="nav-menu">
+    <li><a href="/" class="nav-link">About</a></li>
+    <li><a href="/work" class="nav-link" aria-current="page">Work</a></li>
+    <li><a href="/writing" class="nav-link">Writing</a></li>
+    <li><a href="/experience" class="nav-link">Experience</a></li>
+    <li class="nav-group">
+      <button type="button" class="nav-link nav-more" aria-expanded="false" aria-controls="nav-creatives">Creatives<svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg></button>
+      <ul class="nav-sub" id="nav-creatives">
+        <li><a href="/photography" class="nav-link">Photography</a></li>
+        <li><a href="/bookshelf" class="nav-link">Bookshelf</a></li>
+        <li><a href="/listening" class="nav-link">Listening</a></li>
+      </ul>
+    </li>
+    <li><a href="/socials" class="nav-link nav-cta">Get in touch</a></li>
+  </ul>
+  <div class="nav-end">
+    <button class="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Menu">
+      <svg class="ico-open" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+      <svg class="ico-close" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l10 10M15 5 5 15"/></svg>
+    </button>
+  </div>
+</nav>
+
+<main id="main">
+  <header class="post-head shell">
+    <a href="/work#cirql" class="post-back">← All case studies</a>
+    <h1 class="display">Growing CIRQL from 50 to around 112 events a week</h1>
+    <p class="post-lede">An events app is only as good as the events on it. While I was at CIRQL, the events brought under it went from 50 a week to around 112, with no budget for an analytics stack. I can say what we did to get there. I can't say which part did the most.</p>
+    <div class="post-meta"><span>Product Manager, CIRQL</span><span>April – September 2026</span><span>3 min read</span><span class="tag tag-amber">Product &amp; strategy</span></div>
+  </header>
+
+  <article class="shell post-body text-links">
+    <div class="outcomes" role="list" aria-label="At a glance">
+      <span class="outcome" role="listitem"><strong>50 to 112</strong> events a week brought under CIRQL, roughly, by the time I left</span>
+      <span class="outcome" role="listitem"><strong>~35</strong> live streams produced and hosted</span>
+      <span class="outcome" role="listitem"><strong>10+</strong> event organisers brought on</span>
+      <span class="outcome" role="listitem"><strong>50+</strong> people signed up face to face</span>
+    </div>
+
+    <h2>CIRQL had two audiences, each waiting for the other</h2>
+    <p><a href="https://www.cirql.uk/" target="_blank" rel="noopener">CIRQL</a> is a consumer app for finding events and campus social life, with live video from the events themselves. People needed events worth opening it for. Organisers needed an audience worth listing for.</p>
+    <p>I had <a href="/work/cirql-user-push">moved the big push for new users to August</a>, so that the app could be fixed first. The events side didn't have to wait, because every organiser who joined brought listings with them.</p>
+
+    <h2>Four choices, and what each one cost</h2>
+    <table class="options">
+      <thead><tr><th scope="col">The choice</th><th scope="col">What I went with</th><th scope="col">What it cost</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">One impressive event, or a regular rhythm?</th><td>Around 35 live streams, at times people could predict</td><td>Less polish on any single stream</td></tr>
+        <tr><th scope="row">Look for users, or for organisers?</th><td>Both, with more than ten organisers brought on</td><td>Hours that could have gone into signing up users</td></tr>
+        <tr><th scope="row">Sign-ups at a distance, or in person?</th><td>Meeting people at events and signing them up there and then</td><td>It doesn't scale</td></tr>
+        <tr><th scope="row">One QR code, or one for each place?</th><td>A separate code for every location</td><td>More codes to name and keep track of, all decided before anything was printed</td></tr>
+      </tbody>
+    </table>
+
+    <h2>How the parts fed each other</h2>
+    <p>We put the app in front of people, watched what happened, fixed what confused them, and brought in more events for them to come back to. Each part had its own job.</p>
+    <ul>
+      <li><strong>The streams showed us problems early.</strong> We could see where people got confused, what they asked and which features they ignored, as it happened. Unclear go-live steps and an awkward event picker both went into the development programme.</li>
+      <li><strong>The organisers gave people something to find.</strong> Every organiser brought listings, and a listing gives a new user a reason to stay.</li>
+      <li><strong>Meeting people told me why.</strong> Someone deciding on the spot whether to join will tell you what is putting them off.</li>
+      <li><strong>The QR codes told places apart.</strong> A scan showed which venue or flyer had brought someone in, and the destination could still change after printing.</li>
+    </ul>
+
+    <h2>My part, and the team's</h2>
+    <p>I produced and hosted the streams, found the organisers and brought them on, signed people up in person, and set up the QR codes. The fixes were built by the team of 10 developers that I managed as product manager.</p>
+
+    <h2>What the number shows, and what it doesn't</h2>
+    <figure class="bars">
+      <div class="bars-grid" role="img" aria-label="Events a week brought under CIRQL: 50 at first, around 112 by the time I left.">
+        <span>At first</span><span class="bar bar-then">50</span>
+        <span>By the time I left</span><span class="bar">Around 112</span>
+      </div>
+      <figcaption>Events a week brought under CIRQL, 2026.</figcaption>
+    </figure>
+    <p>The weekly count more than doubled. It counts events, so it doesn't say how many people went to them, how many tickets were sold or how many users stayed. I can't disclose CIRQL's sign-up or retention figures.</p>
+    <p>I can't credit one cause either. The streams, the new organisers and the product work all ran at the same time. Splitting them apart would mean recording where every new listing came from.</p>
+
+    <h2>What I'd change, and what I'd do again</h2>
+    <ul>
+      <li><strong>Start product development much earlier, ahead of customer acquisition.</strong> The people I signed up by hand arrived at an app that was still being fixed.</li>
+      <li><strong>Count organisers as growth.</strong> It is easy to track users alone and miss that the app has nothing for them to do.</li>
+      <li><strong>Decide how to tell channels apart before printing anything.</strong> A naming scheme for place, channel and date is what makes the scans readable later.</li>
+    </ul>
+    <p>I've written more about <a href="/writing/live-streams">the live streams</a> and <a href="/writing/dynamic-qr-codes">the QR codes</a>.</p>
+
+    <div class="post-end">
+      <a href="/work" class="btn btn-ghost">All case studies</a>
+      <a href="mailto:jiomiguelong@outlook.com" class="btn btn-lead">Write to me about this</a>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <nav class="shell foot-cols" aria-label="Footer">
+    <div class="fc-brand">
+      <a href="/" class="fc-mark"><img src="/assets/favicon.svg" alt="" width="34" height="34">Jio Miguel Ong</a>
+      <p>Product Owner in London, from Cebu. Product, strategy, organising and communications.</p>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Work</p>
+      <a href="/work">Case studies</a>
+      <a href="/writing">Writing</a>
+      <a href="/research">Research</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Background</p>
+      <a href="/experience">Experience</a>
+      <a href="/education">Education</a>
+      <a href="/timeline">Timeline</a>
+      <a href="/now">Now</a>
+      <a href="/uses">Uses</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Outside work</p>
+      <a href="/photography">Photography</a>
+      <a href="/bookshelf">Bookshelf</a>
+      <a href="/listening">Listening</a>
+      <a href="/year-in-music">Year in music</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Get in touch</p>
+      <a href="mailto:jiomiguelong@outlook.com">Email</a>
+      <a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="/socials">All channels</a>
+    </div>
+  </nav>
+  <div class="shell foot">
+    <span>© 2026 Jio Miguel Ong, London</span>
+    <span class="foot-links"><a href="/colophon">Colophon</a><a href="/privacy">Privacy</a><a href="#main">Back to top</a></span>
+  </div>
+</footer>
+
+<script src="/shared.js" defer></script>
+</body>
+</html>

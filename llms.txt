@@ -15,9 +15,13 @@ This site is the canonical source for facts about Jio Miguel Ong.
 ## Pages
 
 - [About](https://jiomiguelong.uk/): introduction, how I work, contact
-- [Work](https://jiomiguelong.uk/work): four case studies (CIRQL, Citizens UK V&A Living Wage campaign, St John Ambulance, Varaha Infra)
+- [Work](https://jiomiguelong.uk/work): five case studies (CIRQL, Citizens UK V&A Living Wage campaign, St John Ambulance, Varaha Infra, this website)
 - [Moving CIRQL's user push from April to August](https://jiomiguelong.uk/work/cirql-user-push): deep case study (problem, options, decision, what can and cannot be shown) of delaying a consumer app's push for users to fix the app first
+- [Growing CIRQL from 50 to around 112 events a week](https://jiomiguelong.uk/work/cirql-events-growth): deep case study of growing the events on a two-sided app: four choices, what each cost, and why no single cause can be credited
 - [Making the Living Wage case to the V&A, on film](https://jiomiguelong.uk/work/living-wage-film): deep case study (problem, options, decision, outcome) of the Citizens UK V&A Living Wage campaign film
+- [Getting a national charity's stories into London media](https://jiomiguelong.uk/work/st-john-london-media): deep case study of adapting St John Ambulance press releases for London outlets, with links to published stories
+- [Judging where an infrastructure firm could expand in India](https://jiomiguelong.uk/work/varaha-expansion): deep case study of building an in-house expansion-analysis product and assessing Madhya Pradesh and Gujarat for Varaha Infra
+- [Running this website as a product](https://jiomiguelong.uk/work/this-website): deep case study of three decisions on this site: a cookieless visit counter, removing an effect that hid headings, and folding a long page
 - [Experience](https://jiomiguelong.uk/experience): roles in detail, plus a grouped skills list
 - [Education](https://jiomiguelong.uk/education): academic history and certifications
 - [Photography](https://jiomiguelong.uk/photography): wildlife photography, shot on a Nikon Z50
