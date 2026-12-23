@@ -536,6 +536,10 @@
      and plays when the visitor first sees it.
    - The homepage's hero is in place, solid, when the ink fades, with no entrance of its own: fading in, it would let the
      pattern show through. Its highlight and the street trees (assets/fx/street.js) wait for html.bh-intro-hold to go.
+   - Smooth on a 240 Hz screen, where a frame is 4 ms (Miguel, 23 Dec: "too laggy once the confetti falls"): one WebGL draw
+     call moves every speck (0.01 ms on his machine; drawing them one by one took 2 to 4), and the cut-out is one image,
+     redrawn only while the trees grow or the page scrolls. Without a graphics card it is drawn on a plain canvas, with
+     fewer specks.
    - The mark is the one in .github/icons/make_icons.js (strokes 10, rings 5, scale .7). If its shape changes, change
      it here too.
    - ?intro in the address plays it anyway (to preview it), unless reduced motion is on.
@@ -576,7 +580,7 @@
     'html.bh-intro.bh-intro-in::before{content:none}' +
     '.bh-intro-layer{position:fixed;top:0;left:0;width:100%;height:100%;z-index:2147482000;pointer-events:none}' +
     '.bh-intro-layer canvas{position:absolute;top:0;left:0;width:100%;height:100%}' +
-    '.bh-intro-under{z-index:-2}' +   /* the homepage: with its own field, behind the trees and every section */
+    '.bh-intro-layer.bh-intro-under{z-index:-2}' +   /* the homepage: with its own field, behind the trees and every section */
     '.bh-intro-cover{position:absolute;top:0;left:0;width:100%;height:100%;background:var(--ink,#0D0B0A);pointer-events:auto;' +
       'display:flex;align-items:center;justify-content:center}' +
     '.bh-intro-mark{width:clamp(92px,10vw,140px);height:auto;overflow:visible}' +
@@ -590,7 +594,7 @@
     '}@media print{html.bh-intro::before{content:none}.bh-intro-layer{display:none}}';
   document.head.appendChild(css);
 
-  var layer = null, cover = null, logo = null, top = null, under = null;
+  var layer = null, cover = null, logo = null, paint = null;
   var over = false, running = false, freed = 0, fade = FADE, safety = 0, W = 0, H = 0, dpr = 1, reach = 0, far = 1;
   var specks = [], home = false;
   var EVENTS = ['pointerdown', 'keydown', 'wheel'];
@@ -605,9 +609,11 @@
     clearTimeout(safety);
     listen(false);
     window.removeEventListener('scroll', drop);
+    window.removeEventListener('resize', fit);
     document.removeEventListener('visibilitychange', wake);
     document.removeEventListener('prerenderingchange', wake);
-    [layer, under && under.canvas.parentNode].forEach(function (el) { if (el && el.parentNode) el.parentNode.removeChild(el); });
+    if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
+    if (paint) paint.free();
     doc.classList.remove('bh-intro', 'bh-intro-in', 'bh-intro-hold');
   }
   listen(true);
@@ -616,12 +622,13 @@
   /* ---------- The specks ---------- */
 
   /* The homepage's dash (2 px, round ends, 3 to 10 px long at rest), stretched while the magnet holds it. Per speck:
-     x, y; a, its angle now; rest and to, its angles before and after it lines up; len and o, its length and strength at
-     rest; ml and mo, the same while held; c, its brand colour; ink, whether it goes back to ink (as 7 in 10 do on the
-     homepage); cov, its colour on the ink cover. */
+     x, y; d, how far it is from the mark; rest and to, its angles before and after it lines up; a and k, its angle and how
+     far it has lined up when the magnet lets go; len and o, its length and strength at rest; ml and mo, the same while
+     held; c, its brand colour; ink, whether it goes back to ink (as 7 in 10 do on the homepage); cov, its colour on the
+     ink cover. */
   var BRAND = [[237, 177, 131], [30, 85, 92], [212, 99, 110]], ON_INK = [[237, 177, 131], [159, 211, 218], [212, 99, 110]], WHITE = [255, 255, 255];
-  function scatter() {
-    var small = W < 600, C = Math.max(small ? 19 : 27, Math.sqrt(W * H / 2200)), M = Math.max(92, Math.min(140, W * 0.1)) * 0.56;
+  function scatter(most) {
+    var small = W < 600, C = Math.max(small ? 19 : 27, Math.sqrt(W * H / most)), M = Math.max(92, Math.min(140, W * 0.1)) * 0.56;
     far = Math.sqrt(W * W + H * H) / 2;
     for (var j = 0; j * C < H + C; j++) {
       for (var i = 0; i * C < W + C; i++) {
@@ -641,50 +648,125 @@
       }
     }
   }
-  function sheet(cv) {
-    var g = cv.getContext('2d');
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = 'round'; g.lineWidth = 2;
-    return g;
-  }
-  function dash(g, x, y, a, len) {
-    var hx = Math.cos(a) * len / 2, hy = Math.sin(a) * len / 2;
-    g.beginPath(); g.moveTo(x - hx, y - hy); g.lineTo(x + hx, y + hy); g.stroke();
-  }
-  function rgb(a, b, p) {
-    return 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * p) + ',' + Math.round(a[1] + (b[1] - a[1]) * p) + ',' + Math.round(a[2] + (b[2] - a[2]) * p) + ')';
-  }
-  /* lined up as far as reach, turning from their cover colours into the page's as the ink fades (p) */
-  function held(g, p) {
-    for (var i = 0; i < specks.length; i++) {
-      var s = specks[i];
-      if (s.gone) continue;
-      if (!freed) { s.k = smooth((reach - s.d) / 170); s.a = s.rest + (s.to - s.rest) * s.k; }
-      g.globalAlpha = s.mo * (0.28 + 0.72 * s.k);
-      g.strokeStyle = rgb(s.cov, s.c, p);
-      dash(g, s.x, s.y, s.a, s.ml * (0.74 + 0.26 * s.k));
+
+  /* ---------- Drawing them ---------- */
+
+  /* Two painters with the same four calls: load(), after specks change; mask(canvas), after the cut-out changes; draw(v);
+     and free(). v is the moment: t, ms since the ink started to go (-1 before); reach, how far from the mark the specks
+     have lined up; hue, 0 to 1 from their cover colours to the page's; mine, how strongly to draw the ones the homepage's
+     field has taken over; cut, how far the page is cut out of them.
+     A speck lines up as reach passes it, keeps its place until its turn (go), then falls like paper, swaying and
+     tumbling, and fades. The arithmetic is in the shader and, for machines without a graphics card, again in plain(). */
+  var VERT = 'attribute vec4 p;attribute vec4 n;attribute vec3 c0;attribute vec3 c1;attribute vec4 m;attribute vec2 w;' +
+    'uniform vec2 view;uniform float dpr;uniform float t;uniform float reach;uniform float hue;uniform float mine;' +
+    'varying vec2 dir;varying float hl;varying vec4 col;void main(){' +
+    'float k=smoothstep(0.0,1.0,(reach-p.z)/170.0),a=mix(n.x,n.y,k),al=n.z*(0.28+0.72*k)*mix(1.0,mine,n.w),age=t-m.x;vec2 q=p.xy;' +
+    'if(t>=0.0&&age>0.0){float e=min(1.0,age/400.0);' +
+    'q.y+=m.z*(age-220.0*(1.0-exp(-age/220.0)));q.x+=(sin(w.y+age*0.004)-sin(w.y))*w.x*e;a+=m.w*age*e;' +
+    'al*=1.0-smoothstep(0.0,1.0,(age/m.y-0.3)/0.7);}' +
+    'hl=p.w*(0.37+0.13*k);dir=vec2(cos(a),sin(a));col=vec4(mix(c0,c1,hue)*al,al);gl_PointSize=(hl*2.0+4.0)*dpr;' +
+    'gl_Position=al<0.004?vec4(2.0,2.0,2.0,1.0):vec4(q.x/view.x*2.0-1.0,1.0-q.y/view.y*2.0,0.0,1.0);}';
+  var FRAG = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' +
+    'varying vec2 dir;varying float hl;varying vec4 col;uniform sampler2D page;uniform vec2 px;uniform float sharp;uniform float cut;void main(){' +
+    'vec2 q=(gl_PointCoord-0.5)*(hl*2.0+4.0);float d=length(q-dir*clamp(dot(q,dir),-hl,hl));' +
+    'gl_FragColor=col*clamp((1.0-d)*sharp+0.5,0.0,1.0)*(1.0-cut*texture2D(page,vec2(gl_FragCoord.x/px.x,1.0-gl_FragCoord.y/px.y)).a);}';
+
+  function graphics() {
+    var cv = canvas(), gl = null, F = 20, count = 0, up = false, page = null, U = {}, how = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true };
+    try { gl = cv.getContext('webgl', how); } catch (e) {}
+    /* a graphics card played by the processor is slower than the plain painter, and not every browser owns up to it */
+    var card = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    if (!gl || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(card ? card.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) { layer.removeChild(cv); return null; }
+    var later = gl.getExtension('KHR_parallel_shader_compile'), prog = gl.createProgram(), buf = gl.createBuffer();
+    [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]].forEach(function (x) {
+      var sh = gl.createShader(x[0]);
+      gl.shaderSource(sh, x[1]); gl.compileShader(sh); gl.attachShader(prog, sh);
+    });
+    gl.linkProgram(prog);
+    cv.addEventListener('webglcontextlost', function () { if (!over) swap(); });
+    function ready() {   /* the shader compiles off the main thread where it can, so the page's own loading never waits for it */
+      if (up) return true;
+      if (later && !gl.getProgramParameter(prog, later.COMPLETION_STATUS_KHR)) return false;
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { swap(); return false; }
+      gl.useProgram(prog);
+      ['view', 'dpr', 't', 'reach', 'hue', 'mine', 'px', 'sharp', 'cut'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      [['p', 4, 0], ['n', 4, 4], ['c0', 3, 8], ['c1', 3, 11], ['m', 4, 14], ['w', 2, 18]].forEach(function (at) {
+        var loc = gl.getAttribLocation(prog, at[0]);
+        gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, at[1], gl.FLOAT, false, F * 4, at[2] * 4);
+      });
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (x) { gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]); });
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.uniform2f(U.view, W, H); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.sharp, dpr); gl.uniform2f(U.px, cv.width, cv.height);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
+      return (up = true);
     }
-    g.globalAlpha = 1;
+    return {
+      most: 2200,
+      load: function () {
+        var all = specks.concat(handed), data = new Float32Array(all.length * F);
+        all.forEach(function (s, i) {
+          data.set([s.x, s.y, s.d, s.ml, s.rest, s.to, s.mo, i < specks.length ? 0 : 1, s.cov[0] / 255, s.cov[1] / 255, s.cov[2] / 255,
+            s.c[0] / 255, s.c[1] / 255, s.c[2] / 255, s.go - freed, s.life, s.vt, s.sp, s.sw, s.ph], i * F);
+        });
+        count = all.length;
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      },
+      mask: function (image) { page = image; },
+      draw: function (v) {
+        if (!ready()) return;
+        if (page) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, page); page = null; }
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        ['t', 'reach', 'hue', 'mine', 'cut'].forEach(function (n) { gl.uniform1f(U[n], v[n]); });
+        gl.drawArrays(gl.POINTS, 0, count);
+      },
+      free: function () { var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); }
+    };
   }
-  /* let go: each keeps its place until its turn, then falls like paper, swaying and tumbling, and fades */
-  function falling(g, now) {
-    var left = 0;
-    for (var i = 0; i < specks.length; i++) {
-      var s = specks[i], age = now - s.go, y = s.y, x = s.x, a = s.a, al = s.mo * (0.28 + 0.72 * s.k);
-      if (s.gone) continue;
-      if (age > 0) {
-        if (age >= s.life) { s.gone = true; continue; }
+  function plain() {
+    var g = canvas().getContext('2d'), image = null;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = 'round'; g.lineWidth = 2;
+    function one(s, v, own) {
+      var k = smooth((v.reach - s.d) / 170), a = s.rest + (s.to - s.rest) * k, al = s.mo * (0.28 + 0.72 * k) * own, x = s.x, y = s.y, age = v.t - (s.go - freed);
+      if (v.t >= 0 && age > 0) {
+        var e = Math.min(1, age / 400);
         y += s.vt * (age - 220 * (1 - Math.exp(-age / 220)));
-        x += (Math.sin(s.ph + age * 0.004) - Math.sin(s.ph)) * s.sw * Math.min(1, age / 400);
-        a += s.sp * age * Math.min(1, age / 400);
+        x += (Math.sin(s.ph + age * 0.004) - Math.sin(s.ph)) * s.sw * e;
+        a += s.sp * age * e;
         al *= 1 - smooth((age / s.life - 0.3) / 0.7);
       }
-      left++;
-      g.globalAlpha = al; g.strokeStyle = s.cs || (s.cs = rgb(s.c, s.c, 0));
-      dash(g, x, y, a, s.ml * (0.74 + 0.26 * s.k));
+      if (al < 0.004) return;
+      var h = s.ml * (0.37 + 0.13 * k), dx = Math.cos(a) * h, dy = Math.sin(a) * h;
+      g.globalAlpha = al;
+      g.strokeStyle = 'rgb(' + [0, 1, 2].map(function (i) { return Math.round(s.cov[i] + (s.c[i] - s.cov[i]) * v.hue); }) + ')';
+      g.beginPath(); g.moveTo(x - dx, y - dy); g.lineTo(x + dx, y + dy); g.stroke();
     }
-    g.globalAlpha = 1;
-    return left;
+    return {
+      most: 1000, slow: true,
+      load: function () {},
+      mask: function (m) { image = m; },
+      draw: function (v) {
+        g.clearRect(0, 0, W, H);
+        specks.forEach(function (s) { one(s, v, 1); });
+        if (v.mine > 0) handed.forEach(function (s) { one(s, v, v.mine); });
+        g.globalAlpha = 1;
+        if (image) cut(g, v.cut);
+      },
+      free: function () {}
+    };
+  }
+  function canvas() {
+    var cv = document.createElement('canvas');
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    layer.appendChild(cv);
+    return cv;
+  }
+  function swap() {   /* the graphics card let us down part-way: carry on with the plain painter, same specks, same places */
+    layer.removeChild(layer.lastChild);
+    paint = plain();
+    if (mask) paint.mask(mask.canvas);
   }
 
   /* ---------- How much of the page is ready, 0 to 1 ---------- */
@@ -718,7 +800,10 @@
 
   /* when each speck is let go, in ms from now: the magnet weakens from the outside in */
   function release(now, first, across, loose) {
-    specks.forEach(function (s) { s.go = now + first + across * Math.max(0, 1 - s.d / far) + Math.random() * loose; });
+    specks.forEach(function (s) {
+      s.go = now + first + across * Math.max(0, 1 - s.d / far) + Math.random() * loose;
+      s.k = smooth((reach - s.d) / 170); s.a = s.rest + (s.to - s.rest) * s.k;
+    });
   }
   function reveal(now, hurry) {
     if (freed) return;
@@ -744,64 +829,62 @@
       } });
       home = !document.dispatchEvent(ask);
     } catch (e) { home = false; }
-    if (home) {
-      var div = document.createElement('div');
-      div.className = 'bh-intro-layer bh-intro-under'; div.setAttribute('aria-hidden', 'true');
-      div.appendChild(document.createElement('canvas'));
-      document.body.insertBefore(div, document.body.firstChild);
-      under = sheet(div.firstChild);
-      gather(); refresh(now);
-    } else if (hurry) specks.length = 0;   /* in a hurry elsewhere: they go with the cover */
+    if (!home && hurry) specks.length = 0;   /* in a hurry elsewhere: they go with the cover */
     else {
-      grounds(); gather(); refresh(now);
-      EVENTS.concat('scroll').forEach(function (n) { window.addEventListener(n, drop, { passive: true, once: true }); });
+      if (!known) gather();
+      if (!home) {
+        grounds();
+        EVENTS.concat('scroll').forEach(function (n) { window.addEventListener(n, drop, { passive: true, once: true }); });
+      }
+      refresh(now);
     }
+    last = specks.reduce(function (m, s) { return Math.max(m, s.go + s.life - freed); }, 0);
+    paint.load();
+    if (sized) drop();
     doc.classList.remove('bh-intro-hold');   /* the hero's highlight and the street trees can go */
   }
-  var handed = [], dropped = 0;
+  var handed = [], dropped = 0, last = 0, sized = false;   /* last: when the last speck will have faded, in ms from freed */
   /* the specks still falling fade at once: scrolling or clicking on a page where they lie over it, or Pause motion */
   function drop() { if (freed && !dropped) dropped = performance.now(); }
+  /* and when the window changes width, as nothing is where the pattern was made to fit any more */
+  function fit() { if (layer && layer.clientWidth !== W) { sized = true; drop(); } }
   function skip() {   /* any key, click, tap or wheel: let go at once */
     if (over || freed) return;
     if (!running) { end(); return; }
     reveal(performance.now(), true);
   }
 
-  /* Pages without a field: what each speck lies on decides its colours */
+  /* Pages without a field: what each speck lies on decides its colours. plates are the page's solid panels in order, so
+     the last one a speck is on is the one that shows. */
   function grounds() {
-    var known = [], sets = [], DARK = [[237, 177, 131], [159, 211, 218], [255, 255, 255]];
-    function dark(el) {
-      for (; el && el !== doc; el = el.parentElement) {
-        var at = known.indexOf(el);
-        if (at > -1) return sets[at];
-        var m = /rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(el).backgroundColor);
-        if (m && (m[4] === undefined || +m[4] > 0.6)) {
-          known.push(el); sets.push(0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3] < 140);
-          return sets[sets.length - 1];
-        }
+    var DARK = [[237, 177, 131], [159, 211, 218], [255, 255, 255]];
+    specks.forEach(function (s) {
+      for (var i = plates.length - 1; i >= 0; i--) {
+        var b = plates[i];
+        if (s.x >= b[0] && s.x < b[2] && s.y >= b[1] && s.y < b[3]) { if (b[4]) s.c = DARK[BRAND.indexOf(s.c)]; return; }
       }
-      return false;
-    }
-    specks.forEach(function (s) { if (dark(document.elementFromPoint(s.x, s.y))) s.c = DARK[BRAND.indexOf(s.c)]; });
+    });
   }
 
   /* ---------- The cut-out: everything on the page that the pattern lies behind ---------- */
 
-  /* parts: what is on or just below the screen, found once (computed styles are the slow bit). Each is { n } for a run
-     of text (lh its line height), or { el, box, r, top, right, bottom, left } for something with a face of its own (box, with corner radius r)
-     or only a rule along some of its sides. Plates as wide as the page are ground, not elements, except on the homepage,
-     where they do cover the field. */
-  var parts = [], trees = [], shape = null, crowns = null, spots = [], cutAt = -1e4, cutY = 0, SOLID = /^(IMG|VIDEO|IFRAME|BUTTON|INPUT|SELECT|TEXTAREA|CANVAS|svg)$/;
+  /* parts: what is on or just below the screen, found once, just before the ink goes (computed styles are the slow bit).
+     Each is { n, lh } for a run of text and its line height, or { el, box, r, top, right, bottom, left } for something with
+     a face of its own (box, with corner radius r) or only a rule along some of its sides. Plates as wide as the page are
+     ground, not elements, except on the homepage, where they do cover the field. */
+  var parts = [], trees = [], plates = [], known = false, mask = null, shape = null, woods = [], cutAt = 0, cutY = -1, bare = false;
+  var SOLID = /^(IMG|VIDEO|IFRAME|BUTTON|INPUT|SELECT|TEXTAREA|CANVAS|svg)$/;
   function alpha(c) { var m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return c === 'transparent' ? 0 : 1; m = m[1].split(','); return m.length > 3 ? +m[3] : 1; }
   function ground(el) {   /* the colour an element stands on: a panel in the same colour has no edge to hide behind */
     while ((el = el.parentElement)) { var c = getComputedStyle(el).backgroundColor; if (alpha(c) > 0.6) return c; }
     return '';
   }
   function gather() {
-    parts = []; trees = []; cutAt = -1e4;
+    var field = !!document.querySelector('.speck-field');
+    known = true;
     var walk = document.createTreeWalker(document.body, 5, { acceptNode: function (n) {
       if (n.nodeType === 3) return /\S/.test(n.nodeValue) ? 1 : 3;
-      if (n === layer || (under && n === under.canvas.parentNode) || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|svg)$/.test(n.parentNode.nodeName)) return 2;
+      if (n === layer || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|svg)$/.test(n.parentNode.nodeName)) return 2;
       if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(n.nodeName)) return 2;
       return 1;
     } }), n;
@@ -811,23 +894,44 @@
       var q = n.getBoundingClientRect();
       if (q.width < 1 || q.height < 1 || q.bottom < 0 || q.top > 2 * H) continue;
       var c = getComputedStyle(n), wide = q.width > W * 0.97, p = { el: n, box: false, r: parseFloat(c.borderTopLeftRadius) || 0 }, sides = 0, face = alpha(c.backgroundColor);
+      if (face > 0.6 && !field && (!n.checkVisibility || n.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) {
+        var v = /([\d.]+), ([\d.]+), ([\d.]+)/.exec(c.backgroundColor);
+        if (v) plates.push([q.left, q.top, q.right, q.bottom, 0.2126 * v[1] + 0.7152 * v[2] + 0.0722 * v[3] < 140]);
+      }
       ['top', 'right', 'bottom', 'left'].forEach(function (k) {
         var K = k.charAt(0).toUpperCase() + k.slice(1), w = c['border' + K + 'Style'] === 'none' ? 0 : parseFloat(c['border' + K + 'Width']);
         if (w && alpha(c['border' + K + 'Color']) > 0.02) { p[k] = w; sides++; }
       });
-      p.box = SOLID.test(n.nodeName) || n.nodeName === 'NAV' && n.classList.contains('nav') ||
-        (wide ? home && face > 0.9 : face > 0.02 && (home || c.backgroundColor !== ground(n)) || c.backgroundImage !== 'none' || sides === 4);
+      p.open = n.classList.contains('marquee');   /* its words move, so the whole strip is cut out rather than each word */
+      p.box = p.open || SOLID.test(n.nodeName) || n.nodeName === 'NAV' && n.classList.contains('nav') ||
+        (wide ? field && face > 0.9 : face > 0.02 && (field || c.backgroundColor !== ground(n)) || c.backgroundImage !== 'none' || sides === 4);
       if (p.box || (sides && !wide)) parts.push(p);
     }
   }
-  function refresh(now) {   /* redrawn while the trees grow or the page scrolls, up to 10 times a second */
-    if (shape && now - cutAt < 100 && cutY === window.scrollY) return;
-    cutAt = now; cutY = window.scrollY;
-    /* every face, rule and line of text in one path: all wound one way, so it fills as their union */
+  /* The cut-out is one image, solid where the page has something. It is made again when the page scrolls, once the ink has
+     gone, and ten times a second while the trees grow; at any other time this does nothing. */
+  function refresh(now) {
+    var clear = now - freed > fade, moved = !mask || cutY !== window.scrollY || bare !== clear;
+    if (!moved && !(trees.length && now - freed < 2000 && now - cutAt >= 100)) return;
+    if (!mask) { mask = document.createElement('canvas').getContext('2d'); mask.canvas.width = W; mask.canvas.height = H; }
+    cutAt = now; cutY = window.scrollY; bare = clear;
+    if (moved) outline(clear);
+    mask.clearRect(0, 0, W, H); mask.fill(shape);
+    /* the trees, a few px fatter than drawn, so the specks stop short of the branches instead of filling the gaps */
+    woods = [];
+    trees.forEach(function (cv) {
+      var q = cv.getBoundingClientRect(), x = Math.max(0, Math.floor(q.left) - 4), y = Math.max(0, Math.floor(q.top) - 4);
+      if (!cv.width || !q.width || q.bottom <= 0 || q.top >= H) return;
+      [[0, 0], [-4, -4], [4, -4], [-4, 4], [4, 4]].forEach(function (o) { mask.drawImage(cv, q.left + o[0], q.top + o[1], q.width, q.height); });
+      woods.push([x, y, Math.min(W, Math.ceil(q.right) + 4) - x, Math.min(H, Math.ceil(q.bottom) + 4) - y]);
+    });
+    paint.mask(mask.canvas);
+  }
+  function outline(clear) {   /* every face, rule and line of text in one path: all wound one way, so it fills as their union */
     var g = shape = new Path2D(), rg = document.createRange();
     parts.forEach(function (p) {
       var el = p.el || p.n.parentElement;
-      if (p.box && home && now - freed > fade) return;   /* the ink has gone: solid things on the homepage hide the field themselves */
+      if (p.box && !p.open && home && clear) return;   /* the ink has gone: solid things on the homepage hide the field themselves */
       if (!el || el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
       if (p.n) { rg.selectNodeContents(p.n); var t = rg.getBoundingClientRect(); if (!t.width || t.bottom <= 0 || t.top >= H) return; }
       [].forEach.call((p.n ? rg : p.el).getClientRects(), function (q) {
@@ -842,23 +946,15 @@
         }
       });
     });
-    /* the trees, a few px fatter than drawn, so the specks stop short of the branches instead of filling the gaps */
-    spots = [];
-    trees.forEach(function (cv) {
-      var q = cv.getBoundingClientRect(), x = Math.max(0, Math.floor(q.left - 4)), y = Math.max(0, Math.floor(q.top - 4));
-      var w = Math.min(W, Math.ceil(q.right + 4)) - x, h = Math.min(H, Math.ceil(q.bottom + 4)) - y;
-      if (!cv.width || !q.width || w <= 0 || h <= 0) return;
-      if (!crowns) { crowns = document.createElement('canvas').getContext('2d'); crowns.canvas.width = W; crowns.canvas.height = H; }
-      crowns.clearRect(x, y, w, h);
-      [[0, 0], [-4, -4], [4, -4], [-4, 4], [4, 4]].forEach(function (o) { crowns.drawImage(cv, q.left + o[0], q.top + o[1], q.width, q.height); });
-      spots.push([x, y, w, h]);
-    });
   }
   function cut(g, p) {
-    if (!shape || p <= 0) return;
-    g.save(); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = Math.min(1, p); g.fillStyle = '#000';
-    g.fill(shape);
-    spots.forEach(function (s) { g.drawImage(crowns.canvas, s[0], s[1], s[2], s[3], s[0], s[1], s[2], s[3]); });
+    if (!mask || p <= 0) return;
+    g.save(); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = Math.min(1, p);
+    if (!paint.slow) g.drawImage(mask.canvas, 0, 0, W, H);
+    else {   /* without a graphics card a picture the size of the screen is the dear bit: only the parts that hold trees */
+      g.fill(shape);
+      woods.forEach(function (r) { g.drawImage(mask.canvas, r[0], r[1], r[2], r[3], r[0], r[1], r[2], r[3]); });
+    }
     g.restore();
   }
   /* the homepage's field cuts itself with this until its specks are back to normal. False once there is no more to do. */
@@ -885,29 +981,22 @@
       if (t0 === null) { t0 = prev = now; }
       var dt = Math.min(50, now - prev); prev = now;
       if (!freed) {
-        if (follow(now - t0, dt)) { if (!set) set = now; if (now - set >= REST && now - t0 >= DRAWN) reveal(now); }
-        top.clearRect(0, 0, W, H); held(top, 0);
-        if (!freed) return;
+        if (follow(now - t0, dt)) {
+          if (!set) set = now;
+          else if (!known) gather();   /* in the pause, so the frame in which the ink starts to go has less to do */
+          if (now - set >= REST && now - t0 >= DRAWN) reveal(now);
+        }
+        if (!freed) { paint.draw({ t: -1, reach: reach, hue: 0, mine: 1, cut: 0 }); return; }
       }
-      var p = Math.max(0, (now - freed) / fade), q = smooth(p), left = 0;
-      if (p < 1) {
-        cover.style.opacity = 1 - q; logo.style.opacity = 1 - smooth(p * 2.4);
-        top.clearRect(0, 0, W, H);
-        if (home) {
-          /* the same specks lie in the page behind it already, so this layer turns their colour and then lets
-             theirs show. What is on the page is cut out of it before the ink is thin enough to see any of it. */
-          var all = specks; specks = all.concat(handed); held(top, smooth(p / 0.55)); specks = all;
-          refresh(now); cut(top, smooth(p / 0.35));
-          top.canvas.style.opacity = 1 - smooth((p - 0.55) / 0.45);
-        } else { held(top, q); if (specks.length) { refresh(now); cut(top, smooth(p / 0.35)); } }
-      } else if (cover.parentNode) { layer.removeChild(cover); if (home) layer.removeChild(top.canvas); }
-      var g = home ? under : p < 1 ? null : top;
-      if (!g) return;
-      g.clearRect(0, 0, W, H);
-      left = falling(g, now);
-      refresh(now); cut(g, 1);
-      if (dropped) { g.canvas.style.opacity = Math.max(0, 1 - (now - dropped) / 180); if (now - dropped > 180) left = 0; }
-      if (!left && p >= 1) end();
+      var t = now - freed, p = Math.min(1, t / fade), q = smooth(p);
+      refresh(now);
+      if (p < 1) { cover.style.opacity = 1 - q; logo.style.opacity = 1 - smooth(p * 2.4); }
+      else if (cover.parentNode) { layer.removeChild(cover); if (home) layer.classList.add('bh-intro-under'); }
+      /* What is on the page is cut out of the pattern before the ink is thin enough to see any of it. On the homepage the
+         field's own specks lie in the page behind already, so here they turn their colour, then give way to those. */
+      paint.draw({ t: t, reach: reach, hue: home ? smooth(p / 0.55) : q, mine: 1 - smooth((p - 0.55) / 0.45), cut: smooth(p / 0.35) });
+      if (dropped) layer.lastChild.style.opacity = Math.max(0, 1 - (now - dropped) / 180);
+      if (p >= 1 && (t > last || (dropped && now - dropped > 180))) end();
     }
     requestAnimationFrame(frame);
   }
@@ -931,7 +1020,7 @@
       '<g transform="scale(.7)" stroke-width="5"><circle class="bh-i-ring" r="64.3" transform="rotate(-90)"/>' +
       '<g transform="translate(-5.5 -14)"><circle class="bh-i-dot" cy="-28.45" r="6"/>' +
       '<path class="bh-i-jm" stroke-width="10" d="M-28 34V44A14 14 0 0 0 0 44V0A11 11 0 0 1 22 0V20M22 0A11 11 0 0 1 44 0V20"/>' +
-      '</g></g></svg></div><canvas></canvas>';
+      '</g></g></svg></div>';
     cover = layer.firstChild; logo = cover.firstChild;
     /* the strokes start undrawn: a dash as long as the stroke, pushed off by its own length */
     [['.bh-i-ring', 404.01], ['.bh-i-jm', 207.1]].forEach(function (s) {
@@ -945,8 +1034,9 @@
     doc.classList.add('bh-intro-in');
     /* the layer's own size, not the window's: a scroll bar takes some of the window */
     W = layer.clientWidth || window.innerWidth; H = layer.clientHeight || window.innerHeight; dpr = Math.min(window.devicePixelRatio || 1, 2);
-    top = sheet(layer.lastChild);
-    scatter(); held(top, 0);
+    paint = graphics() || plain();
+    scatter(paint.most); paint.load(); paint.draw({ t: -1, reach: 0, hue: 0, mine: 1, cut: 0 });
+    window.addEventListener('resize', fit);
     document.addEventListener('visibilitychange', wake);
     document.addEventListener('prerenderingchange', wake);
     if (!hidden()) play();

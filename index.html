@@ -753,18 +753,21 @@
       SPIN *= 0.99; if (SPIN < 0.005) SPIN = 0;
       var rk = 1 - 0.45 * CH, rout = ROUT * (1 + 0.35 * CH), sk = (1 + 1.5 * CH) * (1 + SPIN);
       if (comet) moveComet();
+      /* The drift steps once a frame. Coming off the intro's magnet a speck steps by the clock instead (dt, 1 at 60 frames
+         a second), so the fall looks the same on every screen, and eases into the usual step as it settles. */
+      var dt = Math.min(3, Math.max(0.2, (t - lastT) * 60)); lastT = t;
       for (var i = 0; i < dots.length; i++) {
-        var d = dots[i], w = 0;
+        var d = dots[i], w = 0, st = d.mag ? 1 + (dt - 1) * Math.min(1, d.mag * 4) : 1;
         if (d.hold) {   /* still where the intro's magnet left it, until its turn comes or the pointer's ring reaches it */
           var near = P.k > 0.05 && Math.abs(d.x - P.x) < R * 1.6 && Math.abs(d.y - P.y) < R * 1.6;
           if (!near && !d.bt && t * 1000 < d.hold) continue;
           if (!near && !d.bt) { d.vy = 0.5 + Math.random() * 1.1; d.vx = (Math.random() - 0.5) * 0.6; }   /* it drops a little, then the drift has it */
           d.hold = 0;
         }
-        if (d.mag) d.mag = d.mag < 0.01 ? 0 : d.mag * 0.955;
+        if (d.mag) d.mag = d.mag < 0.01 ? 0 : d.mag * Math.pow(0.955, dt);
         /* free drift: ease towards a slow upward float with a gentle sideways sway */
-        d.vx += (Math.sin(t * 0.4 + d.ph) * 0.12 - d.vx) * 0.03;
-        d.vy += (-d.up - d.vy) * 0.03;
+        d.vx += (Math.sin(t * 0.4 + d.ph) * 0.12 - d.vx) * 0.03 * st;
+        d.vy += (-d.up - d.vy) * 0.03 * st;
         if (d.bt) {
           /* burst speck: free flight first, then a spring back to the ring with damping that grows as it
              arrives; it keeps its colour while it is out. Specks that were not flung skip all of this. */
@@ -790,7 +793,7 @@
             if (rw > w) w = rw;
           }
         }
-        d.x += d.vx; d.y += d.vy; d.a += d.va;
+        d.x += d.vx * st; d.y += d.vy * st; d.a += d.va * st;
         d.inf += (w - d.inf) * 0.1;
         if (d.y < -12 || d.y > H + 60) { d.x = Math.random() * W; d.y = H + 12; d.vx = 0; d.vy = -d.up; d.inf = 0; d.bt = 0; }
         if (d.x < -12) { d.x += W + 24; d.bt = 0; } else if (d.x > W + 12) { d.x -= W + 24; d.bt = 0; }
@@ -862,7 +865,7 @@
        as its cover fades. This field's own specks have not been seen yet, so they are swapped for the intro's, in the same
        places and at the same angles. Each stays put until the magnet lets it go (go), drops a little, and is carried
        off by the drift above. The intro has more specks than a field needs; it drops the rest itself. */
-    var dropRest = null, veil = null;   /* veil cuts what is on the page out of the pattern until the specks are back to normal */
+    var dropRest = null, veil = null, lastT = 0;   /* veil cuts what is on the page out of the pattern until the specks are back to normal */
     function adopt(e) {
       document.querySelectorAll('.hero > *').forEach(function (el) {
         if (el.getAnimations) el.getAnimations().forEach(function (a) { if (a.animationName === 'rise') a.finish(); });
