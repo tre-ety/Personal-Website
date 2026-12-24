@@ -152,15 +152,13 @@
   const WR_CSS = `
     #wrDialog {
       width: min(560px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0;
-      border-radius: var(--site-radius-card); background: var(--site-bg); color: var(--site-ink); overflow: hidden; cursor: default;
-      box-shadow: 0 0 0 1px var(--site-line-2), 0 24px 64px color-mix(in srgb, var(--site-ink) 30%, transparent);
+      overflow: hidden; cursor: default;
     }
-    #wrDialog::backdrop { background: color-mix(in srgb, var(--site-ink) 62%, transparent); }
     #wrDialog .pick { max-height: calc(100dvh - 32px); }
     #wrPick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 20px 0; }
     #wrPick button {
-      min-height: 48px; border-radius: var(--site-radius-pill); background: transparent; color: var(--site-ink); font-weight: 600;
-      font-size: 14px; padding: 8px 4px; box-shadow: inset 0 0 0 1px var(--site-line-strong);
+      min-height: 48px; border-radius: var(--site-radius-pill); background: var(--site-panel); color: var(--site-ink); font-weight: 600;
+      font-size: 14px; padding: 8px 4px;
     }
     #wrPick button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
     #wrBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 20px 20px; display: flex; flex-direction: column; gap: 16px; }

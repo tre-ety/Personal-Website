@@ -342,7 +342,7 @@ const LIB_CSS = `
   .lib-text q.lib-lines { font-weight: 600; }
   #libNote .set-plain { margin-left: 4px; }
   .share-more { display: flex; gap: 10px; margin-top: 10px; }
-  .share-more button { flex: 1 1 0; min-height: 48px; background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); }
+  .share-more button { flex: 1 1 0; min-height: 48px; background: var(--site-panel); color: var(--site-ink); }
   .share-more button:disabled { opacity: 0.45; cursor: default; }
   /* Phones: the extra row costs 58 px, so on shorter screens the card preview gives it up, and the side column
      scrolls rather than cutting anything off. */
@@ -350,20 +350,19 @@ const LIB_CSS = `
     .share-side { overflow-y: auto; overscroll-behavior: contain; }
   }
   @media ((max-width: 760px) or (orientation: portrait)) and (min-height: 601px) and (max-height: 860px) {
-    .share-preview canvas, #shareDialog[data-format="story"] .share-preview canvas { max-height: min(32dvh, 520px); }
+    .share-preview canvas, #shareDialog[data-format="story"] .share-preview canvas { max-height: min(32dvh - 16px, 520px); }
   }
   .share-more button:focus-visible, .lb-pick button:focus-visible, #lbBackup button:focus-visible, #lbKeys button:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
   .lb-pick { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
   .lb-pick button {
-    min-height: 48px; border-radius: var(--site-radius-pill); background: transparent; color: var(--site-ink); font-weight: 600;
-    padding: 8px 4px; line-height: 1.2; font-size: 14px; box-shadow: inset 0 0 0 1px var(--site-line-strong); overflow-wrap: anywhere;
+    min-height: 48px; border-radius: var(--site-radius-pill); background: var(--site-panel); color: var(--site-ink); font-weight: 600;
+    padding: 8px 4px; line-height: 1.2; font-size: 14px; overflow-wrap: anywhere;
   }
   .lb-pick button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   #lbBackup { display: flex; flex-wrap: wrap; gap: 8px; }
   #lbBackup button[hidden] { display: none; }
-  #lbKeys { width: min(460px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: var(--site-radius-card, 16px); background: var(--site-bg); color: var(--site-ink); }
-  #lbKeys::backdrop { background: rgba(0, 0, 0, 0.5); }
-  #lbKeys .k-body { padding: 20px 22px 22px; }
+  #lbKeys { width: min(460px, calc(100vw - 32px)); padding: 0; border: 0; overflow: hidden; }
+  #lbKeys .k-body { max-height: calc(100dvh - 32px); overflow-y: auto; padding: 20px 22px 22px; }
   #lbKeys h2 { margin: 0 0 12px; font-size: 20px; }
   #lbKeys dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0 0 16px; }
   #lbKeys dt { font-weight: 700; }

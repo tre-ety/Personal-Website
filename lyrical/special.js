@@ -166,7 +166,7 @@
 
   /* ---------- Shared layout ---------- */
   const text = (view) => (view.idx >= 0 ? view.lines[view.idx].text : '');
-  const moving = (view) => view.synced && !noMotion() && !view.reading && view.idx >= 0;
+  const moving = (view) => view.synced && !noMotion() && !behindDialog() && !view.reading && view.idx >= 0;
   /* The part of the screen under the clock (or the full-screen button), and the size the words are written at. */
   function room() {
     const H = screenH(), W = screenW();

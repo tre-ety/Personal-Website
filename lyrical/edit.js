@@ -444,10 +444,8 @@ async function edSend() {
 const ED_CSS = `
   #edDialog {
     width: min(720px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0;
-    border-radius: var(--site-radius-card); background: var(--site-bg); color: var(--site-ink); overflow: hidden; cursor: default;
-    box-shadow: 0 0 0 1px var(--site-line-2), 0 24px 64px color-mix(in srgb, var(--site-ink) 30%, transparent);
+    overflow: hidden; cursor: default;
   }
-  #edDialog::backdrop { background: color-mix(in srgb, var(--site-ink) 62%, transparent); }
   #edDialog .pick { height: calc(100dvh - 32px); }
   #edDialog [hidden] { display: none !important; }
   .ed-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 20px; display: flex; flex-direction: column; gap: 10px; }
@@ -457,12 +455,12 @@ const ED_CSS = `
   .ed-row[aria-current] { background: var(--site-panel); box-shadow: inset 0 0 0 2px var(--site-lead); }
   .ed-t {
     flex: none; width: 84px; min-height: 44px; padding: 0 8px; border-radius: var(--site-radius-pill); font-variant-numeric: tabular-nums;
-    background: transparent; color: var(--site-ink); font-weight: 600; font-size: 15px; box-shadow: inset 0 0 0 1px var(--site-line-strong);
+    background: var(--site-panel); color: var(--site-ink); font-weight: 600; font-size: 15px;
   }
   .ed-t[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .ed-x, #edArea {
     flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--site-ink);
-    background: var(--site-bg); border: 0; border-radius: var(--site-radius-chip); box-shadow: inset 0 0 0 1px var(--site-line);
+    background: var(--site-panel); border: 0; border-radius: var(--site-radius-chip); box-shadow: inset 0 0 0 1px var(--site-line);
   }
   #edArea { min-height: 50dvh; padding: 10px 12px; line-height: 1.5; resize: vertical; font-variant-numeric: tabular-nums; }
   .ed-x:focus-visible, #edArea:focus-visible, .ed-t:focus-visible, .ed-bar button:focus-visible, #edTime button:focus-visible, #edSend button:focus-visible {
@@ -470,7 +468,7 @@ const ED_CSS = `
   }
   .ed-bar { flex: none; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 20px; border-top: 1px solid var(--site-line); }
   .ed-bar button {
-    min-height: 48px; padding: 0 16px; background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); font-weight: 500;
+    min-height: 48px; padding: 0 16px; background: var(--site-panel); color: var(--site-ink); font-weight: 500;
   }
   .ed-bar button.go { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .ed-bar button:disabled, #edTime button:disabled, #edSend button:disabled { opacity: 0.45; cursor: default; }
@@ -484,13 +482,13 @@ const ED_CSS = `
   #edNext { min-height: 96px; font-size: 22px; font-weight: 700; background: var(--site-ink); color: var(--site-bg); border-radius: var(--site-radius-card); }
   #edTime .row, #edSend .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   #edTime .row button, #edSend .row button {
-    min-height: 48px; padding: 0 16px; background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); font-weight: 500;
+    min-height: 48px; padding: 0 16px; background: var(--site-panel); color: var(--site-ink); font-weight: 500;
   }
   #edSend .row button.go { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   #edTCount, #edTWarn, #edSendStatus { margin: 0; font-size: 14px; color: var(--site-ink-2); }
   @media (max-width: 600px) {
-    #edDialog { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
-    #edDialog .pick { height: 100dvh; max-height: 100dvh; }
+    #edDialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); height: calc(100dvh - 16px); border-radius: 28px; }
+    #edDialog .pick { height: 100%; max-height: none; }
     .ed-t { width: 74px; font-size: 14px; }
     .ed-bar button { padding: 0 12px; flex: 1 1 auto; }
   }

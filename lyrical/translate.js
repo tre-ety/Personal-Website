@@ -324,15 +324,15 @@ const TR_CSS = `
   .tr-pick .seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 440px) { .tr-pick .seg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* four across broke "Romanised" in two */
   .tr-pick .seg button {
-    min-height: 48px; border-radius: var(--site-radius-pill); background: transparent; color: var(--site-ink); font-weight: 600;
-    padding: 8px 4px; line-height: 1.2; box-shadow: inset 0 0 0 1px var(--site-line-strong); overflow-wrap: anywhere;
+    min-height: 48px; border-radius: var(--site-radius-pill); background: var(--site-panel); color: var(--site-ink); font-weight: 600;
+    padding: 8px 4px; line-height: 1.2; overflow-wrap: anywhere;
   }
   .tr-pick .seg button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .tr-pick .seg button:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
   .tr-pick .tr-to { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 600; color: var(--site-ink-2); }
   .tr-pick select {
     width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--site-radius-pill); font: inherit; font-size: 16px;
-    background: var(--site-bg); color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-line-strong);
+    background: var(--site-panel); color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-line-strong);
   }
   .tr-pick select:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
   .jump .tr-sub { display: block; font-size: 14px; line-height: 1.35; font-weight: 400; color: var(--site-muted); margin-top: 1px; }

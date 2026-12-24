@@ -163,17 +163,15 @@
     .my-new { min-height: 148px; }
     .my-plus {
       display: flex; align-items: center; justify-content: center; height: 100px; font-size: 40px; font-weight: 300; line-height: 1;
-      color: var(--site-ink); background: var(--site-bg); box-shadow: inset 0 0 0 1px var(--site-line-strong);
+      color: var(--site-ink); background: var(--site-panel); box-shadow: inset 0 0 0 1px var(--site-line-strong);
       border-radius: var(--site-radius-card) var(--site-radius-card) 0 0;
     }
     .my-edit svg { fill: none; }
     .my-edit svg path { stroke-linecap: round; }
     #myDialog {
       width: min(560px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0;
-      border-radius: var(--site-radius-card); background: var(--site-bg); color: var(--site-ink); overflow: hidden; cursor: default;
-      box-shadow: 0 0 0 1px var(--site-line-2), 0 24px 64px color-mix(in srgb, var(--site-ink) 30%, transparent);
+      overflow: hidden; cursor: default;
     }
-    #myDialog::backdrop { background: color-mix(in srgb, var(--site-ink) 62%, transparent); }
     #myDialog [hidden] { display: none !important; }
     #myDialog .pick { max-height: calc(100dvh - 32px); }
     .my-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 20px; display: flex; flex-direction: column; gap: 12px; }
@@ -183,7 +181,7 @@
     .my-f > span, .my-f > legend { font-weight: 600; font-size: 15px; padding: 0; }
     .my-f > legend { margin-bottom: 10px; }   /* a legend takes no part in the gap, and the picked colour's ring touched it */
     #myDialog .my-f input[type="text"], #myDialog .my-f select {
-      min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--site-ink); background: var(--site-bg);
+      min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--site-ink); background: var(--site-panel);
       border: 0; border-radius: var(--site-radius-chip); box-shadow: inset 0 0 0 1px var(--site-line-strong);
     }
     .my-sw { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -198,7 +196,7 @@
       outline: 2px solid var(--site-lead-ink); outline-offset: 2px;
     }
     .my-bar { flex: none; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 20px; border-top: 1px solid var(--site-line); }
-    .my-bar button { min-height: 48px; padding: 0 16px; background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); font-weight: 500; }
+    .my-bar button { min-height: 48px; padding: 0 16px; background: var(--site-panel); color: var(--site-ink); font-weight: 500; }
     .my-bar #mySave { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
     .my-bar p { margin: 0; flex: 1 1 100%; font-size: var(--site-t-sm); }
     .my-bar p:empty { display: none; }

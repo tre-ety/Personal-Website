@@ -65,10 +65,8 @@
   document.body.append(d);
   const css = document.createElement('style');
   css.textContent = `
-  #hoDialog { max-width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: var(--site-radius-lg, 16px);
-    background: var(--site-bg); color: var(--site-ink); box-shadow: var(--site-shadow-lg, 0 20px 60px rgba(0,0,0,.35)); }
-  #hoDialog::backdrop { background: rgba(0, 0, 0, .55); }
-  .ho-body { display: grid; gap: 12px; padding: 22px; }
+  #hoDialog { max-width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; overflow: hidden; }
+  .ho-body { display: grid; gap: 12px; padding: 22px; max-height: calc(100dvh - 32px); overflow-y: auto; }
   .ho-body h2 { margin: 0; font-size: 22px; line-height: 1.2; }
   .ho-body p { margin: 0; line-height: 1.45; }
   #hoQr { width: min(264px, 70vw); height: auto; aspect-ratio: 1; justify-self: center; image-rendering: pixelated; border-radius: 8px; }

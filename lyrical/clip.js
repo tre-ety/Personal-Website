@@ -186,7 +186,7 @@
 
   const CLIP_CSS = `
     .share-clip { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
-    .share-clip button { flex: 1 1 0; min-width: 120px; min-height: 48px; background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); }
+    .share-clip button { flex: 1 1 0; min-width: 120px; min-height: 48px; background: var(--site-panel); color: var(--site-ink); }
     .share-clip button:disabled { opacity: 0.45; cursor: default; }
     .share-clip button[hidden] { display: none; }
     .share-clip button:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }

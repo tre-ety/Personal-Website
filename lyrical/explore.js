@@ -272,8 +272,7 @@ const EX_CSS = `
   #stage { touch-action: pinch-zoom; }   /* L8: a drag on the lyrics reads ahead instead of panning the page */
   .find-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
   .find-mode button, .bv-pick button {
-    min-height: 48px; border-radius: var(--site-radius-pill); background: transparent; color: var(--site-ink); font-weight: 600;
-    box-shadow: inset 0 0 0 1px var(--site-line-strong);
+    min-height: 48px; border-radius: var(--site-radius-pill); background: var(--site-panel); color: var(--site-ink); font-weight: 600;
   }
   .find-mode button[aria-pressed="true"], .bv-pick button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .find-mode button:focus-visible, .bv-pick button:focus-visible, .ex-acts button:focus-visible, .find-queue:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
@@ -285,16 +284,14 @@ const EX_CSS = `
     min-height: 48px; padding: 0 16px; border-radius: var(--site-radius-pill); font-weight: 600; font-size: 15px;
     background: var(--site-ink); color: var(--site-bg);
   }
-  .ex-acts button.secondary, .find-queue { background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); }
+  .ex-acts button.secondary, .find-queue { background: var(--site-panel); color: var(--site-ink); }
   .find-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .find-head .q-row { flex: 1 1 auto; min-width: 0; }
   .find-queue { flex: none; padding: 0 12px; font-size: 14px; }
   #exDialog {
     width: min(620px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0;
-    border-radius: var(--site-radius-card); background: var(--site-bg); color: var(--site-ink); overflow: hidden; cursor: default;
-    box-shadow: 0 0 0 1px var(--site-line-2), 0 24px 64px color-mix(in srgb, var(--site-ink) 30%, transparent);
+    overflow: hidden; cursor: default;
   }
-  #exDialog::backdrop { background: color-mix(in srgb, var(--site-ink) 62%, transparent); }
   #exDialog .dlg { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
   #exDialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 12px 12px 20px; border-bottom: 1px solid var(--site-line); }
   #exDialog h2 { margin: 0; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
@@ -313,7 +310,7 @@ const EX_CSS = `
   #raBack {
     position: fixed; z-index: 7; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
     display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: var(--site-radius-pill);
-    background: var(--site-bg); color: var(--site-ink); font-weight: 600; font-size: 15px;
+    background: var(--site-panel); color: var(--site-ink); font-weight: 600; font-size: 15px;
     box-shadow: 0 0 0 1px var(--site-line-2), 0 8px 24px color-mix(in srgb, var(--site-ink) 25%, transparent);
   }
   #raBack[hidden] { display: none; }

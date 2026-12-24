@@ -482,10 +482,8 @@ const FND_CSS = `
   .q-head .q-acts button[hidden] { display: none; }
   #pickDialog {
     width: min(640px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0;
-    border-radius: var(--site-radius-card); background: var(--site-bg); color: var(--site-ink); overflow: hidden; cursor: default;
-    box-shadow: 0 0 0 1px var(--site-line-2), 0 24px 64px color-mix(in srgb, var(--site-ink) 30%, transparent);
+    overflow: hidden; cursor: default;
   }
-  #pickDialog::backdrop { background: color-mix(in srgb, var(--site-ink) 62%, transparent); }
   .pick { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
   .pick header {
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none;
@@ -500,7 +498,7 @@ const FND_CSS = `
   .pick .row { display: flex; gap: 8px; }
   .pick input {
     flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px; color: var(--site-ink);
-    background: var(--site-bg); border: 0; border-radius: var(--site-radius-pill); box-shadow: inset 0 0 0 1px var(--site-line-strong);
+    background: var(--site-panel); border: 0; border-radius: var(--site-radius-pill); box-shadow: inset 0 0 0 1px var(--site-line-strong);
   }
   .pick input:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 1px; }
   .pick form button { min-height: 48px; padding: 0 20px; flex: none; }
@@ -524,13 +522,13 @@ const FND_CSS = `
   .pick-row:focus-visible, .pick-foot button:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
   .pick-foot { flex: none; display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 20px 16px; border-top: 1px solid var(--site-line); }
   .pick-foot button {
-    min-height: 48px; padding: 0 18px; background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); font-weight: 500;
+    min-height: 48px; padding: 0 18px; background: var(--site-panel); color: var(--site-ink); font-weight: 500;
   }
   .pick-foot button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .pick-foot button:disabled { opacity: 0.5; cursor: default; }
   @media (max-width: 520px) {
-    #pickDialog { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
-    .pick { max-height: 100dvh; height: 100%; }
+    #pickDialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); height: calc(100dvh - 16px); border-radius: 28px; }
+    .pick { max-height: calc(100dvh - 16px); height: 100%; }
   }
 
   /* F1: What's new, a side panel like Up next */
@@ -546,12 +544,11 @@ const FND_CSS = `
   .news-list strong { display: block; font-size: 16px; font-weight: 600; color: var(--site-ink); }
   .news-list p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--site-ink-2); }
   .news-list button.small {
-    margin-top: 10px; min-height: 44px; padding: 0 16px; font-size: 14px; background: transparent; color: var(--site-ink);
-    box-shadow: inset 0 0 0 1px var(--site-ink);
+    margin-top: 10px; min-height: 44px; padding: 0 16px; font-size: 14px; background: var(--site-panel); color: var(--site-ink);
   }
   .news-open { margin-top: 22px; }
   .news-open button {
-    min-height: 48px; padding: 0 18px; background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); font-weight: 500;
+    min-height: 48px; padding: 0 18px; background: var(--site-panel); color: var(--site-ink); font-weight: 500;
   }
 
   /* F2: Most used and Not tried yet, at the top of Styles and Fonts */
@@ -560,8 +557,8 @@ const FND_CSS = `
   .tile-name .used-t { font-weight: 400; color: var(--site-muted); }
   .untried { display: flex; flex-wrap: wrap; gap: 8px; }
   .untried button {
-    min-height: 44px; padding: 0 14px; border-radius: var(--site-radius-pill); background: transparent; color: var(--site-ink);
-    font-size: 14px; font-weight: 500; box-shadow: inset 0 0 0 1px var(--site-line-strong);
+    min-height: 44px; padding: 0 14px; border-radius: var(--site-radius-pill); background: var(--site-panel); color: var(--site-ink);
+    font-size: 14px; font-weight: 500;
   }
   .untried button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
 

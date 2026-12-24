@@ -532,8 +532,8 @@ const LK_CSS = `
   #setSheet .lk-sec h4 { margin: 16px 0 8px; font-size: 15px; font-weight: 600; color: var(--site-ink); }
   .lk-pick { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
   .lk-pick button {
-    min-height: 48px; border-radius: var(--site-radius-pill); background: transparent; color: var(--site-ink); font-weight: 600;
-    padding: 8px 4px; line-height: 1.2; font-size: 14px; box-shadow: inset 0 0 0 1px var(--site-line-strong); overflow-wrap: anywhere;
+    min-height: 48px; border-radius: var(--site-radius-pill); background: var(--site-panel); color: var(--site-ink); font-weight: 600;
+    padding: 8px 4px; line-height: 1.2; font-size: 14px; overflow-wrap: anywhere;
   }
   .lk-pick button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .lk-pick button:focus-visible, #lkPresets button:focus-visible, .lk-form select:focus-visible, .lk-form input:focus-visible, #lkSave:focus-visible, #lkClear:focus-visible {
@@ -550,7 +550,7 @@ const LK_CSS = `
   .lk-form label { display: grid; gap: 4px; font-size: 14px; color: var(--site-muted); }
   .lk-form label.wide { grid-column: 1 / -1; }
   .lk-form input, .lk-form select {
-    min-height: 48px; padding: 0 12px; font: inherit; color: var(--site-ink); background: var(--site-bg);
+    min-height: 48px; padding: 0 12px; font: inherit; color: var(--site-ink); background: var(--site-panel);
     border: 1px solid var(--site-line-strong); border-radius: var(--site-radius-chip);
   }
   #lkSave { grid-column: 1 / -1; }

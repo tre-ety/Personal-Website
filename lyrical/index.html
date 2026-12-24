@@ -119,7 +119,7 @@
   }
   [data-style="notebook"] {
     --bg: #FBF6E9; --fg: #1B3A8C;
-    --surface: linear-gradient(to right, transparent calc(7cqw - 1px), #E59A9A calc(7cqw - 1px), #E59A9A calc(7cqw + 1px), transparent calc(7cqw + 1px)),
+    --margin-x: calc((100vw - var(--panel-right, 0px)) * 0.07); --surface: linear-gradient(to right, transparent calc(var(--margin-x) - 1px), #E59A9A calc(var(--margin-x) - 1px), #E59A9A calc(var(--margin-x) + 1px), transparent calc(var(--margin-x) + 1px)),
                repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--rule) - 2px), #B7C6E4 calc(var(--rule) - 2px), #B7C6E4 var(--rule));
     --cur: #16307A; --ctx: rgba(27, 58, 140, 0.7); --ctx-far: rgba(27, 58, 140, 0.64);
   }
@@ -453,10 +453,10 @@
     z-index: 0; overflow: hidden; container: screen / size; contain: strict;
   }
   /* The style's background, behind the lyrics area. It does not give up the controls' height, so it shows on every side
-     of the floating controls card (24 Dec). Same width as #screen, so cqw and the ruled lines still meet the words. */
+     of the floating controls and carries on behind the glass panels (24 Dec). Anything here that has to line up with
+     the words measures the lyrics area, not this box: 100vw less --panel-right (Notebook's margin, Duo's join). */
   #ground {
-    position: fixed; top: 0; left: 0; right: var(--panel-right, 0px); bottom: var(--panel-bottom, 0px);
-    z-index: 0; overflow: hidden; container: ground / size; contain: strict;
+    position: fixed; inset: 0; z-index: 0; overflow: hidden; container: ground / size; contain: strict;
   }
   html.has-art #ground { background: var(--art-bg, #0D0B0A); }   /* the album-art screen covers the style's background */
   html.has-art #backdrop { visibility: hidden; }
@@ -469,6 +469,7 @@
     animation: aurora-drift 48s ease-in-out infinite alternate;
     will-change: transform;
   }
+  html:has(dialog[open]) #backdrop { animation-play-state: paused !important; }   /* see behindDialog() in lyrical.js */
   @keyframes aurora-drift {
     0%   { transform: translate3d(-6%, -4%, 0) rotate(-6deg) scale(1.02); }
     50%  { transform: translate3d(5%, 3%, 0) rotate(4deg) scale(1.08); }
@@ -627,11 +628,11 @@
     & .duo-panel { padding: 7cqh 7cqw; }
     & .duo-panel.cur { padding-top: max(7cqh, 80px); }
   }
-  /* Styles that paint their own full-screen colours on the stage: the same colours in the strip beside and under the
-     floating controls card (Colour block sets --block-bg with each block). */
+  /* Styles that paint their own full-screen colours on the stage: the same colours behind the floating bar and panels
+     (Colour block sets --block-bg with each block; Duo's join stays at the middle of the lyrics area). */
   html[data-style="duo"]:has(.duo-panel) #ground::after, html[data-style="block"]:has(.cblock) #ground::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--hud-h, 0px);
-    background: linear-gradient(to right, var(--duo-bg, #0D0B0A) 50%, #FBFBFA 50%);
+    content: ""; position: absolute; inset: 0; --join: calc((100vw - var(--panel-right, 0px)) / 2);
+    background: linear-gradient(to right, var(--duo-bg, #0D0B0A) var(--join), #FBFBFA var(--join));
   }
   html[data-style="block"]:has(.cblock) #ground::after { background: var(--block-bg); }
   html.screen-portrait[data-style="duo"]:has(.duo-panel) #ground::after { background: #FBFBFA; }
@@ -1147,7 +1148,7 @@
   }
   #setup[hidden] { display: none; }
   #setup ::selection { background: var(--site-lead); color: var(--site-on-lead); }
-  #setup .card { display: block; position: relative; z-index: 1; width: min(640px, 100%); }   /* block: the favourite cards' .card rule below is a flex row */
+  #setup .card { display: block; position: relative; z-index: 1; width: min(704px, 100%); padding: clamp(22px, 4vw, 36px); border-radius: 36px; --tint: var(--g-thin); --blur: 2px; }   /* thin, so the specks show through it, softened */   /* block: the favourite cards' .card rule below is a flex row */
   /* The homepage's speck field ("confetti") behind the card, drawn by specks.js; never takes a tap. */
   #setup .speck-field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
   #setup .card h1 {
@@ -1158,7 +1159,7 @@
   #setup .card label, #setup .card .as-label { display: block; font-weight: 600; margin: 20px 0 6px; font-size: var(--site-t-sm); line-height: 1.4; color: var(--site-ink-2); }
   #setup .card input, #setup .card code {
     width: 100%; display: block; padding: 12px 14px; border-radius: var(--site-radius-pill);
-    border: 1px solid var(--site-line-strong); background: #fff; color: var(--site-ink); font-size: 16px;
+    border: 1px solid var(--site-line-strong); background: color-mix(in srgb, var(--site-bg) 72%, transparent); color: var(--site-ink); font-size: 16px;
     font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all;
   }
   #setup .card code { background: var(--site-panel); }
@@ -1166,72 +1167,101 @@
   #setup .card input:focus-visible { border-color: var(--site-lead); }
   .row { display: flex; gap: 10px; align-items: stretch; }
   .row code { flex: 1; }
-  /* Buttons as on the site: ink with paper text, small square corners, weight 500. .secondary is the ink outline. */
+  /* Buttons as on the site: ink with paper text, weight 500; .secondary is a faint fill. On glass they are capsules. */
   button {
     font: inherit; font-weight: 500; font-size: 16px; border: 0; border-radius: var(--site-radius-pill);
     padding: 12px 22px; background: var(--site-ink); color: var(--site-bg); cursor: pointer;
   }
-  button.secondary { background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); }
+  button.secondary { background: var(--site-panel); color: var(--site-ink); }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
-  #setup button.secondary { background: var(--site-bg); }   /* solid, so no speck crosses a label */
   .actions { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
   .actions button { min-height: 44px; }   /* 20 Dec: the set-up buttons were 43 px tall */
   .error { color: var(--site-plum-ink); min-height: 1.4em; margin-top: 12px; font-size: 15px; }
+  .error:empty { min-height: 0; margin: 0; }
 
-  /* Controls bar (12 Dec; floating since 24 Dec, glass since later that day: Miguel asked for the look of Apple's
-     Liquid Glass bars). Shown for a few seconds after a tap. It floats --float px clear of the window's edges (or the
-     safe area) and of the side panel, no wider than the site's shell. The lyrics area gives up the bar's height and the
-     gap under it (--hud-h) while it shows, so it never covers a line.
-     The glass: what is behind is blurred, made richer and pulled towards the middle of the brightness range, then
-     tinted, so the bar takes the style's colours and its words still read on anything (4.5:1 even if the tone below is
-     the wrong one for part of the background). hudTone() in lyrical.js sets data-tone from the background: dark glass
-     with paper-coloured controls, or light glass with ink ones. As in Apple's 2026 version the edge is a darker line
-     with a bright highlight inside it, and there are no outlined buttons: shared capsules hold the buttons. */
-  #hud {
-    --float: 16px;
-    --g-ink: var(--site-bg); --g-on: var(--site-ink);
+  /* ---------- The glass (24 Dec: Miguel asked for Apple's Liquid Glass on the bar, then on the whole interface) ----------
+     Every control surface is the same material: the controls bar, the side panels (.sheet), the dialogs, the messages,
+     the full-screen button and the set-up card. What is behind is blurred, made richer and pulled towards the middle of
+     the brightness range, then tinted, so a surface takes the style's colours and its words still read on anything
+     (4.5:1 on any background at all: run glasscheck.py worst after changing a number here). glassTone() in lyrical.js
+     sets data-tone from the background: dark glass with paper-coloured controls, or light glass with ink ones. As in
+     Apple's 2026 version the edge is a darker line with a bright highlight inside it. The lyrics are never glass.
+     Inside a surface the --site-* tokens mean their glass versions, so the rules for what is in it stay as they are:
+     --site-ink is the text colour of the tone, --site-panel a faint fill, --site-lead a teal that shows on it. */
+  :root {
+    --raw-paper: var(--site-bg); --raw-ink: var(--site-ink);   /* the site's own two, also inside a surface */
+    --g-ink: var(--raw-paper); --g-on: var(--raw-ink);
     --g-soft: color-mix(in srgb, var(--g-ink) 88%, transparent);
     --g-fill: color-mix(in srgb, var(--g-ink) 9%, transparent);
     --g-press: color-mix(in srgb, var(--g-ink) 24%, transparent);
-    --g-base: color-mix(in srgb, var(--site-bg) 21%, var(--site-ink));
-    --g-tint: color-mix(in srgb, var(--g-base) 40%, transparent);
-    --g-level: saturate(2.3) brightness(0.5);
-    --g-shine: 62%; --g-rim: 55%;
+    --g-base: color-mix(in srgb, var(--raw-paper) 21%, var(--raw-ink));
+    --g-thin: 40%; --g-thick: 62%;   /* how strong the tint is: the bar and small parts; panels and dialogs, which hold more text */
+    --g-level: saturate(2.3) brightness(0.5); --g-dim: 50%;
+    --g-shine: 62%; --g-rim: 55%; --g-scheme: dark;
+    /* the accents: the fill, what is on it, and the two as words */
+    --g-lead: var(--site-lead-light); --g-on-lead: var(--raw-ink); --g-lead-ink: color-mix(in srgb, var(--site-lead-light) 70%, var(--raw-paper));
+    --g-warn: color-mix(in srgb, var(--site-plum) 32%, var(--raw-paper));
+  }
+  html[data-tone="light"] {
+    --g-ink: var(--raw-ink); --g-on: var(--raw-paper);
+    --g-fill: color-mix(in srgb, var(--g-ink) 8%, transparent);
+    --g-press: color-mix(in srgb, var(--g-ink) 18%, transparent);
+    --g-base: var(--raw-paper); --g-thin: 54%; --g-thick: 72%;
+    --g-level: saturate(1.8); --g-dim: 100%; --g-shine: 95%; --g-rim: 22%; --g-scheme: light;
+    --g-lead: var(--site-lead); --g-on-lead: var(--site-on-lead); --g-lead-ink: color-mix(in srgb, var(--site-lead) 70%, var(--raw-ink));
+    --g-warn: color-mix(in srgb, var(--site-plum-ink) 62%, var(--raw-ink));
+  }
+  :where(#hud, .sheet, dialog, #toast, #btnFs, #setup .card) { --tint: var(--g-thick); --blur: 16px; }   /* :where(), so a surface's own rule wins */
+  :is(#hud, .sheet, dialog, #toast, #btnFs, #setup .card) {
+    --site-bg: var(--g-on); --site-ink: var(--g-ink); --site-ink-2: var(--g-soft); --site-muted: var(--g-soft); --site-dim: var(--g-soft);
+    --site-panel: var(--g-fill); --site-panel-2: color-mix(in srgb, var(--g-ink) 14%, transparent);
+    --site-line: color-mix(in srgb, var(--g-ink) 12%, transparent); --site-line-2: color-mix(in srgb, var(--g-ink) 20%, transparent);
+    --site-line-strong: color-mix(in srgb, var(--g-ink) 58%, transparent);
+    --site-lead: var(--g-lead); --site-on-lead: var(--g-on-lead); --site-lead-ink: var(--g-lead-ink);
+    --site-lead-soft: color-mix(in srgb, var(--g-lead) 20%, transparent); --site-plum-ink: var(--g-warn);
+    --site-radius-pill: 24px; --site-radius-panel: 20px; --site-radius-card: 20px; --site-radius-chip: 8px;
+    color: var(--g-ink); color-scheme: var(--g-scheme);
+    background: color-mix(in srgb, var(--g-base) var(--tint), transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--raw-ink) var(--g-rim), transparent),
+      0 12px 36px color-mix(in srgb, var(--raw-ink) 30%, transparent),
+      inset 0 1px 14px color-mix(in srgb, var(--raw-paper) 14%, transparent);
+  }
+  :is(#hud, dialog, #toast, #btnFs, #setup .card) { -webkit-backdrop-filter: blur(var(--blur)) var(--g-level); backdrop-filter: blur(var(--blur)) var(--g-level); }   /* .sheet has its own, below */
+  /* The highlight that runs round the inside of the edge: brightest where the light falls, top left and bottom right */
+  :is(#hud, .sheet, dialog, #toast, #btnFs, #setup .card)::before {
+    content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 1.25px; pointer-events: none;
+    --shine: color-mix(in srgb, var(--raw-paper) var(--g-shine), transparent);
+    background: linear-gradient(155deg, var(--shine), color-mix(in srgb, var(--raw-paper) 14%, transparent) 32% 68%, var(--shine));
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  :is(.sheet, dialog, #setup .card) ::placeholder { color: var(--site-muted); opacity: 1; }
+  :is(.sheet, dialog, #setup .card) :is(option, optgroup) { background: var(--g-base); color: var(--g-ink); }   /* a list the browser draws */
+  dialog { border-radius: 32px; --blur: 24px; }
+  dialog::backdrop { background: color-mix(in srgb, var(--raw-ink, #0D0B0A) 34%, transparent); }   /* light enough for the glass to show what is behind */
+  /* No blur in this browser, or the person asked for less see-through or more contrast: the same surfaces, solid */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root, html[data-tone] { --g-thin: 100%; --g-thick: 100%; } }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :root, html[data-tone] { --g-thin: 100%; --g-thick: 100%; --g-soft: var(--g-ink); }
+    :is(#hud, dialog, #toast, #btnFs, #setup .card) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @media (prefers-contrast: more) { :is(#hud, .sheet, dialog, #toast, #btnFs, #setup .card) { box-shadow: 0 0 0 2px var(--g-ink); } }
+
+  /* Controls bar (12 Dec; floating and glass since 24 Dec). Shown for a few seconds after a tap. It floats --float px
+     clear of the window's edges (or the safe area) and of the side panel, no wider than the site's shell. The lyrics area
+     gives up the bar's height and the gap under it (--hud-h) while it shows, so it never covers a line. There are no
+     outlined buttons: shared capsules hold them. */
+  #hud {
+    --float: 16px; --tint: var(--g-thin); --blur: 8px;
     position: fixed; z-index: 6; bottom: max(var(--float), env(safe-area-inset-bottom));
     left: max(var(--float), env(safe-area-inset-left)); right: calc(var(--panel-right, 0px) + max(var(--float), env(safe-area-inset-right)));
     max-width: var(--site-shell); margin-inline: auto;
     display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
     grid-template-areas: "now play panels" "low low low";
-    gap: 8px 24px; padding: 12px 18px 12px; border-radius: 34px;
-    background: var(--g-tint); color: var(--g-ink); font-size: 15px; cursor: default;
-    -webkit-backdrop-filter: blur(8px) var(--g-level); backdrop-filter: blur(8px) var(--g-level);
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--site-ink) var(--g-rim), transparent),
-      0 12px 36px color-mix(in srgb, var(--site-ink) 30%, transparent),
-      inset 0 1px 14px color-mix(in srgb, var(--site-bg) 14%, transparent);
+    gap: 8px 24px; padding: 12px 18px 12px; border-radius: 34px; font-size: 15px; cursor: default;
     transition: opacity 200ms ease-out, transform 320ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
   }
-  #hud[data-tone="light"] {
-    --g-ink: var(--site-ink); --g-on: var(--site-bg);
-    --g-fill: color-mix(in srgb, var(--g-ink) 8%, transparent);
-    --g-press: color-mix(in srgb, var(--g-ink) 18%, transparent);
-    --g-base: var(--site-bg); --g-tint: color-mix(in srgb, var(--g-base) 54%, transparent);
-    --g-level: saturate(1.8); --g-shine: 95%; --g-rim: 22%;
-  }
   @starting-style { #hud { opacity: 0; transform: translateY(10px) scale(0.975); } }
-  /* The highlight that runs round the inside of the edge: brightest where the light falls, top left and bottom right */
-  #hud::before {
-    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.25px; pointer-events: none;
-    --shine: color-mix(in srgb, var(--site-bg) var(--g-shine), transparent);
-    background: linear-gradient(155deg, var(--shine), color-mix(in srgb, var(--site-bg) 14%, transparent) 32% 68%, var(--shine));
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  }
-  /* No blur in this browser, or the person asked for less see-through or more contrast: the same bar, solid */
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #hud { --g-tint: var(--g-base); } }
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    #hud { --g-tint: var(--g-base); --g-soft: var(--g-ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  }
-  @media (prefers-contrast: more) { #hud { box-shadow: 0 0 0 2px var(--g-ink); } }
   @media (prefers-reduced-motion: reduce) { #hud, #hud button { transition: none; } }
   #hud[hidden], #hud [hidden] { display: none; }
   #hud button {
@@ -1247,7 +1277,7 @@
   .dock-top { display: contents; }
   .dock-low { grid-area: low; display: flex; align-items: center; gap: 20px; min-width: 0; }
   #hudInfo { grid-area: now; display: flex; align-items: center; gap: 12px; min-width: 0; }
-  #hudArt { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; flex: none; background: var(--g-fill); }
+  #hudArt { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; flex: none; background: var(--g-fill); }
   #hudArt:not([src]) { visibility: hidden; }
   .now-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
   .now-text strong, .now-text span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1267,11 +1297,11 @@
   .timing { grid-area: timing; display: flex; align-items: center; gap: 12px; }
   .cap { font-size: var(--site-t-xs); color: var(--site-muted); font-weight: 600; padding-left: 2px; }
   #hud .cap { color: var(--g-soft); line-height: 1.25; }
-  .stepper { display: flex; align-items: center; border-radius: var(--site-radius-pill); box-shadow: inset 0 0 0 1px var(--site-ink); }
+  .stepper { display: flex; align-items: center; border-radius: var(--site-radius-pill); background: var(--site-panel); }
   .all-timing .stepper button { background: transparent; color: var(--site-ink); padding: 0 16px; font-weight: 500; }
   .all-timing .stepper button:active { background: var(--site-panel); }
   .all-timing .offset { min-width: 104px; text-align: center; font-variant-numeric: tabular-nums; color: var(--site-ink-2); font-size: 14px; }
-  #hud .stepper { flex: none; border-radius: 999px; background: var(--g-fill); box-shadow: none; }
+  #hud .stepper { flex: none; }
   #hud .stepper button { padding: 0 16px; }
   #hud .stepper button:disabled { cursor: default; }   /* nothing playing: no song to time */
   #hud .offset { min-width: 96px; text-align: center; font-variant-numeric: tabular-nums; font-size: 14px; }
@@ -1343,7 +1373,7 @@
 
   /* Style panel: a side panel (bottom panel on a portrait window) beside the lyrics, which shrink into
      the space left and show every choice live. Stays open until Done, a tap on the lyrics, or Escape. */
-  :root { --panel-w: clamp(360px, 37vw, 460px); --panel-h: clamp(300px, 52vh, 700px); }
+  :root { --panel-w: clamp(372px, 38vw, 472px); --panel-h: clamp(300px, 53vh, 710px); }
   html.panel-open { --panel-right: var(--panel-w); }
   @media (orientation: portrait) {
     html.panel-open { --panel-right: 0px; --panel-bottom: var(--panel-h); }
@@ -1353,19 +1383,34 @@
     #styleSheet { top: auto; left: 0; width: auto; height: var(--panel-h); }
   }
   #styleSheet[hidden] { display: none; }
+  /* The panels float too, 12 px clear of the edges (10 px on phones), with the style's background carrying on behind them.
+     Only that background is ever behind a panel (the lyrics give up the space), so its glass is a still copy of the
+     background, blurred once, instead of a live blur: a live one was worked out again on every frame of a scroll and
+     nearly doubled the time each frame took (4x slowdown, no graphics chip: 17 to 26 ms, Aurora 20 to 37). */
+  :is(#styleSheet, #songSheet, #findSheet, #setSheet, #newsSheet) {
+    --gt: max(12px, env(safe-area-inset-top)); --gr: max(12px, env(safe-area-inset-right)); --gb: max(12px, env(safe-area-inset-bottom)); --gl: 0px;
+    --cut: var(--gt) var(--gr) var(--gb) calc(100vw - var(--panel-w));
+    padding: var(--gt) var(--gr) var(--gb) var(--gl);
+    transition: translate 260ms cubic-bezier(0.2, 0.9, 0.3, 1), opacity 200ms ease-out;
+  }
+  :is(#styleSheet, #songSheet, #findSheet, #setSheet, #newsSheet)::before {   /* as large as the window, so it lines up with #ground, and cut to the panel */
+    content: ""; position: absolute; right: 0; bottom: 0; width: 100vw; height: 100dvh; clip-path: inset(var(--cut) round 32px); pointer-events: none;
+    background: var(--surface), var(--bg); background-position: var(--surface-pos); filter: blur(16px) var(--g-level);
+  }
+  html[data-style="aurora"] :is(#styleSheet, #songSheet, #findSheet, #setSheet, #newsSheet)::before { background-size: 160% 160%; background-position: 50% 50%; }   /* as #backdrop's inset: -30% */
+  html:is(.has-art, [data-style="duo"], [data-style="block"]) :is(#styleSheet, #songSheet, #findSheet, #setSheet, #newsSheet)::before { background: var(--behind); }
+  @starting-style { :is(#styleSheet, #songSheet, #findSheet, #setSheet, #newsSheet) { translate: 100% 0; opacity: 0; } }
   .sheet {
-    height: 100%; display: flex; flex-direction: column;
-    background: var(--site-bg); color: var(--site-ink); overflow: hidden; cursor: default;
-    border-left: 1px solid var(--site-line-2); padding-right: env(safe-area-inset-right);
-    box-shadow: -12px 0 32px color-mix(in srgb, var(--site-ink) 18%, transparent);
-    transition: translate 220ms ease-out;
+    position: relative; height: 100%; display: flex; flex-direction: column; overflow: hidden; cursor: default; border-radius: 32px;
   }
-  @starting-style { .sheet { translate: 100% 0; } }
   @media (orientation: portrait) {
-    .sheet { border-left: 0; border-top: 1px solid var(--site-line-2); padding: 0 0 env(safe-area-inset-bottom); box-shadow: 0 -12px 32px color-mix(in srgb, var(--site-ink) 18%, transparent); }
-    @starting-style { .sheet { translate: 0 100%; } }
+    :is(#styleSheet, #songSheet, #findSheet, #setSheet, #newsSheet) {
+      --gt: 0px; --gr: 10px; --gb: max(10px, env(safe-area-inset-bottom)); --gl: 10px;
+      --cut: calc(100dvh - var(--panel-h)) var(--gr) var(--gb) var(--gl);
+    }
+    @starting-style { :is(#styleSheet, #songSheet, #findSheet, #setSheet, #newsSheet) { translate: 0 100%; opacity: 0; } }
   }
-  @media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { :is(#styleSheet, #songSheet, #findSheet, #setSheet, #newsSheet) { transition: none; } }
   .sheet header {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 12px 14px 12px 20px; border-bottom: 1px solid var(--site-line);
@@ -1402,8 +1447,8 @@
   .tile:has(.own) .tile-art[data-layout="font"] { padding-top: 28px; }   /* sample clear of the badge */
   .tile .own {
     position: absolute; top: 6px; left: 6px; z-index: 1; padding: 3px 8px; border-radius: var(--site-radius-chip);
-    background: color-mix(in srgb, var(--site-ink) 86%, transparent); color: var(--site-bg); font-size: 12px; font-weight: 600;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--site-bg) 35%, transparent);
+    background: color-mix(in srgb, var(--raw-ink) 86%, transparent); color: var(--raw-paper); font-size: 12px; font-weight: 600;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--raw-paper) 35%, transparent);
   }
   .tile-art {
     --rule: 13px; --band: 4px;
@@ -1721,11 +1766,11 @@
   .card > .tile { flex: 1 1 auto; min-width: 0; }
   .fav {
     position: absolute; bottom: 0; right: 0; z-index: 1; width: 48px; height: 48px; padding: 0;
-    border-radius: var(--site-radius-card) 0 var(--site-radius-card) 0; background: none; color: var(--site-bg);
+    border-radius: var(--site-radius-card) 0 var(--site-radius-card) 0; background: none; color: var(--raw-paper);
   }
   .fav::before {
     content: ""; position: absolute; top: 11px; right: 11px; width: 26px; height: 26px; border-radius: 50%;
-    background: color-mix(in srgb, var(--site-ink) 86%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--site-bg) 60%, transparent);
+    background: color-mix(in srgb, var(--raw-ink) 86%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--raw-paper) 60%, transparent);
   }
   .fav svg {
     position: absolute; top: 15px; right: 15px; width: 18px; height: 18px;
@@ -1736,7 +1781,7 @@
   .fav:focus-visible { outline: 3px solid var(--site-lead-ink); outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--site-bg); }
   .sheet-body { overflow-anchor: none; }   /* the page keeps a starred card in place itself */
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips button { padding: 9px 15px; background: transparent; color: var(--site-ink); font-size: 17px; box-shadow: inset 0 0 0 1px var(--site-line-strong); }
+  .chips button { padding: 9px 15px; background: var(--site-panel); color: var(--site-ink); font-size: 17px; }
   .chips button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .signout { background: transparent; color: var(--site-plum-ink); box-shadow: inset 0 0 0 1px var(--site-plum-ink); min-height: 48px; padding: 10px 20px; font-size: 16px; }
 
@@ -1766,7 +1811,11 @@
   /* group chips: stay at the top of the list while scrolling */
   .jumps-bar {
     position: sticky; top: 0; z-index: 2;
-    margin: 0 -16px 0 -20px; padding: 10px 0 10px 20px; background: var(--site-bg); box-shadow: 0 1px 0 var(--site-line);
+    margin: 0 -16px 0 -20px; padding: 10px 0 10px 20px; box-shadow: 0 1px 0 var(--site-line);
+    /* The tiles go under it blurred. A glass row on a glass panel can't see what is behind the panel, so its tint is the
+       shade the panel has here: the tint over the background (--behind, from glassTone()) */
+    --shade: color-mix(in srgb, var(--g-base) var(--g-thick), color-mix(in srgb, var(--behind, var(--bg)) var(--g-dim), black));
+    background: color-mix(in srgb, var(--shade) 76%, transparent); -webkit-backdrop-filter: blur(14px) brightness(var(--g-dim)); backdrop-filter: blur(14px) brightness(var(--g-dim));
   }
   .jumps-row {
     display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-right: 28px;
@@ -1777,11 +1826,10 @@
   .jumps-row::-webkit-scrollbar { display: none; }
   /* group chips: the site's filter chips (hairline outline; ink for the group in view) */
   .jumps-bar button {
-    flex: none; min-height: 48px; padding: 8px 16px; background: transparent; color: var(--site-ink); font-size: 15px; font-weight: 600;
-    box-shadow: inset 0 0 0 1px var(--site-line-strong);
+    flex: none; min-height: 48px; padding: 8px 16px; background: var(--site-panel); color: var(--site-ink); font-size: 15px; font-weight: 600;
   }
   .jumps-bar button[aria-current="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
-  .jumps-bar .n { font-weight: 500; color: inherit; opacity: 0.72; }
+  .jumps-bar .n { font-weight: 500; color: inherit; opacity: 0.94; }
   /* group headings: name and count, clear of the sticky chips when jumped to */
   #styleSheet .grp {
     display: flex; align-items: baseline; gap: 8px; scroll-margin-top: 76px;
@@ -1800,13 +1848,12 @@
   #panel-size h3 { margin: 20px 0 10px; }
   .size-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .size-pick button {
-    min-height: 76px; border-radius: var(--site-radius-pill); background: transparent; color: var(--site-ink);
-    box-shadow: inset 0 0 0 1px var(--site-line-strong);
+    min-height: 76px; border-radius: var(--site-radius-pill); background: var(--site-panel); color: var(--site-ink);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 4px;
   }
   .size-pick .aa { font-weight: 600; line-height: 1; }
   .size-pick .aa::before { content: "Aa"; }   /* drawn, not text: it is no part of the button's name */
-  .size-pick .lbl { font-size: 13px; font-weight: 500; color: inherit; opacity: 0.8; }
+  .size-pick .lbl { font-size: 13px; font-weight: 500; color: inherit; opacity: 0.94; }
   .size-pick button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .size-pick button:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
   #styleSheet .hint { margin: 10px 0 0; font-size: 14px; color: var(--site-muted); line-height: 1.4; }
@@ -1815,8 +1862,8 @@
   .colour-pick h3 { margin: 0 0 10px; }
   .colour-pick .seg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
   .colour-pick .seg button {
-    min-height: 48px; border-radius: var(--site-radius-pill); background: transparent; color: var(--site-ink); font-weight: 600;
-    padding: 8px 8px; line-height: 1.2; box-shadow: inset 0 0 0 1px var(--site-line-strong);
+    min-height: 48px; border-radius: var(--site-radius-pill); background: var(--site-panel); color: var(--site-ink); font-weight: 600;
+    padding: 8px 8px; line-height: 1.2;
   }
   .colour-pick .seg button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .colour-pick .seg button:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
@@ -1834,13 +1881,11 @@
 
   #toast {
     position: fixed; z-index: 9; left: 50%; top: max(70px, 9vh); transform: translateX(-50%);
-    max-width: min(86vw, 560px); padding: 10px 18px; border-radius: var(--site-radius-panel); text-align: center;
-    background: var(--site-bg); color: var(--site-ink); font-size: 16px; line-height: 1.4;
-    box-shadow: 0 0 0 1px var(--site-line-2), 0 8px 24px color-mix(in srgb, var(--site-ink) 22%, transparent);
+    width: max-content; max-width: min(86vw, 560px); padding: 12px 22px; border-radius: 28px; text-align: center; font-size: 16px; line-height: 1.4;
   }
-  /* Undo in the toast after a jump by tapping a line (18 Dec): the site's outline button, 44 px target. */
+  /* Undo in the toast after a jump by tapping a line (18 Dec): a filled button, 44 px target. */
   #toast:has(button) { display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 18px; }
-  #toast button { flex: none; min-height: 44px; padding: 0 18px; background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); }
+  #toast button { flex: none; min-height: 44px; padding: 0 18px; background: var(--site-panel); color: var(--site-ink); }
   #toast button:active { background: var(--site-panel); }
   #toast[hidden] { display: none; }
 
@@ -1882,10 +1927,10 @@
   #songSheet[hidden] { display: none; }
   .q-head { display: flex; align-items: center; justify-content: space-between; }
   @media (max-width: 520px) { .q-head:has(.q-acts) { display: block; } .q-head:has(.q-acts) h3 { margin-bottom: 0; } .q-head:has(.q-acts) .q-acts { justify-content: flex-start; row-gap: 0; } }
-  .q-head button.small { min-height: 44px; padding: 7px 14px; font-size: 14px; background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); margin-top: 8px; }
+  .q-head button.small { min-height: 44px; padding: 7px 14px; font-size: 14px; background: var(--site-panel); color: var(--site-ink); margin-top: 8px; }
   .q-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .q-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .q-art { width: 48px; height: 48px; border-radius: var(--site-radius-pill); object-fit: cover; flex: none; background: var(--site-panel-2); }
+  .q-art { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; flex: none; background: var(--site-panel-2); }
   .q-text { display: flex; flex-direction: column; min-width: 0; font-size: 15px; }
   .q-text strong, .q-text span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .q-text span { color: var(--site-muted); font-size: 14px; }
@@ -1912,11 +1957,9 @@
   .q-head .share-open[hidden] { display: none; }
   #shareDialog {
     width: min(1120px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0;
-    border-radius: var(--site-radius-card); background: var(--site-bg); color: var(--site-ink); overflow: hidden; cursor: default;
-    box-shadow: 0 0 0 1px var(--site-line-2), 0 24px 64px color-mix(in srgb, var(--site-ink) 30%, transparent);
+    overflow: hidden; cursor: default;
     -webkit-user-select: none; user-select: none;
   }
-  #shareDialog::backdrop { background: color-mix(in srgb, var(--site-ink) 62%, transparent); }
   .share { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
   .share header {
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none;
@@ -1941,8 +1984,8 @@
   .share-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   .share .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: none; }
   .share .seg button {
-    min-height: 48px; border-radius: var(--site-radius-pill); background: transparent; color: var(--site-ink); font-weight: 600;
-    padding: 8px; box-shadow: inset 0 0 0 1px var(--site-line-strong);
+    min-height: 48px; border-radius: var(--site-radius-pill); background: var(--site-panel); color: var(--site-ink); font-weight: 600;
+    padding: 8px;
   }
   .share .seg button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .share .q-note { margin: 0; flex: none; }
@@ -1979,8 +2022,8 @@
   }
   /* Phones and portrait tablets: the card on top, the lines below it, the buttons always in reach. */
   @media (max-width: 760px), (orientation: portrait) {
-    #shareDialog { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
-    .share { height: 100%; max-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+    #shareDialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); height: calc(100dvh - 16px); border-radius: 28px; }
+    .share { height: 100%; max-height: none; padding-bottom: env(safe-area-inset-bottom); }
     .share-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 12px 16px 16px; }
     .share-preview { padding: 10px; }
     .share-preview canvas { max-height: min(42dvh, 520px); }
@@ -1993,10 +2036,9 @@
     top: max(16px, env(safe-area-inset-top));
     right: calc(var(--panel-right, 0px) + max(16px, env(safe-area-inset-right)));
     width: 52px; height: 52px; padding: 0; display: grid; place-items: center;
-    border-radius: var(--site-radius-panel); background: rgba(128, 128, 128, 0.18); color: var(--fs-fg);
-    opacity: 0.75; transition: opacity 300ms ease;
+    border-radius: 50%; --tint: var(--g-thin); --blur: 8px;
+    transition: opacity 300ms ease;
   }
-  html.in-setup #btnFs { color: var(--site-ink); }
   #btnFs svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   #btnFs .collapse { display: none; }
   html.is-fs #btnFs .expand { display: none; }
@@ -2014,7 +2056,7 @@
   .find-bar label { font-size: var(--site-t-sm); color: var(--site-muted); font-weight: 600; }
   #findInput {
     font: inherit; font-size: 17px; min-height: 48px; width: 100%; box-sizing: border-box; padding: 10px 14px; margin: 0;
-    border: 1px solid var(--site-line-strong); border-radius: var(--site-radius-pill); background: var(--site-bg); color: var(--site-ink);
+    border: 1px solid var(--site-line-strong); border-radius: var(--site-radius-pill); background: var(--site-panel); color: var(--site-ink);
   }
   #findInput:focus-visible { border-color: var(--site-lead); }
   .find-count { margin: 14px 0 4px; font-size: var(--site-t-sm); color: var(--site-ink-2); font-weight: 500; }
@@ -2244,26 +2286,26 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=39"></script>
+<script src="/lyrical/lyrical.js?v=40"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
-<script src="/lyrical/special.js?v=4"></script>
+<script src="/lyrical/special.js?v=5"></script>
 <script src="/lyrical/special2.js?v=3"></script>
 <script src="/lyrical/clock.js?v=2"></script>
-<script src="/lyrical/foundations.js?v=13"></script>
-<script src="/lyrical/translate.js?v=4"></script>
-<script src="/lyrical/specks.js?v=2"></script>
+<script src="/lyrical/foundations.js?v=14"></script>
+<script src="/lyrical/translate.js?v=5"></script>
+<script src="/lyrical/specks.js?v=3"></script>
 <script src="/lyrical/stats.js?v=1"></script>
 <script src="/lyrical/share.js?v=9"></script>
-<script src="/lyrical/playback.js?v=5"></script>
-<script src="/lyrical/explore.js?v=3"></script>
-<script src="/lyrical/looks.js?v=3"></script>
-<script src="/lyrical/library.js?v=2"></script>
-<script src="/lyrical/edit.js?v=1"></script>
-<script src="/lyrical/mystyles.js?v=2"></script>
+<script src="/lyrical/playback.js?v=6"></script>
+<script src="/lyrical/explore.js?v=4"></script>
+<script src="/lyrical/looks.js?v=4"></script>
+<script src="/lyrical/library.js?v=3"></script>
+<script src="/lyrical/edit.js?v=2"></script>
+<script src="/lyrical/mystyles.js?v=3"></script>
 <script src="/lyrical/pip.js?v=1"></script>
-<script src="/lyrical/wrapped.js?v=1"></script>
-<script src="/lyrical/clip.js?v=1"></script>
+<script src="/lyrical/wrapped.js?v=2"></script>
+<script src="/lyrical/clip.js?v=2"></script>
 <script src="/lyrical/sync.js?v=1"></script>
-<script src="/lyrical/handover.js?v=1"></script>
+<script src="/lyrical/handover.js?v=2"></script>
 </body>
 </html>

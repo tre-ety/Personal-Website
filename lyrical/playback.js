@@ -351,13 +351,13 @@ const PB_CSS = `
   #setSheet .account { margin-top: 0; border-top: 0; }
   .sleep-pick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .sleep-pick button {
-    min-height: 48px; border-radius: var(--site-radius-pill); background: transparent; color: var(--site-ink); font-weight: 600;
-    padding: 8px 4px; line-height: 1.2; font-size: 14px; box-shadow: inset 0 0 0 1px var(--site-line-strong); overflow-wrap: anywhere;
+    min-height: 48px; border-radius: var(--site-radius-pill); background: var(--site-panel); color: var(--site-ink); font-weight: 600;
+    padding: 8px 4px; line-height: 1.2; font-size: 14px; overflow-wrap: anywhere;
   }
   .sleep-pick button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .sleep-pick button:focus-visible, .set-plain:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
   .set-plain {
-    min-height: 48px; padding: 0 18px; background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); font-weight: 500;
+    min-height: 48px; padding: 0 18px; background: var(--site-panel); color: var(--site-ink); font-weight: 500;
   }
   /* P5: the lyrics dim over the sleep timer's last minute */
   #ground, #screen, #trBar, #brkBar { transition: filter 1s linear; }
@@ -406,20 +406,18 @@ const PB_CSS = `
   /* P2 / P7 and F4: dialogs like the lyrics versions one */
   #devDialog, #diagDialog {
     width: min(560px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0;
-    border-radius: var(--site-radius-card); background: var(--site-bg); color: var(--site-ink); overflow: hidden; cursor: default;
-    box-shadow: 0 0 0 1px var(--site-line-2), 0 24px 64px color-mix(in srgb, var(--site-ink) 30%, transparent);
+    overflow: hidden; cursor: default;
   }
   #diagDialog { width: min(760px, calc(100vw - 32px)); }
-  #devDialog::backdrop, #diagDialog::backdrop { background: color-mix(in srgb, var(--site-ink) 62%, transparent); }
   .dlg { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
   .dlg header {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; flex: none;   /* wraps: Diagnostics has two buttons, one was cut off on phones */
     padding: 10px 12px 10px 20px; border-bottom: 1px solid var(--site-line);
   }
   .dlg h2 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -0.022em; line-height: 1.15; }
   .dlg header .acts { display: flex; gap: 8px; }
   .dlg header button { min-height: 48px; padding: 10px 20px; flex: none; }
-  .dlg header button.ghost { background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); }
+  .dlg header button.ghost { background: var(--site-panel); color: var(--site-ink); }
   .dlg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 20px 18px; }
   .dev-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .dev-row {

@@ -759,6 +759,11 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let stillMode = false;
 const noMotion = () => reducedMotion.matches || stillMode;
 function invalidate() { layoutGen++; renderedKey = ''; }
+/* Behind an open dialog the lyrics change line by line but nothing moves (24 Dec): a dialog is glass, and with movement
+   behind it its blur was worked out again on every frame (Afterglow without a graphics chip: 23 fps, now 58). Closing
+   the dialog draws the line again, moving from where the song is. */
+const behindDialog = () => !!document.querySelector('dialog[open]');
+document.addEventListener('close', (e) => { if (e.target instanceof HTMLDialogElement && !behindDialog()) { invalidate(); render(); } }, true);
 if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', invalidate);
 const isPortrait = () => root.classList.contains('screen-portrait');
 
@@ -1035,7 +1040,7 @@ const timeline = {
   },
 };
 // Timed effects only for synced lyrics, with motion allowed, once the first line has started.
-const animated = (view) => view.synced && !noMotion() && view.idx >= 0 && !!view.lines[view.idx].text;
+const animated = (view) => view.synced && !noMotion() && !behindDialog() && view.idx >= 0 && !!view.lines[view.idx].text;
 /* How long a line's effect may take: until the next line, at most 8 s (4 s for the last line). */
 function lineWindow(lines, idx) {
   const start = lines[idx].t;
@@ -1573,8 +1578,8 @@ function buildBlock(view) {
   stage.append(over, el);
   stage.dataset.block = String(k);
   root.style.setProperty('--fs-fg', B[k].fg);
-  root.style.setProperty('--block-bg', B[k].bg);   // the strip round the floating controls
-  hudTone();
+  root.style.setProperty('--block-bg', B[k].bg);   // behind the floating controls and panels
+  glassTone();
   fillFit(el, W * 0.9, (H - 104) * Math.min(1, 0.75 * currentScale), H * 0.3 * currentScale);
   if (fx && was !== k) {
     // the new colour wipes up from the bottom
@@ -3182,18 +3187,21 @@ function fitHud() {
   if (root.style.getPropertyValue('--hud-h') !== h + 'px') { root.style.setProperty('--hud-h', h + 'px'); return true; }
   return false;
 }
-/* The bar is glass (24 Dec): dark glass over a dark background, light glass over a light one, whichever its words read
-   better on. Asked again whenever the background changes: a style, a cover, a colour block, the album-art screen. */
+/* The controls are glass (24 Dec: the bar, the panels, the dialogs, the messages): dark glass over a dark background,
+   light glass over a light one, whichever its words read better on. Asked again whenever the background changes: a
+   style, a cover, a colour block, the album-art screen, the set-up page (paper). */
 let toneOf = null;
-function hudTone() {
-  if ($('hud').hidden) return;
-  const css = getComputedStyle(root);
-  const bg = root.classList.contains('has-art') ? $('ground').style.getPropertyValue('--art-bg')
-    : currentStyle === 'block' && css.getPropertyValue('--block-bg') || css.getPropertyValue('--bg');
+function glassTone() {
+  if (TV) return;   // no controls on the TV
+  const bg = root.classList.contains('in-setup') ? '#FBFBFA'
+    : root.classList.contains('has-art') ? $('ground').style.getPropertyValue('--art-bg')
+      : currentStyle === 'block' && root.style.getPropertyValue('--block-bg') || getComputedStyle(root).getPropertyValue('--bg');
   if (bg === toneOf) return;   // the same background as last time
   toneOf = bg;
+  root.style.setProperty('--behind', currentStyle === 'duo' ? '#FBFBFA' : bg.trim() || '#0D0B0A');   // what is behind a panel, for the chips' row in the Style panel (Duo: its white half)
   const c = rgbOf(bg.trim() || '#0D0B0A');
-  $('hud').dataset.tone = contrast(WHITE, c) >= contrast(INK, c) ? 'dark' : 'light';
+  const tone = contrast(WHITE, c) >= contrast(INK, c) ? 'dark' : 'light';
+  if (root.dataset.tone !== tone) root.dataset.tone = tone;
 }
 function showHud() {
   const artists = (player.item?.artists || []).map((a) => a.name).join(', ');
@@ -3211,7 +3219,6 @@ function showHud() {
   if (link) $('hudSpotify').href = link;
   const wasHidden = $('hud').hidden;
   $('hud').hidden = false;
-  hudTone();
   updateControls();
   updateOffsetLabel();
   root.classList.add('show-cursor');
@@ -3751,7 +3758,7 @@ function applyAlbum() {
   document.querySelector('meta[name="theme-color"]').content = bg;
   root.style.setProperty('--msg', messageColour(bg));
   markColours();
-  hudTone();
+  glassTone();
 }
 /* The colour of a message on the empty screen ("Nothing playing on Spotify", "No lyrics found"). It is the neighbouring
    lines' colour, which is meant for large lyrics (about 4:1) and in some styles only for a note, a bubble or a receipt:
@@ -4609,7 +4616,7 @@ function showArt(kind) {
     art.dataset.bg = bg + fg;
     screenEl.style.setProperty('--art-bg', bg); screenEl.style.setProperty('--art-fg', fg);   // on #screen: the time uses them too
     $('ground').style.setProperty('--art-bg', bg);   // the same colour round the floating controls
-    if (!art.hidden) hudTone();
+    if (!art.hidden) glassTone();
     // Spotify's icon only in white or black: whichever reads better on that colour.
     const b = rgbOf(bg);
     art.style.setProperty('--art-sp', contrast([255, 255, 255], b) >= contrast([0, 0, 0], b) ? '#FFFFFF' : '#000000');
@@ -4622,14 +4629,14 @@ function showArt(kind) {
     $('artTitle').textContent = player.item?.name || '';
     $('artArtist').textContent = artists;
   }
-  if (art.hidden) { art.hidden = false; root.classList.add('has-art'); hudTone(); }
+  if (art.hidden) { art.hidden = false; root.classList.add('has-art'); glassTone(); }
   return true;
 }
 function hideArt() {
   const art = $('art');
   if (art.hidden) return;
   art.hidden = true; root.classList.remove('has-art');
-  hudTone();
+  glassTone();
 }
 $('artCover').addEventListener('error', () => {
   const url = $('artCover').getAttribute('src');
@@ -5472,6 +5479,7 @@ function showSetup(errorText = '') {
   $('setupError').textContent = errorText;
   $('setup').hidden = false;
   document.documentElement.classList.add('in-setup');
+  glassTone();
 }
 $('btnCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(redirectUri()); $('btnCopy').textContent = 'Copied'; }
@@ -5511,6 +5519,7 @@ async function main() {
   if (!clientId() || !store.json(KEY.tokens)) { showSetup(); return; }
   $('setup').hidden = true;
   document.documentElement.classList.remove('in-setup');
+  glassTone();
   started = true;
   setMessage('Connecting…');
   keepAwake();
