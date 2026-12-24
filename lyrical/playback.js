@@ -356,12 +356,12 @@ const PB_CSS = `
     min-height: 48px; padding: 0 18px; background: transparent; color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); font-weight: 500;
   }
   /* P5: the lyrics dim over the sleep timer's last minute */
-  #screen, #trBar, #brkBar { transition: filter 1s linear; }
-  html.sleep-dim #screen, html.sleep-dim #trBar, html.sleep-dim #brkBar { filter: brightness(0.4); transition: filter 60s linear; }
+  #ground, #screen, #trBar, #brkBar { transition: filter 1s linear; }
+  html.sleep-dim #ground, html.sleep-dim #screen, html.sleep-dim #trBar, html.sleep-dim #brkBar { filter: brightness(0.4); transition: filter 60s linear; }
   @media (prefers-reduced-motion: reduce) {
-    #screen, #trBar, #brkBar, html.sleep-dim #screen, html.sleep-dim #trBar, html.sleep-dim #brkBar { transition: none; }
+    #ground, #screen, #trBar, #brkBar, html.sleep-dim #ground, html.sleep-dim #screen, html.sleep-dim #trBar, html.sleep-dim #brkBar { transition: none; }
   }
-  html.tv.sleep-dim #screen { filter: none; }
+  html.tv.sleep-dim #ground, html.tv.sleep-dim #screen { filter: none; }
 
   /* P1: song position, a row across the dock between the song and the playback row */
   #hud { grid-template-areas: "top top top" "seek seek seek" "timing play save"; }
@@ -392,9 +392,18 @@ const PB_CSS = `
     .transport, #hud #btnReconnect { justify-self: center; }
   }
   @media (max-width: 520px) {
-    #hud { grid-template-areas: "now now" "seek seek" "play play" "timing timing" "panels save"; }
+    #hud { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "now now" "seek seek" "play play" "timing timing" "panels save"; }
     #hud .transport { gap: 10px; }
   }
+  /* Narrow phones (24 Dec): the floating card is 20 px narrower than the window, so Cast, the three panel buttons and
+     Save only fit a 360 px phone with smaller gaps; at 320 px the panel buttons take a second row. */
+  @media (max-width: 380px) {
+    #hud { --float: 8px; gap: 10px 8px; padding: 12px; }
+    #hud .transport { gap: 5px; }
+    #hud .dock-panels { gap: 6px; flex-wrap: wrap; }
+  }
+  /* A short window (a phone on its side): tighter, so the gap round the card costs the lyrics nothing */
+  @media (max-height: 480px) { #hud { --float: 8px; gap: 8px 16px; padding: 10px 14px; } }
 
   /* P2 / P7 and F4: dialogs like the lyrics versions one */
   #devDialog, #diagDialog {

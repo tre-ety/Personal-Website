@@ -453,6 +453,14 @@
     position: fixed; top: 0; left: 0; right: var(--panel-right, 0px); bottom: calc(var(--panel-bottom, 0px) + var(--hud-h, 0px) + var(--tr-h, 0px) + var(--brk-h, 0px));
     z-index: 0; overflow: hidden; container: screen / size; contain: strict;
   }
+  /* The style's background, behind the lyrics area. It does not give up the controls' height, so it shows on every side
+     of the floating controls card (24 Dec). Same width as #screen, so cqw and the ruled lines still meet the words. */
+  #ground {
+    position: fixed; top: 0; left: 0; right: var(--panel-right, 0px); bottom: var(--panel-bottom, 0px);
+    z-index: 0; overflow: hidden; container: ground / size; contain: strict;
+  }
+  html.has-art #ground { background: var(--art-bg, #0D0B0A); }   /* the album-art screen covers the style's background */
+  html.has-art #backdrop { visibility: hidden; }
   #backdrop {
     position: absolute; inset: 0; z-index: 0; pointer-events: none;
     background: var(--surface); background-position: var(--surface-pos);
@@ -620,6 +628,14 @@
     & .duo-panel { padding: 7cqh 7cqw; }
     & .duo-panel.cur { padding-top: max(7cqh, 80px); }
   }
+  /* Styles that paint their own full-screen colours on the stage: the same colours in the strip beside and under the
+     floating controls card (Colour block sets --block-bg with each block). */
+  html[data-style="duo"]:has(.duo-panel) #ground::after, html[data-style="block"]:has(.cblock) #ground::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--hud-h, 0px);
+    background: linear-gradient(to right, var(--duo-bg, #0D0B0A) 50%, #FBFBFA 50%);
+  }
+  html[data-style="block"]:has(.cblock) #ground::after { background: var(--block-bg); }
+  html.screen-portrait[data-style="duo"]:has(.duo-panel) #ground::after { background: #FBFBFA; }
 
   /* Flash: one word (or a few) at a time */
   .flash-box { position: absolute; left: 5cqw; right: 5cqw; top: 84px; bottom: 22cqh; }
@@ -1177,16 +1193,21 @@
   .actions button { min-height: 44px; }   /* 20 Dec: the set-up buttons were 43 px tall */
   .error { color: var(--site-plum-ink); min-height: 1.4em; margin-top: 12px; font-size: 15px; }
 
-  /* Controls dock (redesigned 12 Dec): shown for a few seconds after a tap, along the bottom of the window.
-     The lyrics area gives up the dock's height (--hud-h) while it shows, so it never covers a line.
+  /* Controls dock (redesigned 12 Dec): shown for a few seconds after a tap. Since 24 Dec a card that floats over the
+     lyrics' background: --float px clear of the window's edges (or the safe area) and of the side panel, no wider than
+     the site's shell. The lyrics area gives up the card's height and the gap under it (--hud-h) while it shows, so it
+     never covers a line.
      Two tiers: the song and the panel buttons; then timing (left), playback (centre), save (right). */
   #hud {
-    position: fixed; left: 0; right: var(--panel-right, 0px); bottom: 0; z-index: 6;
+    --float: 16px;
+    position: fixed; z-index: 6; bottom: max(var(--float), env(safe-area-inset-bottom));
+    left: max(var(--float), env(safe-area-inset-left)); right: calc(var(--panel-right, 0px) + max(var(--float), env(safe-area-inset-right)));
+    max-width: var(--site-shell); margin-inline: auto;
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
     grid-template-areas: "top top top" "timing play save";
-    gap: 14px 24px; padding: 14px max(24px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
-    background: var(--site-bg); border-top: 1px solid var(--site-line-2); color: var(--site-ink); font-size: 15px; cursor: default;
-    box-shadow: 0 -12px 32px color-mix(in srgb, var(--site-ink) 18%, transparent);
+    gap: 14px 24px; padding: 14px 20px 16px; border-radius: var(--site-radius-card);
+    background: var(--site-bg); color: var(--site-ink); font-size: 15px; cursor: default;
+    box-shadow: 0 0 0 1px var(--site-line-2), 0 10px 32px color-mix(in srgb, var(--site-ink) 32%, transparent);
   }
   #hud[hidden], #hud [hidden] { display: none; }
   #hud button { font-size: 15px; min-height: 48px; }
@@ -1270,7 +1291,7 @@
   @media (max-width: 520px) {
     #hud {
       grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "now now" "play play" "timing timing" "panels save";
-      gap: 10px 12px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right));
+      --float: 10px; gap: 10px 12px; padding: 12px 14px 14px;
     }
     .dock-panels { justify-content: flex-start; }
   }
@@ -1837,7 +1858,7 @@
     display: block; flex: none; width: 100%; text-align: left; margin: 0; padding: 11px 12px; border-radius: var(--site-radius-pill);   /* flex: none, or a two-line lyric is squeezed under the next one */
     background: transparent; color: var(--site-ink-2); font-size: 17px; font-weight: 500; line-height: 1.35;
   }
-  button.jump:hover { background: var(--site-panel-2); }
+  button.jump:not([aria-current]):hover { background: var(--site-panel-2); }   /* not the line now: pale letters on a pale row */
   .jump[aria-current] { background: var(--site-lead); color: var(--site-on-lead); }   /* the line now: a teal highlight */
   p.jump { color: var(--site-muted); font-weight: 500; padding: 4px 12px; }
 
@@ -1971,8 +1992,8 @@
 </head>
 <body>
 <noscript><p style="padding:6vw;font-size:20px">This lyrics screen needs JavaScript: it asks Spotify what is playing and fetches the words.</p></noscript>
+<div id="ground"><div id="backdrop" aria-hidden="true"></div></div>
 <div id="screen">
-  <div id="backdrop" aria-hidden="true"></div>
   <main id="stage" aria-live="polite"></main>
   <div id="message" hidden></div>
   <div id="art" hidden aria-live="polite">
@@ -2178,7 +2199,7 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=34"></script>
+<script src="/lyrical/lyrical.js?v=35"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
 <script src="/lyrical/special.js?v=2"></script>
 <script src="/lyrical/special2.js?v=1"></script>
@@ -2187,9 +2208,9 @@
 <script src="/lyrical/specks.js?v=2"></script>
 <script src="/lyrical/stats.js?v=1"></script>
 <script src="/lyrical/share.js?v=7"></script>
-<script src="/lyrical/playback.js?v=3"></script>
+<script src="/lyrical/playback.js?v=4"></script>
 <script src="/lyrical/explore.js?v=3"></script>
-<script src="/lyrical/looks.js?v=1"></script>
+<script src="/lyrical/looks.js?v=2"></script>
 <script src="/lyrical/library.js?v=2"></script>
 <script src="/lyrical/edit.js?v=1"></script>
 <script src="/lyrical/mystyles.js?v=2"></script>

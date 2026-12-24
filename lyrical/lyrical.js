@@ -1571,6 +1571,7 @@ function buildBlock(view) {
   stage.append(over, el);
   stage.dataset.block = String(k);
   root.style.setProperty('--fs-fg', B[k].fg);
+  root.style.setProperty('--block-bg', B[k].bg);   // the strip round the floating controls
   fillFit(el, W * 0.9, (H - 104) * Math.min(1, 0.75 * currentScale), H * 0.3 * currentScale);
   if (fx && was !== k) {
     // the new colour wipes up from the bottom
@@ -3158,10 +3159,12 @@ function updateOffsetLabel() {
   $('baseOffsetLabel').textContent = offsetText(baseOffsetMs, 'No change');
   $('btnEarlier').disabled = $('btnLater').disabled = !player.trackId;
 }
-/* The controls dock along the bottom. While it shows, the lyrics area gives up its height (--hud-h), so the
-   lyrics refit above it (same mechanics as the Style panel) and no line is ever under a button. */
+/* The controls dock, a card floating near the bottom edge (24 Dec). While it shows, the lyrics area gives up the card's
+   height and the gap under it (--hud-h), so the lyrics refit above it (same mechanics as the Style panel) and no line
+   is ever under a button. The style's background (#ground) stays full height and shows all round the card. */
 function fitHud() {
-  const h = $('hud').hidden ? 0 : $('hud').offsetHeight;
+  const hud = $('hud');
+  const h = hud.hidden ? 0 : hud.offsetHeight + (parseFloat(getComputedStyle(hud).bottom) || 0);
   if (root.style.getPropertyValue('--hud-h') !== h + 'px') { root.style.setProperty('--hud-h', h + 'px'); return true; }
   return false;
 }
@@ -4216,6 +4219,8 @@ stage.addEventListener('click', (e) => {
   if ((hudOn || direct) && seekToTapped(e.target)) { if (hudOn) showHud(); return; }
   if ($('hud').hidden) showHud(); else hideHud();
 });
+// The background beside and under the floating controls: a tap there puts them away, like a tap on the lyrics.
+$('ground').addEventListener('click', hideHud);
 // position = progress + offset, so a larger offset makes each line appear earlier.
 $('btnEarlier').addEventListener('click', (e) => { e.stopPropagation(); nudge(+250); });
 $('btnLater').addEventListener('click', (e) => { e.stopPropagation(); nudge(-250); });
@@ -4574,6 +4579,7 @@ function showArt(kind) {
   if (art.dataset.bg !== bg + fg) {
     art.dataset.bg = bg + fg;
     art.style.setProperty('--art-bg', bg); art.style.setProperty('--art-fg', fg);
+    $('ground').style.setProperty('--art-bg', bg);   // the same colour round the floating controls
     // Spotify's icon only in white or black: whichever reads better on that colour.
     const b = rgbOf(bg);
     art.style.setProperty('--art-sp', contrast([255, 255, 255], b) >= contrast([0, 0, 0], b) ? '#FFFFFF' : '#000000');

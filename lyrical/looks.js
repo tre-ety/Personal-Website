@@ -497,7 +497,7 @@ function lkSet(name, v) {
 
 const LK_CSS = `
   /* S5 dim: the lyrics area only (the controls stay as they are); the sleep timer's own fade wins over it */
-  html.lk-dim:not(.sleep-dim) #screen, html.lk-dim:not(.sleep-dim) #trBar, html.lk-dim:not(.sleep-dim) #brkBar { filter: var(--lk-dim); }
+  html.lk-dim:not(.sleep-dim) #ground, html.lk-dim:not(.sleep-dim) #screen, html.lk-dim:not(.sleep-dim) #trBar, html.lk-dim:not(.sleep-dim) #brkBar { filter: var(--lk-dim); }
   /* S7 burn-in guard: a few pixels, every few minutes */
   html.lk-burn #stage, html.lk-burn #hud, html.lk-burn #trBar, html.lk-burn #brkBar, html.lk-burn .lk-face { translate: var(--lk-bx, 0) var(--lk-by, 0); }
   /* D4 battery saver: as reduced motion */
