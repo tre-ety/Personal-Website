@@ -469,7 +469,7 @@
     const where = el('span'), win = el('span', 'source-col'), strip = el('span');
     where.append(`Ln ${Math.max(1, idx + 1)}, Col `, win);
     win.append(strip);
-    foot.append(where, el('span', '', 'JavaScript'));
+    foot.append(where, el('span', '', 'JavaScript'), ...nowIn('source-now'));
     if (!text || !fx) {
       strip.textContent = text ? String(count + 2) : '1';
       if (text) for (const l of cur.querySelectorAll('.source-l')) l.style.color = 'var(--cur)';

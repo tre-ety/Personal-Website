@@ -815,6 +815,8 @@ function currentIndex(lines, pos) {
   }
   return ans;
 }
+/* The time, for a layout that has a place for it (clock.js, 24 Dec); nothing until that file has loaded. */
+const nowIn = (cls, seconds) => (window.clockEl ? [window.clockEl(cls, seconds)] : []);
 function enter(el) {
   if (!el || noMotion()) return;
   el.classList.add('enter');
@@ -1659,14 +1661,15 @@ function textBox(el) {
   };
 }
 /* Keep a tilted or decorated line, with `padEm` of decoration round it, on screen and clear of the
-   full-screen button, writing it smaller if needed. */
+   full-screen button and the time (clock.js), writing it smaller if needed. */
 function keepClear(el, padEm, sizeEl = el) {
-  const fs = $('btnFs').getBoundingClientRect();
+  const fs = $('btnFs').getBoundingClientRect(), ck = $('now')?.lastChild.getBoundingClientRect();
   const W = screenW(), H = screenH();
   for (let i = 0; i < 40; i++) {
     const px = parseFloat(getComputedStyle(sizeEl).fontSize);
     const pad = padEm * px, r = textBox(el);
-    const under = fs.width > 0 && r.right + pad > fs.left - 6 && r.top - pad < fs.bottom + 6;
+    const under = (fs.width > 0 && r.right + pad > fs.left - 6 && r.top - pad < fs.bottom + 6)
+      || (ck?.width > 0 && r.left - pad < ck.right + 6 && r.right + pad > ck.left - 6 && r.top - pad < ck.bottom + 6);
     if (r.left - pad >= 6 && r.right + pad <= W - 6 && r.top - pad >= 6 && r.bottom + pad <= H - 6 && !under) return;
     if (px <= 12) return;
     sizeEl.style.fontSize = px * 0.95 + 'px';
@@ -2179,7 +2182,10 @@ function buildReceipt(view) {
   for (let i = Math.max(0, idx - before); i < idx; i++) strip.appendChild(lineEl(lines[i].text, 'context' + (idx - i > 1 ? ' far' : '')));
   const rule = document.createElement('div'); rule.className = 'rc-rule'; rule.setAttribute('aria-hidden', 'true');
   const cur = currentEl(view);
-  strip.append(rule, cur);
+  // the time is printed on the dashed line above the line being sung
+  const end = rule.cloneNode(), row = document.createElement('div');
+  row.className = 'rc-time'; row.append(rule, ...nowIn('rc-now'), end);
+  strip.append(row, cur);
   stage.appendChild(strip);
   const sw = Math.min(W * (portrait ? 0.84 : 0.58), 1100);
   strip.style.width = sw + 'px';
@@ -2191,7 +2197,7 @@ function buildReceipt(view) {
   while (strip.getBoundingClientRect().top < top && strip.children.length > 2 && guard++ < 8) strip.firstChild.remove();
   const fx = lineFx(view);
   if (!fx) return;
-  const feed = cur.getBoundingClientRect().height + parseFloat(getComputedStyle(strip).rowGap || 0) + rule.getBoundingClientRect().height;
+  const feed = cur.getBoundingClientRect().height + parseFloat(getComputedStyle(strip).rowGap || 0) + row.getBoundingClientRect().height;
   timeline.add(strip, [{ transform: `translate(-50%, ${feed}px)` }, { transform: 'translate(-50%, 0)' }],
     { duration: fx.ms(420), easing: 'cubic-bezier(0.25, 0.7, 0.25, 1)' }, fx.start);
 }
@@ -2580,7 +2586,7 @@ function buildRewind(view) {
   const osd = document.createElement('div'); osd.className = 'rw-osd'; osd.setAttribute('aria-hidden', 'true');
   const play = document.createElement('span'); play.className = 'rw-play'; play.textContent = 'PLAY ▶';
   const pause = document.createElement('span'); pause.className = 'rw-pause'; pause.textContent = 'PAUSE ❚❚';
-  osd.append(play, pause);
+  osd.append(play, pause, ...nowIn('rw-now'));
   const sp = document.createElement('div'); sp.className = 'rw-sp'; sp.setAttribute('aria-hidden', 'true'); sp.textContent = 'SP';
   const band = document.createElement('div'); band.className = 'rw-band'; band.setAttribute('aria-hidden', 'true');
   const el = currentEl(view), nxt = nextEl(view);
@@ -2689,7 +2695,7 @@ function buildTeletext(view) {
   const page = document.createElement('span'); page.textContent = 'P' + (101 + (Math.max(0, idx) % 799));
   const band = document.createElement('span'); band.className = 'tt-band'; band.textContent = 'LYRICAL';
   const song = document.createElement('span'); song.className = 'tt-song'; song.textContent = (player.item?.name || '').toUpperCase();
-  head.append(page, band, song);
+  head.append(page, band, song, ...nowIn('tt-now', true));
   const blocks = document.createElement('div'); blocks.className = 'tt-blocks'; blocks.setAttribute('aria-hidden', 'true');
   const body = document.createElement('div'); body.className = 'tt-body';
   const prev = idx > 0 ? lineEl(lines[idx - 1].text, 'context tt-prev') : null;
@@ -2751,7 +2757,7 @@ function buildMixtape(view) {
     const band = document.createElement('div'); band.className = 'mx-band'; band.setAttribute('aria-hidden', 'true');
     const side = document.createElement('span'); side.textContent = 'SIDE A';
     const song = document.createElement('span'); song.className = 'mx-song'; song.textContent = player.item?.name || '';
-    band.append(side, song);
+    band.append(side, song, ...nowIn('mx-now'));
     const body = document.createElement('div'); body.className = 'mx-body';
     const prevs = [];
     for (let i = idx - back; i < idx; i++) { const c = lineEl(lines[i].text, 'context mx-prev'); body.appendChild(c); prevs.push(c); }
@@ -3548,7 +3554,7 @@ function coverVars(style, p) {
     case 'haze': return { ...base, ...text, '--ctx-far': p.ctx, '--haze-glow': 'transparent' };
     case 'instant': return { ...base, ...near };   // the white frame and its ink stay
     case 'overprint': return { '--bg': p.paper, '--ink2': p.mark };   // paper tinted by the cover (multiplied inks need paper), a pale second ink
-    case 'rewind': { const t = { ...base, ...text }; delete t['--cur-shadow']; delete t['--ctx-shadow']; return t; }   // on the cover's own colours the thin far lines need the 4:1 colour and no glow
+    case 'rewind': { const t = { ...base, ...text, '--osd': p.fg }; delete t['--cur-shadow']; delete t['--ctx-shadow']; return t; }   // on the cover's own colours the thin far lines need the 4:1 colour and no glow
     case 'teletext': return { ...base, ...text, '--tt-prev': p.ctx, '--tt-head': p.fg, '--tt-song': p.fg };   // the header readable on the cover's colour
     case 'chrome': return p.dark ? { ...base, ...text }   // dark metal on a pale cover, with no white glint
       : { ...base, ...text, '--chrome-hi': p.fg, '--chrome-mid': p.fg, '--chrome-glint': 'transparent' };
@@ -4578,7 +4584,7 @@ function showArt(kind) {
   const bg = full?.bg || '#0D0B0A', fg = full?.fg || '#FBFBFA';
   if (art.dataset.bg !== bg + fg) {
     art.dataset.bg = bg + fg;
-    art.style.setProperty('--art-bg', bg); art.style.setProperty('--art-fg', fg);
+    screenEl.style.setProperty('--art-bg', bg); screenEl.style.setProperty('--art-fg', fg);   // on #screen: the time uses them too
     $('ground').style.setProperty('--art-bg', bg);   // the same colour round the floating controls
     // Spotify's icon only in white or black: whichever reads better on that colour.
     const b = rgbOf(bg);

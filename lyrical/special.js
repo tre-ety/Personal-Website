@@ -481,7 +481,7 @@
     const { lines, idx } = view, H = screenH(), W = screenW(), tall = isPortrait();
     const px = Math.max(15, Math.min(tall ? W * 0.066 : W * 0.042, tall ? H * 0.045 : H * 0.066)) * currentScale * fontFit();
     stage.style.setProperty('--tx', px + 'px');
-    const limit = tall ? 76 : Math.min(60, H * 0.09);
+    const limit = tall ? 76 : Math.min(60, Math.max(52, H * 0.09));   // below the time
     stage.style.setProperty('--tx-top', limit + 'px');
     const cut = el('div', 'tx-cut'), thread = el('div', 'tx-thread');
     cut.append(thread);
