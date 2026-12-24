@@ -351,6 +351,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 8, date: '24 December 2026, afternoon', items: [
+    { title: 'Five more Special styles', text: 'Star map draws a line of stars from word to word. Source types the lyrics in a code editor. Slab slides a block of colour along a wall of capitals. Static builds the letters out of noise. Mixed type gives every word its own font.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 7, date: '24 December 2026', items: [
     { title: 'Special styles', text: 'Style has a new group, Special, with three moving styles and a light running round the edge of the screen. Afterglow blurs the words in two or three at a time, Late texts turns the song into a text conversation with map cards, and Rebus sets a picture beside the words that have one.', go: 'style', sec: 'grp-style-special' },
   ] },

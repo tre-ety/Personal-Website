@@ -68,6 +68,11 @@
     mixtape: { kind: 'paper', align: 'left', maxEm: 0.09 },
     afterglow: { edge: true }, rebus: { edge: true },
     latetexts: { kind: 'bubbles', align: 'left', maxEm: 0.07, ink: '--on-cur', edge: true },
+    starmap: { kind: 'stars', lead: 2.1, maxEm: 0.1 },
+    source: { kind: 'code', align: 'left', quote: true, lead: 1.4, maxEm: 0.085 },
+    slab: { kind: 'stack', block: true },
+    static: { kind: 'letters', maxEm: 0.2 },
+    mixedtype: { kind: 'mixed', lead: 1.24, maxEm: 0.15 },
   };
 
   /* ---------- Reading the style ---------- */
@@ -243,6 +248,18 @@
       radial(x, W, H, 0.5, 0.42, 0.7, 0.45, [[0, 'rgba(88, 110, 200, 0.22)'], [0.7, 'rgba(88, 110, 200, 0)']]);
       radial(x, W, H, 0.82, 0.86, 0.4, 0.3, [[0, 'rgba(170, 90, 200, 0.16)'], [0.7, 'rgba(170, 90, 200, 0)']]);
     },
+    source(x, W, H) {   // the editor's bar, with the song's file open in it
+      const v = (k, d) => getComputedStyle(root).getPropertyValue(k).trim() || d, h = Math.round(W * 0.07), px = Math.round(W * 0.024);
+      x.fillStyle = v('--pane', '#0E1015'); x.fillRect(0, 0, W, h);
+      x.font = `400 ${px}px "Space Mono", ui-monospace, monospace`; x.letterSpacing = '0px'; x.textAlign = 'left'; x.textBaseline = 'middle';
+      const name = window.spKit?.fileName?.() || 'lyrics.js', w = widthOf(x, name) + px * 3.4;
+      x.fillStyle = v('--edge-line', '#2B2F3B'); x.fillRect(0, h - 2, W, 2); x.fillRect(w, 0, 2, h);
+      x.fillStyle = v('--bg', '#14161D'); x.fillRect(0, 0, w, h);
+      x.fillStyle = v('--cur', '#FFB684'); x.fillRect(0, 0, w, 4);
+      x.fillStyle = v('--fg', '#E4E7EF'); x.fillText(name, px * 1.2, h / 2);
+      x.beginPath(); x.arc(w - px * 1.2, h / 2, px * 0.24, 0, 7); x.fill();
+      x.textBaseline = 'alphabetic';
+    },
     karaoke(x, W, H) { radial(x, W, H, 0.5, 0.45, 0.8, 0.7, [[0, 'rgba(74, 32, 84, 0.5)'], [0.75, 'rgba(74, 32, 84, 0)']]); },
     typewriter(x, W, H) { radial(x, W, H, 0.5, 0.42, 1.2, 0.95, [[0.62, 'rgba(120, 95, 50, 0)'], [1, 'rgba(120, 95, 50, 0.14)']]); },
     comic(x, W, H) {
@@ -297,10 +314,11 @@
     setFont(x, f, px);
     const lead = Math.max(f.leading, L.lead || 0, st.upper && lines.some((t) => MARKS.test(t)) ? 1.2 : 0);
     const rowH = px * lead;
-    const tape = L.kind === 'tape';
+    const tape = L.kind === 'tape', mixed = L.kind === 'mixed';
     const padX = tape ? 0.42 * px : 0;
     const opts = { allowBreak: brk, balance: L.align !== 'left' };
     if (tape) { opts.wordW = (w) => widthOf(x, w) + padX * 2; opts.gap = 0.3 * px; }
+    if (mixed) { opts.wordW = (w) => mixedWidth(x, st, w, px); opts.gap = 0.24 * px; }
     const box = BOX[L.kind];
     const innerW = maxW - (box ? box.x * 2 * px : 0);
     // Notebook keeps every row on a rule, so no extra gap between lines.
@@ -311,7 +329,7 @@
       if (!wrapped) return { ok: false };
       const rowGap = tape ? 0.34 * px : 0;
       wrapped.forEach((words, r) => {
-        const rw = tape ? words.reduce((n, word) => n + opts.wordW(word), 0) + opts.gap * (words.length - 1) : widthOf(x, words.join(' '));
+        const rw = tape || mixed ? words.reduce((n, word) => n + opts.wordW(word), 0) + opts.gap * (words.length - 1) : widthOf(x, words.join(' '));
         rows.push({ words, w: rw, para: p, first: r === 0, last: r === wrapped.length - 1 });
         w = Math.max(w, rw);
       });
@@ -335,6 +353,8 @@
     const st = readStyle(), L = st.look;
     let lines = spec.lines.map((t) => (st.upper ? t.toLocaleUpperCase() : t));
     if (L.prefix) lines = lines.map((t) => L.prefix + t);
+    if (L.quote) lines = lines.map((t) => `"${t}"`);
+    if (L.kind === 'mixed') st.faces = mixedFaces(lines);
     paintBackground(x, W, H, st);
 
     const [padT, padX, padB] = F.pad;
@@ -469,7 +489,7 @@
     }
     return { px: block.px, rows: block.rows.length, box: [bx, by, B.w || 0, B.h || 0], area };   // for tests
   }
-  const FRAME = { stamp: 0.6, band: 0.3, headline: 0.5, balloon: 1, sticker: 0.1, paper: 0.5 };
+  const FRAME = { code: 1, stamp: 0.6, band: 0.3, headline: 0.5, balloon: 1, sticker: 0.1, paper: 0.5 };
 
   function footerText(x, spec, l, t, maxW, colour, upper, solid) {
     const fit = (s, font) => {
@@ -543,6 +563,38 @@
             ry += B.rowH * 0.94 + 0.34 * p;
             return;
           }
+          if (L.kind === 'mixed') {   // Mixed type: each word in its own face, some on a label
+            let wx = rowLeft;
+            r.words.forEach((word, i) => {
+              const m = st.faces.get(word) || MIXED_PLAIN, ww = mixedWidth(x, st, word, p), k = setFace(x, st, m, p), s = m.face.upper ? word.toLocaleUpperCase() : word;
+              const q = x.measureText(s), up = q.actualBoundingBoxAscent, down = q.actualBoundingBoxDescent, mid = ry + B.rowH / 2 + m.nudge * p, wb = mid + (up - down) / 2;
+              if (m.label) { x.fillStyle = st.v(m.label === 1 ? '--mt-a' : '--mt-b', '#FFFFFF'); x.fillRect(wx, wb - up - 0.1 * p, ww, up + down + 0.2 * p); }
+              paintText(x, s, wx + (m.label ? 0.12 * k : 0), wb, m.label === 1 ? st.v('--mt-a-ink', '#141216') : m.label === 2 ? st.v('--mt-b-ink', '#141216') : st.v('--fg', cur), sh);
+              wx += ww + 0.24 * p;
+            });
+            setFont(x, f, p);
+            ry += B.rowH;
+            return;
+          }
+          if (L.kind === 'letters') { drawLetters(x, st, r.words, rowLeft, bl, p, asc, desc, cur); ry += B.rowH; return; }
+          if (L.kind === 'code' && r.first) {   // Source: the line's number in the margin
+            x.save(); x.fillStyle = st.v('--ctx-far', '#868C9D'); x.textAlign = 'right'; x.font = `400 ${0.6 * p}px "Space Mono", ui-monospace, monospace`; x.letterSpacing = '0px';
+            x.fillText(String(r.para + 1), rowLeft - 0.5 * p, bl); x.restore();
+          }
+          if (L.kind === 'stars') {   // Star map: a star over each word, joined along the row; the last one is the lyric colour
+            const space = widthOf(x, ' '), last = r === B.rows[B.rows.length - 1], fg = st.v('--fg', cur);
+            let wx = rowLeft;
+            const pts = r.words.map((word) => { const ww = widthOf(x, word), o = { word, l: wx, c: wx + ww / 2, t: bl - (1.2 + [0.1, -0.12, 0.04, -0.06][wordNo % 4]) * p }; wx += ww + space; wordNo++; return o; });
+            x.save(); x.strokeStyle = st.v('--link', 'rgba(236, 238, 246, 0.5)'); x.lineWidth = Math.max(2, 0.03 * p); x.lineCap = 'round';
+            pts.slice(1).forEach((q, i) => { x.beginPath(); x.moveTo(pts[i].c, pts[i].t); x.lineTo(q.c, q.t); x.stroke(); }); x.restore();
+            pts.forEach((q, i) => {
+              const hot = last && i === pts.length - 1;
+              x.save(); x.translate(q.c, q.t); x.scale((hot ? 0.36 : 0.2) * p, (hot ? 0.36 : 0.2) * p); x.fillStyle = hot ? cur : fg; x.fill(new Path2D(window.spKit.STAR)); x.restore();
+              paintText(x, q.word, q.l, bl, hot ? cur : fg, sh);
+            });
+            ry += B.rowH;
+            return;
+          }
           if (L.kind === 'marker') {
             x.fillStyle = st.v('--mark', '#FFE45C');
             const top = bl - asc * 0.98, hgt = (asc + desc) * 0.86;
@@ -604,6 +656,48 @@
     return para;
   }
 
+  /* Mixed type: a face, a label and a nudge for each different word, in the order they come (special2.js has the faces). */
+  const MIXED_PLAIN = { face: { mine: true, k: 1 }, label: 0, nudge: 0 };
+  function mixedFaces(lines) {
+    const m = new Map(), { FACES, LABELS, LATIN } = window.spKit;
+    for (const w of lines.join(' ').split(/\s+/).filter(Boolean)) {
+      const i = m.size;
+      if (!m.has(w)) m.set(w, { face: LATIN.test(w) ? FACES[(i * 3) % FACES.length] : FACES[0], label: LABELS[(i + 1) % LABELS.length], nudge: [0, 0.04, -0.03, 0.02, -0.04][i % 5] });
+    }
+    return m;
+  }
+  function setFace(x, st, { face }, px) {   // returns the size used
+    const k = px * face.k;
+    if (face.mine) setFont(x, st.font, k); else setFont(x, { family: face.css, weight: (face.italic ? 'italic ' : '') + face.w, tracking: 0 }, k);
+    return k;
+  }
+  function mixedWidth(x, st, word, px) {
+    const m = st.faces.get(word) || MIXED_PLAIN, k = setFace(x, st, m, px), w = widthOf(x, m.face.upper ? word.toLocaleUpperCase() : word) + (m.label ? 0.24 * k : 0);
+    setFont(x, st.font, px);
+    return w;
+  }
+  /* Static: a row of letters with smaller letters on them, each word written with its own. */
+  function drawLetters(x, st, words, l, bl, p, asc, desc, cur) {
+    const str = words.join(' '), pad = Math.ceil(0.1 * p), c = document.createElement('canvas'), t = c.getContext('2d');
+    c.width = Math.ceil(widthOf(x, str)) + pad * 2; c.height = Math.ceil(asc + desc);
+    const mix = (part) => `color-mix(in oklab, ${cur} ${part}, ${st.v('--bg', '#000000')})`;
+    const small = p < 130;   // small letters: whole in the lyrics colour with their cells a shade back, as album colours have them
+    const solid = small ? '100%' : st.v('--st-solid', '42%'), cell = small ? '62%' : st.v('--st-cell', '100%');
+    const q = Math.max(12, p * 0.115);
+    t.font = `700 ${q}px "Space Mono", ui-monospace, monospace`; t.textBaseline = 'top'; t.fillStyle = mix(cell);
+    const cw = widthOf(t, 'M'), space = widthOf(x, ' ');
+    let wx = pad;
+    words.forEach((w) => {
+      const own = /^[\u0021-\u017F]+$/.test(w) ? [...w] : [...'#%&@8'], ww = widthOf(x, w);
+      for (let r = 0; r * q < c.height; r++) for (let k = 0, n = Math.ceil(ww / cw); k < n; k++) t.fillText(own[(r * 3 + k) % own.length], wx + k * cw, r * q);
+      wx += ww + space;
+    });
+    t.globalCompositeOperation = 'destination-in';
+    setFont(t, st.font, p); t.fillText(str, pad, asc);
+    x.fillStyle = mix(solid); x.fillText(str, l, bl);
+    x.drawImage(c, l - pad, bl - asc);
+  }
+
   /* Stack: each lyric line in rows of a word or two, every row as wide as the card allows; rows alternate colours. */
   function layoutStack(x, st, lines, area, maxPx) {
     const f = st.font;
@@ -634,7 +728,9 @@
     return { ok: true, px: Math.min(...sizes), rows, w: Math.max(...rows.map((r) => r.w)), h: total(rows, sizes), lead, gap };
   }
   function drawStack(x, st, B, area, sh) {
-    const colours = [st.v('--cur', '#FBFBFA'), st.v('--row2', '#EDB183')];
+    const colours = [st.v('--cur', '#FBFBFA'), st.v(st.look.block ? '--cur' : '--row2', '#EDB183')];
+    const longest = st.look.block ? B.rows.flatMap((r) => r.words).reduce((m, w) => (graphemes(w).length > graphemes(m).length ? w : m), '') : '';
+    let block = !!longest;   // Slab: its block of colour, on the longest word
     let y = area.t + (area.h - B.h) / 2;
     B.rows.forEach((r, i) => {
       if (i && r.para !== B.rows[i - 1].para) y += r.px * B.gap * 2;
@@ -643,6 +739,13 @@
       const rh = r.px * B.lead;
       const s = r.words.join(' ');
       paintText(x, s, area.l + (area.w - widthOf(x, s)) / 2, y + (rh - (asc + desc)) / 2 + asc, colours[i % 2], shadows(st.v('--cur-shadow'), r.px));
+      const at = block ? r.words.indexOf(longest) : -1;
+      if (at >= 0) {
+        block = false;
+        const bl = y + (rh - (asc + desc)) / 2 + asc, before = r.words.slice(0, at).join(' ') + (at ? ' ' : ''), wl = area.l + (area.w - widthOf(x, s)) / 2 + widthOf(x, before), m = x.measureText(longest), pad = 0.05 * r.px;
+        x.fillStyle = st.v('--slab', '#FFC21F'); x.fillRect(wl - pad, bl - m.actualBoundingBoxAscent - pad, widthOf(x, longest) + pad * 2, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + pad * 2);
+        x.fillStyle = st.v('--slab-ink', '#0D0B0A'); x.fillText(longest, wl, bl);
+      }
       y += rh;
     });
   }
@@ -816,10 +919,14 @@
   async function fontsReady(sp) {
     const st = readStyle();
     const wait = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
-    const link = document.getElementById('font-' + currentFont);
-    if (link && !link.sheet) await wait(new Promise((r) => { link.addEventListener('load', r, { once: true }); link.addEventListener('error', r, { once: true }); }));
+    // Mixed type and Static use other fonts too (asked for by special2.js when it first draws the style).
+    const links = [...document.querySelectorAll('link[id^="font-"]')].filter((l) => !l.sheet && (l.id === 'font-' + currentFont || ['mixed', 'code', 'letters'].includes(st.look.kind)));
+    await Promise.all(links.map((l) => wait(new Promise((r) => { l.addEventListener('load', r, { once: true }); l.addEventListener('error', r, { once: true }); }))));
     const sample = (sp.lines.join(' ') || 'Aa') + (L_PREFIX[currentStyle] || '');
+    const extra = st.look.kind === 'mixed' ? window.spKit.FACES.filter((f) => f.css).map((f) => `${f.italic ? 'italic ' : ''}${f.w} 64px ${f.css}`)
+      : ['code', 'letters'].includes(st.look.kind) ? ['400 40px "Space Mono"', '700 40px "Space Mono"'] : [];
     await Promise.all([
+      ...extra.map((f) => wait(document.fonts.load(f, sample + sample.toLocaleUpperCase()))),
       wait(document.fonts.load(`${st.font.weight} 64px ${st.font.family}`, st.upper ? sample.toLocaleUpperCase() : sample)),
       wait(document.fonts.load(`700 38px ${FOOT_FONT}`, sp.title + sp.artist)),
       wait(document.fonts.load(`500 32px ${FOOT_FONT}`, sp.artist)),

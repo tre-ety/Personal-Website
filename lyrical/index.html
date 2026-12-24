@@ -376,6 +376,29 @@
     --ico: #C24A56; --edge: #E8457A; --edge-tip: #C0142E; --clock: #A0917F;
   }
 
+  /* The second five (24 Dec, special2.js). --unlit: words still to come (5:1 or more, so the line can be read ahead). */
+  [data-style="starmap"] {
+    --bg: #000000; --fg: #ECEEF6; --cur: #A9C6FF; --unlit: #8A8B96; --ctx: rgba(236, 238, 246, 0.6); --ctx-far: rgba(236, 238, 246, 0.5);
+    --link: color-mix(in oklab, var(--fg) 52%, var(--bg));
+  }
+  [data-style="source"] {
+    /* a dark editor: the string in peach (9:1 on the highlighted row), calls in blue */
+    --bg: #14161D; --fg: #E4E7EF; --cur: #FFB684; --unlit: #8B91A3; --ctx: #A2A8B8; --ctx-far: #868C9D;
+    --pane: #0E1015; --row: #1F222C; --fn: #8FB8FF; --edge-line: #2B2F3B;
+  }
+  [data-style="slab"] {
+    --bg: #000000; --fg: #FFFFFF; --cur: #FFFFFF; --unlit: #85858D; --case: uppercase; --ctx: rgba(255, 255, 255, 0.6);
+    --slab: #FFC21F; --slab-ink: #0D0B0A;
+  }
+  [data-style="static"] {
+    --bg: #000000; --fg: #F2F2F4; --cur: #7CF0B4; --unlit: #8C8C96; --case: uppercase; --ctx: rgba(242, 242, 244, 0.6);
+    --st-solid: 42%; --st-cell: 100%;   /* bright cells on a dim letter; album colours turn it round (albumVars), so any cover stays readable */
+  }
+  [data-style="mixedtype"] {
+    --bg: #000000; --fg: #FFFFFF; --cur: #FF9CC7; --unlit: #85858D; --ctx: rgba(255, 255, 255, 0.6);
+    --mt-a: #FFFFFF; --mt-a-ink: #141216; --mt-b: #FF9CC7; --mt-b-ink: #141216;
+  }
+
   /* ---------- Fonts ---------- */
   [data-font] {
     --line-font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -941,6 +964,76 @@
   #stage[data-layout="comic"], #stage[data-layout="stickynotes"] { display: block; padding: 0; overflow: hidden; }
   /* Backing vocals, words in round brackets (19 Dec, backlog L4): smaller than the lead line */
   #stage .bv { font-size: 0.78em; }
+  /* ---------- Special layouts, the second five (24 Dec, special2.js) ---------- */
+  #stage:is([data-layout="slab"], [data-layout="static"], [data-layout="mixedtype"], [data-layout="starmap"], [data-layout="source"]) { display: block; padding: 0; overflow: hidden; }
+  #stage .line.current:is(.slab, .static, .starmap) { position: absolute; inset: 0; width: auto; max-width: none; font-size: 100px; transition: none; }
+  #stage .line.current:is(.slab, .static, .starmap, .mixedtype).idle { color: var(--ctx); }
+
+  /* Slab: rows of one width, placed by JavaScript; the block is the wall again in the block's colours, seen through a clip */
+  .slab-wall, .slab-hi { position: absolute; inset: 0; }
+  .slab-r, .static-r {
+    position: absolute; left: 50%; translate: -50% 0; width: max-content; display: flex; column-gap: 0.24em; line-height: 1; white-space: pre;
+  }
+  .slab-w.glue { margin-inline-start: -0.24em; }
+  .slab-hi { background: var(--slab); color: var(--slab-ink); }
+
+  /* Static: a dim solid letter behind its cells keeps long lines readable, where a cell is as wide as a stroke */
+  .static-r { column-gap: 0.3em; }
+  .static-w.glue { margin-inline-start: -0.3em; }
+  .static-w { -webkit-text-fill-color: color-mix(in oklab, currentColor var(--st-solid), var(--bg)); }
+  .static-cells pre { -webkit-text-fill-color: color-mix(in oklab, currentColor var(--st-cell), var(--bg)); }
+  .static.idle .static-w { -webkit-text-fill-color: currentColor; }
+  .static-cells, .static-noise { position: absolute; inset: 0; overflow: hidden; font-family: "Space Mono", ui-monospace, Consolas, monospace; font-weight: 700; letter-spacing: 0; text-transform: none; text-align: left; direction: ltr; }
+  .static-cells pre, .static-noise pre { position: absolute; left: 0; top: 0; margin: 0; font: inherit; line-height: inherit; font-variant-ligatures: none; }
+  .static-noise div { position: absolute; inset: 0; visibility: hidden; color: var(--fg); }
+  .static-noise .loose { color: var(--unlit); opacity: 0.8; }
+
+  /* Mixed type: words in different faces, tucked into centred rows */
+  #stage .line.current.mixedtype { position: absolute; inset: max(3cqh, 76px) 0 max(3cqh, 28px); width: auto; max-width: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2em; transition: none; }
+  .mixedtype-r { display: flex; align-items: center; justify-content: center; column-gap: 0.2em; width: max-content; line-height: 1; white-space: pre; }
+  .mixedtype-w { position: relative; display: block; flex: none; }
+  .mixedtype-w.glue { margin-inline-start: -0.16em; }
+  .mixedtype-w > i { position: absolute; inset: -0.13em -0.02em; background: var(--mt-a); }
+  .mixedtype-w > span { position: relative; display: block; line-height: 1; }
+  .mixedtype-w[data-label] { padding: 0 0.12em; margin-block: 0.08em; color: var(--mt-a-ink); }
+  .mixedtype-w[data-label="2"] { color: var(--mt-b-ink); }
+  .mixedtype-w[data-label="2"] > i { background: var(--mt-b); }
+
+  /* Star map: links, stars and labels, placed by JavaScript */
+  .starmap-words b, .starmap-star, .starmap-link { position: absolute; font-weight: inherit; }
+  .starmap-words b { translate: -50% 0; line-height: 1; white-space: pre; color: var(--fg); -webkit-text-stroke: 0.16em var(--bg); paint-order: stroke fill; }   /* the edge in the background's colour keeps a link from running into the letters */
+  .starmap.idle .starmap-words b { color: var(--ctx); }
+  .starmap-link { height: max(1px, 0.045em); margin-top: calc(max(1px, 0.045em) / -2); background: var(--link); transform-origin: 0 50%; }
+  .starmap-link.back { background: color-mix(in oklab, var(--link) 60%, var(--bg)); }
+  .starmap-star { width: 0.62em; height: 0.62em; margin: -0.31em; fill: var(--fg); }
+  .starmap-star svg { display: block; width: 100%; height: 100%; }
+  .starmap-go { left: 0; top: 0; width: 1.1em; height: 1.1em; margin: -0.55em; fill: var(--cur); }
+  .starmap-ring { position: absolute; inset: -0.06em; border: max(1.5px, 0.065em) solid var(--cur); border-radius: 50%; }
+
+  /* Source: a code editor. --so is its text size, set by JavaScript */
+  .source-ed { position: absolute; inset: 0; display: flex; flex-direction: column; font-family: "Space Mono", ui-monospace, Consolas, monospace; font-size: var(--so); color: var(--ctx); }
+  .source-top, .source-foot { flex: none; display: flex; align-items: stretch; background: var(--pane); }
+  .source-top { height: max(44px, 2.5em); border-bottom: 1px solid var(--edge-line); }
+  .source-top span { display: flex; align-items: center; gap: 0.7em; padding: 0 1.1em; background: var(--bg); color: var(--fg); border-right: 1px solid var(--edge-line); box-shadow: inset 0 2px 0 var(--cur); margin-bottom: -1px; }
+  .source-top span::after { content: ""; width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--fg); }   /* unsaved: it is still being typed */
+  .source-foot { height: max(32px, 1.9em); align-items: center; justify-content: space-between; padding: 0 1.1em; font-size: max(12px, 0.8em); border-top: 1px solid var(--edge-line); }
+  .source-foot span { display: flex; align-items: center; white-space: pre; }
+  .source-col { overflow: hidden; align-items: flex-start !important; min-width: 3ch; }
+  .source-col span { display: block; }
+  .source-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.35em; overflow: hidden; }
+  .source-r { flex: none; display: flex; align-items: baseline; padding-right: 4cqw; }
+  .source-r u { flex: none; width: 3.6em; padding-right: 1.2em; text-align: right; text-decoration: none; color: var(--ctx-far); }
+  .source-r.now { background: var(--row); padding-block: 0.55em; margin-block: 0.3em; }
+  .source-r.now u { color: var(--fg); }
+  .source-fn { color: var(--fn); }
+  #stage .source-r .line { text-align: start; text-wrap: wrap; }
+  #stage .source-r .line.context { -webkit-line-clamp: none; line-clamp: none; width: auto; max-width: none; flex: 0 1 auto; min-width: 0; display: block; font-size: 1em; font-family: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+  #stage .source-r .line.current { position: relative; flex: 1; min-width: 0; line-height: max(1.15, var(--line-leading), var(--marks-need, 0)); transition: none; }
+  .source-w { display: inline-block; }
+  .source-l { color: var(--unlit); }
+  .source-caret { position: absolute; left: 0; top: 0; width: max(2px, 0.07em); height: 1.1em; margin-top: -0.55em; }
+  .source-caret i { display: block; height: 100%; background: var(--fg); }
+
   .sr {
     position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap; font-size: 1px; text-transform: none;   /* read as written */
@@ -1507,6 +1600,38 @@
   .tile-art[data-layout="latetexts"] .n { display: none; }
   .tile-art[data-layout="font"][data-style="latetexts"] .c { background: var(--bubble); padding: 2px 9px; border-radius: 10px; }
 
+  /* The second five (24 Dec): stars over their words, the grey rest of the typed line, the block, letters made of letters, the mix of faces */
+  .tile-art:is([data-layout="starmap"], [data-layout="slab"], [data-layout="static"], [data-layout="mixedtype"]) :is(.p, .n) { display: none; }
+  .tile-art[data-layout="starmap"] { --surface: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cpath d='M30 32 80 50 130 28' fill='none' stroke='%23fff' stroke-opacity='.55' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+  .tile-art[data-layout="starmap"] .c { position: absolute; inset: 0; max-width: none; overflow: visible; font-size: calc(14px * var(--font-fit)); color: var(--fg); }
+  .tile-art[data-layout="starmap"] .w { position: absolute; left: 18.75%; top: 32%; translate: -50% 0; padding-top: 8px; }
+  .tile-art[data-layout="starmap"] .w:nth-child(2) { left: 50%; top: 50%; }
+  .tile-art[data-layout="starmap"] .w:nth-child(3) { left: 81.25%; top: 28%; color: var(--cur); font-size: 1.25em; }
+  .tile-art[data-layout="starmap"] .w::before {
+    content: ""; position: absolute; left: 50%; top: -6px; width: 12px; height: 12px; margin-left: -6px; background: currentColor;
+    clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
+  }
+  .tile-art[data-layout="source"] { align-items: stretch; text-align: left; padding: 0; gap: 3px; }
+  .tile-art[data-layout="source"] > span { padding: 3px 6px 3px 24px; position: relative; font-size: calc(11px * var(--font-fit)); }
+  .tile-art[data-layout="source"] > .c { background: var(--row); font-size: calc(15px * var(--font-fit)); padding-block: 5px; }
+  .tile-art[data-layout="source"] > span::before { content: "7"; position: absolute; left: 8px; color: var(--ctx-far); -webkit-text-fill-color: var(--ctx-far); font-size: calc(11px * var(--font-fit)); }
+  .tile-art[data-layout="source"] > .c::before { content: "8"; }
+  .tile-art[data-layout="source"] > .n::before { content: "9"; }
+  .tile-art[data-layout="source"] .w:first-child::before { content: open-quote; quotes: '"' '"'; }
+  .tile-art[data-layout="source"] .w:last-child { color: var(--unlit); border-left: 2px solid var(--fg); margin-left: -2px; }
+  .tile-art[data-layout="slab"] .c { white-space: normal; overflow: visible; line-height: 0.86; }
+  .tile-art[data-layout="slab"] .r { display: block; font-size: calc(27px * var(--font-fit)); }
+  .tile-art[data-layout="slab"] .r:nth-child(2) { font-size: calc(33px * var(--font-fit)); background: var(--slab); color: var(--slab-ink); padding: 1px 4px; margin: 2px -4px; }
+  .tile-art[data-layout="slab"] .r:nth-child(3) { font-size: calc(30px * var(--font-fit)); color: var(--unlit); }
+  .tile-art[data-layout="font"][data-style="slab"] .c { background: var(--slab); color: var(--slab-ink); padding: 2px 8px; }
+  .tile-art[data-layout="static"] .c { font-size: calc(50px * var(--font-fit)); overflow: visible; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='6'%3E%3Ctext y='5' font-family='monospace' font-weight='700' font-size='6' textLength='20' fill='%237CF0B4'%3ESINGSI%3C/text%3E%3C/svg%3E") 0 0 / 20px 6px, color-mix(in oklab, var(--cur) 34%, var(--bg)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .tile-art[data-layout="mixedtype"] .c { font-size: calc(21px * var(--font-fit)); white-space: normal; overflow: visible; line-height: 1.12; color: var(--fg); max-width: 120px; }
+  .tile-art[data-layout="mixedtype"] .w { display: inline-block; }
+  .tile-art[data-layout="mixedtype"] .w:nth-child(2) { font: 700 1.25em/0.9 "Caveat", cursive; }
+  .tile-art[data-layout="mixedtype"] .w:nth-child(3) { font: 400 1.2em/1.05 "Anton", sans-serif; text-transform: uppercase; background: var(--mt-b); color: var(--mt-b-ink); padding: 0 4px; }
+  .tile-art[data-layout="mixedtype"] .w:nth-child(4) { font-size: 0.8em; }
+  .tile-art[data-layout="mixedtype"] .w:nth-child(5) { font: 700 1em/1 "Roboto Slab", serif; background: var(--mt-a); color: var(--mt-a-ink); padding: 0 4px; }
+
   /* Font tiles: a sample line in each font, in the colours of the style now selected */
   .sheet h4 { font-size: var(--site-t-xs); color: var(--site-muted); margin: 14px 0 8px; font-weight: 600; }
   .tiles.fonts { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
@@ -2053,14 +2178,15 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=33"></script>
+<script src="/lyrical/lyrical.js?v=34"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
-<script src="/lyrical/special.js?v=1"></script>
-<script src="/lyrical/foundations.js?v=9"></script>
+<script src="/lyrical/special.js?v=2"></script>
+<script src="/lyrical/special2.js?v=1"></script>
+<script src="/lyrical/foundations.js?v=10"></script>
 <script src="/lyrical/translate.js?v=4"></script>
 <script src="/lyrical/specks.js?v=2"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=6"></script>
+<script src="/lyrical/share.js?v=7"></script>
 <script src="/lyrical/playback.js?v=3"></script>
 <script src="/lyrical/explore.js?v=3"></script>
 <script src="/lyrical/looks.js?v=1"></script>

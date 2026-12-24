@@ -2847,7 +2847,7 @@ function clamped(el) {
    letters one cell at a time or types them out over time is left as it is. Settings > Backing vocals > Same size turns
    it off (some songs put sung words in brackets). Copies of a word (Karaoke's base and fill) keep separate track of
    brackets, so both copies shrink together. */
-const BV_SKIP = new Set(['typewriter', 'terminal', 'led', 'teletext', 'flipboard']);
+const BV_SKIP = new Set(['typewriter', 'terminal', 'led', 'teletext', 'flipboard', 'source', 'static', 'mixedtype']);   // Mixed type sizes them itself
 let backingSmall = store.get('lyricsScreen.backing') !== 'same';
 function markBacking(layout) {
   if (!backingSmall || BV_SKIP.has(layout)) return;
@@ -3202,7 +3202,7 @@ function hideHud() {
 // `win` adjusts the classic window layout: lines before/after the current one as
 // [landscape, portrait], alignment, placement and the share of the height the current line may use.
 // `tile` picks the preview layout in the chooser.
-const GROUPS = ['Classic', 'Calm', 'Bold', 'Playful', 'Special'];   // Special (24 Dec): layouts in special.js
+const GROUPS = ['Classic', 'Calm', 'Bold', 'Playful', 'Special'];   // Special (24 Dec): layouts in special.js and special2.js
 const STYLES = {
   ink:      { name: 'Ink', group: 'Classic', font: 'bricolage', layout: 'window' },
   amber:    { name: 'Amber', group: 'Classic', font: 'bricolage', layout: 'window' },
@@ -3277,6 +3277,14 @@ const STYLES = {
               sample: ['and the city lights go low', 'Sing it back to me', ''] },
   rebus:    { name: 'Rebus', group: 'Special', font: 'inter', layout: 'rebus', tile: 'rebus',
               sample: ['', 'under a silver sky', ''] },
+  starmap:  { name: 'Star map', group: 'Special', font: 'spacegrotesk', layout: 'starmap', tile: 'starmap',
+              sample: ['', 'Sing it back', ''] },
+  source:   { name: 'Source', group: 'Special', font: 'mono', layout: 'source', tile: 'source',
+              sample: ['city lights', 'Sing it back', 'silver sky'] },
+  slab:     { name: 'Slab', group: 'Special', font: 'archivoblack', layout: 'slab', tile: 'slab' },
+  static:   { name: 'Static', group: 'Special', font: 'archivoblack', layout: 'static', tile: 'static',
+              sample: ['', 'Sing', ''] },
+  mixedtype: { name: 'Mixed type', group: 'Special', font: 'archivoblack', layout: 'mixedtype', tile: 'mixedtype' },
 };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
@@ -3546,11 +3554,24 @@ function coverVars(style, p) {
     case 'afterglow': return { ...base, ...near, '--surface': 'none', '--cur': p.fg, '--ico': p.cur, '--edge': p.cur, '--edge-tip': p.acc2, '--clock': p.ctx };
     case 'rebus': return { ...base, ...text, '--surface': 'none', '--ico': 'color-mix(in oklab, var(--cur) 74%, var(--bg))', '--edge': p.cur, '--edge-tip': p.acc2, '--clock': p.ctx };
     case 'latetexts': return { ...base, '--surface': 'none', '--cur': p.fg, '--ctx': p.fg, '--ctx-far': p.ctxFar, '--bubble': p.bubble, '--bubble-cur': p.cur, '--on-cur': p.onCur, '--edge': p.cur, '--edge-tip': p.acc2 };
+    // Source: the panes and the highlighted row a step away from the letters, so nothing loses contrast on them
+    case 'source': { const away = (k) => `color-mix(in oklab, ${p.bg} ${k}%, ${p.dark ? '#000000' : '#FFFFFF'})`;
+      return { ...base, ...text, '--surface': 'none', '--fn': p.acc2, '--row': away(74), '--pane': away(56), '--edge-line': `color-mix(in oklab, ${p.bg} 82%, ${p.fg})` }; }
+    case 'slab': return { ...base, ...near, '--cur': p.fg, '--unlit': p.dim, '--slab': p.cur, '--slab-ink': p.bg };
+    case 'static': return { ...base, ...text, '--st-solid': '100%', '--st-cell': '74%' };   // whole letters in the lyrics colour, their cells a shade back
+    case 'mixedtype': return { ...base, ...text, '--mt-a': p.fg, '--mt-a-ink': p.bg, '--mt-b': p.cur, '--mt-b-ink': p.bg };
     default: return { ...base, ...text };
   }
 }
+/* A solid block in the cover's own main colour with letters on it: white where the colour is deep enough, else ink on the
+   colour made light enough. The block itself stands out from what is behind it (2.6:1 or more). */
+function solidBlock(g, bg) {
+  let L = Math.min(0.88, Math.max(0.5, g.L)), c = lchRgb(L, Math.min(g.C, 0.24), g.h);
+  while (contrast(c, bg) < 2.6 && L < 0.9) { L += 0.01; c = lchRgb(L, Math.min(g.C, 0.24), g.h); }
+  return contrast(WHITE, c) >= 4.6 ? { bg: hex(c), ink: '#FFFFFF' } : { bg: hex(fitTo({ ...g, L }, 5.5, [INK], true)), ink: INK_HEX };
+}
 /* Colours painted over a style's background that lyrics can sit on, so the text is fitted against them too. */
-const SURFACES = { aurora: ['#1E555C', '#762638', '#16464E'], karaoke: ['#2E1A35'], typewriter: ['#E2D8C0'], notebook: ['#B7C6E4'], haze: ['#3B2D58', '#1D4650'], rewind: ['#151A36', '#2A2E4A'], chrome: ['#191E38'] };   // Rewind: the top of its picture and its scanline glow
+const SURFACES = { aurora: ['#1E555C', '#762638', '#16464E'], karaoke: ['#2E1A35'], typewriter: ['#E2D8C0'], notebook: ['#B7C6E4'], haze: ['#3B2D58', '#1D4650'], rewind: ['#151A36', '#2A2E4A'], chrome: ['#191E38'], source: ['#1F222C'] };   // Source: the highlighted row. Rewind: the top of its picture and its scanline glow
 const INK_HEX = '#0D0B0A';
 const rgbOf = (v) => {   // any CSS colour to [r, g, b]
   const x = document.createElement('canvas').getContext('2d');
@@ -3620,6 +3641,10 @@ function albumVars(style, cc) {
       }
       return { ...glow, '--bubble-cur': hex(fitTo(cc.main, 5, [own('--on-cur')], false)), '--pin': lit(second, 7) };
     }
+    case 'source': return { ...text, '--fn': p.alt };
+    case 'slab': { const b = solidBlock(cc.main, bg); return { ...near, '--unlit': p.dim, '--slab': b.bg, '--slab-ink': b.ink }; }   // white letters; the block carries the cover
+    case 'static': return { ...text, '--cur': hex(fitTo(cc.main, 6, behind, true)), '--st-solid': '100%', '--st-cell': '66%' };   // as in coverVars
+    case 'mixedtype': { const b = solidBlock(cc.main, bg); return { ...text, '--mt-b': b.bg, '--mt-b-ink': b.ink }; }
     default: return text;
   }
 }
@@ -3779,6 +3804,7 @@ function markColours() {
     : p && currentColours === 'cover' ? 'Background and lyrics both use this song’s cover. The cards below keep each style’s usual colours.'
     : p && currentStyle === 'afterglow' ? 'Afterglow keeps its words near white. The edge and the pictures use this song’s cover colours.'
     : p && currentStyle === 'latetexts' ? 'The edge and the bubbles on the right use this song’s cover colours.'
+    : p && currentStyle === 'slab' ? 'Slab keeps its letters white. The block uses this song’s cover colour.'
     : p ? 'Lyrics use this song’s cover colours and the background stays as it is. The cards below keep each style’s usual colours.'
     : album.state === 'loading' ? 'Reading the cover…'
     : player.trackId ? 'This song has no cover, so you’re seeing the style’s own colours.'
@@ -3846,13 +3872,13 @@ function decorateTile(art, kind) {
       [...w].forEach((ch) => g.appendChild(span('k', ch)));
       c.appendChild(g);
     });
-  } else if (kind === 'stack') {
+  } else if (kind === 'stack' || kind === 'slab') {
     c.textContent = '';
     ['Sing it', 'back', 'to me'].forEach((t) => c.appendChild(span('r', t)));
   } else if (kind === 'highlighter') {
     c.textContent = '';
     c.appendChild(span('m', text));
-  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus') {
+  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'starmap' || kind === 'source' || kind === 'mixedtype') {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
