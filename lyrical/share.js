@@ -66,8 +66,7 @@
     teletext: { align: 'left', maxEm: 0.11 },
     chrome: { metal: true },
     mixtape: { kind: 'paper', align: 'left', maxEm: 0.09 },
-    afterglow: { edge: true }, rebus: { edge: true },
-    latetexts: { kind: 'bubbles', align: 'left', maxEm: 0.07, ink: '--on-cur', edge: true },
+    latetexts: { kind: 'bubbles', align: 'left', maxEm: 0.07, ink: '--on-cur' },
     starmap: { kind: 'stars', lead: 2.1, maxEm: 0.1 },
     source: { kind: 'code', align: 'left', quote: true, lead: 1.4, maxEm: 0.085 },
     slab: { kind: 'stack', block: true },
@@ -270,23 +269,11 @@
       }
     },
   };
-  /* The Special styles' light round the edge, as #spEdge in index.html draws it, held still. */
-  function paintEdge(x, W, H, st) {
-    const bg = st.v('--bg', '#000000'), a = st.v('--edge', '#E23FB6'), b = st.v('--edge-tip', '#8A2BC4'), rim = Math.min(W, H) * 0.016;
-    const g = x.createConicGradient(-0.3, W / 2, H / 2);
-    [[0, bg], [0.08, b], [0.16, a], [0.5, a], [0.58, b], [0.66, bg], [1, bg]].forEach(([o, c]) => g.addColorStop(o, c));
-    x.save();
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.fillStyle = bg; x.shadowColor = bg; x.shadowBlur = rim * 1.5;
-    for (let i = 0; i < 2; i++) { roundRect(x, rim, rim, W - rim * 2, H - rim * 2, rim); x.fill(); }
-    x.restore();
-  }
   function paintBackground(x, W, H, st) {
     const blockNow = st.look.kind === 'block' ? blockOnScreen() : null;
     x.fillStyle = blockNow ? blockNow.bg : st.v('--bg', '#0D0B0A');
     x.fillRect(0, 0, W, H);
     if (blockNow) return;
-    if (st.look.edge) paintEdge(x, W, H, st);
     // "All from cover" replaces the style's surface with a soft glow from the cover (coverVars in lyrical.js).
     const over = typeof albumSet === 'object' && albumSet ? albumSet['--surface'] : undefined;
     if (over !== undefined) {

@@ -358,7 +358,7 @@ const NEWS = [   // newest first; a new release takes the next v and opens the s
     { title: 'Five more Special styles', text: 'Star map draws a line of stars from word to word. Source types the lyrics in a code editor. Slab slides a block of colour along a wall of capitals. Static builds the letters out of noise. Mixed type gives every word its own font.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 7, date: '24 December 2026', items: [
-    { title: 'Special styles', text: 'Style has a new group, Special, with three moving styles and a light running round the edge of the screen. Afterglow blurs the words in two or three at a time, Late texts turns the song into a text conversation with map cards, and Rebus sets a picture beside the words that have one.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Special styles', text: 'Style has a new group, Special, with three moving styles. Afterglow blurs the words in two or three at a time, Late texts turns the song into a text conversation with map cards, and Rebus sets a picture beside the words that have one.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 6, date: '20 December 2026, night', items: [
     { title: 'Sync settings', text: 'Settings > Sync settings keeps styles, favourites, timings, rules, presets and your own styles the same on your phone, tablet and laptop. Switch it on on each one; each needs your Lyrical key (the #statskey link). Text size and dim stay per device.', go: 'settings', sec: 'syTitle' },

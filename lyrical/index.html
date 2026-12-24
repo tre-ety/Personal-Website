@@ -356,24 +356,23 @@
     --surface: radial-gradient(80% 60% at 50% 45%, rgba(255, 255, 255, 0.05), transparent 70%);
   }
 
-  /* Special (24 Dec): made after three recordings of a desktop lyrics app; layouts in special.js. --edge and --edge-tip
-     colour the light that runs round the screen, --ico the pictures beside words, --clock the time and date. */
+  /* Special (24 Dec): made after three recordings of a desktop lyrics app; layouts in special.js.
+     --ico: the pictures beside words, --clock: the time and date. */
   [data-style="afterglow"] {
     --bg: #000000; --fg: #F1F4FC; --cur: #F1F4FC;
     --ctx: rgba(233, 237, 248, 0.55); --ctx-far: rgba(233, 237, 248, 0.46);
-    --ico: #6F88CC; --edge: #E23FB6; --edge-tip: #8A2BC4; --clock: #A2966F;
+    --ico: #6F88CC; --clock: #A2966F;
   }
   [data-style="latetexts"] {
     /* pale yellow on near-black brown (13:1) from the left, on slate blue (5:1) from the right */
     --bg: #000000; --fg: #F6EDC4; --cur: #F6EDC4; --bubble: #21170F; --bubble-cur: #4F6590; --on-cur: #FBF5D8;
     --ctx: rgba(246, 237, 196, 0.62); --ctx-far: rgba(246, 237, 196, 0.5);
-    --edge: #E0107E; --edge-tip: #5A28D8;
     --map: #2A2440; --map-block: #3A3247; --map-park: #2C3B34; --map-water: #1C1C58; --map-road: #6F6553; --map-main: #A08D63; --pin: #8298C4; --pin-ink: #10131C;
   }
   [data-style="rebus"] {
     --bg: #000000; --fg: #FF8D92; --cur: #FF8D92;
     --ctx: color-mix(in oklab, var(--cur) 73%, var(--bg)); --ctx-far: color-mix(in oklab, var(--cur) 66%, var(--bg));
-    --ico: #C24A56; --edge: #E8457A; --edge-tip: #C0142E; --clock: #A0917F;
+    --ico: #C24A56; --clock: #A0917F;
   }
 
   /* The second five (24 Dec, special2.js). --unlit: words still to come (5:1 or more, so the line can be read ahead). */
@@ -876,26 +875,6 @@
   }
 
   /* ---------- Special layouts (24 Dec, special.js) ---------- */
-  /* The light round the edge: a wheel of colour turning anti-clockwise, 3.8 s a turn, under a plate of the background
-     colour with a soft rim, so only the rim of the screen shows it. Only the wheel moves, by transform. */
-  #spEdge { position: absolute; inset: 0; overflow: hidden; display: none; }
-  html:is([data-style="afterglow"], [data-style="latetexts"], [data-style="rebus"]) #spEdge { display: block; }
-  html.in-setup #spEdge, html.has-art #spEdge { display: none; }
-  #spEdge i {
-    --dim: color-mix(in oklab, var(--edge) 62%, var(--bg));
-    position: absolute; left: 50%; top: 50%; width: 142cqmax; width: hypot(100cqw, 100cqh); aspect-ratio: 1; translate: -50% -50%;
-    background: conic-gradient(var(--bg) 0deg, var(--edge-tip) 26deg, var(--edge) 52deg, var(--dim) 74deg, var(--edge) 98deg, var(--edge) 118deg,
-      var(--dim) 140deg, var(--edge) 160deg, var(--edge) 182deg, var(--edge-tip) 206deg, var(--bg) 232deg 360deg);
-    animation: sp-orbit 3.8s linear infinite; will-change: transform;
-  }
-  #spEdge::after {
-    --rim: max(9px, 1.5cqmin);
-    content: ""; position: absolute; inset: var(--rim); background: var(--bg); border-radius: calc(var(--rim) * 0.8);
-    box-shadow: 0 0 calc(var(--rim) * 0.75) calc(var(--rim) * 0.42) var(--bg);
-  }
-  @keyframes sp-orbit { to { transform: rotate(-360deg); } }
-  html.paused #spEdge i { animation-play-state: paused; }
-  html.still #spEdge i { animation: none; background: var(--edge); }
   /* The time and date at the top, dim, as on a lock screen */
   #spClock {
     position: absolute; left: 0; right: 0; top: max(5cqh, 22px); display: none; flex-direction: column; align-items: center; gap: 0.6cqh;
@@ -971,9 +950,6 @@
   .tx-text { display: block; }
   .tx-cap { display: flex; align-items: center; gap: 0.4em; margin-top: 0.22em; font-size: max(13px, 0.6em); font-weight: 500; letter-spacing: 0; color: var(--ctx); line-height: 1.3; }
   .tx-mark { flex: none; width: 1em; height: 1em; fill: currentColor; }
-  @media (prefers-reduced-motion: reduce) {
-    #spEdge i { animation: none; background: var(--edge); }
-  }
 
   /* ---------- Playful layouts (10 Dec) ---------- */
   /* Comic and Sticky notes place their parts themselves */
@@ -1658,12 +1634,7 @@
   .tile-art[data-layout="mixtape"] .w:nth-child(odd) { display: inline-block; rotate: -2deg; }
   .tile-art[data-layout="mixtape"] .n { font-size: 8px; }
   .tile-art[data-layout="font"][data-style="mixtape"] .c { background: var(--paper); padding: 2px 9px; rotate: -1.5deg; }
-  /* Special (24 Dec): the lit edge on three sides, and each style's own sign: the blurred word, the bubbles, the selected word */
-  .tile-art:is([data-layout="afterglow"], [data-layout="latetexts"], [data-layout="rebus"])::after {
-    content: ""; position: absolute; inset: 0; padding: 2px; pointer-events: none;
-    background: conic-gradient(from 200deg, transparent, var(--edge-tip) 30deg, var(--edge) 60deg 190deg, var(--edge-tip) 220deg, transparent 250deg);
-    -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  }
+  /* Special (24 Dec): each style's own sign: the blurred word, the bubbles, the selected word */
   .tile-art:is([data-layout="afterglow"], [data-layout="rebus"])::before { content: "1:44"; position: absolute; left: 0; right: 0; top: 10px; font-size: 13px; font-weight: 700; line-height: 1; color: var(--clock); }
   .tile-art[data-layout="rebus"]::before { content: "1:32"; }
   .tile-art:is([data-layout="afterglow"], [data-layout="rebus"]) { padding-top: 26px; gap: 0; }
@@ -2261,16 +2232,16 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=37"></script>
+<script src="/lyrical/lyrical.js?v=38"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
-<script src="/lyrical/special.js?v=3"></script>
+<script src="/lyrical/special.js?v=4"></script>
 <script src="/lyrical/special2.js?v=2"></script>
 <script src="/lyrical/clock.js?v=1"></script>
-<script src="/lyrical/foundations.js?v=11"></script>
+<script src="/lyrical/foundations.js?v=12"></script>
 <script src="/lyrical/translate.js?v=4"></script>
 <script src="/lyrical/specks.js?v=2"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=7"></script>
+<script src="/lyrical/share.js?v=8"></script>
 <script src="/lyrical/playback.js?v=5"></script>
 <script src="/lyrical/explore.js?v=3"></script>
 <script src="/lyrical/looks.js?v=2"></script>

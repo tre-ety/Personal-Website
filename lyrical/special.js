@@ -3,13 +3,14 @@
 
    - Afterglow (first video): a line two or three words at a time. Letters blur in left to right, low then up into place;
      when the last word of a phrase lands, the phrase rises, shrinks and dims while the next one starts under it.
-     A few nouns carry a small picture. The time and date at the top, a glow running round the edge of the screen.
+     A few nouns carry a small picture. The time and date at the top.
    - Late texts (second video): the lyrics as a text conversation. Bubbles push up from below, two lines to a side; each
      word swells up from small and settles when the next one comes. Now and then a bubble carries a map with a pin.
    - Rebus (third video): one or two rows in the cover's colour, centred again at each word, with a picture beside every
      word that has one, one key word selected as if with a mouse, and the letters dropping out at random at the end.
 
-   Not copied: the recordings' cover art that glitches to the beat (Spotify gives web apps no sound to follow, and its
+   Not copied: the light running round the screen's edge (built, then taken out: Miguel, 24 Dec, "remove this moving
+   border animation"), the recordings' cover art that glitches to the beat (Spotify gives web apps no sound to follow, and its
    rules forbid animating a cover), Apple's maps and symbols, and place names made up for a lyric. A map card's caption is
    a place only when the lyric names one; else it is the point in the song.
 
@@ -551,12 +552,11 @@
     }
   }
 
-  /* ---------- The clock and the glowing edge (both behind the lyrics, kept from line to line) ---------- */
+  /* ---------- The clock (behind the lyrics, kept from line to line) ---------- */
   const clock = { box: el('div'), date: el('span', 'd'), time: el('span', 't'), shown: '' };
   clock.box.id = 'spClock'; clock.box.hidden = true;
   clock.box.append(clock.date, clock.time);
-  const edge = el('div'); edge.id = 'spEdge'; edge.append(el('i'));
-  $('backdrop').append(edge, clock.box);
+  $('backdrop').append(clock.box);
   function tick() {
     if (currentStyle !== 'afterglow' && currentStyle !== 'rebus') return;
     const hide = screenH() < 400 || root.classList.contains('has-art');

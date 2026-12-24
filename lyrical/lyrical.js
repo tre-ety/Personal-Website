@@ -3226,7 +3226,7 @@ function hideHud() {
 // `win` adjusts the classic window layout: lines before/after the current one as
 // [landscape, portrait], alignment, placement and the share of the height the current line may use.
 // `tile` picks the preview layout in the chooser.
-const GROUPS = ['Classic', 'Calm', 'Bold', 'Playful', 'Special'];   // Special (24 Dec): layouts in special.js and special2.js
+const GROUPS = ['Special', 'Classic', 'Calm', 'Bold', 'Playful'];   // the order in the Style panel. Special first (Miguel, 24 Dec): layouts in special.js and special2.js
 const STYLES = {
   ink:      { name: 'Ink', group: 'Classic', font: 'bricolage', layout: 'window' },
   amber:    { name: 'Amber', group: 'Classic', font: 'bricolage', layout: 'window' },
@@ -3574,10 +3574,10 @@ function coverVars(style, p) {
     case 'chrome': return p.dark ? { ...base, ...text }   // dark metal on a pale cover, with no white glint
       : { ...base, ...text, '--chrome-hi': p.fg, '--chrome-mid': p.fg, '--chrome-glint': 'transparent' };
     case 'mixtape': return { ...base, ...near };   // the card, its band and its ink stay
-    // Special: the edge light and the pictures in the lyrics' own colours; a flat background, so the plate inside the edge matches it
-    case 'afterglow': return { ...base, ...near, '--surface': 'none', '--cur': p.fg, '--ico': p.cur, '--edge': p.cur, '--edge-tip': p.acc2, '--clock': p.ctx };
-    case 'rebus': return { ...base, ...text, '--surface': 'none', '--ico': 'color-mix(in oklab, var(--cur) 74%, var(--bg))', '--edge': p.cur, '--edge-tip': p.acc2, '--clock': p.ctx };
-    case 'latetexts': return { ...base, '--surface': 'none', '--cur': p.fg, '--ctx': p.fg, '--ctx-far': p.ctxFar, '--bubble': p.bubble, '--bubble-cur': p.cur, '--on-cur': p.onCur, '--edge': p.cur, '--edge-tip': p.acc2 };
+    // Special: the pictures in the lyrics' own colours, on a flat background
+    case 'afterglow': return { ...base, ...near, '--surface': 'none', '--cur': p.fg, '--ico': p.cur, '--clock': p.ctx };
+    case 'rebus': return { ...base, ...text, '--surface': 'none', '--ico': 'color-mix(in oklab, var(--cur) 74%, var(--bg))', '--clock': p.ctx };
+    case 'latetexts': return { ...base, '--surface': 'none', '--cur': p.fg, '--ctx': p.fg, '--ctx-far': p.ctxFar, '--bubble': p.bubble, '--bubble-cur': p.cur, '--on-cur': p.onCur };
     // Source: the panes and the highlighted row a step away from the letters, so nothing loses contrast on them
     case 'source': { const away = (k) => `color-mix(in oklab, ${p.bg} ${k}%, ${p.dark ? '#000000' : '#FFFFFF'})`;
       return { ...base, ...text, '--surface': 'none', '--fn': p.acc2, '--row': away(74), '--pane': away(56), '--edge-line': `color-mix(in oklab, ${p.bg} 82%, ${p.fg})` }; }
@@ -3651,19 +3651,18 @@ function albumVars(style, cc) {
       return { ...near, '--cur': hex(fitTo(cc.main, 7, [paper], false)), '--paper-ctx': hex(fitTo(cc.alt || cc.main, 4.6, [paper], false)),
         '--mx-band': hex(fitTo(cc.main, 5, [WHITE], false)) };
     }
-    // Special, as the recordings colour them. Afterglow: near-white words, the cover in the pictures and the edge.
+    // Special, as the recordings colour them. Afterglow: near-white words, the cover in the pictures.
     // Rebus: everything in the cover's main colour. Late texts: the bubbles on the right and the pins in it.
     case 'afterglow': case 'rebus': case 'latetexts': {
       const second = cc.alt || cc.main, lit = (g, k) => hex(fitTo(g, k, behind, true));
-      const glow = { '--edge': lit(cc.main, 4.5), '--edge-tip': lit(cc.third || second, 2.6) };
-      if (style === 'afterglow') return { ...glow, '--cur': p.fg, '--ico': lit(second, 5.5) };
+      if (style === 'afterglow') return { '--cur': p.fg, '--ico': lit(second, 5.5) };
       if (style === 'rebus') {   // the pictures in a deeper shade of the words' colour, as strong
         const [L, a, b] = rgbToLab(rgbOf(p.cur)), deep = (k) => labToRgbLinear([L * k, a, b]).map(gam8);
         let k = 0.74;
         while (k < 1 && worst(deep(k), behind) < 3) k += 0.02;
-        return { ...glow, '--cur': p.cur, '--fg': p.cur, '--ico': hex(deep(k)), '--ctx': hex(fadeTo(rgbOf(p.cur), 4, behind)), '--ctx-far': hex(fadeTo(rgbOf(p.cur), 3.4, behind)) };
+        return { '--cur': p.cur, '--fg': p.cur, '--ico': hex(deep(k)), '--ctx': hex(fadeTo(rgbOf(p.cur), 4, behind)), '--ctx-far': hex(fadeTo(rgbOf(p.cur), 3.4, behind)) };
       }
-      return { ...glow, '--bubble-cur': hex(fitTo(cc.main, 5, [own('--on-cur')], false)), '--pin': lit(second, 7) };
+      return { '--bubble-cur': hex(fitTo(cc.main, 5, [own('--on-cur')], false)), '--pin': lit(second, 7) };
     }
     case 'source': return { ...text, '--fn': p.alt };
     case 'slab': { const b = solidBlock(cc.main, bg); return { ...near, '--unlit': p.dim, '--slab': b.bg, '--slab-ink': b.ink }; }   // white letters; the block carries the cover
@@ -3827,8 +3826,8 @@ function markColours() {
     : currentStyle === 'night' ? 'Night always uses its own dim colours.'
     : currentStyle === 'comic' && currentColours === 'text' ? 'Comic keeps its own colours here. Pick All from cover to colour it too.'
     : p && currentColours === 'cover' ? 'Background and lyrics both use this song’s cover. The cards below keep each style’s usual colours.'
-    : p && currentStyle === 'afterglow' ? 'Afterglow keeps its words near white. The edge and the pictures use this song’s cover colours.'
-    : p && currentStyle === 'latetexts' ? 'The edge and the bubbles on the right use this song’s cover colours.'
+    : p && currentStyle === 'afterglow' ? 'Afterglow keeps its words near white. The pictures use this song’s cover colours.'
+    : p && currentStyle === 'latetexts' ? 'The bubbles on the right and the map pins use this song’s cover colours.'
     : p && currentStyle === 'slab' ? 'Slab keeps its letters white. The block uses this song’s cover colour.'
     : p ? 'Lyrics use this song’s cover colours and the background stays as it is. The cards below keep each style’s usual colours.'
     : album.state === 'loading' ? 'Reading the cover…'
