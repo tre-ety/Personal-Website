@@ -1193,107 +1193,167 @@
   .actions button { min-height: 44px; }   /* 20 Dec: the set-up buttons were 43 px tall */
   .error { color: var(--site-plum-ink); min-height: 1.4em; margin-top: 12px; font-size: 15px; }
 
-  /* Controls dock (redesigned 12 Dec): shown for a few seconds after a tap. Since 24 Dec a card that floats over the
-     lyrics' background: --float px clear of the window's edges (or the safe area) and of the side panel, no wider than
-     the site's shell. The lyrics area gives up the card's height and the gap under it (--hud-h) while it shows, so it
-     never covers a line.
-     Two tiers: the song and the panel buttons; then timing (left), playback (centre), save (right). */
+  /* Controls bar (12 Dec; floating since 24 Dec, glass since later that day: Miguel asked for the look of Apple's
+     Liquid Glass bars). Shown for a few seconds after a tap. It floats --float px clear of the window's edges (or the
+     safe area) and of the side panel, no wider than the site's shell. The lyrics area gives up the bar's height and the
+     gap under it (--hud-h) while it shows, so it never covers a line.
+     The glass: what is behind is blurred, made richer and pulled towards the middle of the brightness range, then
+     tinted, so the bar takes the style's colours and its words still read on anything (4.5:1 even if the tone below is
+     the wrong one for part of the background). hudTone() in lyrical.js sets data-tone from the background: dark glass
+     with paper-coloured controls, or light glass with ink ones. As in Apple's 2026 version the edge is a darker line
+     with a bright highlight inside it, and there are no outlined buttons: shared capsules hold the buttons. */
   #hud {
     --float: 16px;
+    --g-ink: var(--site-bg); --g-on: var(--site-ink);
+    --g-soft: color-mix(in srgb, var(--g-ink) 88%, transparent);
+    --g-fill: color-mix(in srgb, var(--g-ink) 9%, transparent);
+    --g-press: color-mix(in srgb, var(--g-ink) 24%, transparent);
+    --g-base: color-mix(in srgb, var(--site-bg) 21%, var(--site-ink));
+    --g-tint: color-mix(in srgb, var(--g-base) 40%, transparent);
+    --g-level: saturate(2.3) brightness(0.5);
+    --g-shine: 62%; --g-rim: 55%;
     position: fixed; z-index: 6; bottom: max(var(--float), env(safe-area-inset-bottom));
     left: max(var(--float), env(safe-area-inset-left)); right: calc(var(--panel-right, 0px) + max(var(--float), env(safe-area-inset-right)));
     max-width: var(--site-shell); margin-inline: auto;
-    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-    grid-template-areas: "top top top" "timing play save";
-    gap: 14px 24px; padding: 14px 20px 16px; border-radius: var(--site-radius-card);
-    background: var(--site-bg); color: var(--site-ink); font-size: 15px; cursor: default;
-    box-shadow: 0 0 0 1px var(--site-line-2), 0 10px 32px color-mix(in srgb, var(--site-ink) 32%, transparent);
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+    grid-template-areas: "now play panels" "low low low";
+    gap: 8px 24px; padding: 12px 18px 12px; border-radius: 34px;
+    background: var(--g-tint); color: var(--g-ink); font-size: 15px; cursor: default;
+    -webkit-backdrop-filter: blur(8px) var(--g-level); backdrop-filter: blur(8px) var(--g-level);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--site-ink) var(--g-rim), transparent),
+      0 12px 36px color-mix(in srgb, var(--site-ink) 30%, transparent),
+      inset 0 1px 14px color-mix(in srgb, var(--site-bg) 14%, transparent);
+    transition: opacity 200ms ease-out, transform 320ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
   }
+  #hud[data-tone="light"] {
+    --g-ink: var(--site-ink); --g-on: var(--site-bg);
+    --g-fill: color-mix(in srgb, var(--g-ink) 8%, transparent);
+    --g-press: color-mix(in srgb, var(--g-ink) 18%, transparent);
+    --g-base: var(--site-bg); --g-tint: color-mix(in srgb, var(--g-base) 54%, transparent);
+    --g-level: saturate(1.8); --g-shine: 95%; --g-rim: 22%;
+  }
+  @starting-style { #hud { opacity: 0; transform: translateY(10px) scale(0.975); } }
+  /* The highlight that runs round the inside of the edge: brightest where the light falls, top left and bottom right */
+  #hud::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.25px; pointer-events: none;
+    --shine: color-mix(in srgb, var(--site-bg) var(--g-shine), transparent);
+    background: linear-gradient(155deg, var(--shine), color-mix(in srgb, var(--site-bg) 14%, transparent) 32% 68%, var(--shine));
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  /* No blur in this browser, or the person asked for less see-through or more contrast: the same bar, solid */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #hud { --g-tint: var(--g-base); } }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    #hud { --g-tint: var(--g-base); --g-soft: var(--g-ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @media (prefers-contrast: more) { #hud { box-shadow: 0 0 0 2px var(--g-ink); } }
+  @media (prefers-reduced-motion: reduce) { #hud, #hud button { transition: none; } }
   #hud[hidden], #hud [hidden] { display: none; }
-  #hud button { font-size: 15px; min-height: 48px; }
+  #hud button {
+    font-size: 15px; font-weight: 500; min-height: 44px; border-radius: 999px; background: transparent; color: var(--g-ink);
+    transition: transform 160ms ease-out, background-color 160ms ease-out, color 160ms ease-out;
+  }
+  #hud button:active:not(:disabled) { background: var(--g-press); transform: scale(0.94); }
+  @media (hover: hover) { #hud button:hover:not(:disabled, :active, .is-saved, .is-on, [aria-expanded="true"], [aria-pressed="true"]) { background: var(--g-fill); } }
+  #hud :is(button, a):focus-visible { outline: 2px solid var(--g-ink); outline-offset: -2px; }
   #hud svg { fill: currentColor; flex: none; }
-  /* Tier 1: what is playing, and the panel buttons. One flex row of its own on a wide dock (22 Dec), so the gear sits
-     with the panel buttons instead of at the edge of a column; on narrower docks the wrapper steps aside
-     (display: contents) and the two parts take their own grid areas. */
-  .dock-top { grid-area: top; display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .dock-top #hudInfo { flex: 1 1 auto; }
+  /* Wide: the song, playback and the panel buttons in one row; timing, the song position and Save under them (.dock-low).
+     Narrower windows: the wrappers step aside (display: contents) and each part takes its own grid area. */
+  .dock-top { display: contents; }
+  .dock-low { grid-area: low; display: flex; align-items: center; gap: 20px; min-width: 0; }
   #hudInfo { grid-area: now; display: flex; align-items: center; gap: 12px; min-width: 0; }
-  #hudArt { width: 44px; height: 44px; border-radius: var(--site-radius-pill); object-fit: cover; flex: none; background: var(--site-panel-2); }
+  #hudArt { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; flex: none; background: var(--g-fill); }
   #hudArt:not([src]) { visibility: hidden; }
   .now-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
   .now-text strong, .now-text span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .now-text strong { font-size: 16px; font-weight: 600; color: var(--site-ink); }
-  .now-text span { font-size: 14px; color: var(--site-muted); }
+  .now-text strong { font-size: 16px; font-weight: 600; }
+  .now-text span { font-size: 14px; color: var(--g-soft); }
   /* Spotify's icon, linking to the song in Spotify (19 Dec, backlog F6: Spotify's attribution rule) */
-  #hudSpotify { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--site-radius-pill); color: var(--site-ink); }
+  #hudSpotify { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--g-ink); }
   #hudSpotify svg { width: 24px; height: 24px; }
-  #hudSpotify:active { background: var(--site-panel); }
-  #hudSpotify:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
-  .dock-panels { grid-area: panels; display: flex; justify-content: flex-end; gap: 8px; }
-  /* Quiet buttons: the site's ghost button (1 px ink outline), icon and label; ink when their panel is open */
-  #hud .quiet {
-    display: inline-flex; align-items: center; gap: 8px; padding: 0 18px; background: transparent; color: var(--site-ink);
-    box-shadow: inset 0 0 0 1px var(--site-ink); font-weight: 500;
-  }
-  #hud .quiet svg { width: 20px; height: 20px; }
-  #hud .quiet:active { background: var(--site-panel); }
-  #hud .quiet[aria-expanded="true"] { background: var(--site-ink); color: var(--site-bg); }
-  /* Tier 2, left: lyrics timing as one compact stepper */
-  .timing { grid-area: timing; display: flex; flex-direction: column; gap: 4px; justify-self: start; }
+  #hudSpotify:active { background: var(--g-press); }
+  /* The panel buttons share one capsule. Inverted while their panel is open. */
+  .dock-panels { grid-area: panels; justify-self: end; display: flex; border-radius: 999px; background: var(--g-fill); }
+  #hud .quiet { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; min-width: 44px; }
+  #hud .quiet svg { width: 21px; height: 21px; }
+  #hud .quiet .lbl { white-space: nowrap; }
+  #hud .quiet[aria-expanded="true"] { background: var(--g-ink); color: var(--g-on); }
+  /* Lyrics timing as one compact stepper */
+  .timing { grid-area: timing; display: flex; align-items: center; gap: 12px; }
   .cap { font-size: var(--site-t-xs); color: var(--site-muted); font-weight: 600; padding-left: 2px; }
+  #hud .cap { color: var(--g-soft); line-height: 1.25; }
   .stepper { display: flex; align-items: center; border-radius: var(--site-radius-pill); box-shadow: inset 0 0 0 1px var(--site-ink); }
-  #hud .stepper button, .all-timing .stepper button { background: transparent; color: var(--site-ink); padding: 0 16px; font-weight: 500; }
-  #hud .stepper button:active, .all-timing .stepper button:active { background: var(--site-panel); }
+  .all-timing .stepper button { background: transparent; color: var(--site-ink); padding: 0 16px; font-weight: 500; }
+  .all-timing .stepper button:active { background: var(--site-panel); }
+  .all-timing .offset { min-width: 104px; text-align: center; font-variant-numeric: tabular-nums; color: var(--site-ink-2); font-size: 14px; }
+  #hud .stepper { flex: none; border-radius: 999px; background: var(--g-fill); box-shadow: none; }
+  #hud .stepper button { padding: 0 16px; }
   #hud .stepper button:disabled { cursor: default; }   /* nothing playing: no song to time */
-  #hud .offset, .all-timing .offset { min-width: 104px; text-align: center; font-variant-numeric: tabular-nums; color: var(--site-ink-2); font-size: 14px; }
-  /* Tier 2, centre: playback, the one strong element */
-  .transport { grid-area: play; display: flex; align-items: center; gap: 14px; }
-  #hud .transport button { display: grid; place-items: center; padding: 0; border-radius: 50%; }
-  #hud .skip { width: 52px; height: 52px; background: transparent; color: var(--site-ink); }
-  #hud .skip:active { background: var(--site-panel); }
-  #hud .skip svg { width: 28px; height: 28px; }
-  #hud #btnPlay { width: 68px; height: 68px; background: var(--site-ink); color: var(--site-bg); }
-  #hud #btnPlay svg { width: 30px; height: 30px; }
+  #hud .offset { min-width: 96px; text-align: center; font-variant-numeric: tabular-nums; font-size: 14px; }
+  /* Playback: plain glyphs, the largest in the middle */
+  .transport { grid-area: play; display: flex; align-items: center; gap: 10px; }
+  #hud .transport button { display: grid; place-items: center; padding: 0; }
+  #hud .skip { width: 52px; height: 52px; }
+  #hud .skip svg { width: 32px; height: 32px; }
+  #hud #btnPlay { width: 60px; height: 60px; }
+  #hud #btnPlay svg { width: 44px; height: 44px; }
   #btnPlay .i-pause, #btnPlay.is-playing .i-play { display: none; }
   #btnPlay.is-playing .i-pause { display: inline; }
-  #hud #btnReconnect { grid-area: play; padding: 0 22px; }
-  /* Tier 2, right: save */
-  .save-zone { grid-area: save; justify-self: end; }
+  #hud #btnReconnect { grid-area: play; padding: 0 22px; background: var(--g-ink); color: var(--g-on); }
+  /* Save */
+  .save-zone { grid-area: save; justify-self: end; margin-left: auto; }
+  #hud #btnSave { background: var(--g-fill); padding: 0 17px; }
   #hud #btnSave .i-heart-full { display: none; }
-  #hud #btnSave.is-saved { background: var(--site-lead); color: var(--site-on-lead); box-shadow: none; }
+  #hud #btnSave.is-saved { background: var(--site-lead); color: var(--site-on-lead); }
   #hud #btnSave.is-saved .i-heart-full { display: inline; }
   #hud #btnSave.is-saved .i-heart { display: none; }
   #hud button:disabled { opacity: 0.6; cursor: progress; }
-  /* Cast (16 Dec): shown only when a TV is on the Wi-Fi. Teal while Lyrical is on the TV (like Saved); plum-ink outline
-     while it asks for the second tap that stops casting. The filled screen in the icon marks a connection. */
+  /* Cast (16 Dec): shown only when a TV is on the Wi-Fi. Teal while Lyrical is on the TV (like Saved); an outline while
+     it asks for the second tap that stops casting. The filled screen in the icon marks a connection. */
   #hud #btnCast[hidden], #btnCast .i-cast-on { display: none; }   /* [hidden] must beat #hud .quiet's display */
-  #hud #btnCast.is-on { background: var(--site-lead); color: var(--site-on-lead); box-shadow: none; }
+  #hud #btnCast.is-on { background: var(--site-lead); color: var(--site-on-lead); }
   #hud #btnCast.is-on .i-cast-on { display: inline; }
-  #hud #btnCast.is-confirm { color: var(--site-plum-ink); box-shadow: inset 0 0 0 1px var(--site-plum-ink); }
+  #hud #btnCast.is-confirm { background: transparent; color: var(--g-ink); box-shadow: inset 0 0 0 2px var(--g-ink); }
   /* The TV view (this page opened on the TV by the Cast app, html.tv): the lyrics only, no controls and no pointer. */
   html.tv #hud, html.tv #btnFs, html.tv #toast, html.tv #setup, html.tv #styleSheet, html.tv #songSheet { display: none !important; }
   html.tv, html.tv body, html.tv #stage { cursor: none; }
-  /* Narrow window (portrait tablet): song and panels on top, playback alone in the middle, timing and save below */
-  @media (max-width: 760px) {
-    #hud { grid-template-columns: 1fr auto; grid-template-areas: "now panels" "play play" "timing save"; gap: 12px 16px; }
-    .dock-top { display: contents; }
+  /* The panel buttons show icons only (the names stay as aria-labels) where the right-hand third has no room for names */
+  @media (max-width: 1239px) { #hud .dock-panels .lbl { display: none; } }
+  #hud .dock-panels #castLabel { display: none; }   /* all five names never fit beside the playback buttons */
+  /* Below 960 px the playback row gets a row of its own, so a portrait tablet keeps every button on screen. A phone on
+     its side keeps the two rows down to 820 px, as height is what it is short of. */
+  @media (max-width: 959px) and (min-height: 481px), (max-width: 819px) {
+    #hud { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "now panels" "seek seek" "play play" "timing save"; gap: 8px 16px; }
+    .dock-low { display: contents; }
     .transport, #hud #btnReconnect { justify-self: center; }
   }
-  /* Four panel buttons since Cast (16 Dec) and Search (18 Dec): below 1180 px they show icons only (the names stay as
-     aria-labels), so the two-tier dock still fits; with labels the four need about 430 px, which the right-hand third
-     of the dock has from about 1160 px (the 1280 px landscape tablet keeps its labels). */
-  @media (max-width: 1180px) {
-    #hud .quiet .lbl { display: none; }
-    #hud .dock-panels .quiet { padding: 0 14px; }
-  }
-  /* Phones (16 Dec, casting is started from a phone): four rows, so nothing runs off a 360 px screen. Song on top,
-     playback, timing, then the panel buttons and Save within thumb reach. */
+  /* Phones (16 Dec, casting is started from a phone): song, position, playback, timing, then the panel buttons and Save
+     within thumb reach. */
   @media (max-width: 520px) {
     #hud {
-      grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "now now" "play play" "timing timing" "panels save";
-      --float: 10px; gap: 10px 12px; padding: 12px 14px 14px;
+      --float: 10px; grid-template-areas: "now now" "seek seek" "play play" "timing timing" "panels save";
+      gap: 8px 10px; padding: 14px; border-radius: 32px;
     }
-    .dock-panels { justify-content: flex-start; }
+    .dock-panels { justify-self: start; }
+    .timing { justify-content: space-between; }
+    #hud .dock-panels .quiet { padding: 0 11px; }
+  }
+  @media (max-width: 380px) {
+    #hud { --float: 8px; padding: 12px; }
+    #hud .transport { gap: 4px; }
+    #hud .offset { min-width: 84px; }
+    #hud #btnSave { padding: 0 13px; }
+    #hud .stepper button { padding: 0 13px; }
+    #hud:has(#btnCast:not([hidden])) #saveLabel { display: none; }   /* Save as its heart alone (its name stays as the aria-label) */
+  }
+  @media (max-width: 345px) {
+    #saveLabel { display: none; }
+    #hud .dock-panels .quiet { padding: 0; }
+  }
+  /* A short window (a phone on its side): tighter, so the gap round the bar costs the lyrics nothing */
+  @media (max-height: 480px) {
+    #hud { --float: 8px; gap: 2px 16px; padding: 8px 14px; border-radius: 28px; }
+    .dock-low { gap: 14px; }
   }
 
   /* Style panel: a side panel (bottom panel on a portrait window) beside the lyrics, which shrink into
@@ -2027,14 +2087,6 @@
     </button>
   </div>
   </div>
-  <div class="timing" role="group" aria-labelledby="timingCap">
-    <span class="cap" id="timingCap">Timing for this song</span>
-    <div class="stepper">
-      <button id="btnEarlier" type="button" aria-label="Show this song's lyrics earlier">Earlier</button>
-      <span class="offset" id="offsetLabel" aria-live="polite">In sync</span>
-      <button id="btnLater" type="button" aria-label="Show this song's lyrics later">Later</button>
-    </div>
-  </div>
   <div class="transport" id="hudPlay">
     <button id="btnPrev" class="skip" type="button" aria-label="Previous song" title="Previous song">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg>
@@ -2047,10 +2099,20 @@
     </button>
   </div>
   <button id="btnReconnect" type="button" hidden>Reconnect Spotify for controls</button>
+  <div class="dock-low">
+  <div class="timing" role="group" aria-labelledby="timingCap">
+    <span class="cap" id="timingCap">Timing for this song</span>
+    <div class="stepper">
+      <button id="btnEarlier" type="button" aria-label="Show this song's lyrics earlier">Earlier</button>
+      <span class="offset" id="offsetLabel" aria-live="polite">In sync</span>
+      <button id="btnLater" type="button" aria-label="Show this song's lyrics later">Later</button>
+    </div>
+  </div>
   <div class="save-zone">
     <button id="btnSave" class="quiet" type="button" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-heart" d="M12 20.3l-1.3-1.2C6 14.9 3 12.2 3 8.8 3 6.1 5.1 4 7.8 4c1.5 0 3 .7 4.2 1.9C13.2 4.7 14.7 4 16.2 4 18.9 4 21 6.1 21 8.8c0 3.4-3 6.1-7.7 10.3zM12 17.6c4.3-3.9 7-6.3 7-8.8C19 7.2 17.8 6 16.2 6c-1.2 0-2.4.8-2.8 1.9h-2.8C10.2 6.8 9 6 7.8 6 6.2 6 5 7.2 5 8.8c0 2.5 2.7 4.9 7 8.8z"/><path class="i-heart-full" d="M12 20.3l-1.3-1.2C6 14.9 3 12.2 3 8.8 3 6.1 5.1 4 7.8 4c1.5 0 3 .7 4.2 1.9C13.2 4.7 14.7 4 16.2 4 18.9 4 21 6.1 21 8.8c0 3.4-3 6.1-7.7 10.3z"/></svg><span id="saveLabel">Save</span>
     </button>
+  </div>
   </div>
 </div>
 <div id="toast" role="status" hidden></div>
@@ -2199,7 +2261,7 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=36"></script>
+<script src="/lyrical/lyrical.js?v=37"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
 <script src="/lyrical/special.js?v=3"></script>
 <script src="/lyrical/special2.js?v=2"></script>
@@ -2209,7 +2271,7 @@
 <script src="/lyrical/specks.js?v=2"></script>
 <script src="/lyrical/stats.js?v=1"></script>
 <script src="/lyrical/share.js?v=7"></script>
-<script src="/lyrical/playback.js?v=4"></script>
+<script src="/lyrical/playback.js?v=5"></script>
 <script src="/lyrical/explore.js?v=3"></script>
 <script src="/lyrical/looks.js?v=2"></script>
 <script src="/lyrical/library.js?v=2"></script>

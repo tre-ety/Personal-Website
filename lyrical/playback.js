@@ -4,13 +4,13 @@
 // appears, errorLog / noteError() for Diagnostics, window.offerDevices() after "No active Spotify device", and the
 // second tap on Save (unsaveCurrent, P3) is in lyrical.js itself.
 //
-// - F3 Settings: a panel like Up next, opened by the gear at the right of the song in the dock. It holds what is not
+// - F3 Settings: a panel like Up next, opened by the gear at the end of the panel buttons in the dock. It holds what is not
 //   a look: the sleep timer, translation, the lyrics timing for all songs, What's new, the Spotify account and
 //   Diagnostics. Style keeps styles, fonts, colours and size.
 // - F4 Diagnostics: Settings > Diagnostics shows the version, Spotify's answer times, how far apart its answers
 //   put the song, the lyrics saved, storage used and the last errors, with "Copy report". The report never holds a
 //   sign-in token, the Client ID or any lyrics.
-// - P1 Song position: a bar across the dock with the time gone and the time left; drag (or arrow keys) to move in
+// - P1 Song position: a line in the dock with the time gone and the time left; drag (or arrow keys) to move in
 //   the song. It holds the dock open while dragged and only seeks when let go.
 // - P2 Devices and P7 Volume: the speaker button at the end of that bar lists Spotify Connect devices; a tap moves
 //   playback there. The device playing gets a volume slider when Spotify says it allows one. "No active Spotify
@@ -111,6 +111,11 @@ function sleepMark() {
 
 /* ---------- P1: song position in the dock ---------- */
 const seek = { dragging: false, shownKey: '' };
+// The filled part of the line ends under the middle of the 20 px knob.
+function seekFill() {
+  const range = $('seekRange'), f = Number(range.value) / (Number(range.max) || 1);
+  range.style.setProperty('--at', `calc(${(f * 100).toFixed(2)}% + ${(10 - 20 * f).toFixed(1)}px)`);
+}
 function seekShow() {
   const bar = $('hudSeek');
   if (!bar || $('hud').hidden) return;
@@ -125,6 +130,7 @@ function seekShow() {
   if (key === seek.shownKey) return;
   seek.shownKey = key;
   if (!seek.dragging) range.value = String(at);
+  seekFill();
   $('seekNow').textContent = mmss(at * 1000);
   $('seekLeft').textContent = '-' + mmss((total - at) * 1000);
   range.setAttribute('aria-valuetext', mmss(at * 1000) + ' of ' + mmss(total * 1000));
@@ -327,9 +333,7 @@ document.addEventListener('lyrical:hud', () => { seek.shownKey = ''; seekShow();
 
 /* ---------- Markup and styles (kept here so the features are one file) ---------- */
 const PB_CSS = `
-  /* F3: the gear sits at the right of the song, beside the panel buttons */
-  #hud #btnSettings { margin-left: auto; flex: none; padding: 0 14px; }
-  #hud #btnSettings svg { width: 22px; height: 22px; }
+  /* F3: the gear is the last button in the panel buttons' capsule */
   #setSheet { position: fixed; z-index: 8; top: 0; right: 0; bottom: 0; width: var(--panel-w); }
   @media (orientation: portrait) {
     #setSheet { top: auto; left: 0; width: auto; height: var(--panel-h); }
@@ -363,47 +367,41 @@ const PB_CSS = `
   }
   html.tv.sleep-dim #ground, html.tv.sleep-dim #screen { filter: none; }
 
-  /* P1: song position, a row across the dock between the song and the playback row */
-  #hud { grid-template-areas: "top top top" "seek seek seek" "timing play save"; }
-  #hudSeek { grid-area: seek; display: flex; align-items: center; gap: 12px; min-width: 0; margin: -4px 0; }
+  /* P1: song position, between timing and Save (a row of its own on narrower windows; the layout is in index.html).
+     A line that thickens while it is held, as in Apple's players; the knob shows under a pointer, a finger or the keyboard. */
+  #hudSeek { grid-area: seek; flex: 1 1 auto; display: flex; align-items: center; gap: 10px; min-width: 0; }
   #hudSeek[hidden] { display: none; }
-  #hudSeek .t { flex: none; min-width: 3.4em; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--site-ink-2); }
+  #hudSeek .t { flex: none; min-width: 3.2em; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--g-soft); }
   #hudSeek .t:first-child { text-align: right; }
-  #seekRange { flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; accent-color: var(--site-ink); cursor: pointer; background: transparent; }
-  #seekRange:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
-  #hud #btnDevices { flex: none; width: 48px; padding: 0; justify-content: center; }
-  /* P6: shuffle and repeat either side of the playback buttons */
-  #hud .transport .mode { width: 44px; height: 44px; background: transparent; color: var(--site-muted); }
-  #hud .transport .mode svg { width: 22px; height: 22px; }
-  #hud .transport .mode[aria-pressed="true"] { color: var(--site-lead-ink); background: var(--site-lead-soft); }
-  #hud .transport .mode:active { background: var(--site-panel); }
+  #seekRange {
+    --track: linear-gradient(to right, var(--g-ink) var(--at, 0%), color-mix(in srgb, var(--g-ink) 30%, transparent) var(--at, 0%));
+    -webkit-appearance: none; appearance: none; flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; cursor: pointer;
+    background: transparent; border-radius: 999px;
+  }
+  #seekRange::-webkit-slider-runnable-track { height: 7px; border-radius: 999px; background: var(--track); transition: height 160ms ease-out; }
+  #seekRange::-moz-range-track { height: 7px; border-radius: 999px; background: var(--track); }
+  #seekRange:active::-webkit-slider-runnable-track { height: 12px; }
+  #seekRange:active::-moz-range-track { height: 12px; }
+  #seekRange::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px; margin-top: -6.5px; border-radius: 50%; background: var(--g-ink);
+    box-shadow: 0 1px 5px color-mix(in srgb, var(--site-ink) 45%, transparent); opacity: 0; transition: opacity 160ms ease-out;
+  }
+  #seekRange::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--g-ink); opacity: 0; }
+  #seekRange:active::-webkit-slider-thumb { margin-top: -4px; }
+  #seekRange:is(:hover, :active, :focus-visible)::-webkit-slider-thumb { opacity: 1; }
+  #seekRange:is(:hover, :active, :focus-visible)::-moz-range-thumb { opacity: 1; }
+  #seekRange:focus-visible { outline: none; }   /* the ring goes round the knob */
+  #seekRange:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--g-ink); outline-offset: 3px; }
+  #seekRange:focus-visible::-moz-range-thumb { outline: 2px solid var(--g-ink); outline-offset: 3px; }
+  @media (forced-colors: active) { #seekRange { -webkit-appearance: auto; appearance: auto; } }
+  #hud #btnDevices { flex: none; width: 44px; padding: 0; background: var(--g-fill); }
+  /* P6: shuffle and repeat either side of the playback buttons; inverted while on */
+  #hud .transport .mode { width: 44px; height: 44px; }
+  #hud .transport .mode svg { width: 23px; height: 23px; }
+  #hud .transport .mode[aria-pressed="true"] { background: var(--g-ink); color: var(--g-on); }
   #btnRepeat { position: relative; }
-  #btnRepeat .one { display: none; position: absolute; top: 6px; right: 5px; font-size: 10px; font-weight: 800; line-height: 1; }
+  #btnRepeat .one { display: none; position: absolute; top: 6px; right: 7px; font-size: 10px; font-weight: 800; line-height: 1; }
   #btnRepeat[data-state="track"] .one { display: block; }
-  /* Shuffle and repeat make the playback group wider, so the right-hand third of the dock is narrower: tighter
-     panel buttons from 1181 to 1400 px keep "Up next" on one line on the 1280 px landscape tablet. */
-  #hud .quiet .lbl { white-space: nowrap; }
-  @media (min-width: 1181px) and (max-width: 1400px) { #hud .dock-panels .quiet { padding: 0 12px; } }
-  /* With shuffle, repeat and the seek row the three-column dock needs about 960 px; below that the playback row
-     gets a row of its own (was 760 px before batch 2), so a portrait tablet keeps every button on screen. */
-  @media (max-width: 960px) {
-    #hud { grid-template-columns: 1fr auto; grid-template-areas: "now panels" "seek seek" "play play" "timing save"; gap: 12px 16px; }
-    .dock-top { display: contents; }
-    .transport, #hud #btnReconnect { justify-self: center; }
-  }
-  @media (max-width: 520px) {
-    #hud { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "now now" "seek seek" "play play" "timing timing" "panels save"; }
-    #hud .transport { gap: 10px; }
-  }
-  /* Narrow phones (24 Dec): the floating card is 20 px narrower than the window, so Cast, the three panel buttons and
-     Save only fit a 360 px phone with smaller gaps; at 320 px the panel buttons take a second row. */
-  @media (max-width: 380px) {
-    #hud { --float: 8px; gap: 10px 8px; padding: 12px; }
-    #hud .transport { gap: 5px; }
-    #hud .dock-panels { gap: 6px; flex-wrap: wrap; }
-  }
-  /* A short window (a phone on its side): tighter, so the gap round the card costs the lyrics nothing */
-  @media (max-height: 480px) { #hud { --float: 8px; gap: 8px 16px; padding: 10px 14px; } }
 
   /* P2 / P7 and F4: dialogs like the lyrics versions one */
   #devDialog, #diagDialog {
@@ -448,13 +446,13 @@ function pbSetup() {
   style.id = 'pbStyles'; style.textContent = PB_CSS;
   document.head.append(style);
 
-  // F3: the gear in the dock, at the right of the song (beside the panel buttons; the panel row has no room left).
+  // F3: the gear in the dock, last of the panel buttons.
   const gear = document.createElement('button');
   gear.id = 'btnSettings'; gear.type = 'button'; gear.className = 'quiet';
   gear.setAttribute('aria-label', 'Settings'); gear.title = 'Settings';
   gear.setAttribute('aria-controls', 'setSheet'); gear.setAttribute('aria-expanded', 'false');
   gear.innerHTML = svg(ICON.gear);
-  $('hudInfo').append(gear);
+  document.querySelector('#hud .dock-panels').append(gear);
   gear.addEventListener('click', (e) => { e.stopPropagation(); openSettings(); });
 
   const sheet = document.createElement('div');
@@ -496,10 +494,11 @@ function pbSetup() {
     '<input id="seekRange" type="range" min="0" max="1" step="1" value="0" aria-label="Song position">' +
     '<span class="t" id="seekLeft">-0:00</span>' +
     '<button id="btnDevices" class="quiet" type="button" aria-label="Devices" title="Devices" aria-haspopup="dialog">' + svg(ICON.speaker) + '</button>';
-  $('hudPlay').before(row);
+  document.querySelector('#hud .save-zone').before(row);
   const range = $('seekRange');
   range.addEventListener('input', () => {
     seek.dragging = true; seek.shownKey = '';
+    seekFill();
     const at = Number(range.value), total = Number(range.max);
     $('seekNow').textContent = mmss(at * 1000);
     $('seekLeft').textContent = '-' + mmss((total - at) * 1000);

@@ -1574,6 +1574,7 @@ function buildBlock(view) {
   stage.dataset.block = String(k);
   root.style.setProperty('--fs-fg', B[k].fg);
   root.style.setProperty('--block-bg', B[k].bg);   // the strip round the floating controls
+  hudTone();
   fillFit(el, W * 0.9, (H - 104) * Math.min(1, 0.75 * currentScale), H * 0.3 * currentScale);
   if (fx && was !== k) {
     // the new colour wipes up from the bottom
@@ -3174,6 +3175,19 @@ function fitHud() {
   if (root.style.getPropertyValue('--hud-h') !== h + 'px') { root.style.setProperty('--hud-h', h + 'px'); return true; }
   return false;
 }
+/* The bar is glass (24 Dec): dark glass over a dark background, light glass over a light one, whichever its words read
+   better on. Asked again whenever the background changes: a style, a cover, a colour block, the album-art screen. */
+let toneOf = null;
+function hudTone() {
+  if ($('hud').hidden) return;
+  const css = getComputedStyle(root);
+  const bg = root.classList.contains('has-art') ? $('ground').style.getPropertyValue('--art-bg')
+    : currentStyle === 'block' && css.getPropertyValue('--block-bg') || css.getPropertyValue('--bg');
+  if (bg === toneOf) return;   // the same background as last time
+  toneOf = bg;
+  const c = rgbOf(bg.trim() || '#0D0B0A');
+  $('hud').dataset.tone = contrast(WHITE, c) >= contrast(INK, c) ? 'dark' : 'light';
+}
 function showHud() {
   const artists = (player.item?.artists || []).map((a) => a.name).join(', ');
   const kind = player.lyrics.failed ? "Lyrics couldn't load" :
@@ -3190,6 +3204,7 @@ function showHud() {
   if (link) $('hudSpotify').href = link;
   const wasHidden = $('hud').hidden;
   $('hud').hidden = false;
+  hudTone();
   updateControls();
   updateOffsetLabel();
   root.classList.add('show-cursor');
@@ -3729,6 +3744,7 @@ function applyAlbum() {
   document.querySelector('meta[name="theme-color"]').content = bg;
   root.style.setProperty('--msg', messageColour(bg));
   markColours();
+  hudTone();
 }
 /* The colour of a message on the empty screen ("Nothing playing on Spotify", "No lyrics found"). It is the neighbouring
    lines' colour, which is meant for large lyrics (about 4:1) and in some styles only for a note, a bubble or a receipt:
@@ -4586,6 +4602,7 @@ function showArt(kind) {
     art.dataset.bg = bg + fg;
     screenEl.style.setProperty('--art-bg', bg); screenEl.style.setProperty('--art-fg', fg);   // on #screen: the time uses them too
     $('ground').style.setProperty('--art-bg', bg);   // the same colour round the floating controls
+    if (!art.hidden) hudTone();
     // Spotify's icon only in white or black: whichever reads better on that colour.
     const b = rgbOf(bg);
     art.style.setProperty('--art-sp', contrast([255, 255, 255], b) >= contrast([0, 0, 0], b) ? '#FFFFFF' : '#000000');
@@ -4598,13 +4615,14 @@ function showArt(kind) {
     $('artTitle').textContent = player.item?.name || '';
     $('artArtist').textContent = artists;
   }
-  if (art.hidden) { art.hidden = false; root.classList.add('has-art'); }
+  if (art.hidden) { art.hidden = false; root.classList.add('has-art'); hudTone(); }
   return true;
 }
 function hideArt() {
   const art = $('art');
   if (art.hidden) return;
   art.hidden = true; root.classList.remove('has-art');
+  hudTone();
 }
 $('artCover').addEventListener('error', () => {
   const url = $('artCover').getAttribute('src');
