@@ -3240,7 +3240,7 @@ function hideHud() {
 // `win` adjusts the classic window layout: lines before/after the current one as
 // [landscape, portrait], alignment, placement and the share of the height the current line may use.
 // `tile` picks the preview layout in the chooser.
-const GROUPS = ['Special', 'Classic', 'Calm', 'Bold', 'Playful'];   // the order in the Style panel. Special first (Miguel, 24 Dec): layouts in special.js and special2.js
+const GROUPS = ['Special', 'Classic', 'Calm', 'Bold', 'Playful'];   // the order in the Style panel. Special first (Miguel, 24 Dec): layouts in special.js, special2.js and special3.js
 const STYLES = {
   ink:      { name: 'Ink', group: 'Classic', font: 'bricolage', layout: 'window' },
   amber:    { name: 'Amber', group: 'Classic', font: 'bricolage', layout: 'window' },
@@ -3324,6 +3324,24 @@ const STYLES = {
               sample: ['', 'Sing', ''] },
   mixedtype: { name: 'Mixed type', group: 'Special', font: 'archivoblack', layout: 'mixedtype', tile: 'mixedtype' },
   sleeve:   { name: 'Sleeve', group: 'Special', font: 'inter', layout: 'sleeve', tile: 'sleeve' },
+  carousel: { name: 'Carousel', group: 'Special', font: 'oswald', layout: 'carousel', tile: 'carousel',
+              sample: ['', 'Sing it back', ''] },
+  concertina: { name: 'Concertina', group: 'Special', font: 'anton', layout: 'concertina', tile: 'concertina' },
+  extrude:  { name: 'Extrude', group: 'Special', font: 'alfaslab', layout: 'extrude', tile: 'extrude',
+              sample: ['', 'Sing it back', ''] },
+  slice:    { name: 'Slice', group: 'Special', font: 'archivoblack', layout: 'slice', tile: 'slice',
+              sample: ['', 'Sing it back', ''] },
+  stripes:  { name: 'Stripes', group: 'Special', font: 'righteous', layout: 'stripes', tile: 'stripes' },
+  corner:   { name: 'Corner', group: 'Special', font: 'bebas', layout: 'corner', tile: 'corner',
+              sample: ['', 'Sing it', ''] },
+  gravity:  { name: 'Gravity', group: 'Special', font: 'fredoka', layout: 'gravity', tile: 'gravity',
+              sample: ['', 'Sing it back', 'city lights go low'] },
+  wordsearch: { name: 'Word search', group: 'Special', font: 'atkinson', layout: 'wordsearch', tile: 'wordsearch',
+              sample: ['KTRWNHD', 'XSINGBV', 'PLMDZCF'] },
+  blueprint: { name: 'Blueprint', group: 'Special', font: 'poppins', layout: 'blueprint', tile: 'blueprint',
+              sample: ['', 'Sing it back', ''] },
+  confetti: { name: 'Confetti', group: 'Special', font: 'bricolage', layout: 'confetti', tile: 'confetti',
+              sample: ['', 'Sing it back', ''] },
 };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
@@ -3599,6 +3617,12 @@ function coverVars(style, p) {
     case 'slab': return { ...base, ...near, '--cur': p.fg, '--unlit': p.dim, '--slab': p.cur, '--slab-ink': p.bg };
     case 'static': return { ...base, ...text, '--st-solid': '100%', '--st-cell': '74%' };   // whole letters in the lyrics colour, their cells a shade back
     case 'mixedtype': return { ...base, ...text, '--mt-a': p.fg, '--mt-a-ink': p.bg, '--mt-b': p.cur, '--mt-b-ink': p.bg };
+    case 'extrude': return { ...base, ...near, '--surface': 'none', '--cur': p.fg, '--unlit': p.dim, '--solid': `color-mix(in oklab, ${p.bg} 46%, ${p.dark ? '#000000' : '#FFFFFF'})` };   // blocks a step away from the letters on them
+    case 'stripes': return { ...base, ...text, '--surface': 'none', '--s1': p.cur, '--s2': p.acc2, '--s3': p.ctx };
+    case 'corner': { const shade = `color-mix(in oklab, ${p.bg} 76%, ${p.dark ? '#000000' : '#FFFFFF'})`;
+      return { ...base, ...text, '--surface': `linear-gradient(90deg, ${p.bg} calc((100vw - var(--panel-right, 0px)) / 2), ${shade} 0)`, '--wall-a': p.bg, '--wall-b': shade }; }
+    case 'blueprint': return { ...base, ...text, '--surface': 'var(--sheet)' };
+    case 'confetti': return { ...base, ...text, '--surface': 'none', '--k0': p.cur, '--k1': p.fg, '--k2': p.acc2, '--k3': p.ctx };
     default: return { ...base, ...text };
   }
 }
@@ -3610,7 +3634,7 @@ function solidBlock(g, bg) {
   return contrast(WHITE, c) >= 4.6 ? { bg: hex(c), ink: '#FFFFFF' } : { bg: hex(fitTo({ ...g, L }, 5.5, [INK], true)), ink: INK_HEX };
 }
 /* Colours painted over a style's background that lyrics can sit on, so the text is fitted against them too. */
-const SURFACES = { aurora: ['#1E555C', '#762638', '#16464E'], karaoke: ['#2E1A35'], typewriter: ['#E2D8C0'], notebook: ['#B7C6E4'], haze: ['#3B2D58', '#1D4650'], rewind: ['#151A36', '#2A2E4A'], chrome: ['#191E38'], source: ['#1F222C'] };   // Source: the highlighted row. Rewind: the top of its picture and its scanline glow
+const SURFACES = { aurora: ['#1E555C', '#762638', '#16464E'], karaoke: ['#2E1A35'], typewriter: ['#E2D8C0'], notebook: ['#B7C6E4'], haze: ['#3B2D58', '#1D4650'], rewind: ['#151A36', '#2A2E4A'], chrome: ['#191E38'], source: ['#1F222C'], corner: ['#0A2B24'] };   // Source: the highlighted row. Rewind: the top of its picture and its scanline glow
 const INK_HEX = '#0D0B0A';
 const rgbOf = (v) => {   // any CSS colour to [r, g, b]
   const x = document.createElement('canvas').getContext('2d');
@@ -3683,6 +3707,12 @@ function albumVars(style, cc) {
     case 'slab': { const b = solidBlock(cc.main, bg); return { ...near, '--unlit': p.dim, '--slab': b.bg, '--slab-ink': b.ink }; }   // white letters; the block carries the cover
     case 'static': return { ...text, '--cur': hex(fitTo(cc.main, 6, behind, true)), '--st-solid': '100%', '--st-cell': '66%' };   // as in coverVars
     case 'mixedtype': { const b = solidBlock(cc.main, bg); return { ...text, '--mt-b': b.bg, '--mt-b-ink': b.ink }; }
+    // Extrude: white letters; the blocks carry the cover, just deep enough for the letters on them
+    case 'extrude': return { ...near, '--cur': '#FFFFFF', '--unlit': p.dim, '--solid': hex(fitTo({ ...cc.main, L: 0.8 }, 4.7, [WHITE], false)) };
+    case 'stripes': case 'confetti': {   // the stripes and the specks in the cover's colours, whatever it has of them
+      const lit = (g) => hex(fitTo(g, 2.6, behind, relLum(bg) < 0.2)), [a, b, c] = [cc.main, cc.alt || { ...cc.main, L: cc.main.L * 0.8 }, cc.third || cc.alt || cc.main];
+      return style === 'stripes' ? { ...text, '--s1': lit(a), '--s2': lit(b), '--s3': cc.alt ? lit(c) : p.alt } : { ...text, '--k0': lit(a), '--k1': lit(b), '--k2': lit(c) };
+    }
     default: return text;
   }
 }
@@ -3911,16 +3941,23 @@ function decorateTile(art, kind) {
       [...w].forEach((ch) => g.appendChild(span('k', ch)));
       c.appendChild(g);
     });
-  } else if (kind === 'stack' || kind === 'slab') {
+  } else if (kind === 'stack' || kind === 'slab' || kind === 'concertina' || kind === 'stripes') {
     c.textContent = '';
     ['Sing it', 'back', 'to me'].forEach((t) => c.appendChild(span('r', t)));
   } else if (kind === 'highlighter') {
     c.textContent = '';
     c.appendChild(span('m', text));
-  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'starmap' || kind === 'source' || kind === 'mixedtype' || kind === 'sleeve') {
+  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'starmap' || kind === 'source' || kind === 'mixedtype' || kind === 'sleeve'
+    || kind === 'carousel' || kind === 'corner' || kind === 'gravity' || kind === 'blueprint' || kind === 'confetti') {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
+    if (kind === 'gravity') { const n = art.querySelector('.n'); n.replaceChildren(...n.textContent.split(' ').map((w) => span('w', w + '\u00A0'))); }
+  } else if (kind === 'wordsearch') {   // three rows of a grid, the middle one with its word ringed
+    art.querySelectorAll('.p, .c, .n').forEach((e) => e.replaceChildren(...[...e.textContent].map((ch) => span('k', ch))));
+    const word = span('m', '');
+    c.children[1].before(word);
+    word.append(...[...c.children].slice(2, 6));
   } else if (kind === 'wavy') {
     c.textContent = '';
     let n = 0;

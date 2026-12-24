@@ -351,6 +351,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 11, date: '24 December 2026, afternoon', items: [
+    { title: 'Ten more Special styles', text: 'Carousel turns the line on a drum. Concertina stretches each row as it is sung. Extrude gives the words depth. Slice cuts them and slides them together. Stripes parts coloured bars. Corner bends the line round a wall. Gravity lets old words fall into a heap. Word search rings them in a grid. Blueprint draws them to scale. Confetti throws specks out of each word.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 10, date: '24 December 2026, afternoon', items: [
     { title: 'Sleeve, a Special style', text: 'It looks like Cover, with the song’s cover beside the lyrics, and moves like the Special styles: each word waits in grey, its letters land as it is sung, and a finished line rises out of the way.', go: 'style', sec: 'grp-style-special' },
   ] },

@@ -73,6 +73,8 @@
     }
     return inkMemo.get(key);
   }
+  // Before a font's stylesheet is in, fonts.check() says yes to it and the fallback font is measured: forget those sizes.
+  document.fonts.addEventListener('loadingdone', () => inkMemo.clear());
   function lineFont(node) { const cs = getComputedStyle(node); return { family: cs.fontFamily, weight: cs.fontWeight, upper: cs.textTransform === 'uppercase' }; }
   /* Rows of words written into `host`, all at 100 px and hidden from nobody: what the wall styles measure from. */
   function writeRow(host, toks, cls) {
@@ -657,12 +659,13 @@
         link.href = 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&display=swap';
         document.head.append(link);
       }
-      const get = () => document.fonts.load(`${w} 40px ${css}`).then((got) => { if (got.length) invalidate(); }, () => {});
+      const get = () => document.fonts.load(`${w} 40px ${css}`).then((got) => { if (got.length) { inkMemo.clear(); invalidate(); } }, () => {});
       if (link.sheet) get(); else { link.addEventListener('load', get, { once: true }); link.addEventListener('error', () => asked.delete(id), { once: true }); }
     }
   }
 
   Object.assign(window.spKit, { FACES, LABELS, LATIN, STAR, fileName });   // for share.js
+  Object.assign(window.spKit, { EASE, RTL, begin, chop, room, evenRows, rowWidth, ink, lineFont, writeRow, breakRow, turn, boxIn });   // for special3.js
   Object.assign(LAYOUTS, { slab: buildSlab, static: buildStatic, mixedtype: buildMixed, starmap: buildStars, source: buildSource, sleeve: buildSleeve });
   invalidate();   // in case a line was drawn before this file arrived
 })();

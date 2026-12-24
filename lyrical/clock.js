@@ -26,6 +26,7 @@
     arcade: { pre: () => 'Time' },
     comic: { pre: () => 'Meanwhile', gap: ', ' },                                  // the narrator's box
     latetexts: { pre: () => 'Today', gap: ' ' },
+    blueprint: { pre: () => 'Time' },
     source: { pre: '// ' },                                                        // a comment; with lyrics on, it is in the editor's status bar
   };
   /* What a digit does when it changes, once a minute at most per digit. Styles not named: a short rise, as #spClock. Stamped,
@@ -36,9 +37,12 @@
     flipboard: [[{ transform: 'rotateX(-90deg)' }, { transform: 'rotateX(14deg)', offset: 0.72 }, { transform: 'none' }], { duration: 300 }],
     bounce: [[{ opacity: 0, transform: 'translateY(-1em)' }, { opacity: 1, transform: 'translateY(0.08em)', offset: 0.7 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }],
     static: [[{ opacity: 0.35, transform: 'translate(0.16em, 0)' }, { opacity: 0.7, transform: 'translate(-0.1em, 0.05em)', offset: 0.34 }, { opacity: 0.5, transform: 'translate(0.05em, -0.04em)', offset: 0.67 }, { transform: 'none' }], { duration: 300, easing: 'step-end' }],
-    punch: POP, sticker: POP, comic: POP, stickynotes: POP,
+    carousel: [[{ transform: 'rotateY(80deg)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }],
+    concertina: [[{ transform: 'scaleY(0.1)' }, { transform: 'scaleY(1.12)', offset: 0.6 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }],
+    gravity: [[{ opacity: 0, transform: 'translateY(-1.1em) rotate(-20deg)' }, { opacity: 1, transform: 'translateY(0.04em)', offset: 0.62 }, { transform: 'translateY(-0.08em)', offset: 0.8 }, {}], { duration: 460, easing: 'ease-in' }],
+    punch: POP, confetti: POP, sticker: POP, comic: POP, stickynotes: POP,
   };
-  for (const k of ['led', 'teletext', 'terminal', 'typewriter', 'arcade', 'rewind', 'receipt', 'stamp', 'karaoke', 'echo', 'overprint', 'chrome', 'horizon']) CHANGE[k] = null;
+  for (const k of ['slice', 'wordsearch', 'led', 'teletext', 'terminal', 'typewriter', 'arcade', 'rewind', 'receipt', 'stamp', 'karaoke', 'echo', 'overprint', 'chrome', 'horizon']) CHANGE[k] = null;
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const now = el('aside'); now.id = 'now';   // a landmark of its own, since it is outside the lyrics
@@ -66,7 +70,7 @@
       if (dress.post) box.append(el('span', 'post', dress.post));
     }
     const time = box.querySelector('.t');
-    time.dataset.t = t;   // Karaoke's fill and the copies behind Echo's and Overprint's digits
+    time.dataset.t = box.dataset.t = t;   // Karaoke's fill, the copies behind Echo's and Overprint's digits and Slice's lower half
     const move = currentStyle in CHANGE ? CHANGE[currentStyle] : RISE;
     box.querySelectorAll('.d').forEach((x, i) => {
       const c = t.replace(':', '')[i];
@@ -223,6 +227,9 @@
   html.has-art:is([data-style="highlighter"], [data-style="slant"], [data-style="chat"]) #now { --cur: var(--art-bg); --ctx: var(--art-bg); --mark: var(--art-fg); --band: var(--art-fg); --bubble: var(--art-fg); }   /* the band in that screen's ink, the digits cut out of it */
   html.has-art[data-style="flipboard"] #now { --cell: var(--art-fg); --cur: var(--art-bg); }
   html.has-art:is([data-style="slab"], [data-style="mixedtype"]) #now { --slab: var(--art-fg); --slab-ink: var(--art-bg); --mt-b: var(--art-fg); --mt-b-ink: var(--art-bg); }
+  html.has-art:is([data-style="carousel"], [data-style="extrude"], [data-style="stripes"], [data-style="corner"], [data-style="blueprint"], [data-style="confetti"]) #now {
+    --unlit: var(--art-fg); --rim: var(--art-fg); --solid: color-mix(in oklab, var(--art-fg) 45%, var(--art-bg)); --so1: var(--solid); --so2: var(--solid); --so3: var(--solid); --wall-a: var(--art-bg); --k0: var(--art-fg); --k1: var(--art-fg); --k2: var(--art-fg); --k3: var(--art-fg); }
+  html.has-art[data-style="extrude"] #now .t { text-shadow: none; }   /* no room for a third colour on every cover */
   html[data-style="overprint"] #now {
     color: var(--cur); & .t { isolation: isolate; } & .t::before { content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1; color: var(--ink2); transform: translate(0.07em, 0.05em); }
   }
@@ -252,6 +259,49 @@
     & .h .d:last-child { font: 400 1.12em/1 Anton, "Bebas Neue", Impact, sans-serif; letter-spacing: 0; }
     & .m .d:first-child { font-family: "Roboto Slab", Georgia, serif; font-weight: 700; letter-spacing: 0; background: var(--mt-b); color: var(--mt-b-ink); padding: 0.06em 0.16em 0.1em; }
     & .m .d:last-child { font: 700 1.36em/1 Caveat, "Comic Sans MS", cursive; letter-spacing: 0; color: var(--fg); }
+  }
+  /* The third ten */
+  html[data-style="carousel"] #now {   /* on a small drum of its own, the digits at its sides turned away */
+    color: var(--fg); font-size: calc(var(--px) * var(--font-fit) * 0.86);
+    & .nw { position: relative; padding: 0.24em 0.5em 0.12em; perspective: 5em; }
+    & .nw::before { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--rim); border-top-color: transparent; border-radius: 0 0 50% 50% / 0 0 0.36em 0.36em; }
+    & .nw::after { content: ""; position: absolute; left: 0; right: 0; top: -0.16em; height: 0.34em; border: 1.5px solid var(--rim); border-radius: 50%; }
+    & .h .d:first-child { transform: rotateY(-38deg); } & .m .d:last-child { transform: rotateY(38deg); } & .m { color: var(--cur); }
+  }
+  html[data-style="concertina"] #now {   /* the hour squashed, the minute stretched */
+    color: var(--fg); font-size: calc(var(--px) * var(--font-fit) * 0.9); & .t { display: flex; align-items: flex-end; } & .c { display: none; }
+    & .h { transform: scaleY(0.6); transform-origin: 50% 88%; } & .m { transform: scaleY(1.26); transform-origin: 50% 88%; margin-left: 0.12em; color: var(--cur); }
+  }
+  html[data-style="extrude"] #now { color: var(--fg); & .t { text-shadow: 1px 1px 0 var(--so1), 2px 2px 0 var(--so1), 3px 3px 0 var(--so2), 4px 4px 0 var(--so2), 5px 5px 0 var(--so3), 6px 6px 0 var(--so3); } }
+  html[data-style="slice"] #now {   /* cut in two, the halves a little apart */
+    color: var(--fg); font-size: calc(var(--px) * var(--font-fit) * 0.94); & .t { clip-path: polygon(-5% 0, 105% 0, 105% 47%, -5% 55%); transform: translateX(-0.045em); }
+    & .nw { position: relative; } & .nw::after { content: attr(data-t); position: absolute; left: 0; top: 0; clip-path: polygon(-5% 58.5%, 105% 50.5%, 105% 100%, -5% 100%); transform: translateX(0.045em); }
+  }
+  html[data-style="stripes"] #now {   /* three stripes in from the edge of the screen */
+    color: var(--fg); & .nw { position: relative; padding-left: 0.3em; }
+    & .nw::before { content: ""; position: absolute; right: 100%; top: 50%; width: var(--x); height: 0.66em; margin-top: -0.33em; background: linear-gradient(var(--s1) 33.3%, var(--s2) 33.3% 66.6%, var(--s3) 66.6%); }
+  }
+  html[data-style="corner"] #now {   /* a street sign screwed to the left-hand wall */
+    color: var(--wall-a); font-size: calc(var(--px) * var(--font-fit) * 0.82);
+    & .nw { background: var(--fg); padding: 0.24em 0.5em 0.2em; border-radius: 3px; box-shadow: inset 0 0 0 2px var(--fg), inset 0 0 0 max(3px, 0.12em) var(--wall-a); transform: perspective(6em) rotateY(-14deg); transform-origin: 100% 50%; }
+  }
+  html[data-style="gravity"] #now {   /* the digits have dropped, each at its own angle */
+    color: var(--fg); & .h .d:first-child { transform: rotate(-9deg) translateY(0.05em); } & .h .d:last-child { transform: rotate(6deg) translateY(-0.03em); }
+    & .m { color: var(--cur); } & .m .d:first-child { transform: rotate(-4deg); } & .m .d:last-child { transform: rotate(13deg) translateY(0.06em); }
+  }
+  html[data-style="wordsearch"] #now {   /* four letters of the grid with a ring round them */
+    color: var(--fg); font-size: calc(var(--px) * var(--font-fit) * 0.78); letter-spacing: 0;
+    & .t { border: max(2px, 0.07em) solid var(--cur); border-radius: 9em; padding: 0.12em 0.34em 0.14em; } & .d { width: 0.94em; text-align: center; } & .c { color: var(--cur); }
+  }
+  html[data-style="blueprint"] #now {   /* the drawing's title block */
+    color: var(--fg); font-size: calc(var(--px) * var(--font-fit) * 0.74);
+    & .nw { display: flex; align-items: stretch; border: 1.5px solid var(--unlit); background: var(--bg); } & .pre { display: grid; place-items: center; padding: 0 0.7em; font: 400 max(11px, 0.42em)/1 "Space Mono", ui-monospace, monospace; letter-spacing: 0.04em; border-right: 1.5px solid var(--unlit); color: var(--unlit); }
+    & .t { padding: 0.24em 0.42em; }
+  }
+  html[data-style="confetti"] #now {   /* specks thrown out from behind it */
+    color: var(--fg); & .nw { position: relative; } & .m { color: var(--cur); }
+    & .nw::before { content: ""; position: absolute; inset: -0.34em -0.62em; background: conic-gradient(from 20deg, var(--k0) 0 40deg, var(--k1) 0 95deg, var(--k2) 0 150deg, var(--k3) 0 185deg, var(--k0) 0 240deg, var(--k2) 0 290deg, var(--k1) 0 330deg, var(--k3) 0);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 90' preserveAspectRatio='none'%3E%3Cpath d='M32 14l-9-6M62 8l-3-7M96 7l1-6M128 10l5-7M154 18l8-5M168 40l9-1M165 66l9 5M138 80l5 7M106 83l1 6M72 82l-3 7M40 77l-7 7M14 60l-9 4M11 34l-9-2' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 90' preserveAspectRatio='none'%3E%3Cpath d='M32 14l-9-6M62 8l-3-7M96 7l1-6M128 10l5-7M154 18l8-5M168 40l9-1M165 66l9 5M138 80l5 7M106 83l1 6M72 82l-3 7M40 77l-7 7M14 60l-9 4M11 34l-9-2' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
   }
 
   /* The clocks inside a layout */

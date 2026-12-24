@@ -72,6 +72,16 @@
     slab: { kind: 'stack', block: true },
     static: { kind: 'letters', maxEm: 0.2 },
     mixedtype: { kind: 'mixed', lead: 1.24, maxEm: 0.15 },
+    carousel: { hand: 'drum', lead: 1.24, maxEm: 0.13 },
+    concertina: { kind: 'stack', stretch: true },
+    extrude: { hand: 'solid', lead: 1.22, maxEm: 0.15 },
+    slice: { hand: 'cut', lead: 1.08, maxEm: 0.16 },
+    stripes: { hand: 'bars', lead: 1.26, maxEm: 0.12, narrow: 0.86 },
+    corner: { hand: 'walls', lead: 1.16, maxEm: 0.17 },
+    gravity: { hand: 'loose', lead: 1.2, maxEm: 0.15 },
+    wordsearch: { kind: 'cells', search: true, maxEm: 0.075 },
+    blueprint: { hand: 'plan', lead: 1.3, maxEm: 0.14 },
+    confetti: { hand: 'burst', lead: 1.14, maxEm: 0.14, narrow: 0.9 },
   };
 
   /* ---------- Reading the style ---------- */
@@ -364,13 +374,15 @@
     const maxPx = W * (L.maxEm || F.maxEm);
     const lo = 20;
     let block;
-    if (L.kind === 'stack') block = layoutStack(x, st, lines, area, maxPx);
-    else if (L.kind === 'cells') block = layoutCells(x, st, lines, area, maxPx);
+    if (L.kind === 'stack') {
+      block = layoutStack(x, st, lines, L.stretch ? { ...area, h: area.h * 1.6 } : area, maxPx);   // Concertina squashes its rows afterwards
+      if (L.stretch) block.h = Math.min(block.h, area.h);
+    } else if (L.kind === 'cells') block = layoutCells(x, st, lines, area, maxPx);
     else {
       // A balloon holds the text in its middle 1/1.47 (clear of the ellipse's curve); frames take room round it.
       const sizeFor = (px, brk) => (L.kind === 'balloon'
         ? layoutBlock(x, st, lines, px, area.w / 1.47, (area.h / 1.3 - 0.4 * px) / 1.47, brk)
-        : layoutBlock(x, st, lines, px, area.w - frame * 2 * px, area.h - frame * 2 * px, brk));
+        : layoutBlock(x, st, lines, px, (area.w - frame * 2 * px) * (L.narrow || 1), area.h - frame * 2 * px, brk));
       block = fitSize(sizeFor, lo, maxPx);
     }
     const B = block;
@@ -441,8 +453,11 @@
       x.save(); x.shadowColor = 'rgba(0, 0, 0, 0.4)'; x.shadowBlur = 0.4 * p; x.shadowOffsetY = 0.12 * p;
       x.fillStyle = st.v('--paper', '#FBFBF7'); roundRect(x, l, t, w, h, 6); x.fill(); x.restore();
       drawRows(x, st, B, bx, by, cur, sh, W);
-    } else if (L.kind === 'cells') drawCells(x, st, B, area, cur);
+    } else if (L.search) drawSearch(x, st, B, area, cur);
+    else if (L.kind === 'cells') drawCells(x, st, B, area, cur);
+    else if (L.stretch) drawStretch(x, st, B, area);
     else if (L.kind === 'stack') drawStack(x, st, B, area, sh);
+    else if (L.hand) drawHand(x, st, B, by, cur, W, H, area);
     else if (L.kind === 'block') drawRows(x, st, B, bx, by, blockOnScreen().fg, sh, W);
     else if (L.kind === 'notebook') {
       // ruled lines under the words, the red margin on the left
@@ -737,6 +752,143 @@
     });
   }
 
+  /* ---------- The third ten (24 Dec, special3.js) ---------- */
+  /* Rows as they look once sung, each style with its own hand. A row has its words, its left edge, width and baseline. */
+  function drawHand(x, st, B, by, cur, W, H, area) {
+    const p = B.px, hand = st.look.hand, fg = st.v('--fg', cur), bg = st.v('--bg', '#000000');
+    setFont(x, st.font, p);
+    const { asc, desc } = metrics(x), cap = x.measureText('H').actualBoundingBoxAscent, space = widthOf(x, ' ');
+    let y = by, no = 0;
+    const rows = B.rows.map((r, i) => {
+      if (i && r.para !== B.rows[i - 1].para) y += B.paraGap;
+      const o = { text: r.words.join(' '), l: (W - r.w) / 2, w: r.w, top: y, bl: y + (B.rowH - (asc + desc)) / 2 + asc, last: i === B.rows.length - 1 };
+      let l = o.l;
+      o.words = r.words.map((word) => { const w = widthOf(x, word), q = { word, l, w, no: no++ }; l += w + space; return q; });
+      y += B.rowH;
+      return o;
+    });
+    const say = (text, l, bl, c) => { x.fillStyle = c; x.fillText(text, l, bl); };
+    const perWord = (fn) => rows.forEach((r) => r.words.forEach((q, i) => fn(q, r, r.last && i === r.words.length - 1 ? cur : fg)));   // the last word is still being sung
+    x.save();
+    if (hand === 'drum') {
+      const R = Math.max(B.w / 1.7, W * 0.34), deep = Math.max(0, Math.min(R * 0.13, (rows[0].bl - cap - 0.36 * p) / 2 - W * 0.012)), side = 1.2, turnBack = (a) => 1 / (1 + 0.45 * (1 - Math.cos(a)));
+      const rim = (y0, from, to) => { for (let i = 0; i <= 48; i++) { const a = from + ((to - from) * i) / 48, k = turnBack(a); x[i ? 'lineTo' : 'moveTo'](W / 2 + R * Math.sin(a) * k, y0 - deep * (1 - Math.cos(a))); } };
+      const y1 = rows[0].bl - cap - 0.36 * p, y2 = rows[rows.length - 1].bl + 0.4 * p;
+      x.strokeStyle = st.v('--rim', fg); x.lineWidth = Math.max(2, W * 0.0022); x.lineJoin = 'round';
+      x.beginPath(); rim(y1, 0, Math.PI * 2); x.stroke();
+      x.beginPath(); rim(y2, -side, side); x.stroke();
+      for (const a of [-side, side]) { const X = W / 2 + R * Math.sin(a) * turnBack(a), d = deep * (1 - Math.cos(a)); x.beginPath(); x.moveTo(X, y1 - d); x.lineTo(X, y2 - d); x.stroke(); }
+      perWord((q, r, c) => {
+        const a = (q.l + q.w / 2 - W / 2) / R, k = turnBack(a), at = (b) => W / 2 + R * Math.sin(b) * turnBack(b), l = at(a - q.w / 2 / R), e = at(a + q.w / 2 / R);
+        x.save(); x.translate((l + e) / 2, r.bl - deep * (1 - Math.cos(a))); x.transform((e - l) / q.w, -0.13 * Math.sin(a), 0, k, 0, 0); say(q.word, -q.w / 2, 0, c); x.restore();
+      });
+    } else if (hand === 'solid') {
+      const deep = Math.min(0.17 * p, 44), n = Math.ceil(deep / 1.5);
+      rows.forEach((r) => { for (let i = n; i > 0; i--) { const d = (i / n) * deep - deep / 2; say(r.text, r.l + d, r.bl + d, st.v('--so' + Math.ceil((i / n) * 3), '#3F49E6')); } r.words.forEach((q, i) => say(q.word, q.l - deep / 2, r.bl - deep / 2, r.last && i === r.words.length - 1 ? cur : fg)); });
+    } else if (hand === 'cut') {
+      const band = (cap + 0.06 * p) / 5, slit = Math.max(1.5, 0.014 * p), slant = -0.13;
+      perWord((q, r, c) => {
+        const mid = q.l + q.w / 2, reach = q.w / 2 + 0.3 * p, more = Math.ceil((Math.abs(slant) * reach) / band) + 3;
+        for (let b = -more; b < 5 + more; b++) {
+          const y0 = r.bl - cap - 0.03 * p + b * band, slip = [0.024, -0.02, 0.006][(((b + q.no) % 3) + 3) % 3] * p, at = (X, d) => y0 + d * band + (d ? -slit : slit) / 2 + slant * (X - mid);
+          x.save(); x.beginPath(); x.moveTo(mid - reach, at(mid - reach, 0)); x.lineTo(mid + reach, at(mid + reach, 0)); x.lineTo(mid + reach, at(mid + reach, 1)); x.lineTo(mid - reach, at(mid - reach, 1)); x.closePath(); x.clip();
+          say(q.word, q.l + slip, r.bl + slip * slant, c); x.restore();
+        }
+      });
+    } else if (hand === 'bars') {
+      rows.forEach((r, i) => {
+        const lean = rows.length === 1 ? 0 : [-0.5, 0.55, -0.15, 0.6, -0.6, 0.2][i % 6] * Math.max(0, (W - r.w) / 2 - 0.5 * p - W * 0.04);
+        ['--s1', '--s2', '--s3'].forEach((k, n) => { x.fillStyle = st.v(k, '#FFC145'); x.fillRect(0, r.bl - cap + (cap * n) / 3, W, cap / 3 + 0.6); });
+        x.fillStyle = bg; x.fillRect(r.l + lean - 0.22 * p, r.bl - cap - 2, r.w + 0.44 * p, cap + 4);
+        r.words.forEach((q, j) => say(q.word, q.l + lean, r.bl, r.last && j === r.words.length - 1 ? cur : fg));
+      });
+    } else if (hand === 'walls') {
+      x.fillStyle = st.v('--wall-a', bg); x.fillRect(0, 0, W / 2, H); x.fillStyle = st.v('--wall-b', bg); x.fillRect(W / 2, 0, W / 2, H);
+      const eye = (rows[0].bl - cap + rows[rows.length - 1].bl) / 2, away = 0.42 / W;   // what is d px from the corner is 1 / (1 + d * away) as large
+      x.strokeStyle = st.v('--mortar', fg); x.lineWidth = Math.max(2, W * 0.002);
+      const lines = rows.slice(1).map((r, i) => (rows[i].bl + r.bl - cap) / 2), top = (lines[0] ?? rows[0].bl - cap - (B.rowH - cap) / 2 + B.rowH) - B.rowH, foot = (lines[lines.length - 1] ?? top) + B.rowH;
+      for (let i = 0; i < 40; i++) lines.push(top - i * B.rowH, foot + i * B.rowH);
+      for (const Y of lines) { const far = eye + (Y - eye) / (1 + W * away); x.beginPath(); x.moveTo(0, far); x.lineTo(W / 2, Y); x.lineTo(W, far); x.stroke(); }
+      rows.forEach((r) => {   // about half of each row's words on either wall, drawn a slice at a time so they shrink into the distance
+        let cut = 1, best = Infinity;
+        for (let i = 1; i <= r.words.length; i++) { const l = r.words.slice(0, i).reduce((n, q) => n + q.w + space, -space), d = Math.abs(l - r.w / 2); if (d < best) { best = d; cut = i; } }
+        if (r.words.length === 1) cut = 0;
+        for (const [ws, dir] of [[r.words.slice(0, cut), -1], [r.words.slice(cut), 1]]) {
+          if (!ws.length) continue;
+          const w = ws.reduce((n, q) => n + q.w + space, -space), c = document.createElement('canvas'), t = c.getContext('2d'), h = Math.ceil(asc + desc), start = 0.2 * p;
+          c.width = Math.ceil(w) + 4; c.height = h; setFont(t, st.font, p);
+          let l = 2;
+          for (const q of ws) { t.fillStyle = r.last && q === r.words[r.words.length - 1] ? cur : fg; t.fillText(q.word, l, asc); l += q.w + space; }
+          const flat = 0.84, put = (d) => (d * flat) / (1 + d * away), room = W * 0.46, squeeze = Math.min(1, room / put(start + w));
+          for (let d = 0; d < c.width; d += 2) {   // d: from the corner outwards
+            const a = start + d, k = 1 / (1 + a * away), X = put(a) * squeeze, X2 = put(a + 2) * squeeze;
+            x.drawImage(c, dir > 0 ? d : c.width - d - 2, 0, 2, h, W / 2 + (dir > 0 ? X : -X2), eye + (r.bl - asc - eye) * k, X2 - X + 0.7, h * k);
+          }
+        }
+      });
+    } else if (hand === 'loose') {
+      perWord((q, r, c) => tilted(x, q.l + q.w / 2, r.bl - cap / 2, (q.no % 2 ? -1 : 1) * Math.min(3, (0.14 * p * 57.3) / q.w), () => say(q.word, q.l, r.bl, c)));
+    } else if (hand === 'plan') {
+      const sq = W / 40;
+      x.fillStyle = `color-mix(in oklab, ${fg} 9%, transparent)`;
+      for (let i = 1; i * sq < Math.max(W, H); i++) { const t = i % 5 ? 1 : 2.5; if (i * sq < W) x.fillRect(i * sq, 0, t, H); if (i * sq < H) x.fillRect(0, i * sq, W, t); }
+      x.strokeStyle = st.v('--rule', fg); x.lineWidth = 1.5; x.setLineDash([22, 6, 5, 6]);
+      rows.forEach((r) => { for (const Y of [r.bl - cap, r.bl]) { x.beginPath(); x.moveTo(0, Y); x.lineTo(W, Y); x.stroke(); } });
+      x.setLineDash([]);
+      x.strokeStyle = st.v('--unlit', fg); x.lineWidth = Math.max(3, 0.05 * p); x.lineJoin = 'round';
+      rows.forEach((r) => x.strokeText(r.text, r.l, r.bl));
+      perWord((q, r, c) => say(q.word, q.l, r.bl, c));
+      const r = rows[rows.length - 1], z = Math.max(22, W * 0.022), Y = r.bl + desc * 0.7 + z * 0.9, a = z * 0.5;   // the last row's width, as drawn
+      x.fillStyle = x.strokeStyle = fg; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(r.l, Y); x.lineTo(r.l + r.w, Y); for (const X of [r.l, r.l + r.w]) { x.moveTo(X, Y - z * 0.6); x.lineTo(X, Y + z * 0.6); } x.stroke();
+      for (const [X, d] of [[r.l, 1], [r.l + r.w, -1]]) { x.beginPath(); x.moveTo(X, Y); x.lineTo(X + d * a * 1.3, Y - a * 0.6); x.lineTo(X + d * a * 1.3, Y + a * 0.6); x.closePath(); x.fill(); }
+      x.font = `400 ${z}px "Space Mono", ui-monospace, monospace`; x.letterSpacing = '0px';
+      const n = String(Math.round(r.w)), w = widthOf(x, n) + z;
+      x.fillStyle = bg; x.fillRect(W / 2 - w / 2, Y - z * 0.6, w, z * 1.2); say(n, W / 2 - w / 2 + z / 2, Y + z * 0.34, fg);
+    } else if (hand === 'burst') {
+      const step = W * 0.058, mid = (rows[0].bl - cap + rows[rows.length - 1].bl) / 2, rnd = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+      x.lineCap = 'round'; x.lineWidth = W * 0.0062;
+      for (let d0 = step * 2, n = 0; d0 < H; d0 += step * 0.92) for (let i = 0, many = Math.round((Math.PI * 2 * d0) / (step * 1.7)); i < many; i++, n++) {
+        const a = ((i + rnd(n) * 0.8) / many) * Math.PI * 2, d = d0 + (rnd(n + 0.5) - 0.5) * step * 0.8, X = W / 2 + Math.cos(a) * d, Y = mid + Math.sin(a) * d, len = W * 0.014;
+        if (X < 12 || X > W - 12 || Y < 12 || Y > area.t + area.h + p * 0.1 || rows.some((r) => X > r.l - 0.4 * p && X < r.l + r.w + 0.4 * p && Y > r.bl - cap - 0.35 * p && Y < r.bl + desc + 0.1 * p)) continue;
+        x.strokeStyle = st.v('--k' + Math.floor(rnd(n + 0.25) * 4), '#D4636E'); x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(a) * len, Y + Math.sin(a) * len); x.stroke();
+      }
+      perWord((q, r, c) => say(q.word, q.l, r.bl, c));
+    }
+    x.restore();
+  }
+  /* Concertina: every row as wide as the card, one stretched and the others squashed until they fill its height. */
+  function drawStretch(x, st, B, area) {
+    const gap = 0.012 * area.h, on = Math.floor(B.rows.length / 2), rows = B.rows.map((r) => { setFont(x, st.font, r.px); const m = x.measureText(r.words.join(' ')); return { ...r, up: m.actualBoundingBoxAscent, h: m.actualBoundingBoxAscent + Math.max(0, m.actualBoundingBoxDescent) }; });
+    const free = area.h * 0.97 - gap * (rows.length - 1), tall = rows.reduce((n, r) => n + r.h, 0), mine = rows[on].h;
+    const low = rows.length < 2 ? 1 : Math.min(1.3, Math.max(0.46, free / (tall + 1.7 * mine))), high = Math.min(2.5, Math.max(0.5, (free - low * (tall - mine)) / mine));
+    let y = area.t + (area.h - (low * (tall - mine) + high * mine + gap * (rows.length - 1))) / 2;
+    rows.forEach((r, i) => {
+      const k = i === on ? high : low;
+      setFont(x, st.font, r.px);
+      const text = r.words.join(' ');
+      x.save(); x.translate(area.l + area.w / 2 - widthOf(x, text) / 2, y + r.up * k); x.scale(1, k); x.fillStyle = i === on ? st.v('--cur', '#A8001A') : st.v('--fg', '#14110A'); x.fillText(text, 0, 0); x.restore();
+      y += r.h * k + gap;
+    });
+  }
+  /* Word search: the lines run through a grid of consonants as large as the card, every word ringed. */
+  function drawSearch(x, st, B, area, cur) {
+    const { px, rows } = B.cells, s = Math.min(px * 1.64, area.w / B.cells.cols, area.h / rows.length), cols = Math.floor(area.w / s), high = Math.floor(area.h / s), l = area.l + (area.w - cols * s) / 2, t = area.t + (area.h - high * s) / 2;
+    const fg = st.v('--fg', '#0D0B0A'), fill = st.v('--fill', '#B9B9BE'), spell = 'BCDFGHJKLMNPRSTVWZKXQ', first = Math.floor((high - rows.length) / 2), extra = rows.length > 1 && high >= rows.length * 2 ? 2 : 1;
+    setFont(x, { ...st.font, tracking: 0 }, s * 0.6);
+    x.textAlign = 'center';
+    const cap = x.measureText('H').actualBoundingBoxAscent, lit = [], from = extra === 2 ? Math.floor((high - rows.length * 2 + 1) / 2) : first;
+    rows.forEach((row, i) => { const g = [...graphemes(row)], start = Math.floor((cols - g.length) * [0.5, 0.2, 0.8, 0.35][i % 4]); g.forEach((c, k) => { if (c.trim()) (lit[from + i * extra] ||= [])[start + k] = c; }); });
+    for (let r = 0; r < high; r++) for (let c = 0; c < cols; c++) {
+      const own = lit[r]?.[c], n = Math.sin(r * 127.1 + c * 311.7) * 43758.5453;
+      x.fillStyle = own ? fg : fill;
+      x.fillText(own || spell[Math.floor((n - Math.floor(n)) * spell.length)], l + (c + 0.5) * s, t + (r + 0.5) * s + cap / 2);
+      if (own && !lit[r][c - 1]) { let k = c; while (lit[r][k]) k++; x.strokeStyle = cur; x.lineWidth = Math.max(3, s * 0.05); roundRect(x, l + (c + 0.05) * s, t + (r + 0.08) * s, (k - c - 0.1) * s, s * 0.84, s * 0.42); x.stroke(); }
+    }
+    x.textAlign = 'left';
+    x.strokeStyle = fg; x.lineWidth = Math.max(3, s * 0.045); x.strokeRect(l - s * 0.12, t - s * 0.12, cols * s + s * 0.24, high * s + s * 0.24);
+  }
+
   /* Flipboard: letters in split-flap cells on a board. Every cell is the width of the widest letter. */
   function drawCells(x, st, B, area, cur) {
     const { px, cols, rows, cw, ch, g } = B.cells;
@@ -907,11 +1059,11 @@
     const st = readStyle();
     const wait = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
     // Mixed type and Static use other fonts too (asked for by special2.js when it first draws the style).
-    const links = [...document.querySelectorAll('link[id^="font-"]')].filter((l) => !l.sheet && (l.id === 'font-' + currentFont || ['mixed', 'code', 'letters'].includes(st.look.kind)));
+    const links = [...document.querySelectorAll('link[id^="font-"]')].filter((l) => !l.sheet && (l.id === 'font-' + currentFont || (['mixed', 'code', 'letters'].includes(st.look.kind) || st.look.hand === 'plan')));
     await Promise.all(links.map((l) => wait(new Promise((r) => { l.addEventListener('load', r, { once: true }); l.addEventListener('error', r, { once: true }); }))));
     const sample = (sp.lines.join(' ') || 'Aa') + (L_PREFIX[currentStyle] || '');
     const extra = st.look.kind === 'mixed' ? window.spKit.FACES.filter((f) => f.css).map((f) => `${f.italic ? 'italic ' : ''}${f.w} 64px ${f.css}`)
-      : ['code', 'letters'].includes(st.look.kind) ? ['400 40px "Space Mono"', '700 40px "Space Mono"'] : [];
+      : ['code', 'letters'].includes(st.look.kind) || st.look.hand === 'plan' ? ['400 40px "Space Mono"', '700 40px "Space Mono"'] : [];
     await Promise.all([
       ...extra.map((f) => wait(document.fonts.load(f, sample + sample.toLocaleUpperCase()))),
       wait(document.fonts.load(`${st.font.weight} 64px ${st.font.family}`, st.upper ? sample.toLocaleUpperCase() : sample)),
