@@ -278,8 +278,8 @@
   }
 
   /* Twelve styles added 19 Dec (new-styles research): Cover (Classic), Haze (Calm), Caption (Bold), ... */
-  [data-style="cover"] {
-    --bg: #121212; --fg: #FFFFFF; --cur: #FFFFFF;
+  [data-style="cover"], [data-style="sleeve"] {
+    --bg: #121212; --fg: #FFFFFF; --cur: #FFFFFF; --unlit: #8F8F8F;   /* Sleeve's words still to come: 5.8:1 */
     --ctx: rgba(255, 255, 255, 0.52); --ctx-far: rgba(255, 255, 255, 0.42);
   }
   [data-style="haze"] {
@@ -761,6 +761,15 @@
   #stage[data-layout="cover"][data-art="yes"] .cv-text .line { text-align: left; text-wrap: pretty; }
   html.screen-portrait #stage[data-layout="cover"] .cv-text .line { text-align: center; text-wrap: balance; }
   #stage[data-layout="cover"][data-art="no"] .cv-text { width: 100%; align-items: center; }
+  /* Sleeve (24 Dec, special2.js): Cover's layout, its words waiting in grey until their letters land on them */
+  .line.current.sv { position: relative; }
+  .sv-g { color: transparent; }   /* the line's own text, for wrapping and screen readers; its letters are drawn on top of it */
+  .sv-top { position: absolute; inset: 0; }
+  .sv-w, .sv-l { position: absolute; white-space: pre; }
+  .sv-grey { color: var(--unlit); }
+  .sv-lit { color: var(--cur); }
+  .sv-soft { color: transparent; text-shadow: 0 0 0.16em var(--cur); }
+  #stage .sv-old { position: absolute; max-width: none; color: var(--cur); }
   /* Haze: lines further from the current one are smaller and a little soft */
   #stage[data-layout="haze"] { gap: 2.4cqh; }
   /* soft: a glow of their own colour round crisp letters (a blur took the letters below 3:1) */
@@ -1571,14 +1580,17 @@
   }
 
   /* Previews for the styles added 19 Dec */
-  .tile-art[data-layout="cover"] { align-items: flex-start; text-align: left; padding-left: 74px; }
-  .tile-art[data-layout="cover"]::before {   /* a plain colour square standing in for a cover */
+  .tile-art:is([data-layout="cover"], [data-layout="sleeve"]) { align-items: flex-start; text-align: left; padding-left: 74px; }
+  .tile-art:is([data-layout="cover"], [data-layout="sleeve"])::before {   /* a plain colour square standing in for a cover */
     content: ""; position: absolute; left: 12px; top: 50%; translate: 0 -50%; width: 52px; height: 52px; border-radius: 4px;
     background: linear-gradient(135deg, #EDB183, #D4636E 55%, #1E555C);
   }
-  .tile-art[data-layout="cover"] .p { display: none; }
-  .tile-art[data-layout="cover"] .c { font-size: calc(13px * var(--font-fit)); white-space: normal; }
-  .tile-art[data-layout="cover"] .n { font-size: calc(9px * var(--font-fit)); }
+  .tile-art:is([data-layout="cover"], [data-layout="sleeve"]) .p { display: none; }
+  .tile-art:is([data-layout="cover"], [data-layout="sleeve"]) .c { font-size: calc(13px * var(--font-fit)); white-space: normal; }
+  .tile-art:is([data-layout="cover"], [data-layout="sleeve"]) .n { font-size: calc(9px * var(--font-fit)); }
+  .tile-art[data-layout="sleeve"] .w { display: inline-block; }
+  .tile-art[data-layout="sleeve"] .w:nth-child(2) { scale: 1.12; }
+  .tile-art[data-layout="sleeve"] .w:nth-child(n + 3) { color: var(--unlit); }
   .tile-art[data-layout="haze"] .p, .tile-art[data-layout="haze"] .n { font-size: calc(9px * var(--font-fit)); text-shadow: 0 0 3px var(--ctx-far); }
   .tile-art[data-layout="haze"] .c { font-size: calc(17px * var(--font-fit)); }
   .tile-art[data-layout="caption"] .p, .tile-art[data-layout="caption"] .n { display: none; }
@@ -2232,19 +2244,19 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=38"></script>
+<script src="/lyrical/lyrical.js?v=39"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
 <script src="/lyrical/special.js?v=4"></script>
-<script src="/lyrical/special2.js?v=2"></script>
-<script src="/lyrical/clock.js?v=1"></script>
-<script src="/lyrical/foundations.js?v=12"></script>
+<script src="/lyrical/special2.js?v=3"></script>
+<script src="/lyrical/clock.js?v=2"></script>
+<script src="/lyrical/foundations.js?v=13"></script>
 <script src="/lyrical/translate.js?v=4"></script>
 <script src="/lyrical/specks.js?v=2"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=8"></script>
+<script src="/lyrical/share.js?v=9"></script>
 <script src="/lyrical/playback.js?v=5"></script>
 <script src="/lyrical/explore.js?v=3"></script>
-<script src="/lyrical/looks.js?v=2"></script>
+<script src="/lyrical/looks.js?v=3"></script>
 <script src="/lyrical/library.js?v=2"></script>
 <script src="/lyrical/edit.js?v=1"></script>
 <script src="/lyrical/mystyles.js?v=2"></script>

@@ -40,7 +40,7 @@ const LK = {
 const LK_LINE = { tighter: 0.9, normal: 1, looser: 1.15, loosest: 1.3 };
 const LK_LETTER = { normal: 0, wider: 0.03, widest: 0.06 };   // em, added to the font's own
 const LK_DIM = { off: null, 1: { b: 0.78, s: 0.25 }, 2: { b: 0.62, s: 0.4 }, 3: { b: 0.48, s: 0.55 } };   // brightness, warm tint
-const LK_COVER_STYLES = new Set(['cover', 'instant']);   // styles that show the artwork: dim without the tint
+const LK_COVER_STYLES = new Set(['cover', 'instant', 'sleeve']);   // styles that show the artwork: dim without the tint
 const CLOCK_AFTER_MS = 2 * 60 * 1000;
 const BURN_EVERY_MS = 3 * 60 * 1000, BURN_PX = 4;
 const LK_MAX = { presets: 8, song: 500, artist: 200 };

@@ -59,7 +59,7 @@
     echo: { kind: 'echo' },
     underline: { kind: 'underline', lead: 1.34 },
     flipboard: { kind: 'cells', maxEm: 0.09 },
-    cover: { align: 'left' },
+    cover: { align: 'left' }, sleeve: { align: 'left' },
     caption: { stroke: '--stroke', maxEm: 0.14 },
     instant: { kind: 'paper', maxEm: 0.09 },
     overprint: { pass: '--ink2' },

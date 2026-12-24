@@ -133,7 +133,7 @@
   html[data-style="amber"] #now .c { color: var(--cur); }
   html[data-style="spotlight"] #now { --x: 9cqw; & .m { color: var(--cur); } }   /* the minute in the light, the hour out of it */
   html[data-style="subtitle"] #now { color: color-mix(in oklab, var(--cur) 65%, var(--ctx)); font-weight: 600; font-size: calc(var(--px) * var(--font-fit) * 0.8); }
-  html[data-style="cover"] #now { color: color-mix(in oklab, var(--cur) 65%, var(--ctx)); font-weight: 700; font-size: calc(var(--px) * var(--font-fit) * 0.72); }
+  html:is([data-style="cover"], [data-style="sleeve"]) #now { color: color-mix(in oklab, var(--cur) 65%, var(--ctx)); font-weight: 700; font-size: calc(var(--px) * var(--font-fit) * 0.72); }
   /* ---------- Calm ---------- */
   html[data-style="songbook"] #now { --x: 9cqw; color: color-mix(in oklab, var(--cur) 65%, var(--ctx)); font-weight: 500; font-variant-numeric: oldstyle-nums; font-size: calc(var(--px) * var(--font-fit) * 0.78); }
   html[data-style="notebook"] #now {   /* written on the ruled line above the first line of lyrics */

@@ -351,6 +351,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 10, date: '24 December 2026, afternoon', items: [
+    { title: 'Sleeve, a Special style', text: 'It looks like Cover, with the song’s cover beside the lyrics, and moves like the Special styles: each word waits in grey, its letters land as it is sung, and a finished line rises out of the way.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 9, date: '24 December 2026, afternoon', items: [
     { title: 'The time, in every style', text: 'Every style now shows the time, drawn the way that style draws its lyrics: split-flap digits on Flipboard, a date stamp on Stamp, a star’s place in the sky on Star map, the status bar in Source, the line on the receipt.', go: 'style', sec: '' },
   ] },

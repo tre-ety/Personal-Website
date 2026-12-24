@@ -2319,7 +2319,9 @@ function coverImage(url) {
   if (coverArt.url !== url) { coverArt.url = url; coverArt.img.src = url; }
   return coverArt.img;
 }
-function buildCover(view) {
+/* Draws the cover and the lyrics round the current line, still. Cover and Sleeve (special2.js) both use it, so they look
+   the same; each adds its own movement. Returns the lyrics column, the current line in it, and the cover's side (0: none). */
+function coverStage(view) {
   const H = screenH(), W = screenW(), portrait = isPortrait();
   const { lines, idx } = view;
   const url = coverOf(player.item);
@@ -2327,6 +2329,7 @@ function buildCover(view) {
   // The cover's side: as large as leaves the lyrics room. A line too long to read beside it shrinks the cover, and
   // below 96 px it is left out.
   const full = portrait ? Math.min(W * 0.6, H * 0.34) : Math.min(H * 0.6, W * 0.36);
+  let drawn = null;
   for (const k of hasCover ? [1, 0.72, 0] : [0]) {
     const side = Math.round(full * k);
     const art = side >= 96;
@@ -2373,11 +2376,15 @@ function buildCover(view) {
       (afterN >= ci ? kids[kids.length - 1] : kids[0]).remove();
     }
     // a line that would be too small beside the cover gets more room (a smaller cover, then none)
+    drawn = { col, cur: current, side: art ? side : 0 };
     if (!art || px >= Math.min(26, cap * 0.5) || k === 0) break;
   }
+  return drawn;
+}
+function buildCover(view) {
+  const { cur } = coverStage(view);
   // the new line rises into place (on the song clock, so pause and seek hold it); the cover never moves
   const fx = lineFx(view);
-  const cur = stage.querySelector('.cv-text .line.current');
   if (fx && cur) timeline.add(cur, [{ opacity: 0, transform: 'translateY(0.3em)' }, { opacity: 1, transform: 'none' }],
     { duration: fx.ms(360), easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, fx.start);
 }
@@ -3309,6 +3316,7 @@ const STYLES = {
   static:   { name: 'Static', group: 'Special', font: 'archivoblack', layout: 'static', tile: 'static',
               sample: ['', 'Sing', ''] },
   mixedtype: { name: 'Mixed type', group: 'Special', font: 'archivoblack', layout: 'mixedtype', tile: 'mixedtype' },
+  sleeve:   { name: 'Sleeve', group: 'Special', font: 'inter', layout: 'sleeve', tile: 'sleeve' },
 };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
@@ -3902,7 +3910,7 @@ function decorateTile(art, kind) {
   } else if (kind === 'highlighter') {
     c.textContent = '';
     c.appendChild(span('m', text));
-  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'starmap' || kind === 'source' || kind === 'mixedtype') {
+  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'starmap' || kind === 'source' || kind === 'mixedtype' || kind === 'sleeve') {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
