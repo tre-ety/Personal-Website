@@ -1,0 +1,584 @@
+/* Lyrical: the Special styles (24 Dec 2026, Miguel: "Can you replicate this for Lyrical", "Make it as a "Special" Style"),
+   each made after one of three screen recordings he sent of a desktop lyrics app:
+
+   - Afterglow (first video): a line two or three words at a time. Letters blur in left to right, low then up into place;
+     when the last word of a phrase lands, the phrase rises, shrinks and dims while the next one starts under it.
+     A few nouns carry a small picture. The time and date at the top, a glow running round the edge of the screen.
+   - Late texts (second video): the lyrics as a text conversation. Bubbles push up from below, two lines to a side; each
+     word swells up from small and settles when the next one comes. Now and then a bubble carries a map with a pin.
+   - Rebus (third video): one or two rows in the cover's colour, centred again at each word, with a picture beside every
+     word that has one, one key word selected as if with a mouse, and the letters dropping out at random at the end.
+
+   Not copied: the recordings' cover art that glitches to the beat (Spotify gives web apps no sound to follow, and its
+   rules forbid animating a cover), Apple's maps and symbols, and place names made up for a lyric. A map card's caption is
+   a place only when the lyric names one; else it is the point in the song.
+
+   Reads lyrical.js's page globals (LAYOUTS, timeline, lineFx, wordStarts, ...) and WORD_ICONS (word-icons.js).
+   The styles' names are in STYLES (lyrical.js) and their look is in index.html, as for every other style. */
+(() => {
+  'use strict';
+
+  /* ---------- Small helpers ---------- */
+  const SVG = 'http://www.w3.org/2000/svg';
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const svgEl = (tag, attrs) => { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+
+  const PICTURE = new Map();   // word: { id, extra: Rebus only, place }
+  for (const [id, [base, extra, place]] of Object.entries(typeof WORD_ICONS === 'undefined' ? {} : WORD_ICONS)) {
+    for (const w of base.split(' ')) if (w) PICTURE.set(w, { id, extra: false, place: !!place });
+    for (const w of extra.split(' ')) if (w) PICTURE.set(w, { id, extra: true, place: false });
+  }
+  const bare = (w) => w.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '').replace(/in'$/, 'ing');
+  function pictureFor(word, all) {
+    const w = bare(word), p = PICTURE.get(w) || PICTURE.get(w.replace(/'s$/, ''));
+    return p && (all || !p.extra) ? p : null;
+  }
+  function icon(id, cls = 'sp-ico') {   // in a span, because Chrome moves an <svg> on the main thread and a span on the GPU
+    const s = svgEl('svg', { viewBox: '0 0 256 256', focusable: 'false' }), box = el('span', cls);
+    s.append(svgEl('path', { d: WORD_ICONS[id][3] }));
+    box.append(s);
+    box.setAttribute('aria-hidden', 'true');
+    return box;
+  }
+
+  /* ---------- A line as timed words ---------- */
+  // Scripts whose letters join or stack are never split into letters; scripts without spaces are split into words.
+  const JOINED = /[\u0590-\u08FF\u0900-\u109F\u1780-\u18AF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+  const SPACELESS = /[\u0E00-\u0EFF\u1000-\u109F\u1780-\u17FF\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF]/;
+  const WIDE = /[\u1100-\u11FF\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/;
+  const wordSeg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null;
+  const WEAK = new Set(("a an the of in on at to for from with by and but or if as so is it's i i'm i'll i've my your his her its our their " +
+    "we you he she they that this than when").split(' '));
+  function pieces(word) {   // a run of Chinese, Japanese or Thai as its words, closing marks kept with the word before
+    if (!wordSeg || !SPACELESS.test(word) || graphemes(word).length < 5) return [word];
+    const out = [];
+    for (const { segment } of wordSeg.segment(word)) {
+      if (out.length && !/[\p{L}\p{N}]/u.test(segment)) out[out.length - 1] += segment; else out.push(segment);
+    }
+    return out;
+  }
+  /* The words of line i: { text, at, next (ms from the line's start), glue (no space before), back (in brackets), n, wide }.
+     They start over the first 85% of the line, but no slower than 700 ms a word, so a short line before a long break is
+     not dragged out; or at their own times, where the lyrics have them. */
+  function wordsOf(view, i) {
+    const v = i === view.idx ? view : { ...view, idx: i };
+    const words = (view.lines[i]?.text || '').split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const { dur } = lineWindow(view.lines, i);
+    const D = Math.max(1, Math.min(dur * 0.85, words.length * 700));
+    const at = wordStarts(words, D, v).map((t) => clampN(t, 0, Math.max(0, dur - 80)));
+    const out = [];
+    let open = false;
+    words.forEach((w, k) => {
+      const parts = pieces(w), end = Math.max(at[k] + 1, k + 1 < words.length ? at[k + 1] : Math.min(dur, Math.max(D, at[k] + 300)));
+      const total = parts.reduce((n, p) => n + p.length, 0);
+      let n = 0;
+      parts.forEach((p, j) => {
+        if (p.includes('(')) open = true;
+        const g = graphemes(p).length;
+        out.push({ text: p, glue: j > 0, back: open, n: g, wide: g * (WIDE.test(p) ? 1.8 : 1), at: at[k] + (end - at[k]) * (n / total) });
+        n += p.length;
+        if (p.includes(')')) open = false;
+      });
+      out[out.length - 1].next = end;
+    });
+    out.forEach((t, k) => { if (k + 1 < out.length) t.next = Math.max(t.at + 1, out[k + 1].at); });
+    return out;
+  }
+  /* When the next line starts, from line i's start; null after the last line. */
+  const untilNext = (lines, i) => (i + 1 < lines.length ? Math.max(1, lines[i + 1].t - lines[i].t) : null);
+  /* Split words into runs of about `target` letters, at most `max` letters and `most` words where that is possible, and at
+     most `runs` of them (fast lines). Breaks after a comma are liked, and after "the", "my" or "and" avoided. */
+  function split(toks, { target, max, most, runs }) {
+    const n = toks.length;
+    if (n < 2) return n ? [toks] : [];
+    const cost = (a, b) => {
+      const seg = toks.slice(a, b);
+      const len = seg.reduce((s, t) => s + t.wide + (t.glue ? 0 : 1) + (t.pic ? 2 : 0), -1);
+      let c = (b - a === 1 && len < 8 ? 2 : 0) + ((len - target) / target) ** 2 * 6 + (len > max ? 30 + (len - max) ** 2 : 0) + Math.max(0, b - a - most) * 9;
+      if (b < n) {
+        const last = seg[seg.length - 1].text;
+        if (/[,.;:!?\u2026)]$/.test(last)) c -= 4; else if (WEAK.has(bare(last))) c += 3;
+      }
+      return c;
+    };
+    const K = Math.min(n, Math.max(1, runs));
+    const best = Array.from({ length: K + 1 }, () => new Array(n + 1).fill(Infinity)), from = best.map(() => new Array(n + 1).fill(0));
+    best[0][0] = 0;
+    for (let k = 1; k <= K; k++) for (let b = k; b <= n; b++) for (let a = k - 1; a < b; a++) {
+      const c = best[k - 1][a] + cost(a, b);
+      if (c < best[k][b]) { best[k][b] = c; from[k][b] = a; }
+    }
+    let k = 1;
+    for (let j = 2; j <= K; j++) if (best[j][n] < best[k][n]) k = j;
+    const out = [];
+    for (let b = n; k > 0; b = from[k][b], k--) out.unshift(toks.slice(from[k][b], b));
+    return out;
+  }
+  /* Put the words into `host` as spans of letters. Each word keeps its parts for the animations: t.word (the whole),
+     t.ico, t.txt (its letters' box) and t.units (what lands one after the other). */
+  function writeWords(host, toks) {
+    toks.forEach((t, i) => {
+      if (i && !t.glue) host.append(' ');
+      t.word = el('span', 'sp-w');
+      t.units = [];
+      if (t.pic) { t.ico = icon(t.pic.id); t.word.append(t.ico); t.units.push(t.ico); }
+      t.txt = el('span', 'sp-t');
+      for (const g of JOINED.test(t.text) ? [t.text] : graphemes(t.text)) { const l = el('span', 'sp-l', g); t.txt.append(l); t.units.push(l); }
+      t.word.append(t.txt);
+      host.append(t.word);
+    });
+  }
+  /* One animation from keyframes given by time (`at`, in ms from the line's start). Two animations of the same property on
+     one element run on the main thread in Chrome, so whatever happens to an element is a single one. */
+  function track(e, frames, origin) {
+    const from = frames[0].at, T = Math.max(1, frames[frames.length - 1].at - from);
+    let last = 0;
+    const list = frames.map(({ at, ...f }) => { last = Math.max(last, clampN((at - from) / T, 0, 1)); return { ...f, offset: last }; });
+    list[list.length - 1].offset = 1;
+    timeline.add(e, list, { delay: from, duration: T }, origin);
+  }
+  // Blur is an animation of its own, as short as it can be: Chrome works it out on the main thread, frame by frame.
+  const BLUR = [{ filter: 'blur(0.14em)' }, { filter: 'none' }];
+  /* A word landing: letter by letter, each from low, blurred and unseen to sharp (about a quarter of a second) and then
+     slowly up into place, so a long word droops to the right and straightens. `rest` is how bright it stays. */
+  function landWord(t, fx, end, rest = 1, exit = null) {   // exit: ms at which each letter starts to drop out, and how long that takes
+    const step = Math.min(38, ((t.next - t.at) * 0.7) / t.units.length);
+    t.units.forEach((u, i) => {
+      const delay = Math.min(t.at + i * step, end - 60), T = clampN(end - delay, 60, 860), soft = 'cubic-bezier(0.3, 0.6, 0.4, 1)';
+      const f = [
+        { at: delay, opacity: 0, transform: 'translateY(0.26em)', easing: soft },
+        { at: delay + T * 0.3, opacity: 1, transform: 'translateY(0.11em)', easing: 'cubic-bezier(0.25, 0.7, 0.3, 1)' },
+        { at: delay + T, opacity: rest, transform: 'translateY(0)' },
+      ];
+      if (exit) {
+        const x = Math.max(exit(), delay + T);
+        f.push({ at: x, opacity: rest, transform: 'translateY(0)' }, { at: Math.max(x + 1, Math.min(exit.end, x + exit.ms)), opacity: 0, transform: 'translateY(-0.12em)' });
+      }
+      track(u, f, fx.start);
+      timeline.add(u, BLUR, { delay, duration: T * 0.3, easing: soft }, fx.start);
+    });
+    t.landed = t.at + t.units.length * step + 260;
+  }
+
+  /* ---------- Shared layout ---------- */
+  const text = (view) => (view.idx >= 0 ? view.lines[view.idx].text : '');
+  const moving = (view) => view.synced && !noMotion() && !view.reading && view.idx >= 0;
+  /* The part of the screen under the clock (or the full-screen button), and the size the words are written at. */
+  function room() {
+    const H = screenH(), W = screenW();
+    const c = clock.box.hidden ? null : clock.time.getBoundingClientRect(), s = $('screen').getBoundingClientRect();
+    const top = c && c.height ? c.bottom - s.top + H * 0.02 : Math.min(80, H * 0.22), bottom = H * 0.95;
+    const base = Math.min(W * 0.1, H * 0.115, (bottom - top) / 2.5) * Math.min(currentScale, 1.3) * fontFit();
+    return { H, W, top, bottom, base: Math.max(16, base) };
+  }
+  /* The line at rest, for reduced motion, battery saver, untimed lyrics, reading ahead and before the first line: the
+     whole line with its pictures, the lines before and after it dim. */
+  function still(view, layout, all, after) {
+    resetStage(layout);
+    stage.dataset.still = 'yes';
+    const { lines, idx } = view, g = room();
+    const cur = currentEl(view);
+    const before = lineEl(textOf(lines, idx - 1) || ' ', 'context');
+    if (idx < 1) before.style.visibility = 'hidden';
+    stage.style.paddingTop = g.top + 'px';
+    stage.append(before, cur, nextEl(view));
+    if (idx < 0 || !lines[idx].text) return null;
+    const words = lines[idx].text.split(/\s+/).filter(Boolean).map((t) => ({ text: t, at: 0, next: 1, n: graphemes(t).length, back: /[()]/.test(t), pic: pictureFor(t, all) }));
+    const sr = el('span', 'sr', lines[idx].text), vis = el('span', 'sp-vis');
+    vis.setAttribute('aria-hidden', 'true');
+    cur.textContent = '';
+    writeWords(vis, words);
+    cur.append(vis, sr);
+    cur.dir = 'auto';
+    after?.(words);
+    cur.style.fontSize = g.base + 'px';
+    fitHeight(cur, (g.bottom - g.top) * 0.5);
+    keepWords(cur, 18);
+    trimToFit(cur);
+    return cur;
+  }
+  /* The box the phrases of the line being sung are drawn in: decoration, with the whole line beside it for screen readers. */
+  function stageBox(view, layout) {
+    resetStage(layout);
+    const line = text(view);
+    const box = el('div', 'line current sp-box' + (line ? '' : ' idle'));
+    box.setAttribute('aria-hidden', 'true');
+    if (MARKS.test(line)) box.classList.add('marks');
+    stage.append(box, el('span', 'sr', line || '♪'));
+    return box;
+  }
+
+  /* ---------- Afterglow ---------- */
+  const RISEN = 0.87;   // the size of a phrase once it has moved up
+  function phrases(view, i) {
+    const toks = wordsOf(view, i);
+    if (!toks.length) return [];
+    toks.forEach((t) => { t.pic = pictureFor(t.text, false); });
+    const D = toks[toks.length - 1].at + 1;
+    const out = split(toks, { target: 11, max: 17, most: 3, runs: Math.max(1, Math.floor(D / 420) + 1) });
+    // one picture a phrase, on its last word that has one
+    out.forEach((p) => { const last = p.filter((t) => t.pic).pop(); p.forEach((t) => { if (t !== last) t.pic = null; }); });
+    return out;
+  }
+  function buildAfterglow(view) {
+    if (!moving(view)) { still(view, 'afterglow', false); return; }
+    const box = stageBox(view, 'afterglow'), { lines, idx } = view, g = room();
+    const fx = { start: lines[idx].t }, dur = lineWindow(lines, idx).dur, gone = untilNext(lines, idx);
+    const list = text(view) ? phrases(view, idx) : [[{ text: '♪', at: 0, next: 400, n: 1 }]];
+    const old = idx > 0 && lines[idx - 1].text ? phrases(view, idx - 1).pop() : null;
+    const put = (toks, host) => { const p = el('div', 'sp-p'); p.dir = 'auto'; writeWords(p, toks); host.append(p); return p; };
+    const els = list.map((toks) => put(toks, box));
+    let up = null;
+    if (old) {   // the end of the line before, still in the upper place; a tap on it goes back to that line
+      const holder = el('div', 'line sp-box sp-old');
+      holder.setAttribute('aria-hidden', 'true');
+      holder.dataset.full = lines[idx - 1].text;
+      if (MARKS.test(lines[idx - 1].text)) holder.classList.add('marks');
+      stage.prepend(holder);
+      up = put(old, holder);
+    }
+    // Two places, the same for every phrase: the lower one grows downwards and the upper one upwards, so nothing jumps
+    // when a phrase needs two rows.
+    const gap = g.base * 0.06, row = g.base * 1.14, pair = row * (1 + RISEN) + gap;
+    const mid = clampN(g.H * 0.5, g.top + pair / 2, Math.max(g.top + pair / 2, g.bottom - pair / 2));
+    const low = mid - pair / 2 + row * RISEN + gap;
+    const all = up ? [up, ...els] : els;
+    all.forEach((p) => { p.style.top = low + 'px'; p.style.fontSize = g.base + 'px'; });
+    const wide = all.map((p) => p.scrollWidth / p.clientWidth);
+    all.forEach((p, i) => {
+      if (wide[i] <= 1) return;
+      if (wide[i] <= 1.4) { p.style.fontSize = (g.base / wide[i]) * 0.985 + 'px'; return; }
+      p.classList.add('wrap');
+      fillFit(p, p.clientWidth, Math.min(row * 1.9, (low - g.top) / RISEN), g.base * 0.86);
+    });
+    const tall = new Map(all.map((p) => [p, p.offsetHeight]));   // in px: a share of its own height would move on the main thread
+    const raised = (p, extra, k) => `translateY(${(-tall.get(p) - gap - extra).toFixed(1)}px) scale(${k})`;
+    // What happens to each phrase after its words have landed: up, slowly dimmer, then out. `since`: when it is up.
+    const life = new Map(all.map((p) => [p, []])), add = (p, ...f) => life.get(p).push(...f);
+    const leave = (p, at, ms) => {
+      add(p, { at, opacity: 0.62, transform: raised(p, 0, RISEN), easing: 'ease-in' }, { at: at + Math.max(1, ms), opacity: 0, transform: raised(p, clampN(low - gap - tall.get(p) * RISEN - g.top, 0, g.base * 0.5), RISEN * 0.96) });   // never into the clock
+      timeline.add(p, [{ filter: 'blur(0)' }, { filter: 'blur(0.16em)' }], { delay: at, duration: Math.max(1, ms), easing: 'ease-in' }, fx.start);
+    };
+    const play = () => life.forEach((f, p) => { if (f.length > 1) track(p, f, fx.start); });
+    if (up) { up.style.transform = raised(up, 0, RISEN); add(up, { at: 0, opacity: 1, transform: raised(up, 0, RISEN) }); }
+
+    if (!text(view)) {   // a break: the last phrase fades, a quiet note takes its place until the next line
+      if (up) leave(up, 500, 700);
+      play();
+      const d = gone ?? dur, inMs = Math.min(600, d * 0.4), at = Math.min(700, d * 0.3);
+      timeline.add(els[0], [{ opacity: 0 }, { opacity: 1 }], { delay: at, duration: inMs }, fx.start);
+      if (gone) timeline.add(els[0], [{ opacity: 1 }, { opacity: 0 }], { delay: Math.max(at + inMs, d - 260), duration: Math.max(1, Math.min(240, d - at - inMs)), fill: 'forwards' }, fx.start);
+      return;
+    }
+    let above = up, since = 0;
+    list.forEach((toks, k) => {
+      const last = toks[toks.length - 1].at, next = k + 1 < list.length ? list[k + 1][0].at : gone;
+      // Up just after its last word starts to land, or (a long wait for the next phrase) just before that one comes.
+      const wait = (next ?? dur) - last;
+      const at = last + Math.max(Math.min(220, wait * 0.42), wait - 520), ms = clampN((next ?? dur) - at - 20, 40, 420);
+      toks.forEach((t) => landWord(t, fx, Math.max(t.at + 60, Math.min(next ?? dur, dur)), 0.9));
+      if (above && next !== null) leave(above, at, Math.min(ms, 320));
+      else if (above) add(above, { at: Math.min(dur, since + 1200), opacity: 0.62, transform: raised(above, 0, RISEN) });
+      if (next === null) return;   // the end of the song: the last phrase stays
+      add(els[k], { at, opacity: 1, transform: 'translateY(0) scale(1)', easing: 'cubic-bezier(0.3, 0, 0.15, 1)' }, { at: at + ms, opacity: 1, transform: raised(els[k], 0, RISEN) });
+      for (const t of toks) {   // its picture flashes as it goes up
+        if (!t.ico) continue;
+        const f = icon(t.pic.id, 'sp-ico sp-flash');
+        t.word.append(f);
+        timeline.add(f, [{ opacity: 0 }, { opacity: 0.95, offset: 0.35 }, { opacity: 0 }], { delay: at, duration: ms }, fx.start);
+      }
+      above = els[k]; since = at + ms;
+    });
+    play();
+  }
+
+  /* ---------- Rebus ---------- */
+  function buildRebus(view) {
+    const worth = (t) => (t.pic ? (t.pic.extra ? 4 : 7) : 0) + t.n;
+    const key = (words) => {   // the word to select: a thing with a picture, then any with a picture, then the longest
+      const fit = words.filter((t) => !t.back && t.n > 2 && t.n < 14 && !WEAK.has(bare(t.text)) && /\p{L}/u.test(t.text) && t.room !== false);
+      return fit.sort((a, b) => worth(b) - worth(a))[0] || null;
+    };
+    if (!moving(view)) { still(view, 'rebus', true, (words) => { const t = words.length > 1 && key(words); if (t) select(t); }); return; }
+    const box = stageBox(view, 'rebus'), { lines, idx } = view, g = room();
+    const fx = { start: lines[idx].t }, dur = lineWindow(lines, idx).dur, gone = untilNext(lines, idx);
+    if (!text(view)) {
+      const p = el('div', 'sp-s', '♪'); p.style.fontSize = g.base + 'px'; p.style.top = (g.top + g.bottom) / 2 + 'px';
+      box.append(p);
+      timeline.add(p, [{ opacity: 0 }, { opacity: 1 }], { delay: Math.min(500, dur * 0.3), duration: Math.min(500, dur * 0.4) }, fx.start);
+      return;
+    }
+    const toks = wordsOf(view, idx);
+    let you = -9;   // "you" is in nearly every line: at most one little person in six words
+    toks.forEach((t, i) => { t.pic = pictureFor(t.text, true); if (t.pic?.id === 'user') { if (i - you < 6) t.pic = null; else you = i; } });
+    const tall = isPortrait();
+    const rows = split(toks, { target: tall ? 13 : 19, max: tall ? 18 : 27, most: tall ? 4 : 6, runs: Math.max(1, Math.floor(toks[toks.length - 1].at / 380) + 1) });
+    const screens = [];
+    for (let i = 0; i < rows.length; i += 2) screens.push({ rows: rows.slice(i, i + 2) });
+    for (const s of screens) {
+      s.el = el('div', 'sp-s');
+      s.lines = s.rows.map((r) => { const d = el('div', 'sp-r'), inner = el('span', 'sp-ri'); d.dir = inner.dir = 'auto'; writeWords(inner, r); d.append(inner); s.el.append(d); return inner; });
+      box.append(s.el);
+      s.el.style.top = clampN((g.top + g.bottom) / 2, g.H * 0.4, g.H * 0.6) + 'px';
+      s.el.style.fontSize = g.base + 'px';
+    }
+    markBacking('rebus');   // before measuring: words in brackets are smaller
+    const over = Math.max(...screens.flatMap((s) => s.lines.map((r) => r.offsetWidth / r.parentElement.clientWidth)));
+    const high = Math.max(...screens.map((s) => s.el.offsetHeight / (g.bottom - g.top)));
+    if (Math.max(over, high) > 1) {
+      const px = Math.max(g.base / Math.max(over, high) * 0.985, g.base * 0.5);
+      for (const s of screens) { s.el.style.fontSize = px + 'px'; if (px * over > g.base) s.el.classList.add('wrap'); }   // one very long word
+    }
+    // How far each row is shifted while only its first words show, so what shows is centred. Measured before anything moves.
+    for (const s of screens) s.shift = s.lines.map((r, i) => {
+      if (getComputedStyle(r).direction === 'rtl' || s.el.classList.contains('wrap')) return null;
+      const b = r.getBoundingClientRect();
+      return s.rows[i].map((t) => (b.right - t.word.getBoundingClientRect().right) / 2);
+    });
+    screens.forEach((s, k) => {
+      const next = k + 1 < screens.length ? screens[k + 1].rows[0][0].at : gone;
+      const words = s.rows.flat(), last = words[words.length - 1].at, end = next ?? dur;
+      const out = next === null ? 0 : Math.min(210, (end - last) * 0.3);
+      let n = 0;   // the letters drop out at the end, in no order
+      const exit = out ? Object.assign(() => end - out + (((n++ * 7919 + 13) % 97) / 97) * out * 0.55, { ms: Math.max(1, out * 0.4), end }) : null;
+      words.forEach((t) => landWord(t, fx, Math.max(t.at + 60, Math.min(end - out, dur)), 1, exit));
+      s.rows.forEach((row, i) => {
+        const x = s.shift[i];
+        if (!x || row.length < 2) return;
+        const from = row[0].at, to = Math.min(row[row.length - 1].at + 260, end), T = Math.max(1, to - from), f = [];
+        row.forEach((t, j) => {
+          if (j) f.push({ transform: `translateX(${x[j - 1].toFixed(1)}px)`, offset: clampN((t.at - from) / T, 0, 1), easing: EASE });
+          const till = Math.min(t.at + 260, j + 1 < row.length ? row[j + 1].at : to);
+          f.push({ transform: `translateX(${x[j].toFixed(1)}px)`, offset: clampN((till - from) / T, 0, 1) });
+        });
+        f[0].offset = 0; f[f.length - 1].offset = 1;
+        for (let j = 1; j < f.length; j++) f[j].offset = Math.max(f[j].offset, f[j - 1].offset);
+        timeline.add(s.lines[i], f, { delay: from, duration: T }, fx.start);
+      });
+      words.forEach((t) => { t.room = end - out - t.landed > 420; });
+      s.end = end - out;
+    });
+    const t = toks.length > 1 && key(toks);
+    if (!t) return;
+    const s = screens.find((q) => q.rows.flat().includes(t)), sel = select(t);
+    const at = t.landed + 90, ms = clampN(t.n * 42, 160, 380);
+    const w = Math.ceil(sel.mask.offsetWidth * 1.01);
+    timeline.add(sel.mask, [{ transform: `translateX(${w}px)` }, { transform: 'none' }], { delay: at, duration: ms, easing: 'cubic-bezier(0.4, 0, 0.4, 1)' }, fx.start);
+    timeline.add(sel.inner, [{ transform: `translateX(${-w}px)` }, { transform: 'none' }], { delay: at, duration: ms, easing: 'cubic-bezier(0.4, 0, 0.4, 1)' }, fx.start);
+    if (s.end < (gone ?? Infinity) || gone) timeline.add(sel.mask, [{ opacity: 1 }, { opacity: 0 }], { delay: s.end, duration: 90, fill: 'forwards' }, fx.start);
+  }
+  /* A word as selected text: the same letters, dark, on a box of the word's colour, uncovered from the right. */
+  function select(t) {
+    const mask = el('span', 'rb-sel'), inner = el('span', 'rb-in');
+    for (const l of t.txt.querySelectorAll('.sp-l')) inner.append(el('span', 'sp-c', l.textContent));
+    mask.setAttribute('aria-hidden', 'true');
+    mask.append(inner); t.txt.append(mask);
+    return { mask, inner };
+  }
+
+  /* ---------- Late texts ---------- */
+  const PLACES = new RegExp('\\b(' + ('New York City|New York|Brooklyn|Manhattan|Harlem|Los Angeles|Hollywood|Malibu|Compton|San Francisco|Oakland|California|Las Vegas|Vegas|' +
+    'Seattle|Texas|Houston|Dallas|Chicago|Detroit|Atlanta|Memphis|Nashville|Tennessee|New Orleans|Miami|Boston|Philadelphia|Philly|Toronto|Mexico|Havana|Jamaica|Kingston|' +
+    'London|Manchester|Liverpool|Dublin|Paris|Rome|Milan|Berlin|Amsterdam|Barcelona|Madrid|Ibiza|Lisbon|Stockholm|Moscow|Cairo|Lagos|Dubai|Mumbai|Tokyo|Seoul|Hong Kong|' +
+    'Shanghai|Singapore|Bangkok|Bali|Manila|Cebu|Sydney|Honolulu|Hawaii').replace(/ /g, '\\s') + ')\\b');
+  const cards = new WeakMap();   // lines of a song: which of them carry a map card (at least four lines apart)
+  function cardFor(lines, i) {
+    if (!cards.has(lines)) {
+      const m = new Map();
+      let last = -9;
+      lines.forEach((ln, k) => {
+        if (!ln.text || k - last < 4) return;
+        const place = ln.text.match(PLACES)?.[0];
+        const pic = ln.text.split(/\s+/).map((w) => pictureFor(w, false)).filter((p) => p?.place).pop();
+        if (!place && !pic) return;
+        m.set(k, { pin: pic ? pic.id : 'buildings', place: place ? place.replace(/\s/g, ' ') : null });
+        last = k;
+      });
+      cards.set(lines, m);
+    }
+    return cards.get(lines).get(i) || null;
+  }
+  const songName = () => (player.item?.name || '').replace(/\s*[([](feat|ft|with)\.?\s[^)\]]*[)\]]/i, '').trim();
+  /* A made-up street map in the style's colours (no real place, no map service), seen from another spot for each line. */
+  function mapArt(seed) {
+    const m = el('span', 'tx-map'), pan = el('span', 'tx-pan');
+    const x = (seed * 137) % 300, y = (seed * 89) % 210;
+    const s = svgEl('svg', { viewBox: `${x} ${y} 300 110`, preserveAspectRatio: 'xMidYMid slice', focusable: 'false' });
+    const path = (cls, d) => s.append(svgEl('path', { class: cls, d }));
+    path('land', 'M0 0H620V340H0Z');
+    path('park', 'M392 26l92 24-18 62-94-20ZM60 214l84 20-20 66-84-18ZM470 232l66 16-14 52-66-14Z');
+    path('block', [[30, 24], [92, 38], [36, 78], [100, 92], [28, 142], [92, 156], [500, 60], [560, 74], [488, 116], [548, 130], [380, 142], [434, 156], [368, 196], [420, 210], [556, 184], [176, 262], [236, 276], [300, 262], [352, 290]]
+      .map(([a, b]) => `M${a} ${b}l40 10-8 30-40-10Z`).join(''));
+    path('river', 'M168 -10C150 60 232 96 262 150S250 250 330 350L262 350C196 268 214 214 178 164S86 70 96 -10Z');
+    path('road', 'M-10 60L330 146 640 220M-10 190L250 254 640 346M20 -10L-20 150M80 -10L20 230M330 146L380 -10M330 146L280 350M450 -10L370 350M540 -10L450 350M620 40L540 350M340 100L640 30M150 350L170 250');
+    path('main', 'M-10 118L120 126 250 176 420 186 640 268M390 -10L300 350');
+    path('bridge', 'M112 122L262 180');
+    pan.append(s);
+    m.append(pan);
+    m.setAttribute('aria-hidden', 'true');
+    return { m, pan };
+  }
+  function pin(id) {
+    const p = el('span', 'tx-pin'), ring = el('span', 'tx-ripple'), drop = el('span', 'tx-drop');
+    drop.append(svgEl('svg', { viewBox: '0 0 100 128', class: 'tx-shape' }), icon(id, 'tx-in'));
+    drop.firstChild.append(svgEl('path', { d: 'M50 0a47 47 0 0 1 24 87.400L50 126 26 87.400A47 47 0 0 1 50 0Z' }));
+    p.append(ring, drop);
+    return { p, ring, drop };
+  }
+  /* What was said before the first line: the song and who sings it. */
+  function opening() {
+    const artists = (player.item?.artists || []).map((a) => a.name), out = [];
+    if (!songName()) return out;
+    out.push({ key: 'title', text: songName() + ' lyrics', side: 0, card: { pin: 'music-notes', place: player.item.album?.name || artists[0] || '' }, seed: songName().length * 7 + 3 });
+    if (artists.length) out.push({ key: 'by', text: artists.length > 1 ? artists[0] + ' feat. ' + artists.slice(1).join(', ') : 'by ' + artists[0], side: 0 });
+    return out;
+  }
+  // Two lines to a side, starting on the left. Lines are counted without the breaks. A line all in brackets answers from the other side.
+  const sides = new WeakMap();
+  function sideOf(lines, i) {
+    if (!sides.has(lines)) {
+      let n = 0;
+      sides.set(lines, lines.map((ln) => {
+        if (!ln.text) return 0;
+        if (/^\(.*\)$/.test(ln.text)) return (n ? (n - 1) >> 1 : 1) % 2 ? 0 : 1;
+        return (n++ >> 1) % 2;
+      }));
+    }
+    return sides.get(lines)[i];
+  }
+  function message(m, now) {
+    const b = el('div', 'line tx-b' + (now ? ' current' : ''));
+    b.dataset.side = m.side ? 'right' : 'left';
+    if (m.card) b.classList.add('tx-card');
+    if (m.line !== undefined) b.dataset.full = m.text;
+    if (MARKS.test(m.text)) b.classList.add('marks');
+    b.dir = 'auto';
+    if (m.card) {
+      const { m: map, pan } = mapArt(m.seed), q = pin(m.card.pin);
+      map.append(q.p); b.append(map);
+      Object.assign(m, { map, pan, pin: q });
+    }
+    m.words = m.text.split(/\s+/).filter(Boolean);
+    const body = el('span', 'tx-text');
+    m.spans = m.words.map((w, i) => { if (i) body.append(' '); const s = el('span', 'tx-w', w); body.append(s); return s; });
+    b.append(body);
+    if (m.card) {
+      const cap = el('span', 'tx-cap'), id = m.line === undefined ? 'music-notes' : 'map-pin';
+      cap.append(svgEl('svg', { viewBox: '0 0 256 256', 'aria-hidden': 'true', class: 'tx-mark' }), m.card.place || mmss(m.t) + ', ' + songName());
+      cap.firstChild.append(svgEl('path', { d: id === 'map-pin' ? 'M128 16a88 88 0 0 0-88 88c0 75 80 132 83 134a8 8 0 0 0 9 0c4-2 84-59 84-134a88 88 0 0 0-88-88Zm0 56a32 32 0 1 1-32 32 32 32 0 0 1 32-32Z' : WORD_ICONS['music-notes'][3] }));
+      cap.setAttribute('aria-hidden', 'true');
+      b.append(cap);
+      m.cap = cap;
+    }
+    m.el = b;
+    return b;
+  }
+  function buildTexts(view) {
+    resetStage('latetexts');
+    const { lines, idx } = view, H = screenH(), W = screenW(), tall = isPortrait();
+    const px = Math.max(15, Math.min(tall ? W * 0.066 : W * 0.042, tall ? H * 0.045 : H * 0.066)) * currentScale * fontFit();
+    stage.style.setProperty('--tx', px + 'px');
+    const limit = tall ? 76 : Math.min(60, H * 0.09);
+    stage.style.setProperty('--tx-top', limit + 'px');
+    const cut = el('div', 'tx-cut'), thread = el('div', 'tx-thread');
+    cut.append(thread);
+    stage.append(cut);
+    const now = idx >= 0 && lines[idx].text ? { line: idx, text: lines[idx].text, side: sideOf(lines, idx), card: cardFor(lines, idx), seed: idx + 1, t: lines[idx].t } : null;
+    // Newest last. More than can fit are never needed: the oldest are taken off again below.
+    const past = [];
+    for (let i = idx - 1; i >= 0 && past.length < 7; i--) if (lines[i].text) past.unshift({ line: i, text: lines[i].text, side: sideOf(lines, i), card: cardFor(lines, i), seed: i + 1, t: lines[i].t });
+    if (past.length < 7) past.unshift(...opening());
+    past.forEach((m) => thread.append(message(m, false)));
+    let bubble;
+    if (now) bubble = message(now, true);
+    else { bubble = typingBubble(); bubble.classList.add('tx-b'); bubble.classList.remove('bubble'); bubble.dataset.side = 'left'; }
+    thread.append(bubble);
+    const seq = [...past, { side: now ? now.side : 0, el: bubble }];
+    seq.forEach((m, i) => {   // the last bubble of a run on one side has the tail; runs stand a little apart
+      const nextOne = seq[i + 1], before = seq[i - 1];
+      if (!nextOne || nextOne.side !== m.side) m.el.classList.add('tx-last');
+      if (before && before.side !== m.side) m.el.classList.add('turn');
+    });
+    fitHeight(bubble, H * (now?.card ? 0.62 : 0.5));
+    keepWords(bubble, 14);
+    // Older bubbles run out of sight under the top edge. One that is cut there is for the eye (and a tap) only, one past it goes.
+    const s = cut.getBoundingClientRect().top, box = (e) => e.getBoundingClientRect();
+    const fx = now && moving(view) ? lineFx(view) : null;
+    const prevEmpty = idx === 0 || (idx > 0 && !lines[idx - 1].text);
+    const push = bubble.offsetHeight + (parseFloat(getComputedStyle(bubble).marginTop) || 0) - (prevEmpty ? px * 2.1 : 0);
+    while (thread.children.length > 1 && box(thread.firstElementChild).bottom + (fx ? Math.max(0, push) : 0) < s) thread.firstElementChild.remove();
+    for (const e of thread.children) if (e !== bubble && box(e).top < s + px * 0.9) for (const c of e.children) c.setAttribute('aria-hidden', 'true');
+    if (!fx) { if (now && !view.reading) enter(bubble); return; }
+
+    const slide = fx.ms(420);
+    timeline.add(thread, [{ transform: `translateY(${push.toFixed(1)}px)` }, { transform: 'none' }], { duration: slide, easing: 'cubic-bezier(0.22, 1.12, 0.36, 1)' }, fx.start);
+    timeline.add(bubble, [{ opacity: 0, transform: 'scale(0.86)' }, { opacity: 1, transform: 'none' }], { duration: fx.ms(280), easing: 'cubic-bezier(0.2, 1.3, 0.4, 1)' }, fx.start);
+
+    // Words: up from small and low to a little too large, held while sung, down to size as the next one comes.
+    const D = Math.min(fx.dur * 0.85, now.words.length * 700), at = wordStarts(now.words, D, view).map((t) => clampN(t, 0, Math.max(0, fx.dur - 120)));
+    now.spans.forEach((w, k) => {
+      const a = at[k], b = Math.max(a + 1, k + 1 < at.length ? at[k + 1] : Math.min(fx.dur - Math.min(220, (fx.dur - a) * 0.4), Math.max(D, a + 420)));
+      const end = Math.min(fx.dur, b + 220), T = Math.max(1, end - a), up = Math.min(170, (b - a) * 0.6);
+      timeline.add(w, [
+        { opacity: 0, transform: 'translate(0.1em, 0.42em) scale(0.55)', easing: 'cubic-bezier(0.2, 0.8, 0.3, 1.15)' },
+        { opacity: 1, transform: 'translateY(-0.04em) scale(1.1)', offset: clampN(up / T, 0, 1) },
+        { opacity: 1, transform: 'translateY(-0.04em) scale(1.1)', offset: clampN(Math.max(b - a, up) / T, 0, 1), easing: 'ease-out' },
+        { opacity: 1, transform: 'none' },
+      ], { delay: a, duration: T }, fx.start);
+      timeline.add(w, BLUR, { delay: a, duration: Math.max(1, up * 0.8) }, fx.start);
+    });
+    // A thin line runs outwards from the bubble on the line's longest word.
+    const big = now.words.reduce((m, w, k) => (graphemes(w).length > graphemes(now.words[m]).length ? k : m), 0);
+    if (graphemes(now.words[big]).length > 3) {
+      const ring = el('span', 'tx-ring'), w = bubble.offsetWidth, h = bubble.offsetHeight, grow = px * 0.9;
+      ring.setAttribute('aria-hidden', 'true');
+      bubble.append(ring);
+      timeline.add(ring, [{ opacity: 0, transform: 'none' }, { opacity: 0.85, transform: 'none', offset: 0.05 }, { opacity: 0, transform: `scale(${((w + grow) / w).toFixed(3)}, ${((h + grow) / h).toFixed(3)})` }],
+        { delay: Math.min(at[big] + 60, Math.max(0, fx.dur - 700)), duration: fx.ms(640), easing: 'ease-out' }, fx.start);
+    }
+    if (now.card) {   // the map settles, the pin drops with a ripple, then where it is
+      timeline.add(now.pan, [{ transform: 'scale(1.22)', opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: fx.ms(900), easing: EASE }, fx.start);
+      timeline.add(now.pin.drop, [
+        { opacity: 0, transform: 'translateY(-0.9em) scale(0.3)', easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)' },
+        { opacity: 1, transform: 'translateY(0) scale(1.12)', offset: 0.6 }, { opacity: 1, transform: 'none' },
+      ], { delay: fx.ms(260), duration: fx.ms(420) }, fx.start);
+      timeline.add(now.pin.ring, [{ opacity: 0, transform: 'scale(0.2)' }, { opacity: 0.9, transform: 'scale(0.7)', offset: 0.3 }, { opacity: 0, transform: 'scale(1.7)' }],
+        { delay: fx.ms(480), duration: fx.ms(900), easing: 'ease-out' }, fx.start);
+      timeline.add(now.cap, [{ opacity: 0 }, { opacity: 1 }], { delay: fx.ms(500), duration: fx.ms(300) }, fx.start);
+    }
+  }
+
+  /* ---------- The clock and the glowing edge (both behind the lyrics, kept from line to line) ---------- */
+  const clock = { box: el('div'), date: el('span', 'd'), time: el('span', 't'), shown: '' };
+  clock.box.id = 'spClock'; clock.box.hidden = true;
+  clock.box.append(clock.date, clock.time);
+  const edge = el('div'); edge.id = 'spEdge'; edge.append(el('i'));
+  $('backdrop').append(edge, clock.box);
+  function tick() {
+    if (currentStyle !== 'afterglow' && currentStyle !== 'rebus') return;
+    const hide = screenH() < 400 || root.classList.contains('has-art');
+    if (clock.box.hidden !== hide) { clock.box.hidden = hide; if (stage.childElementCount) invalidate(); }
+    const d = new Date();
+    const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    if (time === clock.shown) return;
+    const old = clock.shown;
+    clock.shown = time;
+    clock.date.textContent = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+    clock.time.replaceChildren(...[...time].map((c, i) => {
+      const s = el('span', c === ':' ? 'c' : '', c);
+      if (old && old[i] !== c && !noMotion()) s.animate([{ opacity: 0, transform: 'translateY(0.35em)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE });
+      return s;
+    }));
+  }
+  renderHooks.push(tick);
+
+  window.wordIcon = (id) => icon(id);   // Rebus's preview in the Style panel; the panel's first tiles are made before this file runs
+  document.querySelectorAll('[data-pick-style="rebus"] .c').forEach((c) => { if (!c.querySelector('svg')) c.lastElementChild?.before(icon('cloud')); });
+
+  Object.assign(LAYOUTS, { afterglow: buildAfterglow, latetexts: buildTexts, rebus: buildRebus });
+  tick();
+  invalidate();   // in case a line was drawn before this file arrived
+})();

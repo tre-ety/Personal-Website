@@ -3202,7 +3202,7 @@ function hideHud() {
 // `win` adjusts the classic window layout: lines before/after the current one as
 // [landscape, portrait], alignment, placement and the share of the height the current line may use.
 // `tile` picks the preview layout in the chooser.
-const GROUPS = ['Classic', 'Calm', 'Bold', 'Playful'];
+const GROUPS = ['Classic', 'Calm', 'Bold', 'Playful', 'Special'];   // Special (24 Dec): layouts in special.js
 const STYLES = {
   ink:      { name: 'Ink', group: 'Classic', font: 'bricolage', layout: 'window' },
   amber:    { name: 'Amber', group: 'Classic', font: 'bricolage', layout: 'window' },
@@ -3271,6 +3271,12 @@ const STYLES = {
   teletext: { name: 'Teletext', group: 'Playful', font: 'vt323', layout: 'teletext', tile: 'teletext',
               sample: ['the city lights go low', 'Sing it back', 'under a silver sky'] },
   mixtape:  { name: 'Mixtape', group: 'Playful', font: 'marker', layout: 'mixtape', tile: 'mixtape' },
+  afterglow: { name: 'Afterglow', group: 'Special', font: 'inter', layout: 'afterglow', tile: 'afterglow',
+              sample: ['and the city', 'lights go low', ''] },
+  latetexts: { name: 'Late texts', group: 'Special', font: 'inter', layout: 'latetexts', tile: 'latetexts',
+              sample: ['and the city lights go low', 'Sing it back to me', ''] },
+  rebus:    { name: 'Rebus', group: 'Special', font: 'inter', layout: 'rebus', tile: 'rebus',
+              sample: ['', 'under a silver sky', ''] },
 };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
@@ -3536,6 +3542,10 @@ function coverVars(style, p) {
     case 'chrome': return p.dark ? { ...base, ...text }   // dark metal on a pale cover, with no white glint
       : { ...base, ...text, '--chrome-hi': p.fg, '--chrome-mid': p.fg, '--chrome-glint': 'transparent' };
     case 'mixtape': return { ...base, ...near };   // the card, its band and its ink stay
+    // Special: the edge light and the pictures in the lyrics' own colours; a flat background, so the plate inside the edge matches it
+    case 'afterglow': return { ...base, ...near, '--surface': 'none', '--cur': p.fg, '--ico': p.cur, '--edge': p.cur, '--edge-tip': p.acc2, '--clock': p.ctx };
+    case 'rebus': return { ...base, ...text, '--surface': 'none', '--ico': 'color-mix(in oklab, var(--cur) 74%, var(--bg))', '--edge': p.cur, '--edge-tip': p.acc2, '--clock': p.ctx };
+    case 'latetexts': return { ...base, '--surface': 'none', '--cur': p.fg, '--ctx': p.fg, '--ctx-far': p.ctxFar, '--bubble': p.bubble, '--bubble-cur': p.cur, '--on-cur': p.onCur, '--edge': p.cur, '--edge-tip': p.acc2 };
     default: return { ...base, ...text };
   }
 }
@@ -3595,6 +3605,20 @@ function albumVars(style, cc) {
       const paper = own('--paper');
       return { ...near, '--cur': hex(fitTo(cc.main, 7, [paper], false)), '--paper-ctx': hex(fitTo(cc.alt || cc.main, 4.6, [paper], false)),
         '--mx-band': hex(fitTo(cc.main, 5, [WHITE], false)) };
+    }
+    // Special, as the recordings colour them. Afterglow: near-white words, the cover in the pictures and the edge.
+    // Rebus: everything in the cover's main colour. Late texts: the bubbles on the right and the pins in it.
+    case 'afterglow': case 'rebus': case 'latetexts': {
+      const second = cc.alt || cc.main, lit = (g, k) => hex(fitTo(g, k, behind, true));
+      const glow = { '--edge': lit(cc.main, 4.5), '--edge-tip': lit(cc.third || second, 2.6) };
+      if (style === 'afterglow') return { ...glow, '--cur': p.fg, '--ico': lit(second, 5.5) };
+      if (style === 'rebus') {   // the pictures in a deeper shade of the words' colour, as strong
+        const [L, a, b] = rgbToLab(rgbOf(p.cur)), deep = (k) => labToRgbLinear([L * k, a, b]).map(gam8);
+        let k = 0.74;
+        while (k < 1 && worst(deep(k), behind) < 3) k += 0.02;
+        return { ...glow, '--cur': p.cur, '--fg': p.cur, '--ico': hex(deep(k)), '--ctx': hex(fadeTo(rgbOf(p.cur), 4, behind)), '--ctx-far': hex(fadeTo(rgbOf(p.cur), 3.4, behind)) };
+      }
+      return { ...glow, '--bubble-cur': hex(fitTo(cc.main, 5, [own('--on-cur')], false)), '--pin': lit(second, 7) };
     }
     default: return text;
   }
@@ -3753,6 +3777,8 @@ function markColours() {
     : currentStyle === 'night' ? 'Night always uses its own dim colours.'
     : currentStyle === 'comic' && currentColours === 'text' ? 'Comic keeps its own colours here. Pick All from cover to colour it too.'
     : p && currentColours === 'cover' ? 'Background and lyrics both use this song’s cover. The cards below keep each style’s usual colours.'
+    : p && currentStyle === 'afterglow' ? 'Afterglow keeps its words near white. The edge and the pictures use this song’s cover colours.'
+    : p && currentStyle === 'latetexts' ? 'The edge and the bubbles on the right use this song’s cover colours.'
     : p ? 'Lyrics use this song’s cover colours and the background stays as it is. The cards below keep each style’s usual colours.'
     : album.state === 'loading' ? 'Reading the cover…'
     : player.trackId ? 'This song has no cover, so you’re seeing the style’s own colours.'
@@ -3826,9 +3852,10 @@ function decorateTile(art, kind) {
   } else if (kind === 'highlighter') {
     c.textContent = '';
     c.appendChild(span('m', text));
-  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape') {
+  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus') {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
+    if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
   } else if (kind === 'wavy') {
     c.textContent = '';
     let n = 0;

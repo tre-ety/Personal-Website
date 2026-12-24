@@ -351,6 +351,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 7, date: '24 December 2026', items: [
+    { title: 'Special styles', text: 'Style has a new group, Special, with three moving styles and a light running round the edge of the screen. Afterglow blurs the words in two or three at a time, Late texts turns the song into a text conversation with map cards, and Rebus sets a picture beside the words that have one.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 6, date: '20 December 2026, night', items: [
     { title: 'Sync settings', text: 'Settings > Sync settings keeps styles, favourites, timings, rules, presets and your own styles the same on your phone, tablet and laptop. Switch it on on each one; each needs your Lyrical key (the #statskey link). Text size and dim stay per device.', go: 'settings', sec: 'syTitle' },
     { title: 'Sign in with your phone', text: 'On a new laptop or a TV’s web browser, Sign in with my phone on the first page shows a QR code. Scan it with your phone, check both show the same code, and that screen signs in with your styles and settings.' },
@@ -651,7 +654,7 @@ function fndSetup() {
     else if (b.dataset.go === 'wrapped') { closeNews(); window.wrOpen?.(); }
     else if (b.dataset.go === 'style') {
       closeNews(); openChooser(); showChooserTab('styles');
-      const h = $('grp-style-used') || $('grp-style-fav');
+      const h = (b.dataset.sec && $(b.dataset.sec)) || $('grp-style-used') || $('grp-style-fav');
       if (h) h.scrollIntoView({ block: 'start' });
     }
   });

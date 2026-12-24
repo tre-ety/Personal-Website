@@ -356,6 +356,26 @@
     --surface: radial-gradient(80% 60% at 50% 45%, rgba(255, 255, 255, 0.05), transparent 70%);
   }
 
+  /* Special (24 Dec): made after three recordings of a desktop lyrics app; layouts in special.js. --edge and --edge-tip
+     colour the light that runs round the screen, --ico the pictures beside words, --clock the time and date. */
+  [data-style="afterglow"] {
+    --bg: #000000; --fg: #F1F4FC; --cur: #F1F4FC;
+    --ctx: rgba(233, 237, 248, 0.55); --ctx-far: rgba(233, 237, 248, 0.46);
+    --ico: #6F88CC; --edge: #E23FB6; --edge-tip: #8A2BC4; --clock: #A2966F;
+  }
+  [data-style="latetexts"] {
+    /* pale yellow on near-black brown (13:1) from the left, on slate blue (5:1) from the right */
+    --bg: #000000; --fg: #F6EDC4; --cur: #F6EDC4; --bubble: #21170F; --bubble-cur: #4F6590; --on-cur: #FBF5D8;
+    --ctx: rgba(246, 237, 196, 0.62); --ctx-far: rgba(246, 237, 196, 0.5);
+    --edge: #E0107E; --edge-tip: #5A28D8;
+    --map: #2A2440; --map-block: #3A3247; --map-park: #2C3B34; --map-water: #1C1C58; --map-road: #6F6553; --map-main: #A08D63; --pin: #8298C4; --pin-ink: #10131C;
+  }
+  [data-style="rebus"] {
+    --bg: #000000; --fg: #FF8D92; --cur: #FF8D92;
+    --ctx: color-mix(in oklab, var(--cur) 73%, var(--bg)); --ctx-far: color-mix(in oklab, var(--cur) 66%, var(--bg));
+    --ico: #C24A56; --edge: #E8457A; --edge-tip: #C0142E; --clock: #A0917F;
+  }
+
   /* ---------- Fonts ---------- */
   [data-font] {
     --line-font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -814,6 +834,106 @@
     position: absolute; left: 0; right: 0; top: 0; height: 12cqh; pointer-events: none; transform: translateY(-110%);
     background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 5px),
                 linear-gradient(transparent, rgba(255, 255, 255, 0.1) 40%, rgba(255, 255, 255, 0.18) 60%, transparent);
+  }
+
+  /* ---------- Special layouts (24 Dec, special.js) ---------- */
+  /* The light round the edge: a wheel of colour turning anti-clockwise, 3.8 s a turn, under a plate of the background
+     colour with a soft rim, so only the rim of the screen shows it. Only the wheel moves, by transform. */
+  #spEdge { position: absolute; inset: 0; overflow: hidden; display: none; }
+  html:is([data-style="afterglow"], [data-style="latetexts"], [data-style="rebus"]) #spEdge { display: block; }
+  html.in-setup #spEdge, html.has-art #spEdge { display: none; }
+  #spEdge i {
+    --dim: color-mix(in oklab, var(--edge) 62%, var(--bg));
+    position: absolute; left: 50%; top: 50%; width: 142cqmax; width: hypot(100cqw, 100cqh); aspect-ratio: 1; translate: -50% -50%;
+    background: conic-gradient(var(--bg) 0deg, var(--edge-tip) 26deg, var(--edge) 52deg, var(--dim) 74deg, var(--edge) 98deg, var(--edge) 118deg,
+      var(--dim) 140deg, var(--edge) 160deg, var(--edge) 182deg, var(--edge-tip) 206deg, var(--bg) 232deg 360deg);
+    animation: sp-orbit 3.8s linear infinite; will-change: transform;
+  }
+  #spEdge::after {
+    --rim: max(9px, 1.5cqmin);
+    content: ""; position: absolute; inset: var(--rim); background: var(--bg); border-radius: calc(var(--rim) * 0.8);
+    box-shadow: 0 0 calc(var(--rim) * 0.75) calc(var(--rim) * 0.42) var(--bg);
+  }
+  @keyframes sp-orbit { to { transform: rotate(-360deg); } }
+  html.paused #spEdge i { animation-play-state: paused; }
+  html.still #spEdge i { animation: none; background: var(--edge); }
+  /* The time and date at the top, dim, as on a lock screen */
+  #spClock {
+    position: absolute; left: 0; right: 0; top: max(5cqh, 22px); display: none; flex-direction: column; align-items: center; gap: 0.6cqh;
+    color: var(--clock); font-family: "Inter", "Bricolage Grotesque", system-ui, sans-serif; font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  html:is([data-style="afterglow"], [data-style="rebus"]) #spClock:not([hidden]) { display: flex; }
+  #spClock .d { font-size: max(14px, min(2.6cqh, 4cqw)); font-weight: 600; }
+  #spClock .t { font-size: min(11cqh, 19cqw); font-weight: 700; letter-spacing: -0.02em; }
+  #spClock .t span { display: inline-block; }
+  html.lk-burn #spClock { translate: var(--lk-bx, 0) var(--lk-by, 0); }
+
+  /* Afterglow and Rebus: phrases placed by special.js, their words as spans of letters */
+  #stage:is([data-layout="afterglow"], [data-layout="rebus"]):not([data-still]) { display: block; padding: 0; overflow: hidden; }
+  html[data-font="inter"] #stage:is([data-layout="afterglow"], [data-layout="rebus"]) .line { font-weight: 650; }
+  #stage .sp-box { position: absolute; inset: 0; width: auto; max-width: none; color: var(--cur); }
+  #stage .sp-box.idle { color: var(--ctx); }
+  .sp-old { pointer-events: none; }
+  .sp-old .sp-p { pointer-events: auto; }
+  .sp-p {
+    position: absolute; left: 5cqw; right: 5cqw; text-align: center; white-space: nowrap; line-height: max(1.14, var(--line-leading)); transform-origin: 50% 100%;
+  }
+  .sp-p.wrap, .sp-s.wrap .sp-ri { white-space: normal; text-wrap: balance; }
+  .sp-box.marks .sp-p { line-height: max(1.14, var(--line-leading), var(--marks-need, 0)); }
+  .sp-w { position: relative; white-space: nowrap; }
+  .sp-t { position: relative; display: inline-block; }
+  .sp-p.wrap .sp-w, .sp-s.wrap .sp-w, .sp-vis .sp-w { white-space: normal; }
+  .sp-l, .sp-c { display: inline-block; white-space: pre; }
+  .sp-ico { display: inline-block; width: 0.94em; height: 0.94em; margin-inline-end: 0.12em; vertical-align: -0.13em; fill: var(--ico); }
+  .sp-ico svg, .tx-in svg { display: block; width: 100%; height: 100%; }
+  .sp-flash { position: absolute; left: 0; top: 0.16em; margin: 0; fill: var(--cur); }
+  /* Rebus: one or two rows, each centred again as its words come */
+  .sp-s { position: absolute; left: 5cqw; right: 5cqw; text-align: center; translate: 0 -50%; line-height: max(1.2, var(--line-leading)); }
+  .sp-box.marks .sp-s { line-height: max(1.2, var(--line-leading), var(--marks-need, 0)); }
+  .sp-ri { display: inline-block; white-space: nowrap; }
+  .rb-sel { position: absolute; inset: -0.03em -0.09em; overflow: hidden; white-space: nowrap; }
+  .rb-in { position: absolute; inset: 0; padding: 0.03em 0.09em; background: var(--cur); color: var(--bg); text-align: start; }
+
+  /* Late texts: a column of bubbles, the newest at the bottom */
+  #stage[data-layout="latetexts"] { display: block; padding: 0; overflow: hidden; }
+  .tx-cut { position: absolute; inset: var(--tx-top) 0 0; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 0.9em); mask: linear-gradient(transparent, #000 0.9em); font-size: var(--tx); }   /* older ones slide out of sight here */
+  .tx-thread {
+    position: absolute; left: 50%; translate: -50% 0; bottom: 27cqh; width: min(90cqw, calc(var(--tx) * 21)); font-size: var(--tx);
+    display: flex; flex-direction: column; align-items: flex-start; gap: 0.36em;
+  }
+  html.screen-portrait .tx-thread { bottom: 24cqh; }
+  #stage .tx-b {
+    position: relative; width: auto; max-width: 88%; padding: 0.44em 0.82em 0.5em; border-radius: 1.08em; background: var(--bubble); color: var(--cur);
+    font-size: var(--tx); font-weight: min(600, var(--line-weight)); letter-spacing: max(-0.012em, var(--line-tracking)); line-height: max(1.22, var(--line-leading));
+    text-align: start; text-wrap: pretty; text-shadow: none; transform-origin: 0 100%;
+  }
+  #stage .tx-b.turn { margin-top: 0.34em; }
+  #stage .tx-b[data-side="right"] { align-self: flex-end; transform-origin: 100% 100%; }
+  #stage .tx-b[data-side="right"]:not(.tx-card) { background: var(--bubble-cur); color: var(--on-cur); }
+  #stage .tx-b:not(.current) { filter: brightness(0.82); }
+  #stage .tx-b.tx-last::after {   /* the tail: a corner of the bubble's colour cut by a circle */
+    content: ""; position: absolute; bottom: -0.3em; left: 0.3em; width: 0.9em; height: 0.8em; background: inherit; clip-path: polygon(0 0, 100% 0, 100% 62%, 74% 80%, 44% 93%, 4% 100%, 22% 84%, 32% 66%, 34% 40%);
+  }
+  #stage .tx-b.tx-last[data-side="right"]::after { left: auto; right: 0.3em; scale: -1 1; }
+  #stage .tx-b.idle { color: var(--ctx); }
+  .tx-w { display: inline-block; transform-origin: 0 78%; }
+  .tx-ring { position: absolute; inset: 0; border: max(1.5px, 0.045em) solid var(--fg); border-radius: 1.08em; pointer-events: none; }
+  #stage .tx-card { padding-top: 0; width: 15.5em; }
+  .tx-map { position: relative; display: block; height: 3.9em; margin: 0 -0.82em 0.36em; border-radius: 1.08em 1.08em 0 0; overflow: hidden; background: var(--map); }
+  .tx-pan, .tx-pan svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .tx-pan .land { fill: var(--map); } .tx-pan .park { fill: var(--map-park); } .tx-pan .block { fill: var(--map-block); } .tx-pan .river { fill: var(--map-water); }
+  .tx-pan .road, .tx-pan .main, .tx-pan .bridge { fill: none; stroke: var(--map-road); stroke-width: 1.6; }
+  .tx-pan .main { stroke: var(--map-main); stroke-width: 3.4; } .tx-pan .bridge { stroke: var(--map-main); stroke-width: 6; }
+  .tx-pin { position: absolute; left: 50%; top: 62%; }
+  .tx-drop { position: absolute; left: -0.95em; bottom: 0; width: 1.9em; height: 2.43em; transform-origin: 50% 100%; }
+  .tx-shape { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--pin); filter: drop-shadow(0 0.08em 0.12em rgba(0, 0, 0, 0.5)); }
+  .tx-in { position: absolute; left: 0.42em; top: 0.36em; width: 1.06em; height: 1.06em; fill: var(--pin-ink); }
+  .tx-ripple { position: absolute; left: -1.3em; top: -0.55em; width: 2.6em; height: 1.1em; border: 0.09em solid var(--fg); border-radius: 50%; opacity: 0; }
+  .tx-text { display: block; }
+  .tx-cap { display: flex; align-items: center; gap: 0.4em; margin-top: 0.22em; font-size: max(13px, 0.6em); font-weight: 500; letter-spacing: 0; color: var(--ctx); line-height: 1.3; }
+  .tx-mark { flex: none; width: 1em; height: 1em; fill: currentColor; }
+  @media (prefers-reduced-motion: reduce) {
+    #spEdge i { animation: none; background: var(--edge); }
   }
 
   /* ---------- Playful layouts (10 Dec) ---------- */
@@ -1364,6 +1484,28 @@
   .tile-art[data-layout="mixtape"] .w:nth-child(odd) { display: inline-block; rotate: -2deg; }
   .tile-art[data-layout="mixtape"] .n { font-size: 8px; }
   .tile-art[data-layout="font"][data-style="mixtape"] .c { background: var(--paper); padding: 2px 9px; rotate: -1.5deg; }
+  /* Special (24 Dec): the lit edge on three sides, and each style's own sign: the blurred word, the bubbles, the selected word */
+  .tile-art:is([data-layout="afterglow"], [data-layout="latetexts"], [data-layout="rebus"])::after {
+    content: ""; position: absolute; inset: 0; padding: 2px; pointer-events: none;
+    background: conic-gradient(from 200deg, transparent, var(--edge-tip) 30deg, var(--edge) 60deg 190deg, var(--edge-tip) 220deg, transparent 250deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .tile-art:is([data-layout="afterglow"], [data-layout="rebus"])::before { content: "1:44"; position: absolute; left: 0; right: 0; top: 10px; font-size: 13px; font-weight: 700; line-height: 1; color: var(--clock); }
+  .tile-art[data-layout="rebus"]::before { content: "1:32"; }
+  .tile-art:is([data-layout="afterglow"], [data-layout="rebus"]) { padding-top: 26px; gap: 0; }
+  .tile-art[data-layout="afterglow"] .p { color: var(--cur); -webkit-text-fill-color: var(--cur); opacity: 0.6; font-size: calc(14px * var(--font-fit)); }
+  .tile-art[data-layout="afterglow"] .c { font-size: calc(17px * var(--font-fit)); overflow: visible; }
+  .tile-art[data-layout="afterglow"] .n, .tile-art[data-layout="rebus"] .p, .tile-art[data-layout="rebus"] .n { display: none; }
+  .tile-art[data-layout="afterglow"] .w:last-child { display: inline-block; filter: blur(1.1px); opacity: 0.75; translate: 0 2px; }
+  .tile-art[data-layout="rebus"] .c { font-size: calc(17px * var(--font-fit)); overflow: visible; white-space: normal; }
+  .tile-art[data-layout="rebus"] .w:last-child { background: var(--cur); color: #2A1114; padding: 0 2px; }
+  .tile-art[data-layout="rebus"] .sp-ico { width: 15px; height: 15px; vertical-align: -2px; margin: 0 2px 0 0; }
+  .tile-art[data-layout="latetexts"] { gap: 5px; padding: 8px 14px; }
+  .tile-art[data-layout="latetexts"] .p, .tile-art[data-layout="latetexts"] .c { border-radius: 10px; padding: 3px 8px; font-size: calc(11px * var(--font-fit)); max-width: 92%; }
+  .tile-art[data-layout="latetexts"] .p { align-self: flex-start; background: var(--bubble); color: var(--cur); -webkit-text-fill-color: var(--cur); }
+  .tile-art[data-layout="latetexts"] .c { align-self: flex-end; background: var(--bubble-cur); color: var(--on-cur); }
+  .tile-art[data-layout="latetexts"] .n { display: none; }
+  .tile-art[data-layout="font"][data-style="latetexts"] .c { background: var(--bubble); padding: 2px 9px; border-radius: 10px; }
 
   /* Font tiles: a sample line in each font, in the colours of the style now selected */
   .sheet h4 { font-size: var(--site-t-xs); color: var(--site-muted); margin: 14px 0 8px; font-weight: 600; }
@@ -1911,12 +2053,14 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=32"></script>
-<script src="/lyrical/foundations.js?v=8"></script>
+<script src="/lyrical/lyrical.js?v=33"></script>
+<script src="/lyrical/word-icons.js?v=1"></script>
+<script src="/lyrical/special.js?v=1"></script>
+<script src="/lyrical/foundations.js?v=9"></script>
 <script src="/lyrical/translate.js?v=4"></script>
 <script src="/lyrical/specks.js?v=2"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=5"></script>
+<script src="/lyrical/share.js?v=6"></script>
 <script src="/lyrical/playback.js?v=3"></script>
 <script src="/lyrical/explore.js?v=3"></script>
 <script src="/lyrical/looks.js?v=1"></script>
