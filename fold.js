@@ -17,10 +17,12 @@
     }).join(' '));
     b.textContent = opt.label(rest.length, false);
     b.addEventListener('click', function () {
-      var open = b.getAttribute('aria-expanded') !== 'true';
+      var open = b.getAttribute('aria-expanded') !== 'true', was = b.getBoundingClientRect().top;
       rest.forEach(function (el) { el.classList.toggle('is-trimmed', !open); });
       b.setAttribute('aria-expanded', String(open));
       b.textContent = opt.label(rest.length, open);
+      /* closing takes a long list away above the button: keep the button where it was tapped, not a role further on */
+      if (!open) window.scrollBy({ top: b.getBoundingClientRect().top - was, behavior: 'instant' });
     });
     return b;
   };
