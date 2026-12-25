@@ -237,6 +237,17 @@
     else if (e.key === 'Enter') { e.preventDefault(); if (n) go(results[active], e.ctrlKey || e.metaKey || e.shiftKey); }
   }
 
+  /* A phone's keyboard takes a moment to leave, and a jump made before then stops short by its height */
+  function whenClear(fn) {
+    var v = window.visualViewport, wait;
+    function covered() { return v && v.scale < 1.01 && v.height < window.innerHeight - 80; }
+    if (!covered()) { fn(); return; }
+    function done() { clearTimeout(wait); v.removeEventListener('resize', check); fn(); }
+    function check() { if (!covered()) done(); }
+    v.addEventListener('resize', check);
+    wait = setTimeout(done, 600);
+  }
+
   function go(it, newTab) {
     if (!it) return;
     if (newTab) { window.open(it.href, '_blank', 'noopener'); return; }
@@ -249,7 +260,7 @@
     close();
     if (target[0] === here && target[1]) {
       var el = document.getElementById(target[1]);
-      if (el) { history.pushState(null, '', '#' + target[1]); el.scrollIntoView(); el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); return; }
+      if (el) { history.pushState(null, '', '#' + target[1]); el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); whenClear(function () { el.scrollIntoView(); }); return; }
     }
     location.href = it.href;
   }
