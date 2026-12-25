@@ -83,7 +83,7 @@
     autofocus: { scene: 'focus', lead: 1.34, maxEm: 0.13, room: [0.4, 0.2, 0.2] },
     gallery: { scene: 'wall', align: 'left', maxEm: 0.12 },
     shopsigns: { scene: 'signs', lead: 1.5, maxEm: 0.13 },
-    ...window.spKit?.cards,   // special5.js and later files bring their own: prep(lines, st), width(x, st, word, px), draw(tools)
+    ...window.spKit?.cards,   // special5.js and later files bring their own: prep(lines, st), width(x, st, word, px), draw(tools), glow
   };
 
   /* ---------- Reading the style ---------- */
@@ -301,6 +301,7 @@
       return;
     }
     SURFACES[shownStyle()]?.(x, W, H);
+    if (st.look.glow) radial(x, W, H, ...st.look.glow);   // a style file's own surface: here, not in its draw, so a clip's empty card has it too
   }
   function blockOnScreen() {
     const B = blockColours();

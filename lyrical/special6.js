@@ -586,7 +586,8 @@
     });
   }
 
-  /* ---------- Lyric cards (drawn by share.js, see special5.js) ---------- */
+  /* ---------- Lyric cards (drawn by share.js, see special5.js) ----------
+     A clip (clip.js) also draws the card without any lines, to know what to write in: prep must take an empty list. */
   const disc = (x, cx, cy, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
   const hue = (o, i, d) => o.v('--k' + (i % 3), d);
   const wider = (id, whole = 0) => (x, st, w, z) => { const c = st.plan.get(w); return x.measureText(w).width + (c ? (c.id ? id : whole) * z : 0); };
@@ -610,10 +611,9 @@
       },
     },
     faceup: {
-      scene: 'card', lead: 1.34, maxEm: 0.13, prep: (lines) => cardPlan(lines), width: wider(0.98, 0.98),
+      scene: 'card', glow: [0.5, 0.5, 0.9, 0.74, [[0, 'rgba(16, 35, 27, 1)'], [1, 'rgba(16, 35, 27, 0)']]], lead: 1.34, maxEm: 0.13, prep: (lines) => cardPlan(lines), width: wider(0.98, 0.98),
       draw(o) {
         const { x, st, p, v, cur, cap, W, H } = o;
-        if (getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() !== 'none') o.radial(x, W, H, 0.5, 0.5, 0.9, 0.74, [[0, 'rgba(16, 35, 27, 1)'], [1, 'rgba(16, 35, 27, 0)']]);
         eachWord(o, (q, r) => {
           const c = st.plan.get(q.word), mid = r.bl - cap / 2, k = c && c.k % 2 ? v('--k0', '#C3202E') : v('--k-ink', '#15120F');
           if (c) {
@@ -630,7 +630,7 @@
       prep: (lines) => {
         const n = new Map(), words = cardWords(lines.join(' '));
         [...cardPlan(lines, false).values()].forEach((c) => { if (n.size < 4) n.set(c.id, words.filter((t) => pictureFor(t.text, true)?.id === c.id).length || 1); });
-        if (!n.size) n.set(FEEL[seedOf(lines[0]) % FEEL.length], 1);
+        if (!n.size && lines.length) n.set(FEEL[seedOf(lines[0]) % FEEL.length], 1);
         return [...n];
       },
       draw(o) {
@@ -705,7 +705,7 @@
       scene: 'card', lead: 1.5, maxEm: 0.125,
       prep: (lines) => {   // the glass on the first picture; lines without one end in a note
         const m = cardPlan(lines, false), first = [...m.values()][0];
-        if (first) first.lens = true; else { const w = cardWords(lines[lines.length - 1]), t = w[w.length - 1]; if (t) m.set(t.text, { note: true }); }
+        if (first) first.lens = true; else if (lines.length) { const w = cardWords(lines[lines.length - 1]), t = w[w.length - 1]; if (t) m.set(t.text, { note: true }); }
         return m;
       },
       width: (x, st, w, z) => { const c = st.plan.get(w); return x.measureText(w).width + (c ? (c.id && !c.lens ? 0.98 : 1.96) * z : 0); },
@@ -729,7 +729,7 @@
       prep: (lines) => {
         const m = cardPlan(lines, false);
         lines.forEach((l) => { let k = seedOf(l); const able = cardWords(l).filter((t) => !t.back && !weak(t) && t.n > 1 && !m.has(t.text)), step = Math.max(1, Math.ceil(able.length / 4)); able.forEach((t, i) => { if (i % step === 0) m.set(t.text, { mark: MARKS[k++ % MARKS.length], k }); }); });
-        if (!m.size) { const t = longest(cardWords(lines[0])); if (t) m.set(t.text, { mark: 'ring', k: 0 }); }
+        if (!m.size && lines.length) { const t = longest(cardWords(lines[0])); if (t) m.set(t.text, { mark: 'ring', k: 0 }); }
         return m;
       },
       draw(o) {
@@ -748,16 +748,15 @@
       },
     },
     redstring: {
-      scene: 'card', lead: 1.62, maxEm: 0.13, room: [0, 0.16, 0], width: wider(1.1),
+      scene: 'card', glow: [0.5, 0.46, 0.8, 0.8, [[0, 'rgba(34, 26, 21, 1)'], [1, 'rgba(34, 26, 21, 0)']]], lead: 1.62, maxEm: 0.13, room: [0, 0.16, 0], width: wider(1.1),
       prep: (lines) => {
         const m = cardPlan(lines, false);
         lines.forEach((l) => { const w = cardWords(l), strong = w.filter((t) => !m.has(t.text) && !t.back && !weak(t)), need = Math.min(strong.length, 2 - w.filter((t) => m.get(t.text)?.id).length); for (let i = 0; i < need; i++) m.set(strong[Math.round((i * (strong.length - 1)) / Math.max(1, need - 1))].text, { pin: true }); });
-        if (!m.size) { const t = longest(cardWords(lines[0])); if (t) m.set(t.text, { pin: true }); }
+        if (!m.size && lines.length) { const t = longest(cardWords(lines[0])); if (t) m.set(t.text, { pin: true }); }
         return m;
       },
       draw(o) {
         const { x, st, p, v, W, H, rows } = o, pins = [], photos = [];
-        if (getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() !== 'none') o.radial(x, W, H, 0.5, 0.46, 0.8, 0.8, [[0, 'rgba(34, 26, 21, 1)'], [1, 'rgba(34, 26, 21, 0)']]);
         eachWord(o, (q, r) => {
           const c = st.plan.get(q.word);
           if (!c) return;
