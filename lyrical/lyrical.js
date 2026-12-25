@@ -2324,42 +2324,46 @@ function coverImage(url) {
   if (coverArt.url !== url) { coverArt.url = url; coverArt.img.src = url; }
   return coverArt.img;
 }
-/* Draws the cover and the lyrics round the current line, still. Cover and Sleeve (special2.js) both use it, so they look
-   the same; each adds its own movement. Returns the lyrics column, the current line in it, and the cover's side (0: none). */
+// The cover's side: as large as leaves the lyrics room.
+const coverSide = () => (isPortrait() ? Math.min(screenW() * 0.6, screenH() * 0.34) : Math.min(screenH() * 0.6, screenW() * 0.36));
+const coverReady = () => { const url = coverOf(player.item); return !!url && !artFailed.has(url); };
+/* Starts the stage with the cover at this size, its song and artists under it, and an empty column for the lyrics beside it
+   (below it, upright). Under 96 px the cover is left out. Returns the column, the room the lyrics have, and the cover's side
+   (0: none). */
+function coverFrame(size) {
+  const H = screenH(), W = screenW(), portrait = isPortrait(), side = Math.round(size), art = side >= 96;
+  resetStage('cover');
+  stage.dataset.art = art ? 'yes' : 'no';
+  let w = W * 0.84, h = H - 104;
+  if (art) {
+    const fig = document.createElement('div');
+    fig.className = 'cv-side'; fig.setAttribute('aria-hidden', 'true');
+    fig.style.setProperty('--side', side + 'px');
+    const img = coverImage(coverOf(player.item));
+    const cap = document.createElement('div'); cap.className = 'cv-cap';
+    const t = document.createElement('span'); t.textContent = player.item?.name || '';
+    const a = document.createElement('span'); a.textContent = (player.item?.artists || []).map((x) => x.name).join(', ');
+    cap.append(t, a);
+    fig.append(img, cap);
+    stage.appendChild(fig);
+    if (portrait) { w = W * 0.86; h = H - 76 - side - cap.getBoundingClientRect().height - H * 0.05 - 28; }
+    else w = W * 0.88 - side - W * 0.05;
+  }
+  const col = document.createElement('div');
+  col.className = 'cv-text';
+  if (art) col.style.width = w + 'px';
+  stage.appendChild(col);
+  return { col, w, h, side: art ? side : 0 };
+}
+/* Draws the cover and the lyrics round the current line, still. Sleeve (special2.js) uses it too whenever nothing may move,
+   so the two look the same. Returns the lyrics column, the current line in it, and the cover's side (0: none). */
 function coverStage(view) {
-  const H = screenH(), W = screenW(), portrait = isPortrait();
+  const H = screenH(), portrait = isPortrait();
   const { lines, idx } = view;
-  const url = coverOf(player.item);
-  const hasCover = !!url && !artFailed.has(url);
-  // The cover's side: as large as leaves the lyrics room. A line too long to read beside it shrinks the cover, and
-  // below 96 px it is left out.
-  const full = portrait ? Math.min(W * 0.6, H * 0.34) : Math.min(H * 0.6, W * 0.36);
   let drawn = null;
-  for (const k of hasCover ? [1, 0.72, 0] : [0]) {
-    const side = Math.round(full * k);
-    const art = side >= 96;
-    resetStage('cover');
-    stage.dataset.art = art ? 'yes' : 'no';
-    let textW = W * 0.84, textH = H - 104;
-    if (art) {
-      const fig = document.createElement('div');
-      fig.className = 'cv-side'; fig.setAttribute('aria-hidden', 'true');
-      fig.style.setProperty('--side', side + 'px');
-      const img = coverImage(url);
-      const cap = document.createElement('div'); cap.className = 'cv-cap';
-      const t = document.createElement('span'); t.textContent = player.item?.name || '';
-      const a = document.createElement('span'); a.textContent = (player.item?.artists || []).map((x) => x.name).join(', ');
-      cap.append(t, a);
-      fig.append(img, cap);
-      stage.appendChild(fig);
-      const capH = cap.getBoundingClientRect().height;
-      if (portrait) { textW = W * 0.86; textH = H - 76 - side - capH - H * 0.05 - 28; }
-      else { textW = W * 0.88 - side - W * 0.05; textH = H - 104; }
-    }
-    const col = document.createElement('div');
-    col.className = 'cv-text';
-    if (art) col.style.width = textW + 'px';
-    stage.appendChild(col);
+  // A line too long to read beside the cover shrinks it, or leaves it out.
+  for (const k of coverReady() ? [1, 0.72, 0] : [0]) {
+    const { col, w: textW, h: textH, side } = coverFrame(coverSide() * k);
     const before = portrait || currentScale > 1.1 ? 0 : 1, after = portrait ? 1 : currentScale > 1.1 ? 1 : 2;
     let current = null;
     for (let i = idx - before; i <= idx + after; i++) {
@@ -2381,8 +2385,8 @@ function coverStage(view) {
       (afterN >= ci ? kids[kids.length - 1] : kids[0]).remove();
     }
     // a line that would be too small beside the cover gets more room (a smaller cover, then none)
-    drawn = { col, cur: current, side: art ? side : 0 };
-    if (!art || px >= Math.min(26, cap * 0.5) || k === 0) break;
+    drawn = { col, cur: current, side };
+    if (!side || px >= Math.min(26, cap * 0.5) || k === 0) break;
   }
   return drawn;
 }
@@ -3321,28 +3325,15 @@ const STYLES = {
               sample: ['', 'Sing it back', ''] },
   source:   { name: 'Source', group: 'Special', font: 'mono', layout: 'source', tile: 'source',
               sample: ['city lights', 'Sing it back', 'silver sky'] },
-  slab:     { name: 'Slab', group: 'Special', font: 'archivoblack', layout: 'slab', tile: 'slab' },
   static:   { name: 'Static', group: 'Special', font: 'archivoblack', layout: 'static', tile: 'static',
               sample: ['', 'Sing', ''] },
   mixedtype: { name: 'Mixed type', group: 'Special', font: 'archivoblack', layout: 'mixedtype', tile: 'mixedtype' },
   sleeve:   { name: 'Sleeve', group: 'Special', font: 'inter', layout: 'sleeve', tile: 'sleeve' },
-  carousel: { name: 'Carousel', group: 'Special', font: 'oswald', layout: 'carousel', tile: 'carousel',
-              sample: ['', 'Sing it back', ''] },
-  concertina: { name: 'Concertina', group: 'Special', font: 'anton', layout: 'concertina', tile: 'concertina' },
-  extrude:  { name: 'Extrude', group: 'Special', font: 'alfaslab', layout: 'extrude', tile: 'extrude',
-              sample: ['', 'Sing it back', ''] },
-  slice:    { name: 'Slice', group: 'Special', font: 'archivoblack', layout: 'slice', tile: 'slice',
-              sample: ['', 'Sing it back', ''] },
-  stripes:  { name: 'Stripes', group: 'Special', font: 'righteous', layout: 'stripes', tile: 'stripes' },
   corner:   { name: 'Corner', group: 'Special', font: 'bebas', layout: 'corner', tile: 'corner',
               sample: ['', 'Sing it', ''] },
-  gravity:  { name: 'Gravity', group: 'Special', font: 'fredoka', layout: 'gravity', tile: 'gravity',
-              sample: ['', 'Sing it back', 'city lights go low'] },
   wordsearch: { name: 'Word search', group: 'Special', font: 'atkinson', layout: 'wordsearch', tile: 'wordsearch',
               sample: ['KTRWNHD', 'XSINGBV', 'PLMDZCF'] },
   blueprint: { name: 'Blueprint', group: 'Special', font: 'poppins', layout: 'blueprint', tile: 'blueprint',
-              sample: ['', 'Sing it back', ''] },
-  confetti: { name: 'Confetti', group: 'Special', font: 'bricolage', layout: 'confetti', tile: 'confetti',
               sample: ['', 'Sing it back', ''] },
   lockscreen: { name: 'Lock screen', group: 'Special', font: 'inter', layout: 'lockscreen', tile: 'lockscreen',
               sample: ['', 'Sing it back to me', ''] },
@@ -3361,6 +3352,9 @@ const STYLES = {
   gallery:  { name: 'Gallery', group: 'Special', font: 'instrument', layout: 'gallery', tile: 'gallery' },
   shopsigns: { name: 'Shop signs', group: 'Special', font: 'archivoblack', layout: 'shopsigns', tile: 'shopsigns' },
 };
+// Eight Special styles taken out on 25 Dec 2026 (Miguel). Only their names are kept, for past stats (wrapped.js) and for
+// what a device had saved in them (tidyLook, myStyles). Never use these ids again.
+const GONE_STYLES = { slab: 'Slab', carousel: 'Carousel', concertina: 'Concertina', extrude: 'Extrude', slice: 'Slice', stripes: 'Stripes', gravity: 'Gravity', confetti: 'Confetti' };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
 // `group` sets where the font appears in the chooser; the CSS for each key is under [data-font].
@@ -3406,6 +3400,16 @@ const FONTS = {
   if (look === 'serif') { store.set(KEY.style, 'ink'); store.set(KEY.font, 'fraunces'); }
   else if (look && look in STYLES) store.set(KEY.style, look);
 })();
+/* A saved style that Lyrical no longer has goes back to `style`, and its font with it: each style comes with a font of its
+   own, and Ink in Gravity's round letters is nobody's choice. A style of the user's own keeps its font (myStyles). Its song
+   rules, presets, stars and time used are passed over where each is read. */
+function tidyLook(style = 'ink', font = '') {
+  const had = store.get(KEY.style);
+  if (!had || Object.hasOwn(STYLES, had)) return;
+  store.set(KEY.style, style);
+  if (font) store.set(KEY.font, font); else if (!store.get('lyricsScreen.myStyle')) store.del(KEY.font);
+}
+tidyLook();
 let currentStyle = store.get(KEY.style) in STYLES ? store.get(KEY.style) : 'ink';
 let currentFont = store.get(KEY.font) in FONTS ? store.get(KEY.font) : STYLES[currentStyle].font;
 let currentScale = SCALES.includes(Number(store.get(KEY.scale))) ? Number(store.get(KEY.scale)) : 1;
@@ -3632,15 +3636,11 @@ function coverVars(style, p) {
     // Source: the panes and the highlighted row a step away from the letters, so nothing loses contrast on them
     case 'source': { const away = (k) => `color-mix(in oklab, ${p.bg} ${k}%, ${p.dark ? '#000000' : '#FFFFFF'})`;
       return { ...base, ...text, '--surface': 'none', '--fn': p.acc2, '--row': away(74), '--pane': away(56), '--edge-line': `color-mix(in oklab, ${p.bg} 82%, ${p.fg})` }; }
-    case 'slab': return { ...base, ...near, '--cur': p.fg, '--unlit': p.dim, '--slab': p.cur, '--slab-ink': p.bg };
     case 'static': return { ...base, ...text, '--st-solid': '100%', '--st-cell': '74%' };   // whole letters in the lyrics colour, their cells a shade back
     case 'mixedtype': return { ...base, ...text, '--mt-a': p.fg, '--mt-a-ink': p.bg, '--mt-b': p.cur, '--mt-b-ink': p.bg };
-    case 'extrude': return { ...base, ...near, '--surface': 'none', '--cur': p.fg, '--unlit': p.dim, '--solid': `color-mix(in oklab, ${p.bg} 46%, ${p.dark ? '#000000' : '#FFFFFF'})` };   // blocks a step away from the letters on them
-    case 'stripes': return { ...base, ...text, '--surface': 'none', '--s1': p.cur, '--s2': p.acc2, '--s3': p.ctx };
     case 'corner': { const shade = `color-mix(in oklab, ${p.bg} 76%, ${p.dark ? '#000000' : '#FFFFFF'})`;
       return { ...base, ...text, '--surface': `linear-gradient(90deg, ${p.bg} calc((100vw - var(--panel-right, 0px)) / 2), ${shade} 0)`, '--wall-a': p.bg, '--wall-b': shade }; }
     case 'blueprint': return { ...base, ...text, '--surface': 'var(--sheet)' };
-    case 'confetti': return { ...base, ...text, '--surface': 'none', '--k0': p.cur, '--k1': p.fg, '--k2': p.acc2, '--k3': p.ctx };
     // The fourth set (special4.js)
     case 'lockscreen': return { ...base, ...near, '--cur': p.fg, '--unlit': p.dim, '--acc': p.cur, '--on-acc': p.bg, '--ls-a': p.glow, '--ls-b': 'transparent', '--ls-c': p.bg };
     case 'voicenote': return { ...base, '--surface': 'none', '--cur': p.fg, '--ctx': p.fg, '--ctx-far': p.ctxFar, '--unlit': p.dim, '--bubble': p.bubble, '--bubble-cur': p.bubble, '--on-cur': p.fg, '--wave': p.cur };
@@ -3732,15 +3732,8 @@ function albumVars(style, cc) {
       return { '--bubble-cur': hex(fitTo(cc.main, 5, [own('--on-cur')], false)), '--pin': lit(second, 7) };
     }
     case 'source': return { ...text, '--fn': p.alt };
-    case 'slab': { const b = solidBlock(cc.main, bg); return { ...near, '--unlit': p.dim, '--slab': b.bg, '--slab-ink': b.ink }; }   // white letters; the block carries the cover
     case 'static': return { ...text, '--cur': hex(fitTo(cc.main, 6, behind, true)), '--st-solid': '100%', '--st-cell': '66%' };   // as in coverVars
     case 'mixedtype': { const b = solidBlock(cc.main, bg); return { ...text, '--mt-b': b.bg, '--mt-b-ink': b.ink }; }
-    // Extrude: white letters; the blocks carry the cover, just deep enough for the letters on them
-    case 'extrude': return { ...near, '--cur': '#FFFFFF', '--unlit': p.dim, '--solid': hex(fitTo({ ...cc.main, L: 0.8 }, 4.7, [WHITE], false)) };
-    case 'stripes': case 'confetti': {   // the stripes and the specks in the cover's colours, whatever it has of them
-      const lit = (g) => hex(fitTo(g, 2.6, behind, relLum(bg) < 0.2)), [a, b, c] = [cc.main, cc.alt || { ...cc.main, L: cc.main.L * 0.8 }, cc.third || cc.alt || cc.main];
-      return style === 'stripes' ? { ...text, '--s1': lit(a), '--s2': lit(b), '--s3': cc.alt ? lit(c) : p.alt } : { ...text, '--k0': lit(a), '--k1': lit(b), '--k2': lit(c) };
-    }
     /* The fourth set (special4.js): the words stay near white and one thing in each carries the cover, as in the styles they
        take after: the app's icon, the wave, the arrow, the capsules, the lights behind the glass, the brackets, the signs. */
     case 'lockscreen': case 'suggested': case 'autofocus': return { ...near, '--cur': p.fg, '--unlit': p.dim, '--acc': hex(fitTo(cc.main, 6, behind, true)) };
@@ -3778,7 +3771,9 @@ const myOk = (d) => !!d && typeof d === 'object' && Object.hasOwn(STYLES, d.base
 let myCast = null;   // the TV: the phone's own style, from the cast settings
 function myStyles() {
   const v = store.json(MY.list);
-  return Array.isArray(v) ? v.filter((d) => myOk(d) && typeof d.id === 'string').slice(0, MY.max) : [];
+  if (!Array.isArray(v)) return [];
+  return v.map((d) => (d && Object.hasOwn(GONE_STYLES, d.base) ? { ...d, base: 'ink' } : d))   // made from a style that has gone: its colours and font stay, on Ink
+    .filter((d) => myOk(d) && typeof d.id === 'string').slice(0, MY.max);
 }
 function myOn() {
   const d = TV ? myCast : (store.get(MY.on) ? myStyles().find((x) => x.id === store.get(MY.on)) : null);
@@ -3913,7 +3908,6 @@ function markColours() {
     : p && currentColours === 'cover' ? 'Background and lyrics both use this song’s cover. The cards below keep each style’s usual colours.'
     : p && currentStyle === 'afterglow' ? 'Afterglow keeps its words near white. The pictures use this song’s cover colours.'
     : p && currentStyle === 'latetexts' ? 'The bubbles on the right and the map pins use this song’s cover colours.'
-    : p && currentStyle === 'slab' ? 'Slab keeps its letters white. The block uses this song’s cover colour.'
     : p ? 'Lyrics use this song’s cover colours and the background stays as it is. The cards below keep each style’s usual colours.'
     : album.state === 'loading' ? 'Reading the cover…'
     : player.trackId ? 'This song has no cover, so you’re seeing the style’s own colours.'
@@ -3981,19 +3975,18 @@ function decorateTile(art, kind) {
       [...w].forEach((ch) => g.appendChild(span('k', ch)));
       c.appendChild(g);
     });
-  } else if (kind === 'stack' || kind === 'slab' || kind === 'concertina' || kind === 'stripes') {
+  } else if (kind === 'stack') {
     c.textContent = '';
     ['Sing it', 'back', 'to me'].forEach((t) => c.appendChild(span('r', t)));
   } else if (kind === 'highlighter') {
     c.textContent = '';
     c.appendChild(span('m', text));
   } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'starmap' || kind === 'source' || kind === 'mixedtype' || kind === 'sleeve'
-    || kind === 'carousel' || kind === 'corner' || kind === 'gravity' || kind === 'blueprint' || kind === 'confetti'
+    || kind === 'corner' || kind === 'blueprint'
     || ['lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'coldwindow', 'autofocus', 'gallery', 'shopsigns'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
-    if (kind === 'gravity') { const n = art.querySelector('.n'); n.replaceChildren(...n.textContent.split(' ').map((w) => span('w', w + '\u00A0'))); }
   } else if (kind === 'wordsearch') {   // three rows of a grid, the middle one with its word ringed
     art.querySelectorAll('.p, .c, .n').forEach((e) => e.replaceChildren(...[...e.textContent].map((ch) => span('k', ch))));
     const word = span('m', '');
@@ -5413,8 +5406,10 @@ function adoptTokens(tokens) {
 const ownKey = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key);
 function applyCastSettings(s) {
   if (!s || typeof s !== 'object') return;
-  if (ownKey(STYLES, s.style)) currentStyle = s.style;
-  currentFont = ownKey(FONTS, s.font) ? s.font : STYLES[currentStyle].font;
+  if (ownKey(STYLES, s.style)) {   // a phone with an older Lyrical may send a style that has gone: the TV keeps its own
+    currentStyle = s.style;
+    currentFont = ownKey(FONTS, s.font) ? s.font : STYLES[currentStyle].font;
+  }
   if (SCALES.includes(Number(s.scale))) currentScale = Number(s.scale);
   if (COLOURS.includes(s.colours)) currentColours = s.colours;
   if (Number.isFinite(Number(s.offset))) baseOffsetMs = clampOffset(s.offset);

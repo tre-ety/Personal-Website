@@ -279,7 +279,7 @@
 
   /* Twelve styles added 19 Dec (new-styles research): Cover (Classic), Haze (Calm), Caption (Bold), ... */
   [data-style="cover"], [data-style="sleeve"] {
-    --bg: #121212; --fg: #FFFFFF; --cur: #FFFFFF; --unlit: #8F8F8F;   /* Sleeve's words still to come: 5.8:1 */
+    --bg: #121212; --fg: #FFFFFF; --cur: #FFFFFF;
     --ctx: rgba(255, 255, 255, 0.52); --ctx-far: rgba(255, 255, 255, 0.42);
   }
   [data-style="haze"] {
@@ -375,7 +375,7 @@
     --ico: #C24A56; --clock: #A0917F;
   }
 
-  /* The second five (24 Dec, special2.js). --unlit: words still to come (5:1 or more, so the line can be read ahead). */
+  /* special2.js (24 Dec). --unlit: words still to come (5:1 or more, so the line can be read ahead). */
   [data-style="starmap"] {
     --bg: #000000; --fg: #ECEEF6; --cur: #A9C6FF; --unlit: #8A8B96; --ctx: rgba(236, 238, 246, 0.6); --ctx-far: rgba(236, 238, 246, 0.5);
     --link: color-mix(in oklab, var(--fg) 52%, var(--bg));
@@ -384,10 +384,6 @@
     /* a dark editor: the string in peach (9:1 on the highlighted row), calls in blue */
     --bg: #14161D; --fg: #E4E7EF; --cur: #FFB684; --unlit: #8B91A3; --ctx: #A2A8B8; --ctx-far: #868C9D;
     --pane: #0E1015; --row: #1F222C; --fn: #8FB8FF; --edge-line: #2B2F3B;
-  }
-  [data-style="slab"] {
-    --bg: #000000; --fg: #FFFFFF; --cur: #FFFFFF; --unlit: #85858D; --case: uppercase; --ctx: rgba(255, 255, 255, 0.6);
-    --slab: #FFC21F; --slab-ink: #0D0B0A;
   }
   [data-style="static"] {
     --bg: #000000; --fg: #F2F2F4; --cur: #7CF0B4; --unlit: #8C8C96; --case: uppercase; --ctx: rgba(242, 242, 244, 0.6);
@@ -398,36 +394,12 @@
     --mt-a: #FFFFFF; --mt-a-ink: #141216; --mt-b: #FF9CC7; --mt-b-ink: #141216;
   }
 
-  /* The third ten (24 Dec, special3.js) */
-  [data-style="carousel"] {
-    --bg: #0A0A0F; --fg: #FFFFFF; --cur: #FFD166; --unlit: #8B8B97; --case: uppercase; --ctx: rgba(255, 255, 255, 0.6);
-    --rim: color-mix(in oklab, var(--fg) 34%, var(--bg));
-  }
-  [data-style="concertina"] {
-    /* a loud poster: ink on yellow (13:1), the word being sung in deep red (5.3:1) */
-    --bg: #FFD02B; --fg: #14110A; --cur: #A8001A; --unlit: #6B5300; --case: uppercase; --ctx: rgba(20, 17, 10, 0.72); --ctx-far: rgba(20, 17, 10, 0.64); --fs-fg: #14110A;
-  }
-  [data-style="extrude"] {
-    /* --solid: the sides of the blocks, deep enough for the letters on them (white 6.4:1, yellow 4.9:1); two darker shades further back */
-    --bg: #000000; --fg: #FFFFFF; --cur: #FFE14D; --unlit: #85858D; --ctx: rgba(255, 255, 255, 0.6);
-    --solid: #3F49E6; --so1: var(--solid); --so2: color-mix(in oklab, var(--solid) 80%, #000000); --so3: color-mix(in oklab, var(--solid) 62%, #000000);
-  }
-  [data-style="slice"] {
-    --bg: #7A0C1E; --fg: #FFFFFF; --cur: #FFD84D; --unlit: #DBA2AC; --case: uppercase; --ctx: rgba(255, 255, 255, 0.72); --ctx-far: rgba(255, 255, 255, 0.62);
-  }
-  [data-style="stripes"] {
-    /* a 1970s station ident: yellow, orange and pink on deep teal */
-    --bg: #06292E; --fg: #FFF6E4; --cur: #FFC145; --unlit: #8FA9AB; --ctx: rgba(255, 246, 228, 0.64); --ctx-far: rgba(255, 246, 228, 0.55);
-    --s1: #FFC145; --s2: #FF7A3D; --s3: #F0447A;
-  }
+  /* special3.js (24 Dec) */
   [data-style="corner"] {
     /* two walls of one building, the right one in shade; both are painted behind the whole screen */
     --bg: #0F3D33; --fg: #FBF4E3; --cur: #FFC56B; --unlit: #93B5AB; --case: uppercase; --ctx: rgba(251, 244, 227, 0.68); --ctx-far: rgba(251, 244, 227, 0.58);
     --wall-a: #0F3D33; --wall-b: #0A2B24; --mortar: color-mix(in oklab, var(--fg) 20%, transparent);
     --surface: linear-gradient(90deg, var(--wall-a) calc((100vw - var(--panel-right, 0px)) / 2), var(--wall-b) 0);   /* the corner stays in the middle of the lyrics beside a panel */
-  }
-  [data-style="gravity"] {
-    --bg: #1B1A4B; --fg: #F4F1FF; --cur: #FF9FD0; --unlit: #9A98CC; --ctx: #9A98CC; --ctx-far: #8583BE;
   }
   [data-style="wordsearch"] {
     /* a puzzle page: ink on newsprint white, ringed in blue pen (6:1); --fill: the letters that spell nothing */
@@ -440,11 +412,6 @@
     --sheet: linear-gradient(color-mix(in oklab, var(--fg) 13%, transparent) 1px, transparent 1px) 0 0 / calc(var(--sq) * 5) calc(var(--sq) * 5), linear-gradient(90deg, color-mix(in oklab, var(--fg) 13%, transparent) 1px, transparent 1px) 0 0 / calc(var(--sq) * 5) calc(var(--sq) * 5),
              linear-gradient(color-mix(in oklab, var(--fg) 6%, transparent) 1px, transparent 1px) 0 0 / var(--sq) var(--sq), linear-gradient(90deg, color-mix(in oklab, var(--fg) 6%, transparent) 1px, transparent 1px) 0 0 / var(--sq) var(--sq);
     --surface: var(--sheet);
-  }
-  [data-style="confetti"] {
-    /* this website's own paper, ink and specks (site-tokens.css), so it follows the site when its colours change */
-    --bg: var(--site-bg); --fg: var(--site-ink); --cur: var(--site-plum-ink); --unlit: #6A6662; --ctx: var(--site-muted); --ctx-far: var(--site-dim); --fs-fg: var(--site-ink);
-    --k0: var(--site-amber); --k1: var(--site-teal); --k2: var(--site-plum); --k3: var(--site-ink);
   }
 
   /* ---------- Fonts ---------- */
@@ -811,15 +778,6 @@
   #stage[data-layout="cover"][data-art="yes"] .cv-text .line { text-align: left; text-wrap: pretty; }
   html.screen-portrait #stage[data-layout="cover"] .cv-text .line { text-align: center; text-wrap: balance; }
   #stage[data-layout="cover"][data-art="no"] .cv-text { width: 100%; align-items: center; }
-  /* Sleeve (24 Dec, special2.js): Cover's layout, its words waiting in grey until their letters land on them */
-  .line.current.sv { position: relative; }
-  .sv-g { color: transparent; }   /* the line's own text, for wrapping and screen readers; its letters are drawn on top of it */
-  .sv-top { position: absolute; inset: 0; }
-  .sv-w, .sv-l { position: absolute; white-space: pre; }
-  .sv-grey { color: var(--unlit); }
-  .sv-lit { color: var(--cur); }
-  .sv-soft { color: transparent; text-shadow: 0 0 0.16em var(--cur); }
-  #stage .sv-old { position: absolute; max-width: none; color: var(--cur); }
   /* Haze: lines further from the current one are smaller and a little soft */
   #stage[data-layout="haze"] { gap: 2.4cqh; }
   /* soft: a glow of their own colour round crisp letters (a blur took the letters below 3:1) */
@@ -955,12 +913,18 @@
   .sp-p {
     position: absolute; left: 5cqw; right: 5cqw; text-align: center; white-space: nowrap; line-height: max(1.14, var(--line-leading)); transform-origin: 50% 100%;
   }
+  /* Sleeve (25 Dec): the same phrases where Cover has its lyrics; special2.js sets the box, these the side they stand on */
+  #stage[data-layout="cover"] .sp-p { left: 0; right: 0; }
+  html:not(.screen-portrait) #stage[data-layout="cover"][data-art="yes"] .sp-p { text-align: left; transform-origin: 0 100%; }
   .sp-p.wrap, .sp-s.wrap .sp-ri { white-space: normal; text-wrap: balance; }
   .sp-box.marks .sp-p { line-height: max(1.14, var(--line-leading), var(--marks-need, 0)); }
   .sp-w { position: relative; white-space: nowrap; }
   .sp-t { position: relative; display: inline-block; }
   .sp-p.wrap .sp-w, .sp-s.wrap .sp-w, .sp-vis .sp-w { white-space: normal; }
   .sp-l, .sp-c { display: inline-block; white-space: pre; }
+  .sp-soft { color: transparent; text-shadow: 0 0 0.16em var(--cur); }   /* Sleeve's letters, out of focus */
+  .sp-l > .sp-soft { position: absolute; left: 0; top: 0; }
+  .sp-l:has(> .sp-soft) { position: relative; }
   .sp-ico { display: inline-block; width: 0.94em; height: 0.94em; margin-inline-end: 0.12em; vertical-align: -0.13em; fill: var(--ico); }
   .sp-ico svg, .tx-in svg { display: block; width: 100%; height: 100%; }
   .sp-flash { position: absolute; left: 0; top: 0.16em; margin: 0; fill: var(--cur); }
@@ -1015,21 +979,13 @@
   #stage[data-layout="comic"], #stage[data-layout="stickynotes"] { display: block; padding: 0; overflow: hidden; }
   /* Backing vocals, words in round brackets (19 Dec, backlog L4): smaller than the lead line */
   #stage .bv { font-size: 0.78em; }
-  /* ---------- Special layouts, the second five (24 Dec, special2.js) ---------- */
-  #stage:is([data-layout="slab"], [data-layout="static"], [data-layout="mixedtype"], [data-layout="starmap"], [data-layout="source"]) { display: block; padding: 0; overflow: hidden; }
-  #stage .line.current:is(.slab, .static, .starmap) { position: absolute; inset: 0; width: auto; max-width: none; font-size: 100px; transition: none; }
-  #stage .line.current:is(.slab, .static, .starmap, .mixedtype).idle { color: var(--ctx); }
-
-  /* Slab: rows of one width, placed by JavaScript; the block is the wall again in the block's colours, seen through a clip */
-  .slab-wall, .slab-hi { position: absolute; inset: 0; }
-  .slab-r, .static-r {
-    position: absolute; left: 50%; translate: -50% 0; width: max-content; display: flex; column-gap: 0.24em; line-height: 1; white-space: pre;
-  }
-  .slab-w.glue { margin-inline-start: -0.24em; }
-  .slab-hi { background: var(--slab); color: var(--slab-ink); }
+  /* ---------- Special layouts: special2.js (24 Dec) ---------- */
+  #stage:is([data-layout="static"], [data-layout="mixedtype"], [data-layout="starmap"], [data-layout="source"]) { display: block; padding: 0; overflow: hidden; }
+  #stage .line.current:is(.static, .starmap) { position: absolute; inset: 0; width: auto; max-width: none; font-size: 100px; transition: none; }
+  #stage .line.current:is(.static, .starmap, .mixedtype).idle { color: var(--ctx); }
 
   /* Static: a dim solid letter behind its cells keeps long lines readable, where a cell is as wide as a stroke */
-  .static-r { column-gap: 0.3em; }
+  .static-r { position: absolute; left: 50%; translate: -50% 0; width: max-content; display: flex; column-gap: 0.3em; line-height: 1; white-space: pre; }
   .static-w.glue { margin-inline-start: -0.3em; }
   .static-w { -webkit-text-fill-color: color-mix(in oklab, currentColor var(--st-solid), var(--bg)); }
   .static-cells pre { -webkit-text-fill-color: color-mix(in oklab, currentColor var(--st-cell), var(--bg)); }
@@ -1085,10 +1041,10 @@
   .source-caret { position: absolute; left: 0; top: 0; width: max(2px, 0.07em); height: 1.1em; margin-top: -0.55em; }
   .source-caret i { display: block; height: 100%; background: var(--fg); }
 
-  /* ---------- Special layouts, the third ten (24 Dec, special3.js) ---------- */
-  #stage:is([data-layout="carousel"], [data-layout="concertina"], [data-layout="extrude"], [data-layout="slice"], [data-layout="stripes"], [data-layout="corner"], [data-layout="gravity"], [data-layout="wordsearch"], [data-layout="blueprint"], [data-layout="confetti"]) { display: block; padding: 0; overflow: hidden; }
-  #stage .line.current:is(.carousel, .concertina, .extrude, .slice, .stripes, .corner, .gravity, .wordsearch, .blueprint, .confetti) { position: absolute; inset: 0; width: auto; max-width: none; font-size: 100px; transition: none; color: var(--fg); }
-  #stage .line.current:is(.carousel, .concertina, .extrude, .slice, .stripes, .corner, .gravity, .wordsearch, .blueprint, .confetti).idle { color: var(--ctx); }
+  /* ---------- Special layouts: special3.js (24 Dec) ---------- */
+  #stage:is([data-layout="corner"], [data-layout="wordsearch"], [data-layout="blueprint"]) { display: block; padding: 0; overflow: hidden; }
+  #stage .line.current:is(.corner, .wordsearch, .blueprint) { position: absolute; inset: 0; width: auto; max-width: none; font-size: 100px; transition: none; color: var(--fg); }
+  #stage .line.current:is(.corner, .wordsearch, .blueprint).idle { color: var(--ctx); }
   .x3-wall { position: absolute; inset: 0; }
   .x3-r { position: absolute; left: 50%; translate: -50% 0; width: max-content; display: flex; column-gap: var(--gap); line-height: 1; white-space: pre; }
   .x3-w { position: relative; flex: none; }
@@ -1097,36 +1053,12 @@
   .x3-w i[data-t]::before { content: attr(data-t); }
   [dir="rtl"] .x3-w i[data-t] { left: auto; right: 0; }
 
-  /* Carousel: each row turns as one, its words set round it; the drum is drawn once, behind them */
-  .carousel.round :is(.x3-wall, .x3-r) { display: block; transform-style: preserve-3d; }
-  .carousel.round .x3-r { width: 0; height: 0; translate: none; }
-  .carousel.round .x3-w { position: absolute; left: 0; top: 0; margin: 0; transform-origin: 0 0; }
-  .cr-drum { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--rim); stroke-width: max(1.5px, 0.22cqh); }
-  .cr-drum .far { opacity: 0.6; }
-
-  /* Concertina: rows stretched from their top edge */
-  .concertina .x3-r { top: 0; transform-origin: 50% 0; }
-
-  /* Extrude: the block is three copies of the word's shadow, each a third of the depth */
-  .ex-f { position: relative; display: block; }
-  .ex-b { z-index: 0; }
-
-  /* Slice: the strips stand in for the word until they are back in line */
-  .sl-t { display: block; }
-
-  /* Stripes: the bars run behind a plate of the background as wide as the words */
-  .st-back, .gv-heap, .bp-plan, .ws-rings { position: absolute; inset: 0; }
-  .st-bar { position: absolute; left: 0; right: 0; }
-  .st-plate { position: absolute; background: var(--bg); }
+  .bp-plan, .ws-rings { position: absolute; inset: 0; }
 
   /* Corner: both walls are planes hung from one upright line in the middle of the screen */
   .corner .x3-wall { transform-style: preserve-3d; }
   .corner .x3-r { translate: none; transform-origin: 0 0; }
   .cn-wall { position: absolute; top: 0; height: max(1px, 0.2cqh); background: var(--mortar); }
-
-  /* Gravity: the fallen words, placed by their middles */
-  .gv-heap b { position: absolute; font-weight: inherit; line-height: 1; white-space: pre; color: var(--ctx); }
-  .gv-heap b { translate: -50% -50%; }
 
   /* Word search: --s is a cell, --fs a letter */
   .ws-fill { position: absolute; inset: 0; width: 100%; height: 100%; font-size: var(--fs); fill: var(--fill); text-anchor: middle; letter-spacing: 0; }
@@ -1147,11 +1079,6 @@
   .bp-dim::before { left: 0; clip-path: polygon(0 50%, 100% 0, 100% 100%); }
   .bp-dim::after { right: 0; clip-path: polygon(100% 50%, 0 0, 0 100%); }
   .bp-dim b { font-weight: 400; padding: 0 0.4em; background: var(--bg); }
-
-  /* Confetti: --k0 to --k3 are the site's four speck colours */
-  .cf-field, .cf-burst { position: absolute; }
-  :is(.cf-field, .cf-burst) svg { display: block; width: 100%; height: 100%; fill: none; stroke-linecap: round; }
-  :is(.cf-field, .cf-burst) .c0 { stroke: var(--k0); } :is(.cf-field, .cf-burst) .c1 { stroke: var(--k1); } :is(.cf-field, .cf-burst) .c2 { stroke: var(--k2); } :is(.cf-field, .cf-burst) .c3 { stroke: var(--k3); }
 
   .sr {
     position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden;
@@ -1750,9 +1677,10 @@
   .tile-art:is([data-layout="cover"], [data-layout="sleeve"]) .p { display: none; }
   .tile-art:is([data-layout="cover"], [data-layout="sleeve"]) .c { font-size: calc(13px * var(--font-fit)); white-space: normal; }
   .tile-art:is([data-layout="cover"], [data-layout="sleeve"]) .n { font-size: calc(9px * var(--font-fit)); }
-  .tile-art[data-layout="sleeve"] .w { display: inline-block; }
-  .tile-art[data-layout="sleeve"] .w:nth-child(2) { scale: 1.12; }
-  .tile-art[data-layout="sleeve"] .w:nth-child(n + 3) { color: var(--unlit); }
+  .tile-art[data-layout="sleeve"] .p { display: block; color: var(--cur); -webkit-text-fill-color: var(--cur); opacity: 0.6; font-size: calc(10px * var(--font-fit)); }   /* the phrase that has risen */
+  .tile-art[data-layout="sleeve"] .n { display: none; }
+  .tile-art[data-layout="sleeve"] .c { overflow: visible; }
+  .tile-art[data-layout="sleeve"] .w:last-child { display: inline-block; filter: blur(1px); opacity: 0.75; translate: 0 2px; }
   .tile-art[data-layout="haze"] .p, .tile-art[data-layout="haze"] .n { font-size: calc(9px * var(--font-fit)); text-shadow: 0 0 3px var(--ctx-far); }
   .tile-art[data-layout="haze"] .c { font-size: calc(17px * var(--font-fit)); }
   .tile-art[data-layout="caption"] .p, .tile-art[data-layout="caption"] .n { display: none; }
@@ -1826,8 +1754,8 @@
   .tile-art[data-layout="latetexts"] .n { display: none; }
   .tile-art[data-layout="font"][data-style="latetexts"] .c { background: var(--bubble); padding: 2px 9px; border-radius: 10px; }
 
-  /* The second five (24 Dec): stars over their words, the grey rest of the typed line, the block, letters made of letters, the mix of faces */
-  .tile-art:is([data-layout="starmap"], [data-layout="slab"], [data-layout="static"], [data-layout="mixedtype"]) :is(.p, .n) { display: none; }
+  /* special2.js: stars over their words, the grey rest of the typed line, letters made of letters, the mix of faces */
+  .tile-art:is([data-layout="starmap"], [data-layout="static"], [data-layout="mixedtype"]) :is(.p, .n) { display: none; }
   .tile-art[data-layout="starmap"] { --surface: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cpath d='M30 32 80 50 130 28' fill='none' stroke='%23fff' stroke-opacity='.55' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
   .tile-art[data-layout="starmap"] .c { position: absolute; inset: 0; max-width: none; overflow: visible; font-size: calc(14px * var(--font-fit)); color: var(--fg); }
   .tile-art[data-layout="starmap"] .w { position: absolute; left: 18.75%; top: 32%; translate: -50% 0; padding-top: 8px; }
@@ -1845,11 +1773,6 @@
   .tile-art[data-layout="source"] > .n::before { content: "9"; }
   .tile-art[data-layout="source"] .w:first-child::before { content: open-quote; quotes: '"' '"'; }
   .tile-art[data-layout="source"] .w:last-child { color: var(--unlit); border-left: 2px solid var(--fg); margin-left: -2px; }
-  .tile-art[data-layout="slab"] .c { white-space: normal; overflow: visible; line-height: 0.86; }
-  .tile-art[data-layout="slab"] .r { display: block; font-size: calc(27px * var(--font-fit)); }
-  .tile-art[data-layout="slab"] .r:nth-child(2) { font-size: calc(33px * var(--font-fit)); background: var(--slab); color: var(--slab-ink); padding: 1px 4px; margin: 2px -4px; }
-  .tile-art[data-layout="slab"] .r:nth-child(3) { font-size: calc(30px * var(--font-fit)); color: var(--unlit); }
-  .tile-art[data-layout="font"][data-style="slab"] .c { background: var(--slab); color: var(--slab-ink); padding: 2px 8px; }
   .tile-art[data-layout="static"] .c { font-size: calc(50px * var(--font-fit)); overflow: visible; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='6'%3E%3Ctext y='5' font-family='monospace' font-weight='700' font-size='6' textLength='20' fill='%237CF0B4'%3ESINGSI%3C/text%3E%3C/svg%3E") 0 0 / 20px 6px, color-mix(in oklab, var(--cur) 34%, var(--bg)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
   .tile-art[data-layout="mixedtype"] .c { font-size: calc(21px * var(--font-fit)); white-space: normal; overflow: visible; line-height: 1.12; color: var(--fg); max-width: 120px; }
   .tile-art[data-layout="mixedtype"] .w { display: inline-block; }
@@ -1858,44 +1781,12 @@
   .tile-art[data-layout="mixedtype"] .w:nth-child(4) { font-size: 0.8em; }
   .tile-art[data-layout="mixedtype"] .w:nth-child(5) { font: 700 1em/1 "Roboto Slab", serif; background: var(--mt-a); color: var(--mt-a-ink); padding: 0 4px; }
 
-  /* The third ten (24 Dec): the drum, the squeezed rows, the block, the cuts, the bars, the corner, the fall, the grid, the drawing, the burst */
-  .tile-art:is([data-layout="carousel"], [data-layout="concertina"], [data-layout="extrude"], [data-layout="slice"], [data-layout="stripes"], [data-layout="corner"], [data-layout="blueprint"], [data-layout="confetti"]) :is(.p, .n) { display: none; }
-  .tile-art[data-layout="carousel"]::before { content: ""; position: absolute; inset: 0; background: var(--rim); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cpath d='M22 18v64a58 9 0 0 0 116 0V18a58 9 0 0 0-116 0a58 9 0 0 0 116 0' fill='none' stroke='%23fff' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cpath d='M22 18v64a58 9 0 0 0 116 0V18a58 9 0 0 0-116 0a58 9 0 0 0 116 0' fill='none' stroke='%23fff' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
-  .tile-art[data-layout="carousel"] .c { display: flex; gap: 3px; overflow: visible; padding-top: 8px; font-size: calc(37px * var(--font-fit)); perspective: 130px; color: var(--fg); }
-  .tile-art[data-layout="carousel"] .w:first-child { transform: rotateY(-46deg); transform-origin: 100% 50%; }
-  .tile-art[data-layout="carousel"] .w:last-child { transform: rotateY(46deg); transform-origin: 0 50%; color: var(--cur); }
-  .tile-art[data-layout="concertina"] .c { position: relative; width: 124px; height: 88px; overflow: visible; color: var(--fg); }
-  .tile-art[data-layout="concertina"] .r { position: absolute; left: 0; right: 0; top: 0; font-size: calc(33px * var(--font-fit)); line-height: 1; transform-origin: 50% 0; transform: scaleY(0.6); }
-  .tile-art[data-layout="concertina"] .r:nth-child(2) { top: 18px; transform: scale(1.36, 1.5); color: var(--cur); }
-  .tile-art[data-layout="concertina"] .r:nth-child(3) { top: 66px; }
-  .tile-art[data-layout="extrude"] .c {
-    font-size: calc(27px * var(--font-fit)); white-space: normal; overflow: visible; line-height: 1.12; max-width: 130px; translate: -2px -2px;
-    text-shadow: 1px 1px var(--so1), 2px 2px var(--so2), 3px 3px var(--so2), 4px 4px var(--so3), 5px 5px var(--so3);
-  }
-  .tile-art[data-layout="slice"] .c {
-    font-size: calc(27px * var(--font-fit)); white-space: normal; overflow: visible; line-height: 1.1;
-    -webkit-mask: repeating-linear-gradient(-7deg, #000 0 5px, transparent 5px 6px); mask: repeating-linear-gradient(-7deg, #000 0 5px, transparent 5px 6px);
-  }
-  .tile-art[data-layout="stripes"] .c { position: relative; overflow: visible; font-size: calc(23px * var(--font-fit)); line-height: 1.32; white-space: normal; }
-  .tile-art[data-layout="stripes"] .r { position: relative; display: block; width: max-content; margin-left: 22px; color: var(--fg); }
-  .tile-art[data-layout="stripes"] .r:nth-child(2) { margin-left: -6px; color: var(--cur); }
-  .tile-art[data-layout="stripes"] .r:nth-child(3) { margin-left: 34px; color: var(--unlit); }
-  .tile-art[data-layout="stripes"] .r:is(:nth-child(1), :nth-child(2))::before, .tile-art[data-layout="stripes"] .r:is(:nth-child(1), :nth-child(2))::after {
-    content: ""; position: absolute; top: 0.31em; height: 0.7em; width: 160px; right: calc(100% + 6px); background: linear-gradient(var(--s1) 33.3%, var(--s2) 0 66.6%, var(--s3) 0);
-  }
-  .tile-art[data-layout="stripes"] .r:is(:nth-child(1), :nth-child(2))::after { right: auto; left: calc(100% + 6px); }
+  /* special3.js: the corner, the grid, the drawing */
+  .tile-art:is([data-layout="corner"], [data-layout="blueprint"]) :is(.p, .n) { display: none; }
   .tile-art[data-layout="corner"] { --surface: linear-gradient(90deg, var(--wall-a) 50%, var(--wall-b) 0); }
   .tile-art[data-layout="corner"] .c { position: absolute; inset: 0; overflow: visible; font-size: calc(62px * var(--font-fit)); perspective: 150px; color: var(--fg); }
   .tile-art[data-layout="corner"] .w { position: absolute; top: 50%; margin-top: -0.58em; right: calc(50% + 4px); transform-origin: calc(100% + 4px) 50%; transform: rotateY(-42deg); }
   .tile-art[data-layout="corner"] .w:last-child { right: auto; left: calc(50% + 4px); transform-origin: -4px 50%; transform: rotateY(42deg); color: var(--cur); }
-  .tile-art[data-layout="gravity"] { justify-content: flex-end; gap: 14px; padding-bottom: 3px; }
-  .tile-art[data-layout="gravity"] .p { display: none; }
-  .tile-art[data-layout="gravity"] .c { font-size: calc(24px * var(--font-fit)); overflow: visible; color: var(--fg); }
-  .tile-art[data-layout="gravity"] .c .w:last-child { color: var(--cur); }
-  .tile-art[data-layout="gravity"] .n { overflow: visible; font-size: calc(14px * var(--font-fit)); color: var(--ctx); -webkit-text-fill-color: var(--ctx); }
-  .tile-art[data-layout="gravity"] .w { display: inline-block; rotate: -5deg; }
-  .tile-art[data-layout="gravity"] .w:nth-child(even) { rotate: 7deg; }
-  .tile-art[data-layout="gravity"] .n .w:nth-child(3n + 1) { rotate: -24deg; translate: 0 -3px; }
   .tile-art[data-layout="wordsearch"] { gap: 3px; }
   .tile-art[data-layout="wordsearch"] :is(.p, .c, .n) { overflow: visible; font-size: 14px; line-height: 20px; letter-spacing: 0; font-weight: 700; color: var(--fill); -webkit-text-fill-color: var(--fill); }
   .tile-art[data-layout="wordsearch"] .k { display: inline-block; width: 18px; text-align: center; }
@@ -1904,12 +1795,6 @@
   .tile-art[data-layout="blueprint"] .c { position: relative; overflow: visible; padding-bottom: 13px; font-size: calc(24px * var(--font-fit)); color: var(--fg); }
   .tile-art[data-layout="blueprint"] .w:last-child { color: var(--bg); -webkit-text-stroke: 2px var(--unlit); paint-order: stroke fill; }
   .tile-art[data-layout="blueprint"] .c::after { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 9px; border-inline: 1.5px solid var(--fg); background: linear-gradient(var(--fg), var(--fg)) 0 50% / 100% 1px no-repeat; }
-  .tile-art[data-layout="confetti"]::before {
-    content: ""; position: absolute; inset: 0; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cpath d='M9.5 11.5L3.9 8.4M9.8 33.7L3.6 32.2M9.7 73.4L3.7 75.4M9.4 94.8L4.0 98.3M22.7 12.7L17.4 9.2M23.1 35.2L16.9 33.6M23.1 67.3L17.0 69.2M22.6 90.9L17.4 94.6M35.8 13.6L30.9 9.5M36.2 26.7L30.5 23.7M36.0 81.4L30.8 85.1M35.8 87.8L30.9 92.0M48.7 10.3L44.7 5.2M49.1 24.0L44.3 19.9M49.1 78.2L44.3 82.5M48.6 91.0L44.8 96.1M61.3 7.0L58.8 1.2M61.9 24.3L58.2 19.1M61.9 75.6L58.2 80.8M61.3 93.4L58.8 99.3M73.9 13.3L72.8 7.0M74.1 24.4L72.6 18.2M74.0 79.2L72.7 85.5M73.9 87.0L72.8 93.3M86.2 12.1L87.2 5.8M86.0 24.1L87.4 17.9M85.9 72.9L87.5 79.1M86.2 92.8L87.2 99.1M98.7 8.6L101.3 2.8M98.2 24.3L101.9 19.1M98.4 81.1L101.7 86.6M98.8 93.0L101.3 98.9M111.4 8.9L115.3 3.8M110.7 29.5L116.0 25.9M111.0 78.2L115.7 82.5M111.4 91.9L115.3 97.0M124.4 7.8L129.0 3.4M123.8 28.9L129.6 26.1M124.0 79.7L129.3 83.3M124.4 94.5L129.0 99.0M137.3 13.9L142.7 10.4M137.0 30.4L143.1 28.4M137.0 69.8L143.1 71.9M137.4 88.5L142.7 92.1M150.6 7.8L156.1 4.5M150.3 28.5L156.4 26.6M150.3 69.6L156.4 71.3M150.6 92.2L156.1 95.5' stroke='%23000' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cpath d='M9.5 11.5L3.9 8.4M9.8 33.7L3.6 32.2M9.7 73.4L3.7 75.4M9.4 94.8L4.0 98.3M22.7 12.7L17.4 9.2M23.1 35.2L16.9 33.6M23.1 67.3L17.0 69.2M22.6 90.9L17.4 94.6M35.8 13.6L30.9 9.5M36.2 26.7L30.5 23.7M36.0 81.4L30.8 85.1M35.8 87.8L30.9 92.0M48.7 10.3L44.7 5.2M49.1 24.0L44.3 19.9M49.1 78.2L44.3 82.5M48.6 91.0L44.8 96.1M61.3 7.0L58.8 1.2M61.9 24.3L58.2 19.1M61.9 75.6L58.2 80.8M61.3 93.4L58.8 99.3M73.9 13.3L72.8 7.0M74.1 24.4L72.6 18.2M74.0 79.2L72.7 85.5M73.9 87.0L72.8 93.3M86.2 12.1L87.2 5.8M86.0 24.1L87.4 17.9M85.9 72.9L87.5 79.1M86.2 92.8L87.2 99.1M98.7 8.6L101.3 2.8M98.2 24.3L101.9 19.1M98.4 81.1L101.7 86.6M98.8 93.0L101.3 98.9M111.4 8.9L115.3 3.8M110.7 29.5L116.0 25.9M111.0 78.2L115.7 82.5M111.4 91.9L115.3 97.0M124.4 7.8L129.0 3.4M123.8 28.9L129.6 26.1M124.0 79.7L129.3 83.3M124.4 94.5L129.0 99.0M137.3 13.9L142.7 10.4M137.0 30.4L143.1 28.4M137.0 69.8L143.1 71.9M137.4 88.5L142.7 92.1M150.6 7.8L156.1 4.5M150.3 28.5L156.4 26.6M150.3 69.6L156.4 71.3M150.6 92.2L156.1 95.5' stroke='%23000' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%;
-    background: linear-gradient(90deg, var(--k0) 25%, var(--k1) 0 50%, var(--k2) 0 75%, var(--k3) 0) 0 0 / 33.333% 100%;
-  }
-  .tile-art[data-layout="confetti"] .c { position: relative; font-size: calc(23px * var(--font-fit)); overflow: visible; color: var(--fg); }
-  .tile-art[data-layout="confetti"] .w:last-child { color: var(--cur); }
 
   /* Font tiles: a sample line in each font, in the colours of the style now selected */
   .sheet h4 { font-size: var(--site-t-xs); color: var(--site-muted); margin: 14px 0 8px; font-weight: 600; }
@@ -2457,18 +2342,18 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=43"></script>
+<script src="/lyrical/lyrical.js?v=45"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
-<script src="/lyrical/special.js?v=5"></script>
-<script src="/lyrical/special2.js?v=4"></script>
-<script src="/lyrical/special3.js?v=1"></script>
+<script src="/lyrical/special.js?v=7"></script>
+<script src="/lyrical/special2.js?v=6"></script>
+<script src="/lyrical/special3.js?v=3"></script>
 <script src="/lyrical/special4.js?v=1"></script>
-<script src="/lyrical/clock.js?v=3"></script>
-<script src="/lyrical/foundations.js?v=15"></script>
+<script src="/lyrical/clock.js?v=5"></script>
+<script src="/lyrical/foundations.js?v=17"></script>
 <script src="/lyrical/translate.js?v=5"></script>
 <script src="/lyrical/specks.js?v=3"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=10"></script>
+<script src="/lyrical/share.js?v=12"></script>
 <script src="/lyrical/playback.js?v=6"></script>
 <script src="/lyrical/explore.js?v=6"></script>
 <script src="/lyrical/looks.js?v=4"></script>
@@ -2476,9 +2361,9 @@
 <script src="/lyrical/edit.js?v=2"></script>
 <script src="/lyrical/mystyles.js?v=3"></script>
 <script src="/lyrical/pip.js?v=1"></script>
-<script src="/lyrical/wrapped.js?v=2"></script>
+<script src="/lyrical/wrapped.js?v=3"></script>
 <script src="/lyrical/clip.js?v=2"></script>
-<script src="/lyrical/sync.js?v=1"></script>
+<script src="/lyrical/sync.js?v=2"></script>
 <script src="/lyrical/handover.js?v=2"></script>
 </body>
 </html>

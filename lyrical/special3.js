@@ -1,29 +1,22 @@
-/* Lyrical: ten more Special styles (24 Dec 2026, Miguel: "add ten more special styles").
+/* Lyrical: three more Special styles (24 Dec 2026, Miguel: "add ten more special styles").
 
-   - Carousel: the words stand round a drum, which turns to bring the one being sung to the front.
-   - Concertina: rows as wide as the screen. The row being sung stretches tall and squashes the others.
-   - Extrude: each word pushes out of the page into a solid block as it is sung.
-   - Slice: every word is cut into slanted strips that have slipped; they slide back into line as it is sung.
-   - Stripes: three stripes race out of each row to both edges of the screen while it is sung.
    - Corner: the line painted round the corner of a building; the view leans to the wall being sung.
-   - Gravity: when a line is over its words fall, and four lines pile up at the bottom before the floor lets go.
    - Word search: the words are hidden in a letter grid, and each is ringed as it is sung.
    - Blueprint: outlined letters on squared paper, coloured in as they are sung, with their real width written under them.
-   - Confetti: this website's own specks burst from behind each word.
+
+   The other seven of the ten (Carousel, Concertina, Extrude, Slice, Stripes, Gravity, Confetti) were taken out the next
+   day on Miguel's say, with Slab from special2.js. Their code is in the history, at 05336a0.
 
    As in special2.js: the whole line is on screen from its first moment, words still to come are at 5:1 or more, nothing
    moves once the line is over, and with reduced motion, battery saver or untimed lyrics the line is shown finished and
-   still. Copies of a word (Extrude's block, Slice's strips, Blueprint's colour) are drawn from data-t by CSS, so the
-   text is in the page once.
+   still. Blueprint's coloured copy of a word is drawn from data-t by CSS, so the text is in the page once.
 
    Uses window.spKit (special.js, special2.js) and lyrical.js's page globals. Names are in STYLES (lyrical.js), colours and
-   sizes in index.html ("the third ten"), clocks in clock.js, lyric cards in share.js. */
+   sizes in index.html ("special3.js"), clocks in clock.js, lyric cards in share.js. */
 (() => {
   'use strict';
-  const { el, svgEl, wordsOf, track, clampN, JOINED, EASE, LATIN, RTL, begin, chop, room, evenRows, rowWidth, ink, lineFont, writeRow, breakRow, turn, boxIn } = window.spKit;
+  const { el, svgEl, track, clampN, JOINED, EASE, LATIN, begin, chop, room, evenRows, rowWidth, ink, lineFont, writeRow, breakRow, turn, boxIn } = window.spKit;
   const px = (v) => v.toFixed(1) + 'px';
-  const move = (x, y) => `translate(${px(x)}, ${px(y)})`;
-  const NONE = 'none';
 
   /* ---------- Shared: a line in even rows, all one size, as large as fits ---------- */
   /* Writes the words into `wall` and places the rows. Lengths ending in "em" are in letters' sizes, the rest in px.
@@ -77,187 +70,6 @@
   const layer = (cls) => { const e = el('div', cls); e.setAttribute('aria-hidden', 'true'); return e; };
   const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };   // the same everywhere, every time
 
-  /* ---------- Carousel ---------- */
-  function buildCarousel(view) {
-    const { cur, toks, g, wall, rows, z, up, down, base, air, fx, idle } = pack(view, 'carousel', { w: 0.78, h: 0.72, gap: 0.3, air: 0.24, cap: 0.27 });
-    if (idle) return;
-    const S = stage.getBoundingClientRect(), widest = Math.max(...rows.map((r) => r.w)), pad = air * 0.9, y1 = rows[0].top - g.mid - pad, y2 = rows[rows.length - 1].bottom - g.mid + pad;
-    const R = Math.max(widest / 1.04, g.W * 0.34), tall = y2 - y1, P = Math.max(R * 1.7, tall * 1.6), side = Math.acos(R / (R + P)), tilt = 0.2 * Math.min(1, (R * 1.7) / tall), sin = Math.sin(tilt), cos = Math.cos(tilt);
-    toks.forEach((t) => { const b = boxIn(t.el, S); t.a = ((b.l + b.r) / 2 - g.W / 2) / R; t.w = b.w; });
-    cur.classList.add('round');   // the words leave their rows only now that they have been measured
-    cur.style.perspective = px(P);
-    cur.style.perspectiveOrigin = `50% ${px(g.mid)}`;
-    Object.assign(wall.style, { left: '50%', right: 'auto', top: px(g.mid), width: 0, height: 0, transform: `translateY(${px(-R * sin)}) translateZ(${px(-R)}) rotateX(${-tilt}rad)` });
-    const half = (up - down) * z * 0.5;   // from the baseline up to the middle of the letters
-    rows.forEach((r) => {
-      const y = r.y - half - g.mid, turnTo = (a) => `translateY(${px(y)}) rotateY(${(-a).toFixed(4)}rad)`;
-      Object.assign(r.el.style, { left: 0, top: 0, transform: turnTo(0) });
-      r.toks.forEach((t) => { t.el.style.transform = `rotateY(${t.a.toFixed(4)}rad) translateZ(${px(R)}) translate(${px(-t.w / 2)}, ${px(half - base * z)})`; });
-      if (!fx) return;
-      // The row turns to each word in turn and, when the next row takes over, back to its middle.
-      const first = r.toks[0], last = r.toks[r.toks.length - 1], path = [];
-      const go = (from, to, at, T) => path.push({ at, transform: turnTo(from), easing: EASE }, { at: at + T, transform: turnTo(to) });
-      if (first === toks[0]) path.push({ at: 0, transform: turnTo(first.a) });
-      else go(0, first.a, first.at, Math.max(1, Math.min(420, first.next - first.at)));
-      r.toks.slice(1).forEach((t, i) => go(r.toks[i].a, t.a, t.at, Math.max(1, Math.min(420, t.next - t.at))));
-      if (last !== toks[toks.length - 1]) go(last.a, 0, last.next, Math.max(1, Math.min(520, fx.dur - last.next)));
-      if (path.length < 2) path.push({ ...path[0], at: 1 });
-      track(r.el, path, fx.start);
-    });
-    // Turned to its first or last word a row reaches further to one side: the whole drum is made smaller if that is off the
-    // screen. A word is flat, so its ends stand a little proud of the drum.
-    const X = (a, w) => Math.abs(R * Math.sin(a) + w * Math.cos(a)) * P / (P + R - R * Math.cos(a) + w * Math.sin(a));
-    const reach = Math.max(...rows.map((r) => Math.max(...r.toks.flatMap((c) => r.toks.map((t) => Math.max(X(t.a - c.a, t.w / 2), X(t.a - c.a, -t.w / 2)))))));
-    // The drum: its top edge all the way round, its bottom edge in front, and its two sides, where the surface turns away.
-    const at = (a, y) => {
-      const z0 = R * Math.cos(a), Y = y * cos + z0 * sin - R * sin, k = P / (P + R + y * sin - z0 * cos);
-      return `${(g.W / 2 + R * Math.sin(a) * k).toFixed(1)} ${(g.mid + Y * k).toFixed(1)}`;
-    };
-    const arc = (y, a, b) => Array.from({ length: 49 }, (_, i) => at(a + ((b - a) * i) / 48, y));
-    const rim = svgEl('svg', { class: 'cr-drum', 'aria-hidden': 'true' });
-    const yOf = (p) => +p.split(' ')[1], fit = Math.min(1, (g.W / 2 - 12) / reach, (g.mid - g.top) / (g.mid - Math.min(yOf(at(0, y1)), yOf(at(side, y1)))), (g.bottom - g.mid) / (Math.max(yOf(at(0, y2)), yOf(at(side, y2))) - g.mid));
-    if (fit < 1) { cur.style.transformOrigin = `50% ${px(g.mid)}`; cur.style.scale = fit.toFixed(4); }
-    if (yOf(at(Math.PI, y1)) < yOf(at(0, y1))) rim.append(svgEl('path', { class: 'far', d: 'M' + arc(y1, side, Math.PI * 2 - side).join('L') }));   // seen from above; from below, the drum itself hides it
-    rim.append(svgEl('path', { d: 'M' + [...arc(y1, -side, side), ...arc(y2, side, -side)].join('L') + 'Z' }));
-    cur.prepend(rim);
-    if (fx) sing(toks, fx);
-  }
-
-  /* ---------- Concertina ---------- */
-  const CGAP = 0.22;
-  function buildConcertina(view) {
-    const { cur, toks, most, fx, text } = begin(view, 'concertina'), g = room(0.93, 0.92), wall = el('div', 'x3-wall');
-    cur.append(wall);
-    const one = writeRow(wall, toks, 'x3');
-    wall.style.setProperty('--gap', CGAP + 'em');
-    one.style.fontSize = '100px';
-    markBacking('concertina');
-    const f = lineFont(cur), ws = toks.map((t) => t.el.getBoundingClientRect().width / 100), n = toks.length, base = ink('H', f.family, f.weight).base;
-    toks.forEach((t) => { const m = ink(f.upper ? t.text.toUpperCase() : t.text, f.family, f.weight); t.up = m.up; t.down = m.down; });
-    const gap = Math.max(5, g.H * 0.014);
-    let best = null;
-    for (let k = Math.min(2, n); k <= Math.min(n, 12); k++) {   // as many rows as fill the height with the least stretching
-      const rows = evenRows(ws, k, CGAP).map((c) => {
-        const part = toks.slice(...c), z = Math.min(g.bw / rowWidth(ws, c, CGAP), g.H * 0.62 * currentScale * most), up = Math.max(...part.map((t) => t.up)), down = Math.max(...part.map((t) => t.down));
-        return { c, z, up, down, h: (up + down) * z };
-      });
-      const free = g.bh - gap * (k - 1), tall = rows.reduce((s, r) => s + r.h, 0), zs = rows.map((r) => r.z);
-      const score = -Math.abs(Math.log(free / tall)) - 0.22 * Math.log(Math.max(...zs) / Math.min(...zs));
-      if (!best || score > best.score) best = { rows, free, tall, score };
-    }
-    const { rows, free, tall } = best, els = breakRow(wall, one, toks, rows.map((r) => r.c), 'x3');
-    rows.forEach((r, i) => {
-      r.el = els[i]; r.el.style.fontSize = r.z + 'px';
-      const w = r.el.scrollWidth;
-      if (w > g.bw + 0.5) { r.h *= g.bw / w; r.z *= g.bw / w; r.el.style.fontSize = r.z + 'px'; }
-    });
-    /* How tall each row is with row `on` stretched (-1: all alike): 2.7 times as much as the rest, within what still reads. */
-    const shape = (on) => {
-      const even = clampN(free / tall, 0.5, 1.7);
-      if (on < 0) return place(rows.map(() => even));
-      const mine = rows[on].h, rest = tall - mine;
-      if (!rest) return place([clampN(free / mine, 0.5, 2.2)]);
-      let low = free / (tall + 1.7 * mine), high = low * 2.7;
-      if (low < 0.46) { low = 0.46; high = Math.max(0.6, (free - low * rest) / mine); }
-      if (high > 2.5) { high = 2.5; low = Math.min(1.5, (free - high * mine) / rest); }
-      return place(rows.map((_, i) => (i === on ? high : low)));
-    };
-    const place = (k) => {
-      let y = g.mid - (rows.reduce((s, r, i) => s + r.h * k[i], 0) + gap * (rows.length - 1)) / 2;
-      return rows.map((r, i) => { const top = y; y += r.h * k[i] + gap; return `translateY(${px(top - (base - r.up) * r.z * k[i])}) scaleY(${k[i].toFixed(4)})`; });
-    };
-    const rest = shape(-1);
-    rows.forEach((r, i) => { r.el.style.transform = rest[i]; });
-    if (!text || !fx) return;
-    const starts = rows.map((r) => toks[r.c[0]].at), T = (i) => Math.max(1, Math.min(380, (i + 1 < rows.length ? starts[i + 1] : fx.dur) - starts[i]));
-    const states = rows.map((_, i) => shape(i));
-    rows.forEach((r, i) => {
-      const path = [];
-      if (rows.length === 1) path.push({ at: starts[0], transform: place([0.42])[0], easing: EASE }, { at: starts[0] + T(0), transform: states[0][0] });
-      else states.forEach((s, q) => path.push({ at: starts[q], transform: (q ? states[q - 1] : rest)[i], easing: EASE }, { at: starts[q] + T(q), transform: s[i] }));
-      track(r.el, path, fx.start);
-    });
-    sing(toks, fx);
-  }
-
-  /* ---------- Extrude ---------- */
-  function buildExtrude(view) {
-    const { toks, z, fx, idle } = pack(view, 'extrude', { at: (q) => ({ bh: Math.min(q.bh, q.bottom - q.top - Math.min(44, q.H * 0.045)) }), w: 0.84, h: 0.8, gap: 0.34, air: 0.3, cap: 0.4 });
-    if (idle) return;
-    const deep = clampN(z * 0.17, 7, 44), part = deep / 3, steps = Math.max(2, Math.ceil(part / 1.4));   // px the block goes back, right and down; its three parts; steps of a pixel and a half look solid
-    const solid = (n) => Array.from({ length: steps }, (_, i) => { const d = px(((i + 1) * part) / steps); return `${d} ${d} 0 var(--so${n})`; }).join(',');
-    toks.forEach((t) => {
-      const front = el('span', 'ex-f');
-      front.append(...t.el.childNodes);
-      const block = [3, 2, 1].map((n) => { const b = copy(t, 'ex-b'); b.style.textShadow = solid(n); b.style.color = `var(--so${n})`; return b; });
-      t.el.append(...block, front);
-      t.front = front;
-      const away = -deep / 2;   // the word comes forward by half of the depth, the block goes back by the rest
-      block.forEach((b, i) => {
-        const to = move(away + part * (2 - i), away + part * (2 - i));
-        if (!fx) { b.style.transform = to; return; }
-        timeline.add(b, [{ opacity: 0, transform: NONE }, { opacity: 1, transform: NONE, offset: 0.01, easing: EASE }, { opacity: 1, transform: to }], { delay: t.at, duration: Math.max(1, Math.min(260, t.next - t.at)) }, fx.start);
-      });
-      if (!fx) { front.style.transform = move(away, away); return; }
-      timeline.add(front, [{ transform: NONE }, { transform: move(away, away) }], { delay: t.at, duration: Math.max(1, Math.min(260, t.next - t.at)), easing: EASE }, fx.start);
-    });
-    if (fx) sing(toks, fx, (t) => t.front);
-  }
-
-  /* ---------- Slice ---------- */
-  const SLANT = -0.13, SLIP = [0.07, -0.06, 0.015];   // the cuts climb to the right; how far each set of strips has slipped along them (em)
-  function buildSlice(view) {
-    const { toks, z, up, base, down, fx, idle } = pack(view, 'slice', { w: 0.84, h: 0.8, gap: 0.36, air: 0.22, cap: 0.42 });
-    if (idle) return;
-    const bands = z > 84 ? 5 : 4, band = ((up + down) * z) / bands, slit = clampN(z * 0.014, 1, 3), over = z * 0.4, len = Math.hypot(1, SLANT), ws = toks.map((t) => t.el.getBoundingClientRect().width);   // all measured before anything is added
-    toks.forEach((t, k) => {
-      const w = ws[k], top = (base - up) * z, rise = Math.abs(SLANT) * (w / 2 + over), sets = ['', '', ''];
-      for (let b = Math.floor(-rise / band); b * band < (up + down) * z + rise; b++) {   // strip b, wider than the word at both ends, its cuts half a slit in
-        const y = (x, d) => (top + (b + d) * band + (d ? -slit / 2 : slit / 2) + SLANT * (x - w / 2)).toFixed(1), l = -over, r = w + over;
-        sets[((b % 3) + 3) % 3] += `M${l.toFixed(1)} ${y(l, 0)}L${r.toFixed(1)} ${y(r, 0)}L${r.toFixed(1)} ${y(r, 1)}L${l.toFixed(1)} ${y(l, 1)}Z`;
-      }
-      const whole = el('span', 'sl-t');
-      whole.append(...t.el.childNodes);
-      whole.style.clipPath = `path("${sets.join('')}")`;
-      t.el.append(whole);
-      if (!fx) return;
-      const T = Math.max(1, Math.min(230, t.next - t.at));
-      sets.forEach((d, i) => {
-        const s = copy(t, 'sl-s'), slip = SLIP[i] * z;
-        s.style.clipPath = `path("${d}")`;
-        t.el.append(s);
-        timeline.add(s, [{ transform: move(slip / len, (slip * SLANT) / len), opacity: 1, easing: 'cubic-bezier(0.3, 0, 0.1, 1)' }, { transform: NONE, opacity: 1, offset: 0.995 }, { transform: NONE, opacity: 0 }], { delay: t.at, duration: T }, fx.start);
-      });
-      timeline.add(whole, [{ webkitTextFillColor: 'transparent' }, { webkitTextFillColor: 'currentcolor' }], { delay: t.at + T - 1, duration: 1 }, fx.start);   // back to the word itself once its strips are in line
-    });
-    if (fx) sing(toks, fx);
-  }
-
-  /* ---------- Stripes ---------- */
-  const LEAN = [-0.5, 0.55, -0.15, 0.6, -0.6, 0.2, -0.35, 0.45];   // where each row stands, as shares of the room beside it
-  function buildStripes(view) {
-    const { cur, g, wall, rows, z, up, f, fx, idle, toks } = pack(view, 'stripes', { w: 0.74, h: 0.78, gap: 0.28, air: 0.3, cap: 0.34 });
-    if (idle) return;
-    const tall = Math.min(up, ink('H', f.family, f.weight).up) * z, back = layer('st-back'), pad = z * 0.22;
-    rows.forEach((r, i) => {
-      const lean = rows.length === 1 ? 0 : LEAN[i % 8] * Math.max(0, (g.W - r.w) / 2 - pad - 24), mid = g.W / 2 + lean, bar = tall / 3;
-      r.el.style.left = px(mid);
-      const from = r.toks[0].at, last = r.toks[r.toks.length - 1], to = Math.max(from + 1, Math.min(last.next, fx ? fx.dur : Infinity));
-      const near = Math.min(0.9, (r.w / 2) / Math.max(mid, g.W - mid));   // already as wide as the words, so they show at once
-      for (let k = 0; k < 3; k++) {
-        const s = el('i', 'st-bar');
-        Object.assign(s.style, { top: px(r.y - tall + bar * k), height: px(bar + 0.5), background: `var(--s${k + 1})`, transformOrigin: `${px(mid)} 50%` });
-        back.append(s);
-        if (fx) timeline.add(s, [{ transform: `scaleX(${near.toFixed(3)})`, opacity: 0 }, { transform: `scaleX(${near.toFixed(3)})`, opacity: 1, offset: 0.001 }, { transform: NONE, opacity: 1 }], { delay: from, duration: Math.max(1, (to - from) * [0.72, 1, 0.52][k]), easing: 'cubic-bezier(0.25, 0.6, 0.45, 1)' }, fx.start);
-      }
-      const plate = el('i', 'st-plate');
-      Object.assign(plate.style, { left: px(mid - r.w / 2 - pad), width: px(r.w + pad * 2), top: px(r.y - tall - 2), height: px(tall + 4) });
-      back.append(plate);
-    });
-    cur.insertBefore(back, wall);
-    if (fx) sing(toks, fx);
-  }
-
   /* ---------- Corner ---------- */
   function buildCorner(view) {
     const { cur, toks: words, most, fx, text } = begin(view, 'corner'), g = room(0.96, 0.8), wall = el('div', 'x3-wall');
@@ -310,90 +122,6 @@
     cells.slice(1).forEach((c, i) => { const next = cells[i + 2]?.from ?? fx.dur; path.push({ at: c.from, transform: lean(cells[i]), easing: 'cubic-bezier(0.35, 0, 0.2, 1)' }, { at: c.from + Math.max(1, Math.min(620, next - c.from)), transform: lean(c) }); });
     if (path.length > 1) track(wall, path, fx.start); else wall.style.transform = lean(cells[0]);
     sing(toks, fx);
-  }
-
-  /* ---------- Gravity ---------- */
-  const FOUR = 4;   // lines to a heap
-  let heapMemo = { key: '' };
-  document.fonts.addEventListener('loadingdone', () => { heapMemo = { key: '' }; });   // measured again in the real font
-  /* Where the words of these lines come to rest: dropped one after another onto what is already there, each in the lowest
-     of a few places, tipped by what it lands on. Always the same for the same song, screen and font. */
-  function heapOf(words, W, high, f, size, key) {
-    if (heapMemo.key === key) return heapMemo;
-    const pen = document.createElement('canvas').getContext('2d'), COL = 6, cols = Math.ceil(W / COL);
-    pen.font = `${f.weight} 100px ${f.family}`;
-    const lines = words().map((l) => l.map(({ text }) => ({ text, w: pen.measureText(text).width / 100 })));
-    let out;
-    for (let z = size; z > 7; z *= 0.9) {
-      const sky = new Array(cols).fill(0);
-      let top = 0;
-      out = lines.map((line, li) => line.map((t, i) => {
-        const w = Math.min((t.w + 0.16) * z, W * 0.9), n = Math.max(1, Math.ceil(w / COL)), h = z * 0.86;
-        let spot = null;
-        for (let q = 0; q < 7; q++) {
-          const a = Math.floor(hash(li * 53 + i * 7 + 3, q + t.text.length) * Math.max(1, cols - n)), third = Math.max(1, Math.floor(n / 3));
-          const l = Math.max(...sky.slice(a, a + third)), r = Math.max(...sky.slice(a + n - third, a + n)), m = Math.max(...sky.slice(a, a + n));
-          const lean = clampN(Math.atan2(l - r, w), -0.24, 0.24), y = Math.max((l + r) / 2, m - Math.abs(Math.sin(lean)) * w * 0.25);
-          if (!spot || y < spot.y) spot = { a, y, lean };
-        }
-        const { a, y, lean } = spot, rot = lean + (hash(i + 11, li + 5) - 0.5) * 0.1;
-        for (let c = a; c < Math.min(cols, a + n); c++) sky[c] = Math.max(sky[c], y + h - Math.sin(rot) * ((c - a) * COL - w / 2));
-        const rise = Math.abs(Math.sin(rot)) * w * 0.5;
-        top = Math.max(top, y + h + rise);
-        const wide = (Math.cos(rot) * w + Math.abs(Math.sin(rot)) * z * 1.3) / 2 + 2;   // never over the screen's edge
-        return { text: t.text, x: clampN(a * COL + w / 2, Math.min(wide, W / 2), Math.max(W - wide, W / 2)), y: y + h / 2 + rise * 0.4, rot, z, w };
-      }));
-      if (top <= high && !lines.some((l) => l.some((t) => (t.w + 0.16) * z > W * 0.9))) break;
-    }
-    heapMemo = { key, out };
-    return heapMemo;
-  }
-  function buildGravity(view) {
-    const { lines, idx } = view, H = screenH(), W = screenW(), floor = H - Math.max(10, H * 0.016), pile = clampN(H * 0.24, 60, 230);
-    const at = (g) => ({ mid: (g.top + floor - pile - H * 0.03) / 2, bh: Math.min(g.bh, floor - pile - H * 0.03 - g.top) * 0.9 }), shape = { w: 0.86, h: 0.66, gap: 0.28, air: 0.2, cap: 0.3 };
-    const { cur, toks, g, z, f, fx, idle } = pack(view, 'gravity', { ...shape, at });
-    if (idx < 0) return;
-    const bits = (i) => chop(wordsOf(view, i), Math.max(12, Math.floor(W / 14)));   // a line's words, as begin() cuts them
-    const S = stage.getBoundingClientRect(), first = idx - (idx % FOUR), heap = layer('gv-heap');
-    const size = clampN(Math.min(H * 0.068, W * 0.085) * currentScale * fontFit(), 13, 64);
-    const rest = (from) => heapOf(() => lines.slice(from, from + FOUR - 1).map((_, i) => bits(from + i)), W, pile, f, size, [from, W, H, f.family, f.weight, size.toFixed(1), lines.length, lines[from]?.text].join('|')).out;
-    const put = (w) => {
-      const e = el('b', '', w.text);
-      Object.assign(e.style, { left: px(w.x), top: px(floor - w.y), fontSize: px(w.z), rotate: w.rot.toFixed(3) + 'rad' });
-      heap.append(e);
-      return e;
-    };
-    let was = [];
-    if (idx > 0 && fx && lines[idx - 1].text) {   // where the last line's words were, to fall from there
-      const o = el('div', 'x3-wall'), chopped = bits(idx - 1);
-      o.dir = RTL.test(lines[idx - 1].text) ? 'rtl' : 'ltr';
-      cur.append(o);
-      const r = rowsIn(o, chopped, { ...shape, ...at(g), g, f });
-      was = chopped.map((t) => { const b = boxIn(t.el, S); return { text: t.text, x: (b.l + b.r) / 2, y: r.rows[t.row].y - r.up * r.z * 0.4, z: r.z }; });
-      o.remove();
-    }
-    const fall = (e, w, from, i, off) => {   // straight down from its place in the line, onto the heap or through the floor
-      const T = Math.max(1, Math.min(620, fx.dur * 0.55)), late = Math.min(i * 14, 130, fx.dur * 0.15), k = from ? from.z / w.z : 1, dx = from ? from.x - w.x : 0, dy = from ? from.y - (floor - w.y) : 0;
-      const a = `translate(${px(dx)}, ${px(dy)}) rotate(${(-w.rot).toFixed(3)}rad) scale(${k.toFixed(3)})`;
-      if (off) timeline.add(e, [{ opacity: from ? 0.3 : 1, transform: from ? a : NONE }, { opacity: from ? 0.3 : 1, transform: `translate(${px(dx * 0.3)}, ${px(H * 0.45)}) rotate(${(w.rot * 2).toFixed(3)}rad)` }], { delay: late, duration: T, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' }, fx.start);
-      else timeline.add(e, [{ opacity: 0.3, transform: a, easing: 'cubic-bezier(0.4, 0.1, 0.85, 0.6)' }, { opacity: 1, transform: NONE, offset: 0.7, easing: 'ease-out' }, { opacity: 1, transform: `translateY(${px(-w.z * 0.22)})`, offset: 0.84, easing: 'ease-in' }, { opacity: 1, transform: NONE }], { delay: late, duration: T }, fx.start);
-    };
-    if (idx > first) {
-      const lying = rest(first);
-      for (let l = first; l < idx; l++) lying[l - first].forEach((w, i) => { const e = put(w), a = l === idx - 1 && was[i]; if (a) fall(e, w, a, i, false); });
-    } else if (fx && idx > 0) {   // the fifth line: the floor lets go of the last four
-      const lying = rest(first - FOUR);
-      lying.forEach((line) => line.forEach((w, i) => fall(put(w), w, null, i, true)));
-      was.forEach((a, i) => { const w = { text: a.text, x: a.x, y: pile * 0.4, z: size, rot: (hash(i, 9) - 0.5) * 0.5 }; fall(put(w), w, a, i, true); });
-    }
-    cur.prepend(heap);
-    if (!fx || idle) return;
-    const ws = toks.map((t) => t.el.getBoundingClientRect().width);
-    sing(toks, fx);
-    toks.forEach((t, i) => {   // a word that has been sung hangs a little loose
-      const w = ws[i], a = Math.min(0.055, (z * 0.17) / w) * (i % 2 ? -1 : 1);
-      timeline.add(t.el, [{ transform: NONE }, { transform: `rotate(${(a * 1.5).toFixed(4)}rad)`, offset: 0.45, easing: 'ease-in-out' }, { transform: `rotate(${a.toFixed(4)}rad)` }], { delay: t.at, duration: Math.max(1, Math.min(300, t.next - t.at)), easing: 'ease-out' }, fx.start);
-    });
   }
 
   /* ---------- Word search ---------- */
@@ -491,55 +219,7 @@
     cur.insertBefore(plan, wall);
   }
 
-  /* ---------- Confetti ---------- */
-  /* A set of specks as one drawing: short round-ended strokes, each pointing away from the middle, as on the homepage. */
-  function specks(list, box, thick) {   // box: [left, top, width, height]
-    const s = svgEl('svg', { viewBox: box.map((v) => v.toFixed(1)).join(' '), focusable: 'false' }), by = ['', '', '', ''];
-    for (const { x, y, a, c, len } of list) by[c] += `M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(a) * len).toFixed(1)} ${(Math.sin(a) * len).toFixed(1)}`;
-    by.forEach((d, c) => { if (d) s.append(svgEl('path', { d, class: 'c' + c, 'stroke-width': thick })); });
-    return s;
-  }
-  function buildConfetti(view) {
-    const { cur, toks, g, rows, z, up, down, fx, idle, wall } = pack(view, 'confetti', { w: 0.8, h: 0.7, gap: 0.28, air: 0.2, cap: 0.36 });
-    const S = stage.getBoundingClientRect(), thick = clampN(Math.min(g.H, g.W * 1.4) * 0.0058, 2.4, 7), len = thick * 2.4;
-    // The field: still, always in the same places, left out where there are words.
-    const field = [], step = Math.max(26, Math.min(g.W, g.H) * 0.058), far = Math.hypot(g.W, g.H) / 2;
-    for (let r = step * 2.2, n = 0; r < far; r += step * 0.92) {
-      const many = Math.round((Math.PI * 2 * r) / (step * 1.7));
-      for (let i = 0; i < many; i++, n++) {
-        const a = ((i + hash(n, 2) * 0.8) / many) * Math.PI * 2, d = r + (hash(n, 3) - 0.5) * step * 0.8, x = Math.cos(a) * d, y = Math.sin(a) * d, X = x + g.W / 2, Y = y + g.mid;
-        if (X < 6 || X > g.W - 6 || Y < 76 || Y > g.H - 6) continue;
-        if (rows.some((q) => X > g.W / 2 - q.w / 2 - z * 0.35 && X < g.W / 2 + q.w / 2 + z * 0.35 && Y > q.top - z * 0.26 && Y < q.bottom + z * 0.26)) continue;
-        field.push({ x, y, a, len, c: Math.floor(hash(n, 5) * 4) });
-      }
-    }
-    const back = layer('cf-field'), art = specks(field, [-g.W / 2, -g.mid, g.W, g.H], thick);
-    Object.assign(back.style, { left: 0, top: 0, width: px(g.W), height: px(g.H) });
-    back.append(art);
-    cur.insertBefore(back, wall);
-    if (!fx || idle) return;
-    const boxes = toks.map((t) => boxIn(t.el, S));   // all measured before anything is added
-    toks.forEach((t, i) => {   // two rings of specks from behind each word: the near one quick, the far one further out
-      const b = boxes[i], rx = b.w / 2 + z * 0.12, ry = ((up + down) * z) / 2 + z * 0.06, box = Math.max(rx, ry) + z * 0.5, T = Math.max(1, Math.min(clampN((t.next - t.at) * 1.8, 220, 640), fx.dur - t.at));   // on fast lines sooner over, so they don't pile up behind the words
-      for (const ring of [0, 1]) {
-        const n = 11 + ring * 3, list = Array.from({ length: n }, (_, k) => {
-          const a = ((k + 0.5 * ring + hash(k + i * 17, ring + 1) * 0.5) / n) * Math.PI * 2, out = ring ? 1.16 : 1.02;
-          return { x: Math.cos(a) * rx * out, y: Math.sin(a) * ry * out, a: Math.atan2(Math.sin(a) * ry, Math.cos(a) * rx), len: len * 1.5, c: (k + i + ring) % 4 };
-        });
-        const e = layer('cf-burst');
-        Object.assign(e.style, { left: px((b.l + b.r) / 2 - box), top: px((rows[t.row].top + rows[t.row].bottom) / 2 - box), width: px(box * 2), height: px(box * 2) });
-        e.append(specks(list, [-box, -box, box * 2, box * 2], thick * 1.5));
-        cur.insertBefore(e, wall);
-        timeline.add(e, [{ opacity: 0, transform: 'scale(0.62)' }, { opacity: 1, transform: 'scale(0.7)', offset: 0.06, easing: EASE }, { opacity: 1, transform: `scale(${ring ? 1.16 : 1.02})`, offset: 0.6, easing: 'ease-in' }, { opacity: 0, transform: `scale(${ring ? 1.24 : 1.06})` }], { delay: t.at, duration: ring ? T : T * 0.8 }, fx.start);
-      }
-    });
-    sing(toks, fx);
-  }
-
   Object.assign(window.spKit, { pack, sing, hash });   // for special4.js
-  Object.assign(LAYOUTS, {
-    carousel: buildCarousel, concertina: buildConcertina, extrude: buildExtrude, slice: buildSlice, stripes: buildStripes,
-    corner: buildCorner, gravity: buildGravity, wordsearch: buildSearch, blueprint: buildBlueprint, confetti: buildConfetti,
-  });
+  Object.assign(LAYOUTS, { corner: buildCorner, wordsearch: buildSearch, blueprint: buildBlueprint });
   invalidate();   // in case a line was drawn before this file arrived
 })();
