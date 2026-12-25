@@ -99,6 +99,7 @@
       if (backs[0]) {   // its words fade as it goes back
         const old = el('div', 'lo-gone');
         old.append(...was.node.childNodes);
+        old.querySelector('.line')?.classList.remove('current');
         backs[0].append(old);
         timeline.add(old, [{ opacity: 1 }, { opacity: 0 }], { duration: D * 0.6 }, fx.start);
       }
@@ -262,9 +263,9 @@
 
   /* ---------- Cursors ---------- */
   const ARROW = 'M2 1.600L2 17.800L6.400 13.900L9.300 20.400L12.200 19.100L9.400 12.800L15.200 12.500Z';
-  function pointer(name, cls) {   // an arrow with its owner's name on a tag
+  function pointer(name, cls) {   // an arrow with its owner's name on a tag: one to its right and one to its left, for words near the right-hand edge
     const c = hide(el('div', 'cu-c ' + cls));
-    c.append(drawing('0 0 17 22', ARROW), el('b', '', name));
+    c.append(drawing('0 0 17 22', ARROW), el('b', '', name), el('b', 'left', name));
     return c;
   }
   const allArtists = () => { const a = (player.item?.artists || []).map((x) => x.name), s = a.slice(0, 2).join(' & '); return !a.length ? 'Lyrics' : a.length > 1 && s.length <= 24 && a.length < 3 ? s : a[0] + (a.length > 1 ? ' +' + (a.length - 1) : ''); };
@@ -283,31 +284,34 @@
     const put = (p, k = 1) => `translate(${px(p.x)}, ${px(p.y)}) scale(${k})`;
     const both = [toks.some((t) => !t.back), toks.some((t) => t.back)], hands = both.map((on, k) => (on ? pointer(names[k], k ? 'two' : '') : null));
     cur.append(...frames);
-    hands.forEach((h) => { if (h) { h.style.fontSize = px(tag); cur.append(h); } });
-    // A tag that would run off the right-hand edge is written to the left of the arrow for the whole line.
-    const wide = hands.map((h) => (h ? h.offsetWidth : 0)), mine = (k) => toks.map((t, i) => [t, i]).filter(([t]) => !!t.back === !!k);
-    hands.forEach((h, k) => { if (h && mine(k).some(([, i]) => spot(i).x + wide[k] > g.W - 8)) h.classList.add('flip'); });
+    hands.forEach((h) => { if (h) { h.style.fontSize = px(tag); h.style.setProperty('--tag', px(Math.min(tag * 14, g.W / 2 - tag * 1.6 - 8))); cur.append(h); } });   // under half the screen, so that it fits on one side or the other
+    const wide = hands.map((h) => (h ? h.offsetWidth : 0)), mine = (k) => toks.map((t, i) => [t, i]).filter(([t]) => !!t.back === !!k), leftAt = (i, k) => spot(i).x + wide[k] > g.W - 8;
     if (!fx) {   // still: the longest word is selected
       const i = toks.indexOf(longest(toks)), k = toks[i].back ? 1 : 0;
       frames[i].style.opacity = 1;
-      hands.forEach((h, j) => { if (!h) return; if (j === k) h.style.transform = put(spot(i)); else h.style.visibility = 'hidden'; });
+      hands.forEach((h, j) => { if (!h) return; if (j === k) { h.style.transform = put(spot(i)); h.children[leftAt(i, k) ? 1 : 2].remove(); } else h.style.visibility = 'hidden'; });
       toks[i].el.style.color = `var(--c${k + 1})`;
       return;
     }
     const was = follows('cursors', view), rest = {};
     hands.forEach((h, k) => {
       if (!h) return;
-      const list = mine(k), path = [], tagged = [], from = was?.rest[k] || { x: g.W * (k ? 0.12 : 0.86), y: g.H * 0.9 };
+      const list = mine(k), path = [], moves = [], from = was?.rest[k] || { x: g.W * (k ? 0.12 : 0.86), y: g.H * 0.9 };
       list.forEach(([t, i], n) => {   // a quick, slightly curved move that arrives as the word is sung, and a small press
         const p = spot(i), T = clamped(t, 260), prev = n ? spot(list[n - 1][1]) : from, begun = n ? t.at : Math.max(0, t.at - 200);
         const mid = { x: (prev.x + p.x) / 2, y: (prev.y + p.y) / 2 + (prev.y === p.y ? z * 0.12 : 0) };
-        if (n && list[n - 1][0].row !== t.row) tagged.push({ at: begun, opacity: 1 }, { at: begun + T * 0.2, opacity: 0 }, { at: t.at + T * 0.8, opacity: 0 }, { at: t.at + T, opacity: 1 });   // the name is put away while it crosses other words
+        const left = leftAt(i, k), before = n ? leftAt(list[n - 1][1], k) : left;
+        if (n && (list[n - 1][0].row !== t.row || left !== before)) moves.push({ a: begun, b: begun + T * 0.2, c: t.at + T * 0.8, d: t.at + T, before, left });   // the name is put away while it crosses other words or changes sides
         path.push({ at: begun, transform: put(prev), easing: 'cubic-bezier(0.5, 0, 0.8, 0.6)' }, { at: begun + (t.at + T - begun) * 0.45, transform: put(mid), easing: 'cubic-bezier(0.2, 0.5, 0.3, 1)' }, { at: t.at + T * 0.9, transform: put(p, 0.9) }, { at: t.at + T, transform: put(p) });
         rest[k] = p;
       });
       track(h, path, fx.start);
-      const come = list[0][0].at;
-      track(h.lastChild, [{ at: Math.max(0, come - 200), opacity: 0 }, { at: come + clamped(list[0][0], 260) * 0.7, opacity: 0 }, { at: come + clamped(list[0][0], 260), opacity: 1 }, ...tagged], fx.start);
+      const come = list[0][0].at, first = leftAt(list[0][1], k), T0 = clamped(list[0][0], 260);
+      [h.children[1], h.children[2]].forEach((b, s) => {
+        const mineIs = (left) => (left === !!s ? 1 : 0);
+        if (!list.some(([, i]) => mineIs(leftAt(i, k)))) { b.remove(); return; }
+        track(b, [{ at: Math.max(0, come - 200), opacity: 0 }, { at: come + T0 * 0.7, opacity: 0 }, { at: come + T0, opacity: mineIs(first) }, ...moves.flatMap((m) => [{ at: m.a, opacity: mineIs(m.before) }, { at: m.b, opacity: 0 }, { at: m.c, opacity: 0 }, { at: m.d, opacity: mineIs(m.left) }])], fx.start);
+      });
     });
     keep('cursors', view, { rest });
     toks.forEach((t, i) => {
@@ -424,7 +428,7 @@
     if (was?.node) {   // the last line mists over
       const old = hide(was.node);
       old.className = 'line coldwindow cw-gone';
-      stage.append(old);
+      cur.before(old);   // under the new words, never over them
       timeline.add(old, [{ opacity: 0.45 }, { opacity: 0 }], { duration: fx.ms(340), easing: 'ease-out' }, fx.start);
     }
     timeline.add(breath, [{ opacity: 0, transform: 'scale(0.72)' }, { opacity: 1, transform: 'none' }], { duration: fx.ms(700), easing: 'ease-out' }, fx.start);
@@ -446,7 +450,7 @@
   const NEAR = [1, 0.7, 0.86, 0.62], ACROSS = [0.08, 0.92, 0.3, 0.8];   // how large each phrase is and where it stands, as a share of the free width
   function buildFocus4(view) {
     const { cur, toks, text: line, rtl, fx } = begin(view, 'autofocus'), g = room(0.88, 0.8), tall = isPortrait();
-    const parts = line ? split(toks, { target: tall ? 9 : 13, max: tall ? 14 : 22, most: 4, runs: Math.min(tall ? 6 : 4, Math.max(1, Math.floor(toks[toks.length - 1].at / 420) + 1)) }) : [toks];
+    const parts = line ? split(toks, { target: tall ? 9 : 13, max: tall ? 14 : 22, most: 4, runs: fx ? Math.min(tall ? 6 : 4, Math.max(1, Math.floor(toks[toks.length - 1].at / 420) + 1)) : 4 }) : [toks];   // untimed lyrics have no times to count from
     const base = Math.min(g.H * 0.2, g.W * 0.17) * currentScale * fontFit() * (line ? 1 : 0.5);
     const list = parts.map((p, i) => {
       const e = el('div', 'af-p'), sharp = el('span', 'af-s');
