@@ -238,7 +238,7 @@
       Sail: { speed: 30, on: 'boat' }, Fly: { speed: 900, on: 'plane' }
     };
     var NOTE = {
-      foot: ' km of real main roads, with a boat wherever the land runs out: the Channel, the Caspian, the South China Sea. Laps of the deck count. Sleep and closed borders don\'t.',
+      foot: ' km of real main roads, with a boat wherever the land runs out, from the Channel to the Camotes Sea. Laps of the deck count; sleep and closed borders are ignored.',
       boat: ' km along the lane cargo ships use, through Gibraltar, Suez and Singapore at 16 knots.',
       plane: ' km on the usual one-stop flight, through Hong Kong and clear of Russian airspace. Changing planes isn\'t counted.'
     };

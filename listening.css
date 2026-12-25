@@ -43,7 +43,8 @@
 .run [data-run-mode] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .run .filter { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: auto; min-height: 60px; min-width: 0; padding: 8px 12px; border-radius: 8px; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
 .run-say { grid-area: say; font-size: var(--t-xl); font-weight: 440; line-height: 1.32; letter-spacing: -.012em; min-height: 8.4em; padding-top: 12px; }   /* room for the longest answer at each width, so picking another never moves the page */
-.run .lis-note { margin-top: 14px; min-height: 4.8em; max-width: 64ch; }
+.run-how { margin-top: 6px; }
+.run .lis-note { margin-top: 8px; min-height: 4.8em; max-width: 64ch; }   /* room for the longest of the three, so picking another way to travel never moves the page */
 .run-map canvas {
   display: block; width: 100%; aspect-ratio: 1; cursor: grab; touch-action: pan-y;
   --fade: transparent, #000 5%, #000 95%, transparent;   /* a close-up of the map fades out at its edges */
