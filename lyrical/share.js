@@ -752,6 +752,7 @@
     x.save();
     if (hand === 'walls') {
       x.fillStyle = st.v('--wall-a', bg); x.fillRect(0, 0, W / 2, H); x.fillStyle = st.v('--wall-b', bg); x.fillRect(W / 2, 0, W / 2, H);
+      if (!rows.length) { x.restore(); return; }   // the bare card a clip starts from (clip.js)
       const eye = (rows[0].bl - cap + rows[rows.length - 1].bl) / 2, away = 0.42 / W;   // what is d px from the corner is 1 / (1 + d * away) as large
       x.strokeStyle = st.v('--mortar', fg); x.lineWidth = Math.max(2, W * 0.002);
       const lines = rows.slice(1).map((r, i) => (rows[i].bl + r.bl - cap) / 2), top = (lines[0] ?? rows[0].bl - cap - (B.rowH - cap) / 2 + B.rowH) - B.rowH, foot = (lines[lines.length - 1] ?? top) + B.rowH;
@@ -784,6 +785,7 @@
       x.strokeStyle = st.v('--unlit', fg); x.lineWidth = Math.max(3, 0.05 * p); x.lineJoin = 'round';
       rows.forEach((r) => x.strokeText(r.text, r.l, r.bl));
       perWord((q, r, c) => say(q.word, q.l, r.bl, c));
+      if (!rows.length) { x.restore(); return; }
       const r = rows[rows.length - 1], z = Math.max(22, W * 0.022), Y = r.bl + desc * 0.7 + z * 0.9, a = z * 0.5;   // the last row's width, as drawn
       x.fillStyle = x.strokeStyle = fg; x.lineWidth = 2;
       x.beginPath(); x.moveTo(r.l, Y); x.lineTo(r.l + r.w, Y); for (const X of [r.l, r.l + r.w]) { x.moveTo(X, Y - z * 0.6); x.lineTo(X, Y + z * 0.6); } x.stroke();
