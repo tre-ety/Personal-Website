@@ -578,7 +578,7 @@
   window.wordIcon = (id) => icon(id);   // Rebus's preview in the Style panel; the panel's first tiles are made before this file runs
   document.querySelectorAll('[data-pick-style="rebus"] .c').forEach((c) => { if (!c.querySelector('svg')) c.lastElementChild?.before(icon('cloud')); });
 
-  window.spKit = { el, svgEl, wordsOf, track, clampN, moving, JOINED };   // for special2.js
+  window.spKit = { el, svgEl, wordsOf, track, clampN, moving, JOINED, split, pictureFor, icon };   // for special2.js and special4.js
 
   Object.assign(LAYOUTS, { afterglow: buildAfterglow, latetexts: buildTexts, rebus: buildRebus });
   tick();

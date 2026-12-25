@@ -2867,7 +2867,7 @@ function clamped(el) {
    letters one cell at a time or types them out over time is left as it is. Settings > Backing vocals > Same size turns
    it off (some songs put sung words in brackets). Copies of a word (Karaoke's base and fill) keep separate track of
    brackets, so both copies shrink together. */
-const BV_SKIP = new Set(['typewriter', 'terminal', 'led', 'teletext', 'flipboard', 'source', 'static', 'mixedtype']);   // Mixed type sizes them itself
+const BV_SKIP = new Set(['typewriter', 'terminal', 'led', 'teletext', 'flipboard', 'source', 'static', 'mixedtype', 'shopsigns']);   // Mixed type and Shop signs size them themselves
 let backingSmall = store.get('lyricsScreen.backing') !== 'same';
 function markBacking(layout) {
   if (!backingSmall || BV_SKIP.has(layout)) return;
@@ -3344,6 +3344,22 @@ const STYLES = {
               sample: ['', 'Sing it back', ''] },
   confetti: { name: 'Confetti', group: 'Special', font: 'bricolage', layout: 'confetti', tile: 'confetti',
               sample: ['', 'Sing it back', ''] },
+  lockscreen: { name: 'Lock screen', group: 'Special', font: 'inter', layout: 'lockscreen', tile: 'lockscreen',
+              sample: ['', 'Sing it back to me', ''] },
+  voicenote: { name: 'Voice note', group: 'Special', font: 'inter', layout: 'voicenote', tile: 'voicenote',
+              sample: ['', 'Sing it back to me', ''] },
+  suggested: { name: 'Suggested', group: 'Special', font: 'inter', layout: 'suggested', tile: 'suggested',
+              sample: ['', 'Sing it back', 'under a silver sky'] },
+  cursors:  { name: 'Cursors', group: 'Special', font: 'inter', layout: 'cursors', tile: 'cursors',
+              sample: ['', 'Sing it back', ''] },
+  capsules: { name: 'Capsules', group: 'Special', font: 'bricolage', layout: 'capsules', tile: 'capsules',
+              sample: ['', 'under a silver sky', ''] },
+  coldwindow: { name: 'Cold window', group: 'Special', font: 'gochi', layout: 'coldwindow', tile: 'coldwindow',
+              sample: ['', 'Sing it back', ''] },
+  autofocus: { name: 'Autofocus', group: 'Special', font: 'spacegrotesk', layout: 'autofocus', tile: 'autofocus',
+              sample: ['and the city', 'lights go low', ''] },
+  gallery:  { name: 'Gallery', group: 'Special', font: 'instrument', layout: 'gallery', tile: 'gallery' },
+  shopsigns: { name: 'Shop signs', group: 'Special', font: 'archivoblack', layout: 'shopsigns', tile: 'shopsigns' },
 };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
@@ -3625,6 +3641,16 @@ function coverVars(style, p) {
       return { ...base, ...text, '--surface': `linear-gradient(90deg, ${p.bg} calc((100vw - var(--panel-right, 0px)) / 2), ${shade} 0)`, '--wall-a': p.bg, '--wall-b': shade }; }
     case 'blueprint': return { ...base, ...text, '--surface': 'var(--sheet)' };
     case 'confetti': return { ...base, ...text, '--surface': 'none', '--k0': p.cur, '--k1': p.fg, '--k2': p.acc2, '--k3': p.ctx };
+    // The fourth set (special4.js)
+    case 'lockscreen': return { ...base, ...near, '--cur': p.fg, '--unlit': p.dim, '--acc': p.cur, '--on-acc': p.bg, '--ls-a': p.glow, '--ls-b': 'transparent', '--ls-c': p.bg };
+    case 'voicenote': return { ...base, '--surface': 'none', '--cur': p.fg, '--ctx': p.fg, '--ctx-far': p.ctxFar, '--unlit': p.dim, '--bubble': p.bubble, '--bubble-cur': p.bubble, '--on-cur': p.fg, '--wave': p.cur };
+    case 'suggested': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--acc': p.cur, '--field': `color-mix(in oklab, ${p.bg} 74%, ${p.dark ? '#000000' : '#FFFFFF'})` };
+    case 'cursors': return { ...base, ...text, '--surface': 'var(--grid)', '--c1': p.cur, '--c1-ink': p.bg, '--c2': p.acc2, '--c2-ink': p.bg };
+    case 'capsules': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg };
+    case 'coldwindow': return { ...base, ...near, '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.glow, '--surface': 'none', '--mist': p.bg };
+    case 'autofocus': return { ...base, ...text, '--cur': p.fg, '--acc': p.cur };
+    case 'gallery': return { ...base, ...text, '--cur': p.fg, '--card': p.fg, '--card-ink': p.bg, '--lamp': p.glow, '--surface': 'none' };
+    case 'shopsigns': return { ...base, ...text, '--surface': 'none', '--s1': p.cur, '--s2': p.acc2, '--s3': p.fg, '--s-ink': p.bg, '--plate': p.fg, '--plate-ink': p.bg, '--tube': p.dark ? '#FFFFFF' : '#000000', '--glow-near': p.dark ? '14%' : '8%', '--glow-far': p.dark ? '24%' : '10%' };
     default: return { ...base, ...text };
   }
 }
@@ -3715,6 +3741,18 @@ function albumVars(style, cc) {
       const lit = (g) => hex(fitTo(g, 2.6, behind, relLum(bg) < 0.2)), [a, b, c] = [cc.main, cc.alt || { ...cc.main, L: cc.main.L * 0.8 }, cc.third || cc.alt || cc.main];
       return style === 'stripes' ? { ...text, '--s1': lit(a), '--s2': lit(b), '--s3': cc.alt ? lit(c) : p.alt } : { ...text, '--k0': lit(a), '--k1': lit(b), '--k2': lit(c) };
     }
+    /* The fourth set (special4.js): the words stay near white and one thing in each carries the cover, as in the styles they
+       take after: the app's icon, the wave, the arrow, the capsules, the lights behind the glass, the brackets, the signs. */
+    case 'lockscreen': case 'suggested': case 'autofocus': return { ...near, '--cur': p.fg, '--unlit': p.dim, '--acc': hex(fitTo(cc.main, 6, behind, true)) };
+    case 'voicenote': { const onCur = own('--on-cur');   // the bubble on the right in the cover's colour, the wave in its lighter one
+      const b = fitTo(cc.main, 6, [onCur], false); return { '--bubble-cur': hex(b), '--wave': hex(fitTo(cc.alt || cc.main, 4.5, [b, own('--bubble')], true)) }; }
+    case 'cursors': return { ...near, '--unlit': p.dim, '--c1': hex(fitTo(cc.main, 7, [INK], true)), '--c2': hex(fitTo(cc.alt || { ...cc.main, L: 0.92, C: cc.main.C * 0.4 }, 7, [INK], true)) };
+    case 'capsules': case 'coldwindow': case 'shopsigns': {
+      const lit = (g) => hex(fitTo(g, 7, [INK], true)), [a, b, c] = [cc.main, cc.alt || { ...cc.main, L: 0.9, C: cc.main.C * 0.45 }, cc.third || cc.alt || { ...cc.main, L: 0.95, C: cc.main.C * 0.2 }];
+      if (style === 'shopsigns') return { ...near, '--unlit': p.dim, '--s1': lit(a), '--s2': lit(b), '--s3': lit(c), '--plate': hex(fitTo(cc.main, 5.2, [WHITE], false)) };
+      return { ...near, '--unlit': p.dim, '--k0': lit(a), '--k1': lit(b), '--k2': lit(c) };
+    }
+    case 'gallery': return { ...near, '--unlit': p.dim, '--cur': p.cur };
     default: return text;
   }
 }
@@ -3950,7 +3988,8 @@ function decorateTile(art, kind) {
     c.textContent = '';
     c.appendChild(span('m', text));
   } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'starmap' || kind === 'source' || kind === 'mixedtype' || kind === 'sleeve'
-    || kind === 'carousel' || kind === 'corner' || kind === 'gravity' || kind === 'blueprint' || kind === 'confetti') {
+    || kind === 'carousel' || kind === 'corner' || kind === 'gravity' || kind === 'blueprint' || kind === 'confetti'
+    || ['lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'coldwindow', 'autofocus', 'gallery', 'shopsigns'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));

@@ -25,7 +25,7 @@
     stamp: { pre: date({ day: '2-digit', month: 'short' }), gap: ' ' },            // a date stamp
     arcade: { pre: () => 'Time' },
     comic: { pre: () => 'Meanwhile', gap: ', ' },                                  // the narrator's box
-    latetexts: { pre: () => 'Today', gap: ' ' },
+    latetexts: { pre: () => 'Today', gap: ' ' }, voicenote: { pre: () => 'Today', gap: ' ' },
     blueprint: { pre: () => 'Time' },
     source: { pre: '// ' },                                                        // a comment; with lyrics on, it is in the editor's status bar
   };

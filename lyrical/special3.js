@@ -536,6 +536,7 @@
     sing(toks, fx);
   }
 
+  Object.assign(window.spKit, { pack, sing, hash });   // for special4.js
   Object.assign(LAYOUTS, {
     carousel: buildCarousel, concertina: buildConcertina, extrude: buildExtrude, slice: buildSlice, stripes: buildStripes,
     corner: buildCorner, gravity: buildGravity, wordsearch: buildSearch, blueprint: buildBlueprint, confetti: buildConfetti,

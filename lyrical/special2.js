@@ -665,7 +665,7 @@
   }
 
   Object.assign(window.spKit, { FACES, LABELS, LATIN, STAR, fileName });   // for share.js
-  Object.assign(window.spKit, { EASE, RTL, begin, chop, room, evenRows, rowWidth, ink, lineFont, writeRow, breakRow, turn, boxIn });   // for special3.js
+  Object.assign(window.spKit, { EASE, RTL, begin, chop, room, evenRows, rowWidth, ink, lineFont, writeRow, breakRow, turn, boxIn, needFonts });   // for special3.js and special4.js
   Object.assign(LAYOUTS, { slab: buildSlab, static: buildStatic, mixedtype: buildMixed, starmap: buildStars, source: buildSource, sleeve: buildSleeve });
   invalidate();   // in case a line was drawn before this file arrived
 })();
