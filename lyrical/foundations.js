@@ -348,6 +348,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 19, date: '25 December 2026, night', items: [
+    { title: 'Ten new Special styles', text: 'Peek, Face up, Reactions, Island and Keycaps bring pictures, playing cards, reactions, a small pill and a lit keyboard to the words. Cells is a spreadsheet, Loupe a magnifying glass, Doodles pen marks, Red string an evidence board and Tickets tear off their stubs.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 18, date: '25 December 2026, night', items: [
     { title: 'Descriptions behind an info button', text: 'What a setting does now sits behind the small i beside its heading. Rest the pointer on it to read the description, or click or tap it to keep the text open. Press it again to close it.', go: 'settings' },
   ] },
