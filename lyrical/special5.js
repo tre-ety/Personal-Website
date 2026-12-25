@@ -442,11 +442,10 @@
   const BEFORE = { switch: 1.74, slider: 2.42, button: 1.06, tick: 1.06 };   // em before the word
   const cards = {
     jackpot: {
-      scene: 'card', lead: 1.26, maxEm: 0.14, prep: (lines) => cardPlan(lines),
+      scene: 'card', glow: [0.5, 0.5, 0.7, 0.6, [[0, 'rgba(58, 20, 28, 0.6)'], [1, 'rgba(58, 20, 28, 0)']]], lead: 1.26, maxEm: 0.14, prep: (lines) => cardPlan(lines),
       width: (x, st, w, z) => { const c = st.plan.get(w); return x.measureText(w).width + (c ? (c.id ? 1.38 : 0.4) * z : 0); },
       draw(o) {
         const { x, st, p, v, cur, cap, W, H } = o, ink = v('--k-ink', '#2A0E10'), win = v('--win', '#FFC93C');
-        if (getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() !== 'none') o.radial(x, W, H, 0.5, 0.5, 0.7, 0.6, [[0, 'rgba(58, 20, 28, 0.6)'], [1, 'rgba(58, 20, 28, 0)']]);
         eachWord(o, (q, r) => {
           const c = st.plan.get(q.word), h = (c?.id ? 1.02 : 1.14) * p, w = c?.id ? 1.24 * p : q.w, t = r.bl - cap / 2 - h / 2;
           if (c) {
