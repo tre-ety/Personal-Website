@@ -1,4 +1,4 @@
-/* Lyrical: nine more Special styles (25 Dec 2026, Miguel: "these are my favourites, give me new styles ... similar or inspired
+/* Lyrical: eight more Special styles (25 Dec 2026, Miguel: "these are my favourites, give me new styles ... similar or inspired
    from these chosen"). Each takes after one of his six favourites:
 
    - Lock screen (Late texts): every line is a notification under a large clock; the last ones wait in a pile behind it.
@@ -6,10 +6,11 @@
    - Suggested (Source): a search box. The line is typed over its own grey completion; the next lines are the suggestions.
    - Cursors (Rebus): the artist's cursor goes from word to word and selects each one, as in a shared drawing.
    - Capsules (Rebus): the sentence opens up and a coloured capsule with a picture grows between the words.
-   - Cold window (Afterglow): breath on a window at night, the words written in it with a finger, and a drip or two.
    - Autofocus (Afterglow): the line in two to four phrases at different distances; a camera focuses on each in turn.
    - Gallery (Sleeve): the song's cover hung on a wall, the lyrics lettered beside it, with a label.
    - Shop signs (Mixed type): every word another shop's sign at night, switched on as it is sung.
+
+   The ninth, Cold window, was taken out the same evening on Miguel's say. Its code is in the history, at 9d1c2fb.
 
    What the six favourites share, and these keep: a dark, quiet background, words of a middling size that are never bent,
    one familiar object, words landing one by one, and one coloured thing per line. No border that moves (24 Dec).
@@ -372,80 +373,6 @@
     });
   }
 
-  /* ---------- Cold window ---------- */
-  /* The lights outside: [x, y, size (all in % of the smaller side or the screen), colour]. Always the same street. */
-  const LIGHTS = [[12, 74, 15, 0], [27, 58, 9, 1], [38, 82, 19, 2], [52, 66, 11, 0], [66, 78, 16, 1], [79, 60, 10, 0], [90, 76, 20, 2], [20, 30, 6, 2], [72, 27, 7, 1], [46, 36, 5, 0], [94, 38, 8, 0], [4, 46, 10, 1]];
-  /* Where water would run from a written word: the foot of one of its letters, across as a share of its width and down from
-     the baseline in em. Read from a small drawing of the word, once per word. */
-  const feet = new Map(), slate = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  function footOf(word, f, pick) {
-    const font = `${f.weight} 50px ${f.family}`, key = font + word + document.fonts.check(font);
-    if (!feet.has(key)) {
-      if (feet.size > 300) feet.clear();
-      slate.canvas.width = 900; slate.canvas.height = 90; slate.font = font;
-      const w = Math.min(900, Math.ceil(slate.measureText(word).width)), spots = [];
-      slate.fillText(word, 0, 60);
-      const d = slate.getImageData(0, 0, Math.max(1, w), 90).data, ends = Array.from({ length: w }, (_, x) => { for (let y = 78; y > 30; y--) if (d[(y * w + x) * 4 + 3] > 140) return y; return 0; });
-      for (let x = Math.ceil(w * 0.08); x < w * 0.92; x++) if (ends[x] >= 56 && ends[x] <= 64 && ends[x] >= Math.max(...ends.slice(Math.max(0, x - 6), x + 7))) spots.push({ x: x / w, y: (ends[x] - 60) / 50 });
-      feet.set(key, spots);
-    }
-    const spots = feet.get(key);
-    return spots.length ? spots[Math.floor(pick * spots.length)] : null;
-  }
-  function buildWindow4(view) {
-    const { cur, toks, text: line, rtl, fx } = begin(view, 'coldwindow'), g = room(0.84, 0.72), W = g.W, H = g.H, was = fx && follows('window', view);
-    const scene = hide(el('div', 'cw-out')), unit = Math.min(W, H) / 100;
-    for (const [x, y, s, k] of LIGHTS) { const d = el('i', 'cw-light'); Object.assign(d.style, { left: `${x}%`, top: `${y}%`, width: px(s * unit), height: px(s * unit) }); d.style.setProperty('--k', `var(--k${k})`); scene.append(d); }
-    const mist = hide(el('div', 'cw-mist')), breath = hide(el('div', 'cw-breath'));
-    stage.prepend(scene, mist, breath);
-    write(cur, toks, 'coldwindow');
-    fillFit(cur, g.bw, g.bh, Math.min(H * 0.21, W * 0.17) * currentScale * fontFit() * (line ? 1 : 0.5), 16);
-    cur.style.top = px(g.mid);
-    const S = stage.getBoundingClientRect(), at = toks.map((t) => boxIn(t.el, S)), em = parseFloat(getComputedStyle(cur).fontSize);
-    // Where a finger has wiped, the lights show through: each word is tinted by the ones nearest to its two ends.
-    const near = (x, y) => LIGHTS.reduce((m, l) => { const d = Math.hypot((l[0] / 100) * W - x, (l[1] / 100) * H - y) - l[2] * unit; return d < m.d ? { d, k: l[3] } : m; }, { d: Infinity, k: 0 }).k;
-    if (line) toks.forEach((t, i) => { const b = at[i], y = (b.t + b.b) / 2; t.el.classList.add('cw-w'); t.el.style.setProperty('--a', `var(--k${near(b.l, y)})`); t.el.style.setProperty('--b', `var(--k${near(b.r, y)})`); });
-    const l = Math.min(...at.map((b) => b.l)), r = Math.max(...at.map((b) => b.r)), t0 = Math.min(...at.map((b) => b.t)), b0 = Math.max(...at.map((b) => b.b));
-    Object.assign(breath.style, { left: px(l - em * 1.4), top: px(t0 - em * 0.9), width: px(r - l + em * 2.8), height: px(b0 - t0 + em * 1.8) });
-    keep('window', view, { node: line ? cur.cloneNode(true) : null });
-    if (!line) return;
-    // Two or three drips from the last row, each from the foot of a letter.
-    const low = toks.map((t, i) => i).filter((i) => Math.abs(at[i].b - b0) < em * 0.4 && !toks[i].back), many = Math.min(low.length > 3 ? 3 : 2, low.length), drips = [], f = lineFont(cur);
-    for (let k = 0; k < many; k++) {
-      const i = low[Math.floor(((k + 0.5) / many) * low.length)], b = at[i], foot = footOf(toks[i].text, f, hash(i, view.idx + 1)), d = hide(el('i', 'cw-drip'));
-      if (!foot) continue;
-      const mark = el('i', 'cw-base');   // the baseline: an empty inline block stands on it
-      toks[i].el.append(mark);
-      const y = mark.getBoundingClientRect().bottom - S.top + (foot.y - 0.05) * em, h = Math.max(8, Math.min(em * (0.5 + hash(i, view.idx + 3) * 0.75), H - y - 14)), pad = em * 0.08;
-      mark.remove();
-      Object.assign(d.style, { left: px(b.l + pad + (b.w - pad * 2) * foot.x), top: px(y), height: px(h), fontSize: px(em) });
-      d.style.setProperty('--a', `var(--k${near(b.l + b.w * foot.x, y)})`);
-      d.append(el('i'));
-      stage.append(d);
-      drips.push({ d, t: toks[i], h });
-    }
-    if (!fx) return;
-    if (was?.node) {   // the last line mists over
-      const old = hide(was.node);
-      old.className = 'line coldwindow cw-gone';
-      cur.before(old);   // under the new words, never over them
-      timeline.add(old, [{ opacity: 0.45 }, { opacity: 0 }], { duration: fx.ms(340), easing: 'ease-out' }, fx.start);
-    }
-    timeline.add(breath, [{ opacity: 0, transform: 'scale(0.72)' }, { opacity: 1, transform: 'none' }], { duration: fx.ms(700), easing: 'ease-out' }, fx.start);
-    // Each word is uncovered from its first letter on: its box slides in as what is in it slides back.
-    toks.forEach((t, i) => {
-      const inner = el('span', 'cw-in'), w = (at[i].w + em * 0.3) * (rtl ? -1 : 1), o = { delay: t.at, duration: clamped(t, 90 + t.n * 45), easing: 'cubic-bezier(0.35, 0.1, 0.5, 1)' };
-      inner.append(...t.el.childNodes);
-      t.el.append(inner);
-      timeline.add(t.el, [{ transform: `translateX(${px(-w)})` }, { transform: 'none' }], o, fx.start);
-      timeline.add(inner, [{ transform: `translateX(${px(w)})` }, { transform: 'none' }], o, fx.start);
-    });
-    drips.forEach(({ d, t, h }, k) => {
-      const at0 = Math.min(t.at + 420 + k * 130, fx.dur * 0.8);
-      timeline.add(d.firstChild, [{ transform: `translateY(${px(-h - em * 0.1)})` }, { transform: `translateY(${px(-h * 0.45)})`, offset: 0.35, easing: 'ease-in-out' }, { transform: 'none' }], { delay: at0, duration: Math.max(1, Math.min(1500, fx.dur - at0)), easing: 'ease-in' }, fx.start);
-    });
-  }
-
   /* ---------- Autofocus ---------- */
   const NEAR = [1, 0.7, 0.86, 0.62], ACROSS = [0.08, 0.92, 0.3, 0.8];   // how large each phrase is and where it stands, as a share of the free width
   function buildFocus4(view) {
@@ -597,10 +524,10 @@
     });
   }
 
-  window.spKit.fourth = { SIGNS, LIGHTS, ARROW, GLASS: GLASS.d, PLAY, strokes, footOf };   // for the lyric cards (share.js)
+  window.spKit.fourth = { SIGNS, ARROW, GLASS: GLASS.d, PLAY, strokes };   // for the lyric cards (share.js)
   Object.assign(LAYOUTS, {
     lockscreen: buildLock, voicenote: buildVoice, suggested: buildSuggested, cursors: buildCursors, capsules: buildCapsules,
-    coldwindow: buildWindow4, autofocus: buildFocus4, gallery: buildGallery, shopsigns: buildSigns,
+    autofocus: buildFocus4, gallery: buildGallery, shopsigns: buildSigns,
   });
   // The panel's tiles are made before this file runs: the pictures in Lock screen's, Capsules' and Suggested's previews.
   const art = (kind, fn) => document.querySelectorAll(`[data-pick-style="${kind}"] .c`).forEach(fn);

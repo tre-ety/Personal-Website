@@ -148,17 +148,19 @@
      three lasts the whole line, holding still before and after its moment, because every start and end of an animation is
      work for the main thread and a line has some hundred of them. */
   function hazy(u, f, delay, T, fx) {
-    const lit = el('span', 'sp-lit', u.textContent), soft = el('span', 'sp-soft', u.textContent), end = Math.max(delay + T, fx.dur);
-    const run = (e, frames) => track(e, [{ ...frames[0], at: 0, easing: 'linear' }, ...frames, { ...frames[frames.length - 1], at: end }], fx.start);
+    const lit = el('span', 'sp-lit'), soft = el('span', 'sp-soft'), rest = f[2].opacity, off = f.slice(3).map(({ at, opacity }) => ({ at, opacity }));   // off: dropping out
+    const run = (e, frames) => track(e, [{ ...frames[0], at: 0, easing: 'linear' }, ...frames, { ...frames[frames.length - 1], at: Math.max(frames[frames.length - 1].at, fx.dur) }], fx.start);
+    lit.append(...u.childNodes);   // a letter, or a small picture
+    soft.append(...[...lit.childNodes].map((c) => c.cloneNode(true)));
     u.replaceChildren(lit, soft);
     run(u, f.map(({ opacity, ...k }) => k));
-    run(lit, [{ at: delay, opacity: 0 }, { at: delay + T * 0.05, opacity: 0.12 }, { at: delay + T * 0.17, opacity: 0.85 }, { at: delay + T * 0.3, opacity: f[f.length - 1].opacity }]);
+    run(lit, [{ at: delay, opacity: 0 }, { at: delay + T * 0.05, opacity: 0.12 }, { at: delay + T * 0.17, opacity: 0.85 }, { at: delay + T * 0.3, opacity: rest }, ...off]);
     run(soft, [{ at: delay, opacity: 0 }, { at: delay + T * 0.08, opacity: 0.6 }, { at: delay + T * 0.26, opacity: 0 }]);
   }
   /* A word landing: letter by letter, each from low, blurred and unseen to sharp (about a quarter of a second) and then
      slowly up into place, so a long word droops to the right and straightens. `rest` is how bright it stays. */
   function landWord(t, fx, end, rest = 1, exit = null, haze = false) {   // exit: ms at which each letter starts to drop out, and how long that takes
-    const step = Math.min(38, ((t.next - t.at) * 0.7) / t.units.length);
+    const { step, landed } = landing(t);
     t.units.forEach((u, i) => {
       const delay = Math.min(t.at + i * step, end - 60), T = clampN(end - delay, 60, 860), soft = 'cubic-bezier(0.3, 0.6, 0.4, 1)';
       const f = [
@@ -174,7 +176,16 @@
       track(u, f, fx.start);
       timeline.add(u, BLUR, { delay, duration: T * 0.3, easing: soft }, fx.start);
     });
-    t.landed = t.at + t.units.length * step + 260;
+    t.landed = landed;
+  }
+  function landing(t) {   // from its letters and picture alone, so a word that has not been drawn has one too
+    const units = (JOINED.test(t.text) ? 1 : t.n) + (t.pic ? 1 : 0), step = Math.min(38, ((t.next - t.at) * 0.7) / units);
+    return { step, landed: t.at + units * step + 260 };
+  }
+  // Letters dropping out in no order: each call gives the next letter's moment, between `at` and `at` + `out`.
+  function scatter(at, out) {
+    let n = 0;
+    return Object.assign(() => at + (((n++ * 7919 + 13) % 97) / 97) * out * 0.55, { ms: Math.max(1, out * 0.4), end: at + out });
   }
 
   /* ---------- Shared layout ---------- */
@@ -227,33 +238,74 @@
 
   /* ---------- Afterglow ---------- */
   const RISEN = 0.87;   // the size of a phrase once it has moved up
-  function phrases(view, i, pictures) {
+  const DROP = 260;   // ms, at most, for the letters of a phrase of Sleeve to drop out
+  const LINGER = 500;   // ms the last phrase stays into a break
+  function phrases(view, i, pictures, mix) {
     const toks = wordsOf(view, i);
     if (!toks.length) return [];
-    if (pictures) toks.forEach((t) => { t.pic = pictureFor(t.text, false); });
+    if (mix) allPictures(toks); else if (pictures) toks.forEach((t) => { t.pic = pictureFor(t.text, false); });
     const D = toks[toks.length - 1].at + 1;
     const out = split(toks, { target: 11, max: 17, most: 3, runs: Math.max(1, Math.floor(D / 420) + 1) });
-    // one picture a phrase, on its last word that has one
-    out.forEach((p) => { const last = p.filter((t) => t.pic).pop(); p.forEach((t) => { if (t !== last) t.pic = null; }); });
+    // one picture a phrase, on its last word that has one (rather a thing than one of Rebus's extras)
+    out.forEach((p) => { const own = p.filter((t) => t.pic), last = own.filter((t) => !t.pic.extra).pop() || own.pop(); p.forEach((t) => { if (t !== last) t.pic = null; }); });
     return out;
+  }
+  /* When each phrase of a line goes up, and for how long: just after its last word starts to land, or (a long wait for the
+     next phrase) just before that one comes. next: when that is; null at the end of the song. */
+  function rises(list, gone, dur) {
+    return list.map((toks, k) => {
+      const last = toks[toks.length - 1].at, next = k + 1 < list.length ? list[k + 1][0].at : gone, wait = (next ?? dur) - last;
+      const at = last + Math.max(Math.min(220, wait * 0.42), wait - 520);
+      return { at, ms: clampN((next ?? dur) - at - 20, 40, 420), next };
+    });
+  }
+  // Sleeve: when the phrase above goes, a little before phrase k comes up into its place.
+  const parting = (list, up, k) => up[k].at - Math.min(150, (up[k].at - list[k][0].at) * 0.7);
+  /* Sleeve: the word of a line to select, of those that stay long enough to be selected and then seen so. after: when the
+     line's last phrase goes, in the next line. */
+  function chosen(list, up, after) {
+    if (list.flat().length < 2) return null;
+    list.forEach((toks, k) => {
+      const till = !up[k + 1] ? after : up[k + 1].next === null ? Infinity : parting(list, up, k + 1);
+      toks.forEach((t) => { t.room = till - landing(t).landed > 340 + sweepMs(t); });
+    });
+    return keyWord(list.flat());
   }
   function buildAfterglow(view) {
     if (!moving(view)) { still(view, 'afterglow', false); return; }
     const box = stageBox(view, 'afterglow'), g = room();
     phraseFlow(view, box, { ...g, mid: g.H * 0.5 });
   }
-  /* The movement itself, also Sleeve's (special2.js). box: the element the line's phrases are drawn in. g: its top and
+  /* The movement itself, also half of Sleeve's (special2.js). box: the element the line's phrases are drawn in. g: its top and
      bottom, the middle the two places stand round, and `base`, the size of the letters, all in px from the box's top.
      pictures: small pictures beside a few nouns. dim: how faint a phrase gets before it leaves. rest: how bright a landed
-     letter stays. */
-  function phraseFlow(view, box, g, { pictures = true, dim = 0.62, rest = 0.9, haze = false } = {}) {
+     letter stays. mix: with Rebus's ways: its larger set of pictures, one word of the line selected, a phrase written from the
+     middle sliding along to make room for its next word, and its letters dropping out in no order instead of blurring away.
+     It blurs without the filter: see hazy(). */
+  function phraseFlow(view, box, g, { pictures = true, dim = 0.62, rest = 0.9, mix = false } = {}) {
     const { lines, idx } = view;
     const dur = lineWindow(lines, idx).dur, fx = { start: lines[idx].t, dur }, gone = untilNext(lines, idx);
-    const list = text(view) ? phrases(view, idx, pictures) : [[{ text: '♪', at: 0, next: 400, n: 1 }]];
+    const list = text(view) ? phrases(view, idx, pictures, mix) : [[{ text: '♪', at: 0, next: 400, n: 1 }]], ups = rises(list, gone, dur);
     // what is left of the line before, unless Medley drew that one in another style
-    const old = idx > 0 && lines[idx - 1].text && (window.medleyAt?.(idx - 1) || shownStyle()) === shownStyle() ? phrases(view, idx - 1, pictures).pop() : null;
-    const put = (toks, host) => { const p = el('div', 'sp-p'); p.dir = 'auto'; writeWords(p, toks); host.append(p); return p; };
+    const same = (i) => (window.medleyAt?.(i) || shownStyle()) === shownStyle();
+    const past = idx > 0 && lines[idx - 1].text && same(idx - 1) ? phrases(view, idx - 1, pictures, mix) : [];
+    let picked = null;   // the word to select
+    if (mix && text(view)) {   // a word of the last phrase may have to be selected after the next line has begun, up in the upper place
+      const nl = gone !== null && same(idx + 1) ? phrases(view, idx + 1, false, true) : null;
+      const after = gone === null ? Infinity : gone + (!nl ? 0 : nl.length ? parting(nl, rises(nl, untilNext(lines, idx + 1), lineWindow(lines, idx + 1).dur), 0) : LINGER);
+      picked = chosen(list, ups, after);
+    }
+    const old = past[past.length - 1], marked = new Map();   // marked: each phrase's selected word, as drawn
+    const put = (toks, host) => {
+      const p = el('div', 'sp-p'), inner = mix ? el('span', 'sp-ri') : p;   // the part that slides
+      p.dir = inner.dir = 'auto';
+      writeWords(inner, toks);
+      if (mix) p.append(inner);
+      host.append(p);
+      return p;
+    };
     const els = list.map((toks) => put(toks, box));
+    if (picked) marked.set(els[list.findIndex((toks) => toks.includes(picked))], { ...select(picked), t: picked, start: fx.start });   // before its letters are split into their copies
     let up = null;
     if (old) {   // the end of the line before, still in the upper place; a tap on it goes back to that line
       const holder = el('div', 'line sp-box sp-old');
@@ -263,6 +315,10 @@
       if (MARKS.test(lines[idx - 1].text)) holder.classList.add('marks');
       stage.prepend(holder);
       up = put(old, holder);
+      if (mix) {   // selected already, or about to be, if its word was
+        const from = lines[idx - 1].t, till = lines[idx].t - from, t = chosen(past, rises(past, untilNext(lines, idx - 1), lineWindow(lines, idx - 1).dur), till + (text(view) ? parting(list, ups, 0) : LINGER));
+        if (old.includes(t)) marked.set(up, { ...select(t), t, start: from });
+      }
     }
     // Two places, the same for every phrase: the lower one grows downwards and the upper one upwards, so nothing jumps
     // when a phrase needs two rows.
@@ -279,24 +335,35 @@
       fillFit(p, p.clientWidth, Math.min(row * 1.9, (low - g.top) / RISEN), g.base * 0.86);
     });
     const tall = new Map(all.map((p) => [p, p.offsetHeight]));   // in px: a share of its own height would move on the main thread
-    const ghosts = haze ? new Map(all.map((p) => [p, p.cloneNode(true)])) : null;   // out-of-focus copies, for the way out
+    marked.forEach((m) => { m.w = selWidth(m); });   // measured together with the rest, before anything moves
+    // As in Rebus: how far a phrase is shifted while only its first words show. Only where it is written from the middle.
+    const shift = mix && getComputedStyle(els[0]).textAlign === 'center' ? els.map((p, i) => (p.classList.contains('wrap') ? null : shifts(p.firstChild, list[i]))) : [];
     const raised = (p, extra, k) => `translateY(${(-tall.get(p) - gap - extra).toFixed(1)}px) scale(${k})`;
     // What happens to each phrase after its words have landed: up, slowly dimmer, then out. `since`: when it is up.
     const life = new Map(all.map((p) => [p, []])), add = (p, ...f) => life.get(p).push(...f);
     const leave = (p, at, ms) => {
-      const end = at + Math.max(1, ms), extra = clampN(low - gap - tall.get(p) * RISEN - g.top, 0, g.base * 0.5), off = raised(p, extra, RISEN * 0.96);   // never into the clock
-      add(p, { at, opacity: dim, transform: raised(p, 0, RISEN), easing: 'ease-in' }, { at: end, opacity: 0, transform: off });
-      if (!haze) { timeline.add(p, [{ filter: 'blur(0)' }, { filter: 'blur(0.16em)' }], { delay: at, duration: Math.max(1, ms), easing: 'ease-in' }, fx.start); return; }
-      const soft = ghosts.get(p), up = raised(p, 0, RISEN), part = raised(p, extra * 0.45, RISEN * (1 - 0.04 * 0.45));   // where an 'ease-in' has got to by then
-      soft.classList.add('sp-soft');
-      p.after(soft);
-      track(soft, [{ at: 0, opacity: 0, transform: up }, { at, opacity: 0, transform: up }, { at: at + (end - at) * 0.65, opacity: 0.4 * dim, transform: part }, { at: end, opacity: 0, transform: off }], fx.start);   // gone with the letters, so none of it is behind the phrase that takes their place
+      if (mix) {   // the letters of this line's own phrases have it in their landing; the last line's are still to be told
+        const out = Math.min(ms, DROP), sel = marked.get(p), t = raised(p, 0, RISEN);
+        add(p, { at, opacity: dim, transform: t }, { at: at + out, opacity: dim, transform: t }, { at: at + out + 1, opacity: 0, transform: t });
+        if (sel) timeline.add(sel.mask, [{ opacity: 1 }, { opacity: 0 }], { delay: at, duration: Math.min(90, out), fill: 'forwards' }, fx.start);
+        if (p !== up) return;
+        const go = scatter(at, out);
+        for (const u of old.flatMap((w) => w.units)) {
+          const x = go(), on = { opacity: 1, transform: 'translateY(0)' }, off = { opacity: 0, transform: 'translateY(-0.12em)' };
+          track(u, [{ at: 0, ...on }, { at: x, ...on }, { at: x + go.ms, ...off }, { at: Math.max(dur, x + go.ms), ...off }], fx.start);
+        }
+        return;
+      }
+      const end = at + Math.max(1, ms), extra = clampN(low - gap - tall.get(p) * RISEN - g.top, 0, g.base * 0.5);   // never into the clock
+      add(p, { at, opacity: dim, transform: raised(p, 0, RISEN), easing: 'ease-in' }, { at: end, opacity: 0, transform: raised(p, extra, RISEN * 0.96) });
+      timeline.add(p, [{ filter: 'blur(0)' }, { filter: 'blur(0.16em)' }], { delay: at, duration: Math.max(1, ms), easing: 'ease-in' }, fx.start);
     };
     const play = () => life.forEach((f, p) => { if (f.length > 1) track(p, f, fx.start); });
     if (up) { up.style.transform = raised(up, 0, RISEN); add(up, { at: 0, opacity: 1, transform: raised(up, 0, RISEN) }); }
 
+    marked.forEach((m) => sweep(m, m.t, m));
     if (!text(view)) {   // a break: the last phrase fades, a quiet note takes its place until the next line
-      if (up) leave(up, 500, 700);
+      if (up) leave(up, LINGER, 700);
       play();
       const d = gone ?? dur, inMs = Math.min(600, d * 0.4), at = Math.min(700, d * 0.3);
       timeline.add(els[0], [{ opacity: 0 }, { opacity: 1 }], { delay: at, duration: inMs }, fx.start);
@@ -305,12 +372,11 @@
     }
     let above = up, since = 0;
     list.forEach((toks, k) => {
-      const last = toks[toks.length - 1].at, next = k + 1 < list.length ? list[k + 1][0].at : gone;
-      // Up just after its last word starts to land, or (a long wait for the next phrase) just before that one comes.
-      const wait = (next ?? dur) - last;
-      const at = last + Math.max(Math.min(220, wait * 0.42), wait - 520), ms = clampN((next ?? dur) - at - 20, 40, 420);
-      toks.forEach((t) => landWord(t, fx, Math.max(t.at + 60, Math.min(next ?? dur, dur)), rest, null, haze));
-      if (above && next !== null) leave(above, at, Math.min(ms, 320));
+      const { at, ms, next } = ups[k], end = Math.min(next ?? dur, dur), then = ups[k + 1];
+      const exit = mix && then && then.next !== null ? scatter(parting(list, ups, k + 1), Math.min(then.ms + 100, DROP)) : null;
+      toks.forEach((t) => landWord(t, fx, Math.max(t.at + 60, end), rest, exit, mix));
+      if (shift[k]) glide(els[k].firstChild, toks, shift[k], end, fx);
+      if (above && next !== null) leave(above, mix ? parting(list, ups, k) : at, mix ? ms + 100 : Math.min(ms, 320));
       else if (above) add(above, { at: Math.min(dur, since + 1200), opacity: dim, transform: raised(above, 0, RISEN) });
       if (next === null) return;   // the end of the song: the last phrase stays
       add(els[k], { at, opacity: 1, transform: 'translateY(0) scale(1)', easing: 'cubic-bezier(0.3, 0, 0.15, 1)' }, { at: at + ms, opacity: 1, transform: raised(els[k], 0, RISEN) });
@@ -326,13 +392,42 @@
   }
 
   /* ---------- Rebus ---------- */
-  function buildRebus(view) {
+  // Also Sleeve's, by way of phraseFlow: the pictures, the word to select, the sliding rows and the selection's sweep.
+  function allPictures(toks) {
+    let you = -9;   // "you" is in nearly every line: at most one little person in six words
+    toks.forEach((t, i) => { t.pic = pictureFor(t.text, true); if (t.pic?.id === 'user') { if (i - you < 6) t.pic = null; else you = i; } });
+  }
+  function keyWord(words) {   // the word to select: a thing with a picture, then any with a picture, then the longest
     const worth = (t) => (t.pic ? (t.pic.extra ? 4 : 7) : 0) + t.n;
-    const key = (words) => {   // the word to select: a thing with a picture, then any with a picture, then the longest
-      const fit = words.filter((t) => !t.back && t.n > 2 && t.n < 14 && !WEAK.has(bare(t.text)) && /\p{L}/u.test(t.text) && t.room !== false);
-      return fit.sort((a, b) => worth(b) - worth(a))[0] || null;
-    };
-    if (!moving(view)) { still(view, 'rebus', true, (words) => { const t = words.length > 1 && key(words); if (t) select(t); }); return; }
+    const fit = words.filter((t) => !t.back && t.n > 2 && t.n < 14 && !WEAK.has(bare(t.text)) && /\p{L}/u.test(t.text) && t.room !== false);
+    return fit.sort((a, b) => worth(b) - worth(a))[0] || null;
+  }
+  /* How far a row is shifted while only its first words show, so what shows is centred. Measured before anything moves. */
+  function shifts(row, toks) {
+    if (getComputedStyle(row).direction === 'rtl') return null;
+    const b = row.getBoundingClientRect();
+    return toks.map((t) => (b.right - t.word.getBoundingClientRect().right) / 2);
+  }
+  function glide(row, toks, x, end, fx) {   // along, as each word comes
+    if (toks.length < 2) return;
+    const from = toks[0].at, to = Math.min(toks[toks.length - 1].at + 260, end), T = Math.max(1, to - from), f = [];
+    toks.forEach((t, j) => {
+      if (j) f.push({ transform: `translateX(${x[j - 1].toFixed(1)}px)`, offset: clampN((t.at - from) / T, 0, 1), easing: EASE });
+      const till = Math.min(t.at + 260, j + 1 < toks.length ? toks[j + 1].at : to);
+      f.push({ transform: `translateX(${x[j].toFixed(1)}px)`, offset: clampN((till - from) / T, 0, 1) });
+    });
+    f[0].offset = 0; f[f.length - 1].offset = 1;
+    for (let j = 1; j < f.length; j++) f[j].offset = Math.max(f[j].offset, f[j - 1].offset);
+    timeline.add(row, f, { delay: from, duration: T }, fx.start);
+  }
+  const sweepMs = (t) => clampN(t.n * 42, 160, 380), selWidth = (sel) => Math.ceil(sel.mask.offsetWidth * 1.01);
+  function sweep(sel, t, fx) {   // the selection uncovered from the right, once the word has landed
+    const at = landing(t).landed + 90, ms = sweepMs(t), w = sel.w || selWidth(sel);
+    timeline.add(sel.mask, [{ transform: `translateX(${w}px)` }, { transform: 'none' }], { delay: at, duration: ms, easing: 'cubic-bezier(0.4, 0, 0.4, 1)' }, fx.start);
+    timeline.add(sel.inner, [{ transform: `translateX(${-w}px)` }, { transform: 'none' }], { delay: at, duration: ms, easing: 'cubic-bezier(0.4, 0, 0.4, 1)' }, fx.start);
+  }
+  function buildRebus(view) {
+    if (!moving(view)) { still(view, 'rebus', true, (words) => { const t = words.length > 1 && keyWord(words); if (t) select(t); }); return; }
     const box = stageBox(view, 'rebus'), { lines, idx } = view, g = room();
     const fx = { start: lines[idx].t }, dur = lineWindow(lines, idx).dur, gone = untilNext(lines, idx);
     if (!text(view)) {
@@ -342,8 +437,7 @@
       return;
     }
     const toks = wordsOf(view, idx);
-    let you = -9;   // "you" is in nearly every line: at most one little person in six words
-    toks.forEach((t, i) => { t.pic = pictureFor(t.text, true); if (t.pic?.id === 'user') { if (i - you < 6) t.pic = null; else you = i; } });
+    allPictures(toks);
     const tall = isPortrait();
     const rows = split(toks, { target: tall ? 13 : 19, max: tall ? 18 : 27, most: tall ? 4 : 6, runs: Math.max(1, Math.floor(toks[toks.length - 1].at / 380) + 1) });
     const screens = [];
@@ -362,42 +456,21 @@
       const px = Math.max(g.base / Math.max(over, high) * 0.985, g.base * 0.5);
       for (const s of screens) { s.el.style.fontSize = px + 'px'; if (px * over > g.base) s.el.classList.add('wrap'); }   // one very long word
     }
-    // How far each row is shifted while only its first words show, so what shows is centred. Measured before anything moves.
-    for (const s of screens) s.shift = s.lines.map((r, i) => {
-      if (getComputedStyle(r).direction === 'rtl' || s.el.classList.contains('wrap')) return null;
-      const b = r.getBoundingClientRect();
-      return s.rows[i].map((t) => (b.right - t.word.getBoundingClientRect().right) / 2);
-    });
+    for (const s of screens) s.shift = s.lines.map((r, i) => (s.el.classList.contains('wrap') ? null : shifts(r, s.rows[i])));
     screens.forEach((s, k) => {
       const next = k + 1 < screens.length ? screens[k + 1].rows[0][0].at : gone;
       const words = s.rows.flat(), last = words[words.length - 1].at, end = next ?? dur;
       const out = next === null ? 0 : Math.min(210, (end - last) * 0.3);
-      let n = 0;   // the letters drop out at the end, in no order
-      const exit = out ? Object.assign(() => end - out + (((n++ * 7919 + 13) % 97) / 97) * out * 0.55, { ms: Math.max(1, out * 0.4), end }) : null;
+      const exit = out ? scatter(end - out, out) : null;   // at the end
       words.forEach((t) => landWord(t, fx, Math.max(t.at + 60, Math.min(end - out, dur)), 1, exit));
-      s.rows.forEach((row, i) => {
-        const x = s.shift[i];
-        if (!x || row.length < 2) return;
-        const from = row[0].at, to = Math.min(row[row.length - 1].at + 260, end), T = Math.max(1, to - from), f = [];
-        row.forEach((t, j) => {
-          if (j) f.push({ transform: `translateX(${x[j - 1].toFixed(1)}px)`, offset: clampN((t.at - from) / T, 0, 1), easing: EASE });
-          const till = Math.min(t.at + 260, j + 1 < row.length ? row[j + 1].at : to);
-          f.push({ transform: `translateX(${x[j].toFixed(1)}px)`, offset: clampN((till - from) / T, 0, 1) });
-        });
-        f[0].offset = 0; f[f.length - 1].offset = 1;
-        for (let j = 1; j < f.length; j++) f[j].offset = Math.max(f[j].offset, f[j - 1].offset);
-        timeline.add(s.lines[i], f, { delay: from, duration: T }, fx.start);
-      });
+      s.rows.forEach((row, i) => { if (s.shift[i]) glide(s.lines[i], row, s.shift[i], end, fx); });
       words.forEach((t) => { t.room = end - out - t.landed > 420; });
       s.end = end - out;
     });
-    const t = toks.length > 1 && key(toks);
+    const t = toks.length > 1 && keyWord(toks);
     if (!t) return;
     const s = screens.find((q) => q.rows.flat().includes(t)), sel = select(t);
-    const at = t.landed + 90, ms = clampN(t.n * 42, 160, 380);
-    const w = Math.ceil(sel.mask.offsetWidth * 1.01);
-    timeline.add(sel.mask, [{ transform: `translateX(${w}px)` }, { transform: 'none' }], { delay: at, duration: ms, easing: 'cubic-bezier(0.4, 0, 0.4, 1)' }, fx.start);
-    timeline.add(sel.inner, [{ transform: `translateX(${-w}px)` }, { transform: 'none' }], { delay: at, duration: ms, easing: 'cubic-bezier(0.4, 0, 0.4, 1)' }, fx.start);
+    sweep(sel, t, fx);
     if (s.end < (gone ?? Infinity) || gone) timeline.add(sel.mask, [{ opacity: 1 }, { opacity: 0 }], { delay: s.end, duration: 90, fill: 'forwards' }, fx.start);
   }
   /* A word as selected text: the same letters, dark, on a box of the word's colour, uncovered from the right. */
@@ -604,8 +677,9 @@
   }
   renderHooks.push(tick);
 
-  window.wordIcon = (id) => icon(id);   // Rebus's preview in the Style panel; the panel's first tiles are made before this file runs
+  window.wordIcon = (id) => icon(id);   // Rebus's and Sleeve's previews in the Style panel; the panel's first tiles are made before this file runs
   document.querySelectorAll('[data-pick-style="rebus"] .c').forEach((c) => { if (!c.querySelector('svg')) c.lastElementChild?.before(icon('cloud')); });
+  document.querySelectorAll('[data-pick-style="sleeve"] .c').forEach((c) => { if (!c.querySelector('svg')) c.firstElementChild?.before(icon('music-notes')); });
 
   window.spKit = { el, svgEl, wordsOf, track, clampN, moving, JOINED, split, pictureFor, icon, phraseFlow };   // for special2.js and special4.js
 

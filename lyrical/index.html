@@ -281,6 +281,7 @@
   [data-style="cover"], [data-style="sleeve"] {
     --bg: #121212; --fg: #FFFFFF; --cur: #FFFFFF;
     --ctx: rgba(255, 255, 255, 0.52); --ctx-far: rgba(255, 255, 255, 0.42);
+    --ico: color-mix(in oklab, var(--cur) 74%, var(--bg));   /* Sleeve's small pictures, as Rebus's */
   }
   [data-style="haze"] {
     /* a still wash of two soft colours; lyrics are fitted against the lightest part of it */
@@ -923,7 +924,7 @@
   /* Sleeve (25 Dec): the same phrases where Cover has its lyrics; special2.js sets the box, these the side they stand on */
   #stage[data-layout="cover"] .sp-p { left: 0; right: 0; }
   html:not(.screen-portrait) #stage[data-layout="cover"][data-art="yes"] .sp-p { text-align: left; transform-origin: 0 100%; }
-  .sp-p.wrap, .sp-s.wrap .sp-ri { white-space: normal; text-wrap: balance; }
+  .sp-p.wrap, :is(.sp-p, .sp-s).wrap .sp-ri { white-space: normal; text-wrap: balance; }
   .sp-box.marks .sp-p { line-height: max(1.14, var(--line-leading), var(--marks-need, 0)); }
   .sp-w { position: relative; white-space: nowrap; }
   .sp-t { position: relative; display: inline-block; }
@@ -931,7 +932,9 @@
   .sp-l, .sp-c { display: inline-block; white-space: pre; }
   .sp-soft { color: transparent; text-shadow: 0 0 0.16em var(--cur); }   /* Sleeve's letters, out of focus */
   .sp-l > .sp-soft { position: absolute; left: 0; top: 0; }
-  .sp-l:has(> .sp-soft) { position: relative; }
+  .sp-l:has(> .sp-soft), .sp-ico:has(> .sp-soft) { position: relative; }
+  .sp-ico > span { display: block; width: 100%; height: 100%; }
+  .sp-ico > .sp-soft { position: absolute; left: 0; top: 0; filter: blur(0.12em); }   /* a still blur: only how much of it shows changes */
   .sp-ico { display: inline-block; width: 0.94em; height: 0.94em; margin-inline-end: 0.12em; vertical-align: -0.13em; fill: var(--ico); }
   .sp-ico svg, .tx-in svg { display: block; width: 100%; height: 100%; }
   .sp-flash { position: absolute; left: 0; top: 0.16em; margin: 0; fill: var(--cur); }
@@ -1685,6 +1688,8 @@
   .tile-art:is([data-layout="cover"], [data-layout="sleeve"]) .c { font-size: calc(13px * var(--font-fit)); white-space: normal; }
   .tile-art:is([data-layout="cover"], [data-layout="sleeve"]) .n { font-size: calc(9px * var(--font-fit)); }
   .tile-art[data-layout="sleeve"] .p { display: block; color: var(--cur); -webkit-text-fill-color: var(--cur); opacity: 0.6; font-size: calc(10px * var(--font-fit)); }   /* the phrase that has risen */
+  .tile-art[data-layout="sleeve"] .p .m { background: var(--cur); color: var(--bg); -webkit-text-fill-color: var(--bg); padding: 0 1.5px; }
+  .tile-art[data-layout="sleeve"] .sp-ico { width: 11px; height: 11px; vertical-align: -1px; margin: 0 2px 0 0; }
   .tile-art[data-layout="sleeve"] .n { display: none; }
   .tile-art[data-layout="sleeve"] .c { overflow: visible; }
   .tile-art[data-layout="sleeve"] .w:last-child { display: inline-block; filter: blur(1px); opacity: 0.75; translate: 0 2px; }
@@ -2148,7 +2153,7 @@
   #btnFs[hidden] { display: none; }
   @media (prefers-reduced-motion: reduce) { #btnFs { transition: none; } }
 </style>
-<link rel="stylesheet" href="/lyrical/special4.css?v=1">
+<link rel="stylesheet" href="/lyrical/special4.css?v=2">
 </head>
 <body>
 <noscript><p style="padding:6vw;font-size:20px">This lyrics screen needs JavaScript: it asks Spotify what is playing and fetches the words.</p></noscript>
@@ -2361,19 +2366,19 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=47"></script>
+<script src="/lyrical/lyrical.js?v=48"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
-<script src="/lyrical/special.js?v=8"></script>
-<script src="/lyrical/special2.js?v=6"></script>
+<script src="/lyrical/special.js?v=9"></script>
+<script src="/lyrical/special2.js?v=7"></script>
 <script src="/lyrical/special3.js?v=3"></script>
-<script src="/lyrical/special4.js?v=1"></script>
+<script src="/lyrical/special4.js?v=2"></script>
 <script src="/lyrical/medley.js?v=1"></script>
 <script src="/lyrical/clock.js?v=6"></script>
-<script src="/lyrical/foundations.js?v=19"></script>
+<script src="/lyrical/foundations.js?v=20"></script>
 <script src="/lyrical/translate.js?v=5"></script>
 <script src="/lyrical/specks.js?v=3"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=13"></script>
+<script src="/lyrical/share.js?v=14"></script>
 <script src="/lyrical/playback.js?v=6"></script>
 <script src="/lyrical/explore.js?v=6"></script>
 <script src="/lyrical/looks.js?v=5"></script>
