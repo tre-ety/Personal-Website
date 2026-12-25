@@ -255,7 +255,7 @@ function lbReadFile(file) {
     const keys = Object.keys(s).filter((k) => BACKUP_KEYS.includes(k) && typeof s[k] === 'string' && s[k].length < 1000000);
     if (!keys.length) { note.textContent = 'That file has no Lyrical settings in it.'; return; }
     lib.pendingImport = Object.fromEntries(keys.map((k) => [k, s[k]]));
-    note.textContent = `Load ${keys.length} settings from this file? They replace the ones on this device, and Lyrical restarts.`;
+    note.textContent = `Load ${keys.length} settings from this file? They replace the ones on this device, except favourites, which are added to yours, and Lyrical restarts.`;
     $('lbLoadYes').hidden = $('lbLoadNo').hidden = false;
     $('lbLoadYes').focus();
   }, () => { note.textContent = 'Couldn’t read that file.'; });
@@ -264,6 +264,7 @@ function lbImport() {
   const s = lib.pendingImport;
   if (!s) return;
   for (const [k, v] of Object.entries(s)) store.set(k, v);
+  window.favsLoaded?.();   // account.js: the file's favourites join the account's, and never take one away
   $('lbBackupNote').textContent = 'Loaded. Restarting…';
   setTimeout(() => location.reload(), 600);
 }

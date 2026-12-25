@@ -173,6 +173,7 @@
     if (!t || typeof t.refresh !== 'string' || typeof t.access !== 'string' || !t.refresh || t.refresh.length > 2000) throw new Error('no sign-in');
     if (typeof p.clientId === 'string' && /^[0-9a-f]{32}$/i.test(p.clientId) && p.clientId !== DEFAULT_CLIENT_ID) store.set(KEY.clientId, p.clientId);
     if (p.settings && typeof p.settings === 'object') {
+      window.favsNewOwner?.();
       for (const [k, v] of Object.entries(p.settings)) {
         if (BACKUP_KEYS.includes(k) && !NOT_SENT.has(k) && typeof v === 'string' && v.length < 1000000) store.set(k, v);
       }

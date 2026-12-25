@@ -351,6 +351,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 14, date: '25 December 2026, late', items: [
+    { title: 'Favourites go with your Spotify account', text: 'Starred styles and fonts are now saved to the account you sign in with, so they are there on every device, and anyone else who signs in has their own. The ones you had on each device are put together.', go: 'settings', sec: 'acTitle' },
+  ] },
   { v: 13, date: '25 December 2026, night', items: [
     { title: 'Nine new Special styles', text: 'Lock screen drops each line in as a notification. Voice note plays it as a message. Suggested types it into a search box. Cursors picks out each word with the artist’s arrow. Capsules sets pictures between the words. Cold window writes them on misted glass. Autofocus sharpens a phrase at a time. Gallery hangs the cover on a wall beside them. Shop signs lights every word as its own sign.', go: 'style', sec: 'grp-style-special' },
   ] },

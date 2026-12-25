@@ -1,5 +1,5 @@
 /* Lyrical: settings sync (20 Dec 2026, backlog H4).
-   Settings > Sync settings: off until it is switched on, on each device. Where it is on, styles, favourites, per-song
+   Settings > Sync settings: off until it is switched on, on each device. Where it is on, styles, per-song
    timings, style rules, presets, spacing, your own styles, saved lines, lyrics fixes and chosen lyrics versions stay
    the same, through the music Worker (POST music.jiomiguelong.uk/lyrical/sync, see _not-for-repo/music-worker).
    - Needs the Lyrical key on the device: the same #statskey link as listening stats. Without it the section says so.
@@ -10,7 +10,8 @@
      dim, clock, burn-in guard, battery saver, swipe, usage counts and Wrapped. Never the Spotify sign-in or the key.
    - When: 4 s after a change, on open, on coming back to Lyrical, and every 5 minutes while it shows. One request
      each time; the Worker writes only when something changed (Cloudflare's free tier allows 1,000 writes a day).
-   - Style, font, colours, timings, rules, presets, spacing, favourites, translation and saved lines change on screen
+   - Favourites are not in it since 25 Dec: they belong to the Spotify account (account.js), not to this key.
+   - Style, font, colours, timings, rules, presets, spacing, translation and saved lines change on screen
      at once; a lyrics fix for the song playing shows from the next time that song loads.
    - The TV never syncs: it takes the phone's settings while casting, as before.
 */
@@ -20,7 +21,7 @@
   const API = 'https://music.jiomiguelong.uk/lyrical/sync';
   const PRE = 'lyricsScreen.';
   const SY = { on: PRE + 'sync', meta: PRE + 'syncMeta', statsKey: PRE + 'statsKey' };
-  const NAMES = ['style', 'font', 'colourMode', 'favStyles', 'favFonts', 'trackOffsets', 'translate', 'translateTo', 'backing',
+  const NAMES = ['style', 'font', 'colourMode', 'trackOffsets', 'translate', 'translateTo', 'backing',
     'lyricsPicks', 'cardFormat', 'styleRules', 'shuffleStars', 'presets', 'spacing', 'saveTo', 'savedLines', 'edits', 'myStyles', 'myStyle'];
   const SET = new Set(NAMES);
   const PUSH_AFTER_MS = 4000, EVERY_MS = 5 * 60 * 1000, RETRY_MS = 60000, MAX_VALUE = 400 * 1024;
@@ -146,7 +147,6 @@
       const c = store.get(KEY.colours);
       if (COLOURS.includes(c)) currentColours = c;
     });
-    if (has('favStyles', 'favFonts')) step(() => { favs.style = loadFavs(KEY.favStyles, STYLES); favs.font = loadFavs(KEY.favFonts, FONTS); });
     if (has('trackOffsets')) step(() => { trackOffsets = readTrackOffsets(store.json(KEY.trackOffsets)); refreshOffset(); updateOffsetLabel(); });
     if (has('backing')) step(() => { backingSmall = store.get(PRE + 'backing') !== 'same'; });
     if (has('translateTo')) step(() => window.trToApply?.(store.get(PRE + 'translateTo')));
@@ -173,7 +173,7 @@
     document.querySelectorAll('[data-sy]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.sy === 'on') === on())));
     $('syNow').hidden = !on() || !store.get(SY.statsKey);
     if (!on()) {
-      note.textContent = 'Keeps styles, favourites, timings, rules, presets, your own styles, saved lines and lyrics fixes the same on every device where it is on. Text size, all-songs timing, dim and the clock stay per device.';
+      note.textContent = 'Keeps styles, timings, rules, presets, your own styles, saved lines and lyrics fixes the same on every device where it is on. Favourites don’t need it: they go with your Spotify account. Text size, all-songs timing, dim and the clock stay per device.';
       return;
     }
     const ago = meta.last ? Math.round((Date.now() - meta.last) / 60000) : -1;

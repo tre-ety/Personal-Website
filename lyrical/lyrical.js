@@ -159,6 +159,9 @@ function tokenSet(data, previousRefresh, previousScope) {
 }
 function saveTokens(data, previousRefresh, previousScope) {
   const tokens = tokenSet(data, previousRefresh, previousScope);
+  // Whose sign-in this is (account.js asks Spotify once). A renewed one keeps it; a new sign-in starts without it.
+  const before = previousRefresh ? store.json(KEY.tokens) : null;
+  if (before?.user) { tokens.user = before.user; tokens.name = before.name; }
   store.set(KEY.tokens, JSON.stringify(tokens));
   // On the TV: Spotify has just replaced the refresh token, so the phone's copy must be replaced too.
   if (TV) tvSend({ type: 'tokens', tokens });
@@ -4050,7 +4053,7 @@ function fontCard(key) {
   return card('pickFont', art, FONTS[key].name, 'font', key);
 }
 
-/* Favourites: two lists (styles, fonts), oldest first, saved with the other choices on this device.
+/* Favourites: two lists (styles, fonts), oldest first: those of the Spotify account signed in (account.js).
    Names that no longer exist are dropped; an unreadable value starts empty. */
 function loadFavs(key, known) {
   const v = store.json(key);
@@ -4140,6 +4143,7 @@ function toggleFav(star, fromKeyboard) {
   const at = list.indexOf(id);
   if (at >= 0) list.splice(at, 1); else list.push(id);
   store.set(kind === 'style' ? KEY.favStyles : KEY.favFonts, JSON.stringify(list));
+  window.favToggled?.(kind, id, at < 0);   // account.js: into the Spotify account's own list
   const body = document.querySelector('#styleSheet .sheet-body');
   const before = star.getBoundingClientRect().top;
   renderFavs(kind);
@@ -5597,6 +5601,7 @@ async function main() {
   setMessage('Connecting…');
   keepAwake();
   poll();
+  window.accountReady?.();   // account.js, when this sign-in took long enough for it to have loaded first
   setInterval(() => { if (!document.hidden) render(); }, 250);   // nothing to draw while the screen is off
   // A rotation fires several resize events: rebuild once per frame, not once per event.
   window.addEventListener('resize', relayout);
