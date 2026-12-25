@@ -92,7 +92,7 @@
     const h = Math.floor(min / 60), r = min % 60;
     return h + ' h' + (r ? ' ' + r + ' min' : '');
   };
-  const styleName = (k) => (k.startsWith('my:') ? k.slice(3) + ' (yours)' : STYLES[k]?.name || k);
+  const styleName = (k) => (k.startsWith('my:') ? k.slice(3) + ' (yours)' : STYLES[k]?.name || GONE_STYLES[k] || k);
   const PERIODS = [['month', 'This month'], ['last', 'Last month'], ['year', 'This year']];
   function wrDraw() {
     wrSave();

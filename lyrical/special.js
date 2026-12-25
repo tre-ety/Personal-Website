@@ -143,9 +143,21 @@
   }
   // Blur is an animation of its own, as short as it can be: Chrome works it out on the main thread, frame by frame.
   const BLUR = [{ filter: 'blur(0.14em)' }, { filter: 'none' }];
+  /* The same landing without the filter (Sleeve): a shadow of the letter, out of focus, comes first and fades as the letter
+     itself sharpens on top of it. Only opacity and position change, which Chrome does off the main thread; and each of the
+     three lasts the whole line, holding still before and after its moment, because every start and end of an animation is
+     work for the main thread and a line has some hundred of them. */
+  function hazy(u, f, delay, T, fx) {
+    const lit = el('span', 'sp-lit', u.textContent), soft = el('span', 'sp-soft', u.textContent), end = Math.max(delay + T, fx.dur);
+    const run = (e, frames) => track(e, [{ ...frames[0], at: 0, easing: 'linear' }, ...frames, { ...frames[frames.length - 1], at: end }], fx.start);
+    u.replaceChildren(lit, soft);
+    run(u, f.map(({ opacity, ...k }) => k));
+    run(lit, [{ at: delay, opacity: 0 }, { at: delay + T * 0.05, opacity: 0.12 }, { at: delay + T * 0.17, opacity: 0.85 }, { at: delay + T * 0.3, opacity: f[f.length - 1].opacity }]);
+    run(soft, [{ at: delay, opacity: 0 }, { at: delay + T * 0.08, opacity: 0.6 }, { at: delay + T * 0.26, opacity: 0 }]);
+  }
   /* A word landing: letter by letter, each from low, blurred and unseen to sharp (about a quarter of a second) and then
      slowly up into place, so a long word droops to the right and straightens. `rest` is how bright it stays. */
-  function landWord(t, fx, end, rest = 1, exit = null) {   // exit: ms at which each letter starts to drop out, and how long that takes
+  function landWord(t, fx, end, rest = 1, exit = null, haze = false) {   // exit: ms at which each letter starts to drop out, and how long that takes
     const step = Math.min(38, ((t.next - t.at) * 0.7) / t.units.length);
     t.units.forEach((u, i) => {
       const delay = Math.min(t.at + i * step, end - 60), T = clampN(end - delay, 60, 860), soft = 'cubic-bezier(0.3, 0.6, 0.4, 1)';
@@ -158,6 +170,7 @@
         const x = Math.max(exit(), delay + T);
         f.push({ at: x, opacity: rest, transform: 'translateY(0)' }, { at: Math.max(x + 1, Math.min(exit.end, x + exit.ms)), opacity: 0, transform: 'translateY(-0.12em)' });
       }
+      if (haze) { hazy(u, f, delay, T, fx); return; }
       track(u, f, fx.start);
       timeline.add(u, BLUR, { delay, duration: T * 0.3, easing: soft }, fx.start);
     });
@@ -214,10 +227,10 @@
 
   /* ---------- Afterglow ---------- */
   const RISEN = 0.87;   // the size of a phrase once it has moved up
-  function phrases(view, i) {
+  function phrases(view, i, pictures) {
     const toks = wordsOf(view, i);
     if (!toks.length) return [];
-    toks.forEach((t) => { t.pic = pictureFor(t.text, false); });
+    if (pictures) toks.forEach((t) => { t.pic = pictureFor(t.text, false); });
     const D = toks[toks.length - 1].at + 1;
     const out = split(toks, { target: 11, max: 17, most: 3, runs: Math.max(1, Math.floor(D / 420) + 1) });
     // one picture a phrase, on its last word that has one
@@ -226,15 +239,24 @@
   }
   function buildAfterglow(view) {
     if (!moving(view)) { still(view, 'afterglow', false); return; }
-    const box = stageBox(view, 'afterglow'), { lines, idx } = view, g = room();
-    const fx = { start: lines[idx].t }, dur = lineWindow(lines, idx).dur, gone = untilNext(lines, idx);
-    const list = text(view) ? phrases(view, idx) : [[{ text: '♪', at: 0, next: 400, n: 1 }]];
-    const old = idx > 0 && lines[idx - 1].text ? phrases(view, idx - 1).pop() : null;
+    const box = stageBox(view, 'afterglow'), g = room();
+    phraseFlow(view, box, { ...g, mid: g.H * 0.5 });
+  }
+  /* The movement itself, also Sleeve's (special2.js). box: the element the line's phrases are drawn in. g: its top and
+     bottom, the middle the two places stand round, and `base`, the size of the letters, all in px from the box's top.
+     pictures: small pictures beside a few nouns. dim: how faint a phrase gets before it leaves. rest: how bright a landed
+     letter stays. */
+  function phraseFlow(view, box, g, { pictures = true, dim = 0.62, rest = 0.9, haze = false } = {}) {
+    const { lines, idx } = view;
+    const dur = lineWindow(lines, idx).dur, fx = { start: lines[idx].t, dur }, gone = untilNext(lines, idx);
+    const list = text(view) ? phrases(view, idx, pictures) : [[{ text: '♪', at: 0, next: 400, n: 1 }]];
+    const old = idx > 0 && lines[idx - 1].text ? phrases(view, idx - 1, pictures).pop() : null;
     const put = (toks, host) => { const p = el('div', 'sp-p'); p.dir = 'auto'; writeWords(p, toks); host.append(p); return p; };
     const els = list.map((toks) => put(toks, box));
     let up = null;
     if (old) {   // the end of the line before, still in the upper place; a tap on it goes back to that line
       const holder = el('div', 'line sp-box sp-old');
+      holder.style.cssText = box.style.cssText;
       holder.setAttribute('aria-hidden', 'true');
       holder.dataset.full = lines[idx - 1].text;
       if (MARKS.test(lines[idx - 1].text)) holder.classList.add('marks');
@@ -244,7 +266,7 @@
     // Two places, the same for every phrase: the lower one grows downwards and the upper one upwards, so nothing jumps
     // when a phrase needs two rows.
     const gap = g.base * 0.06, row = g.base * 1.14, pair = row * (1 + RISEN) + gap;
-    const mid = clampN(g.H * 0.5, g.top + pair / 2, Math.max(g.top + pair / 2, g.bottom - pair / 2));
+    const mid = clampN(g.mid, g.top + pair / 2, Math.max(g.top + pair / 2, g.bottom - pair / 2));
     const low = mid - pair / 2 + row * RISEN + gap;
     const all = up ? [up, ...els] : els;
     all.forEach((p) => { p.style.top = low + 'px'; p.style.fontSize = g.base + 'px'; });
@@ -256,12 +278,18 @@
       fillFit(p, p.clientWidth, Math.min(row * 1.9, (low - g.top) / RISEN), g.base * 0.86);
     });
     const tall = new Map(all.map((p) => [p, p.offsetHeight]));   // in px: a share of its own height would move on the main thread
+    const ghosts = haze ? new Map(all.map((p) => [p, p.cloneNode(true)])) : null;   // out-of-focus copies, for the way out
     const raised = (p, extra, k) => `translateY(${(-tall.get(p) - gap - extra).toFixed(1)}px) scale(${k})`;
     // What happens to each phrase after its words have landed: up, slowly dimmer, then out. `since`: when it is up.
     const life = new Map(all.map((p) => [p, []])), add = (p, ...f) => life.get(p).push(...f);
     const leave = (p, at, ms) => {
-      add(p, { at, opacity: 0.62, transform: raised(p, 0, RISEN), easing: 'ease-in' }, { at: at + Math.max(1, ms), opacity: 0, transform: raised(p, clampN(low - gap - tall.get(p) * RISEN - g.top, 0, g.base * 0.5), RISEN * 0.96) });   // never into the clock
-      timeline.add(p, [{ filter: 'blur(0)' }, { filter: 'blur(0.16em)' }], { delay: at, duration: Math.max(1, ms), easing: 'ease-in' }, fx.start);
+      const end = at + Math.max(1, ms), off = raised(p, clampN(low - gap - tall.get(p) * RISEN - g.top, 0, g.base * 0.5), RISEN * 0.96);   // never into the clock
+      add(p, { at, opacity: dim, transform: raised(p, 0, RISEN), easing: 'ease-in' }, { at: end, opacity: 0, transform: off });
+      if (!haze) { timeline.add(p, [{ filter: 'blur(0)' }, { filter: 'blur(0.16em)' }], { delay: at, duration: Math.max(1, ms), easing: 'ease-in' }, fx.start); return; }
+      const soft = ghosts.get(p), up = raised(p, 0, RISEN);
+      soft.classList.add('sp-soft');
+      p.after(soft);
+      track(soft, [{ at: 0, opacity: 0, transform: up }, { at, opacity: 0, transform: up, easing: 'ease-in' }, { at: end, opacity: 0.7 * dim, transform: off }, { at: Math.min(end + 60, Math.max(dur, end)), opacity: 0, transform: off }], fx.start);
     };
     const play = () => life.forEach((f, p) => { if (f.length > 1) track(p, f, fx.start); });
     if (up) { up.style.transform = raised(up, 0, RISEN); add(up, { at: 0, opacity: 1, transform: raised(up, 0, RISEN) }); }
@@ -280,9 +308,9 @@
       // Up just after its last word starts to land, or (a long wait for the next phrase) just before that one comes.
       const wait = (next ?? dur) - last;
       const at = last + Math.max(Math.min(220, wait * 0.42), wait - 520), ms = clampN((next ?? dur) - at - 20, 40, 420);
-      toks.forEach((t) => landWord(t, fx, Math.max(t.at + 60, Math.min(next ?? dur, dur)), 0.9));
+      toks.forEach((t) => landWord(t, fx, Math.max(t.at + 60, Math.min(next ?? dur, dur)), rest, null, haze));
       if (above && next !== null) leave(above, at, Math.min(ms, 320));
-      else if (above) add(above, { at: Math.min(dur, since + 1200), opacity: 0.62, transform: raised(above, 0, RISEN) });
+      else if (above) add(above, { at: Math.min(dur, since + 1200), opacity: dim, transform: raised(above, 0, RISEN) });
       if (next === null) return;   // the end of the song: the last phrase stays
       add(els[k], { at, opacity: 1, transform: 'translateY(0) scale(1)', easing: 'cubic-bezier(0.3, 0, 0.15, 1)' }, { at: at + ms, opacity: 1, transform: raised(els[k], 0, RISEN) });
       for (const t of toks) {   // its picture flashes as it goes up
@@ -578,7 +606,7 @@
   window.wordIcon = (id) => icon(id);   // Rebus's preview in the Style panel; the panel's first tiles are made before this file runs
   document.querySelectorAll('[data-pick-style="rebus"] .c').forEach((c) => { if (!c.querySelector('svg')) c.lastElementChild?.before(icon('cloud')); });
 
-  window.spKit = { el, svgEl, wordsOf, track, clampN, moving, JOINED };   // for special2.js
+  window.spKit = { el, svgEl, wordsOf, track, clampN, moving, JOINED, phraseFlow };   // for special2.js
 
   Object.assign(LAYOUTS, { afterglow: buildAfterglow, latetexts: buildTexts, rebus: buildRebus });
   tick();

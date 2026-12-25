@@ -351,17 +351,21 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 12, date: '25 December 2026', items: [
+    { title: 'Sleeve moves like Afterglow', text: 'Beside the cover, the words blur in two or three at a time. Each finished phrase rises, shrinks and fades as the next one starts.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Eight Special styles are gone', text: 'Slab, Carousel, Concertina, Extrude, Slice, Stripes, Gravity and Confetti have been taken out. A screen that was using one now opens in Ink. Song rules and presets that used one are ignored, and a style of your own made from one keeps its colours and font.' },
+  ] },
   { v: 11, date: '24 December 2026, afternoon', items: [
-    { title: 'Ten more Special styles', text: 'Carousel turns the line on a drum. Concertina stretches each row as it is sung. Extrude gives the words depth. Slice cuts them and slides them together. Stripes parts coloured bars. Corner bends the line round a wall. Gravity lets old words fall into a heap. Word search rings them in a grid. Blueprint draws them to scale. Confetti throws specks out of each word.', go: 'style', sec: 'grp-style-special' },
+    { title: 'More Special styles', text: 'Corner bends the line round a wall. Word search rings the words in a grid. Blueprint draws them to scale.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 10, date: '24 December 2026, afternoon', items: [
-    { title: 'Sleeve, a Special style', text: 'It looks like Cover, with the song’s cover beside the lyrics, and moves like the Special styles: each word waits in grey, its letters land as it is sung, and a finished line rises out of the way.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Sleeve, a Special style', text: 'It looks like Cover, with the song’s cover beside the lyrics, and its lyrics move.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 9, date: '24 December 2026, afternoon', items: [
     { title: 'The time, in every style', text: 'Every style now shows the time, drawn the way that style draws its lyrics: split-flap digits on Flipboard, a date stamp on Stamp, a star’s place in the sky on Star map, the status bar in Source, the line on the receipt.', go: 'style', sec: '' },
   ] },
   { v: 8, date: '24 December 2026, afternoon', items: [
-    { title: 'Five more Special styles', text: 'Star map draws a line of stars from word to word. Source types the lyrics in a code editor. Slab slides a block of colour along a wall of capitals. Static builds the letters out of noise. Mixed type gives every word its own font.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Four more Special styles', text: 'Star map draws a line of stars from word to word. Source types the lyrics in a code editor. Static builds the letters out of noise. Mixed type gives every word its own font.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 7, date: '24 December 2026', items: [
     { title: 'Special styles', text: 'Style has a new group, Special, with three moving styles. Afterglow blurs the words in two or three at a time, Late texts turns the song into a text conversation with map cards, and Rebus sets a picture beside the words that have one.', go: 'style', sec: 'grp-style-special' },

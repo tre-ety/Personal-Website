@@ -2,9 +2,9 @@
 // offline so the installed app opens instantly; Spotify and LRCLIB requests always go to the network.
 // Also the page's own font (18 Dec, optimisation audit): it lives outside /lyrical/, so offline the lyrics and controls
 // used to open in a fallback font.
-const CACHE = 'lyrical-shell-v36';
+const CACHE = 'lyrical-shell-v37';
 const FONT = '/assets/fonts/bricolage-grotesque-latin.woff2';
-const SHELL = ['/lyrical/', '/lyrical/lyrical.js?v=43', '/lyrical/word-icons.js?v=1', '/lyrical/special.js?v=5', '/lyrical/special2.js?v=4', '/lyrical/special3.js?v=1', '/lyrical/clock.js?v=3', '/lyrical/foundations.js?v=15', '/lyrical/translate.js?v=5', '/lyrical/specks.js?v=3', '/lyrical/stats.js?v=1', '/lyrical/share.js?v=10', '/lyrical/playback.js?v=6', '/lyrical/explore.js?v=6', '/lyrical/looks.js?v=4', '/lyrical/library.js?v=3', '/lyrical/edit.js?v=2', '/lyrical/mystyles.js?v=3', '/lyrical/pip.js?v=1', '/lyrical/wrapped.js?v=2', '/lyrical/clip.js?v=2', '/lyrical/sync.js?v=1', '/lyrical/handover.js?v=2', '/lyrical/qr.js?v=1', '/lyrical/site-tokens.css', '/lyrical/manifest.webmanifest', '/lyrical/icon-192.png', FONT];
+const SHELL = ['/lyrical/', '/lyrical/lyrical.js?v=44', '/lyrical/word-icons.js?v=1', '/lyrical/special.js?v=6', '/lyrical/special2.js?v=5', '/lyrical/special3.js?v=2', '/lyrical/clock.js?v=4', '/lyrical/foundations.js?v=16', '/lyrical/translate.js?v=5', '/lyrical/specks.js?v=3', '/lyrical/stats.js?v=1', '/lyrical/share.js?v=11', '/lyrical/playback.js?v=6', '/lyrical/explore.js?v=6', '/lyrical/looks.js?v=4', '/lyrical/library.js?v=3', '/lyrical/edit.js?v=2', '/lyrical/mystyles.js?v=3', '/lyrical/pip.js?v=1', '/lyrical/wrapped.js?v=3', '/lyrical/clip.js?v=2', '/lyrical/sync.js?v=2', '/lyrical/handover.js?v=2', '/lyrical/qr.js?v=1', '/lyrical/site-tokens.css', '/lyrical/manifest.webmanifest', '/lyrical/icon-192.png', FONT];
 // On weak Wi-Fi, wait this long for the network before opening the copy saved last time.
 const NETWORK_WAIT_MS = 4000;
 

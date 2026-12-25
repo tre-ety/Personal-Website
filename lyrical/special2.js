@@ -1,13 +1,12 @@
-/* Lyrical: six more Special styles (24 Dec 2026).
+/* Lyrical: five more Special styles (24 Dec 2026).
 
    - Star map: each word is a star with its label. One star in the lyric colour travels from word to word, drawing the link.
    - Source: a code editor. The line is a string being typed, the rest of it showing as grey autocomplete.
-   - Slab: a wall of capitals, every row the same width. One block of colour slides from word to word.
    - Static: big letters built from their own letters, which settle out of noise at the start of the line.
    - Mixed type: every word in another typeface, about one in three on a label.
-   - Sleeve: Cover to look at, with the movements the other Special styles have in common.
+   - Sleeve: Cover to look at, with Afterglow's movement.
 
-   All six show the whole line from its first moment, so it can be read ahead, and mark each word as it is sung. Word times
+   The first four show the whole line from its first moment, so it can be read ahead, and mark each word as it is sung. Word times
    are estimates in most lyrics, so nothing here depends on them being exact: a word marked early or late is still readable.
    With reduced motion, battery saver or untimed lyrics, each shows the finished line, still.
 
@@ -15,7 +14,7 @@
    colours and sizes in index.html. */
 (() => {
   'use strict';
-  const { el, svgEl, wordsOf, track, clampN, moving, JOINED } = window.spKit;
+  const { el, svgEl, wordsOf, track, clampN, moving, JOINED, phraseFlow } = window.spKit;
   const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
   const RTL = /^[^\p{L}]*[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
   const LATIN = /^[\u0020-\u017F\u2010-\u2027\u20AC\u2122]*$/;
@@ -96,59 +95,6 @@
   /* A colour that changes at once at a moment of the line. Later changes only hold forwards, so they don't show early. */
   const turn = (e, from, to, at, origin, later) => timeline.add(e, [{ color: from }, { color: to }], { delay: at, duration: 1, ...(later ? { fill: 'forwards' } : {}) }, origin);
   const boxIn = (e, S) => { const r = e.getBoundingClientRect(); return { l: r.left - S.left, r: r.right - S.left, t: r.top - S.top, b: r.bottom - S.top, w: r.width }; };
-
-  /* ---------- Slab ---------- */
-  const GAP = 0.24;   // between words, in em (index.html has the same)
-  function buildSlab(view) {
-    const { cur, toks, rtl, most, fx } = begin(view, 'slab');
-    const g = room(0.86, 0.86), wall = el('div', 'slab-wall');
-    cur.append(wall);
-    const one = writeRow(wall, toks, 'slab');
-    one.style.fontSize = '100px';
-    markBacking('slab');   // before measuring: words in brackets are smaller
-    const f = lineFont(cur), ws = toks.map((t) => t.el.getBoundingClientRect().width / 100);
-    const tails = Math.max(0.05, ink('AGJYZ', f.family, f.weight).down);   // a comma may hang below its row; a script font's capitals get room
-    toks.forEach((t) => { const m = ink(f.upper ? t.text.toUpperCase() : t.text, f.family, f.weight); t.up = m.up; t.down = LATIN.test(t.text) ? Math.min(m.down, tails) : m.down; });
-    const base = ink('H', f.family, f.weight).base;
-    const gaps = (rows) => rows.map((r, i) => (i ? (rows[i - 1].z + r.z) * 0.065 : 0));   // above each row, by the size of the rows it parts
-    let pick = null;
-    for (let k = 1; k <= Math.min(toks.length, 14); k++) {
-      const rows = evenRows(ws, k, GAP).map((c) => {
-        const part = toks.slice(...c);
-        return { c, z: Math.min(g.bw / rowWidth(ws, c, GAP), g.H * 0.5 * currentScale * most), up: Math.max(...part.map((t) => t.up)), down: Math.max(...part.map((t) => t.down)) };
-      });
-      const gap = gaps(rows), tall = rows.reduce((s, r, i) => s + r.z * (r.up + r.down) + gap[i], 0), fit = Math.min(1, g.bh / tall);
-      const score = Math.min(...rows.map((r) => r.z)) * fit * (tall * fit) ** 0.5;   // the smallest row counts most, then a full screen
-      if (!pick || score > pick.score) pick = { rows, fit, score };
-    }
-    const rows = breakRow(wall, one, toks, pick.rows.map((r) => r.c), 'slab');
-    pick.rows.forEach((r, i) => { r.z *= pick.fit; rows[i].style.fontSize = r.z + 'px'; });
-    // Fonts drawn relatively wider when small (optical sizes): the rows are checked as they are, and even up again.
-    pick.rows.forEach((r, i) => { const w = rows[i].scrollWidth, want = g.bw * pick.fit; if (w > want + 0.5) { r.z *= want / w; rows[i].style.fontSize = r.z + 'px'; } });
-    const gap = gaps(pick.rows);
-    let y = g.mid - pick.rows.reduce((s, r, i) => s + r.z * (r.up + r.down) + gap[i], 0) / 2;
-    pick.rows.forEach((r, i) => { y += gap[i]; r.top = y; rows[i].style.top = y - (base - r.up) * r.z + 'px'; y += r.z * (r.up + r.down); r.end = y; });
-
-    // The block: the wall again in the block's colours, shown only through a window that moves from word to word.
-    const hi = wall.cloneNode(true), S = stage.getBoundingClientRect(), boxes = [];
-    hi.className = 'slab-hi'; hi.setAttribute('aria-hidden', 'true');
-    cur.append(hi);
-    pick.rows.forEach((r, i) => toks.slice(...r.c).forEach((t) => {   // half-way into the gaps, never over the row above or below
-      const b = boxIn(t.el, S), pad = Math.min(r.z * 0.065, (g.W - g.bw) / 2 - 4), over = i ? Math.min(pad, gap[i] * 0.55) : pad, under = i + 1 < pick.rows.length ? Math.min(pad, gap[i + 1] * 0.55) : pad;
-      boxes.push([Math.max(0, r.top - over), Math.max(0, S.width - b.r - pad), Math.max(0, S.height - r.end - under), Math.max(0, b.l - pad)]);
-    }));
-    const clip = (b) => `inset(${b.map((v) => v.toFixed(1) + 'px').join(' ')})`;
-    if (!fx) {   // still: the block rests on the longest word
-      const k = toks.reduce((m, t, i) => (t.n > toks[m].n ? i : m), 0);
-      hi.style.clipPath = cur.classList.contains('idle') ? 'inset(100% 0 0 0)' : clip(boxes[k]);
-      return;
-    }
-    toks.forEach((t, i) => {
-      turn(t.el, 'var(--unlit)', 'var(--fg)', t.at, fx.start);
-      const b = boxes[i], a = i ? boxes[i - 1] : rtl ? [b[0], b[1], b[2], S.width - b[1]] : [b[0], S.width - b[3], b[2], b[3]];
-      timeline.add(hi, [{ clipPath: clip(a) }, { clipPath: clip(b) }], { delay: t.at, duration: Math.max(1, Math.min(230, t.next - t.at)), easing: EASE, fill: i ? 'forwards' : 'both' }, fx.start);
-    });
-  }
 
   /* ---------- Static ---------- */
   const MONO = '"Space Mono", ui-monospace, Consolas, monospace';
@@ -507,138 +453,43 @@
   }
 
   /* ---------- Sleeve ---------- */
-  /* Cover's picture of the song, moved by what the other Special styles share. Miguel: "harnesses the commonality between
-     all styles and have it look the same as 'cover' style but with the animations of the special styles". What they share:
-       - the line goes word by word, on the song clock (all eight);
-       - a word's letters land one after the other, from low and soft to sharp (Afterglow, Rebus; typed in Source, out of
-         noise in Static, word by word in Late texts);
-       - the word being sung is a little larger until the next one comes (Late texts, Star map, Mixed type);
-       - words still to come wait in grey (Star map, Source, Slab, Static, Mixed type);
-       - a finished line rises, shrinks and dims while the next one takes its place (Afterglow, Late texts).
-     coverStage() draws it, so once a line has been sung, and whenever nothing may move, every letter stands where Cover puts
-     it (upright, steady() below moves the whole block a little). The song's cover itself never moves and nothing passes over
-     it (Spotify's rules). */
-  const sleeve = { last: null };   // where the lines of the last drawing were: the next one starts from there
+  /* Cover's picture of the song with Afterglow's movement (Miguel, 25 Dec: "I want afterglow special style to be the
+     animation for sleeve special style"): the line two or three words at a time, letters coming out of a blur, each phrase
+     rising, shrinking and dimming while the next one starts under it. phraseFlow() in special.js moves both styles, so a
+     change to Afterglow's movement is one to Sleeve's. What stays Cover's: the cover with its song and artists, the font, the
+     colours, the side the lyrics stand on; so no small pictures beside the words and no large clock.
+     Whenever nothing may move it is Cover, line for line. The cover itself never moves and nothing passes over it (Spotify's rules). */
   function buildSleeve(view) {
-    const was = sleeve.last, { lines, idx } = view, { col, cur, side } = coverStage(view);
-    markBacking('sleeve');   // before measuring: words in brackets are smaller
-    if (side && isPortrait()) steady(col, cur);
-    const S = stage.getBoundingClientRect(), C = cur.getBoundingClientRect(), W = screenW(), H = screenH();
-    const px = (e) => parseFloat(getComputedStyle(e).fontSize), kids = [...col.children], first = idx - kids.indexOf(cur);
-    const place = (e) => { const r = e.getBoundingClientRect(); return { l: r.left - S.left, t: r.top - S.top, w: r.width, h: r.height, px: px(e) }; };
-    const now = sleeve.last = { track: player.trackId, idx, key: [W, H, side, currentScale, currentFont].join(), at: new Map(kids.map((e, k) => [first + k, place(e)])), node: cur.cloneNode(true) };
-    if (!moving(view)) return;
-    const { start, dur } = lineWindow(lines, idx), text = lines[idx].text;
-    if (text) sing(view, cur, C, now.at.get(idx).px, { start, dur });
-
-    /* The change of line: every line moves from where it was to its new place, growing or shrinking on the way. */
-    const from = was && was.track === now.track && was.idx === idx - 1 && was.key === now.key ? was : null;
-    const T = Math.min(460, dur * 0.7), left = getComputedStyle(cur).textAlign !== 'center', me = now.at.get(idx);
-    const move = (e, frames, ms = T, easing = EASE) => timeline.add(e, frames, { duration: ms, easing }, start);
-    let below = -Infinity;   // the lines keep clear of each other from the first frame on, though the one that grows may have more rows
-    kids.forEach((e, k) => {
-      const i = first + k, to = now.at.get(i), old = from?.at.get(i);
-      if (e.style.visibility === 'hidden') return;
-      e.style.transformOrigin = left ? '0 0' : '50% 0';
-      if (i < idx) { if (from) timeline.add(e, [{ opacity: 0 }, { opacity: 1 }], { delay: T * 0.42, duration: T * 0.58 }, start); return; }
-      const z = old ? old.px / to.px : 1, y = Math.max(old ? old.t : to.t + me.px * 0.5, below);
-      below = y + to.h * z + H * 0.012;
-      move(e, [{ ...(old ? {} : { opacity: 0 }), transform: `translateY(${(y - to.t).toFixed(1)}px) scale(${z.toFixed(3)})` }, { ...(old ? {} : { opacity: 1 }), transform: 'none' }]);
-    });
-    if (!from) return;
-    // The finished line rises, shrinks and dims into its place above. In portrait there is none: it goes where it stands, a
-    // little upwards, and never as far as the cover.
-    const a = from.at.get(idx - 1), b = now.at.get(idx - 1), gone = from.node;
-    const top = side && isPortrait() ? col.previousElementSibling.getBoundingClientRect().bottom - S.top : 76;
-    gone.className = 'line sp-old sv-old' + (gone.classList.contains('marks') ? ' marks' : '');
-    gone.setAttribute('aria-hidden', 'true');
-    gone.style.cssText = `left:${a.l}px;top:${a.t}px;width:${a.w}px;font-size:${a.px}px;text-align:${left ? 'left' : 'center'};text-wrap:${left ? 'pretty' : 'balance'};transform-origin:${left ? '0' : '50%'} ${b ? 100 : 0}%`;
-    stage.append(gone);
-    const up = b ? b.t + b.h - a.t - a.h : -clampN(a.t - top, 0, a.px * 0.6), z = b ? b.px / a.px : 0.87;
-    move(gone, [{ transform: 'none' }, { transform: `translateY(${up.toFixed(1)}px) scale(${z.toFixed(3)})` }]);
-    move(gone, [{ opacity: 1 }, { opacity: 0 }], T * (b ? 0.55 : 0.3), b ? 'ease-in' : 'ease-out');
-  }
-  /* Upright, the cover stands above the lyrics, and a line with a row more would push it up. The lyrics get room for three
-     rows and the next line from the start, so the cover, and the place where a line begins, stay put (longer lines still move them). */
-  function steady(col, cur) {
-    const cs = getComputedStyle(cur), rows = (e, n) => parseFloat(getComputedStyle(e).lineHeight) * n, next = cur.nextElementSibling;
-    const biggest = Math.min(screenH() * 0.075, col.clientWidth * 0.13) * currentScale * fontFit(), row = rows(cur, 1) * (biggest / parseFloat(cs.fontSize));
-    const free = stage.clientHeight - 76 - 28 - screenH() * 0.05 - col.previousElementSibling.offsetHeight;
-    col.style.minHeight = Math.min(free, row * 3 + (next ? row * 0.56 * 2 : 0) + parseFloat(getComputedStyle(col).rowGap)) + 'px';
-  }
-  /* The line being sung: each word waits in grey where it stands, and its letters land on it. */
-  function sing(view, cur, C, em, fx) {
-    const toks = wordsOf(view, view.idx);
-    // The line's own text stays (screen readers, wrapping, kerning); each word gets a span of its own, two where part of it is smaller.
-    const walker = document.createTreeWalker(cur, NodeFilter.SHOW_TEXT), nodes = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode);
-    let n = 0, left = toks[0].text.length;
-    toks.forEach((t) => { t.waits = []; });
-    for (const node of nodes) {
-      const frag = document.createDocumentFragment(), s = node.data;
-      for (let i = 0; i < s.length;) {
-        const gap = /^\s+/.exec(s.slice(i));
-        if (gap || n >= toks.length) { const g = gap ? gap[0] : s.slice(i); frag.append(g); i += g.length; continue; }
-        const part = el('span', 'sv-g', s.slice(i, i + left));
-        frag.append(part); toks[n].waits.push(part);
-        i += part.textContent.length; left -= part.textContent.length;
-        if (!left && ++n < toks.length) left = toks[n].text.length;
-      }
-      node.replaceWith(frag);
-    }
-    cur.classList.add('sv');
-    cur.dataset.full = view.lines[view.idx].text;   // for a tap on it: the letters below repeat the words
-    if (RTL.test(cur.dataset.full) || toks.some((t) => RTL.test(t.text))) {   // right to left: the words light up where they are
-      cur.classList.add('sv-rtl');
-      toks.forEach((t) => t.waits.forEach((w) => turn(w, 'var(--unlit)', 'var(--cur)', t.at, fx.start)));
+    if (!moving(view)) {
+      const { col, side } = coverStage(view);
+      if (side && isPortrait()) col.style.minHeight = steady(col) + 'px';
       return;
     }
-    // Where every letter stands, read in one go. In a very long line a word lands in one piece: its letters would be a few
-    // hundredths of a second apart, and some four hundred moving pieces take a slow tablet a quarter of a second to set up.
-    const range = document.createRange(), whole = toks.reduce((sum, t) => sum + t.text.length, 0) > 70;
-    for (const t of toks) {
-      t.units = t.waits.flatMap((w) => {
-        const node = w.firstChild, small = !!w.closest('.bv');
-        let i = 0;
-        return (whole || JOINED.test(w.textContent) ? [w.textContent] : graphemes(w.textContent)).map((c) => {
-          range.setStart(node, i); range.setEnd(node, i += c.length);
-          const r = range.getBoundingClientRect();
-          return { c, small, l: r.left - C.left, t: r.top - C.top, r: r.right - C.left, b: r.bottom - C.top };
-        });
-      });
-    }
-    const lit = el('span', 'sv-top'), soft = 'cubic-bezier(0.3, 0.6, 0.4, 1)';
-    // Every movement lasts the whole line, holding still before and after its own moment: each start and end of an animation
-    // is work for the page's main thread, and a line has some hundred of them.
-    const run = (e, frames) => track(e, [{ ...frames[0], at: 0, easing: 'linear' }, ...frames, { ...frames[frames.length - 1], at: fx.dur }], fx.start);
-    lit.setAttribute('aria-hidden', 'true');
-    toks.forEach((t) => {
-      const l = Math.min(...t.units.map((u) => u.l)), top = Math.min(...t.units.map((u) => u.t)), w = Math.max(...t.units.map((u) => u.r)) - l, h = Math.max(...t.units.map((u) => u.b)) - top;
-      const word = el('span', 'sv-w'), room = t.next - t.at, step = Math.min(38, (room * 0.7) / t.units.length);
-      word.style.cssText = `left:${l.toFixed(2)}px;top:${top.toFixed(2)}px;width:${w.toFixed(2)}px;height:${h.toFixed(2)}px`;
-      t.units.forEach((u, k) => {
-        const at = Math.min(t.at + k * step, Math.max(0, fx.dur - 60)), T = clampN(fx.dur - at, 60, 680), low = at + T * 0.09, sharp = at + T * 0.36;
-        const copy = (cls) => {
-          const e = el('span', `sv-l ${cls}${u.small ? ' bv' : ''}`, u.c);
-          e.style.cssText = `left:${(u.l - l).toFixed(2)}px;top:${(u.t - top).toFixed(2)}px;line-height:${(u.b - u.t).toFixed(2)}px`;
-          word.append(e);
-          return e;
-        };
-        const f = (ms, opacity, y, easing) => ({ at: ms, opacity, transform: `translateY(${y}em)`, ...(easing ? { easing } : {}) });
-        // Three copies, each only faded and moved: the grey letter sinks out of sight; the letter comes back up in the lyric
-        // colour; and out of focus at first, as a shadow of itself that fades while the letter sharpens (a blur filter would
-        // keep the page busy on every frame).
-        run(copy('sv-grey'), [f(at, 1, 0, 'ease-in'), f(low, 0, 0.2)]);
-        run(copy('sv-soft'), [f(low, 0, 0.2, soft), f(low + (sharp - low) * 0.45, 1, 0.13, soft), f(sharp + T * 0.06, 0, 0.06)]);
-        run(copy('sv-lit'), [f(low, 0, 0.2, soft), f(sharp, 1, 0.07, 'cubic-bezier(0.25, 0.7, 0.3, 1)'), f(at + T, 1, 0)]);
-      });
-      lit.append(word);
-      // A little larger while it is sung, by less than the gap to its neighbours.
-      const pop = 1 + Math.min(0.1, (0.15 * em) / w) * Math.min(1, room / 260), up = t.at + Math.min(200, room * 0.6), end = Math.max(up, Math.min(t.next, fx.dur - 1));
-      const z = (ms, k, easing) => ({ at: ms, transform: `scale(${k.toFixed(3)})`, ...(easing ? { easing } : {}) });
-      run(word, [z(t.at, 1, EASE), z(up, pop), z(end, pop, EASE), z(Math.max(end + 1, Math.min(fx.dur, end + 260)), 1)]);
-    });
-    cur.append(lit);
+    // Phrases are short, so the cover always has its full size here: it stays the same from the first line to the last.
+    const { col, w, h, side } = coverFrame(coverReady() ? coverSide() : 0), upright = isPortrait(), H = screenH();
+    Object.assign(col.style, { width: w + 'px', height: (side && upright ? steady(col) : h) + 'px' });
+    const line = view.lines[view.idx].text, S = stage.getBoundingClientRect(), C = col.getBoundingClientRect();
+    const box = el('div', 'line current sp-box' + (line ? '' : ' idle') + (MARKS.test(line) ? ' marks' : ''));
+    box.style.cssText = `left:${(C.left - S.left).toFixed(1)}px;top:${(C.top - S.top).toFixed(1)}px;width:${C.width.toFixed(1)}px;height:${C.height.toFixed(1)}px`;
+    box.setAttribute('aria-hidden', 'true');   // the whole line is beside it for screen readers
+    stage.append(box, el('span', 'sr', line || '♪'));
+    const base = Math.max(16, Math.min(H * (upright ? 0.075 : 0.1), w * 0.13) * currentScale * fontFit());   // as large as Cover writes the line being sung
+    phraseFlow(view, box, { top: 0, bottom: C.height, mid: C.height / 2, base }, { pictures: false, dim: faint(), rest: 1, haze: true });
+  }
+  /* How faint a phrase may get in this song's colours: Afterglow's 0.62 where the words are near white, less where they carry
+     a colour of the cover, as long as it reads at 4:1 on the background (Cover's rule for the lines round the one being sung). */
+  function faint() {
+    const cs = getComputedStyle(root), [cur, bg] = ['--cur', '--bg'].map((k) => rgbOf(cs.getPropertyValue(k)));
+    let k = 0.62;
+    while (k < 1 && contrast(cur.map((c, i) => Math.round(bg[i] + (c - bg[i]) * k)), bg) < 4) k += 0.02;
+    return Math.min(1, k);
+  }
+  /* Upright, the cover stands above the lyrics, so a taller column would push it up. The lyrics get the same height for every
+     line, room for three rows and the next line, and the cover stays put (only a still line of four rows or more moves it). */
+  function steady(col) {
+    const row = Math.min(screenH() * 0.075, col.clientWidth * 0.13) * currentScale * fontFit() * (parseFloat(getComputedStyle(root).getPropertyValue('--line-leading')) || 1.1);
+    const free = stage.clientHeight - 76 - 28 - screenH() * 0.05 - col.previousElementSibling.offsetHeight;
+    return Math.min(free, row * 4.12 + parseFloat(getComputedStyle(col).rowGap));
   }
 
   /* ---------- Fonts a style uses besides the one picked ---------- */
@@ -666,6 +517,6 @@
 
   Object.assign(window.spKit, { FACES, LABELS, LATIN, STAR, fileName });   // for share.js
   Object.assign(window.spKit, { EASE, RTL, begin, chop, room, evenRows, rowWidth, ink, lineFont, writeRow, breakRow, turn, boxIn });   // for special3.js
-  Object.assign(LAYOUTS, { slab: buildSlab, static: buildStatic, mixedtype: buildMixed, starmap: buildStars, source: buildSource, sleeve: buildSleeve });
+  Object.assign(LAYOUTS, { static: buildStatic, mixedtype: buildMixed, starmap: buildStars, source: buildSource, sleeve: buildSleeve });
   invalidate();   // in case a line was drawn before this file arrived
 })();

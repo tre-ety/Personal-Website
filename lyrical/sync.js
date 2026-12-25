@@ -137,6 +137,8 @@
     const has = (...a) => a.some((n) => changed.includes(n));
     const step = (fn) => { try { fn(); } catch (err) { noteError('sync', err); } };
     if (has('style', 'font', 'colourMode', 'myStyle')) step(() => {
+      applying = true;   // a style that has gone, from a device with an older Lyrical: this one keeps its own look
+      try { tidyLook(currentStyle, currentFont); } finally { applying = false; }
       const st = store.get(KEY.style);
       if (ownKey(STYLES, st)) currentStyle = st;
       const f = store.get(KEY.font);
