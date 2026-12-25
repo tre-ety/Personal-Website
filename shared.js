@@ -11,7 +11,11 @@
     if (!sub) return;
     function isOpen() { return btn.getAttribute('aria-expanded') === 'true'; }
     function set(open) { btn.setAttribute('aria-expanded', String(open)); }
-    btn.addEventListener('click', function () { set(!isOpen()); });
+    btn.addEventListener('click', function () {
+      set(!isOpen());
+      /* on a phone held sideways the list opens below the fold of the menu: bring it into view */
+      if (isOpen() && getComputedStyle(sub).position !== 'absolute') sub.scrollIntoView({ block: 'nearest' });
+    });
     document.addEventListener('click', function (e) { if (isOpen() && !group.contains(e.target)) set(false); });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape' || !isOpen()) return;
@@ -29,9 +33,14 @@
   var toggle = document.querySelector('.nav-toggle');
   var menu = document.getElementById('nav-menu');
   if (toggle && menu) {
+    var back = null;   /* Android's Back button or gesture closes the open menu instead of leaving the page */
     function setOpen(open) {
       toggle.setAttribute('aria-expanded', String(open));
       menu.classList.toggle('is-open', open);
+      if (open && !back && window.CloseWatcher) {
+        back = new CloseWatcher();
+        back.onclose = function () { back = null; setOpen(false); };
+      } else if (!open && back) { var b = back; back = null; b.destroy(); }
     }
     toggle.addEventListener('click', function () {
       setOpen(toggle.getAttribute('aria-expanded') !== 'true');
@@ -40,8 +49,12 @@
       if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') { setOpen(false); toggle.focus(); }
     });
     document.addEventListener('click', function (e) {
-      if (!e.target.closest('.nav') && toggle.getAttribute('aria-expanded') === 'true') setOpen(false);
+      if (toggle.getAttribute('aria-expanded') !== 'true') return;
+      /* a tap outside, or on a link to a place on this page ("Get in touch" on the homepage), which the menu would cover */
+      var a = e.target.closest('.nav a');
+      if (!e.target.closest('.nav') || (a && a.hash && a.pathname === location.pathname)) setOpen(false);
     });
+    window.addEventListener('pagehide', function () { setOpen(false); });   /* so coming back never shows it open */
   }
 
   /* Rail: highlight the section in view */

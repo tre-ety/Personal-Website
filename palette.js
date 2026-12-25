@@ -105,7 +105,7 @@
 
   var CSS =
     '.cmdk{padding:0;border:1px solid var(--line-2,rgba(13,11,10,.18));border-radius:var(--radius-card,12px);background:var(--bg,#FBFAF7);color:var(--ink,#0D0B0A);' +
-      'width:min(620px,calc(100vw - 32px));max-height:min(560px,calc(100dvh - 96px));margin:12vh auto auto;box-shadow:0 24px 60px -20px rgba(13,11,10,.35);overflow:hidden}' +
+      'width:min(620px,calc(100vw - 32px));max-height:min(560px,calc(var(--seen,100dvh) - 96px));margin:12vh auto auto;box-shadow:0 24px 60px -20px rgba(13,11,10,.35);overflow:hidden}' +
     '.cmdk[open]{display:flex;flex-direction:column}' +
     '.cmdk::backdrop{background:rgba(13,11,10,.32)}' +
     '@media (prefers-reduced-motion:no-preference){.cmdk[open]{animation:cmdk-in .16s ease-out}@keyframes cmdk-in{from{opacity:0;transform:translateY(-6px)}}}' +
@@ -128,7 +128,7 @@
     /* touch and phones: a 44px "Close" instead of the Esc key hint */
     '@media (max-width:600px),(hover:none){.cmdk-esc{min-height:44px;min-width:44px;padding:0 12px}.cmdk-esc kbd{display:none}.cmdk-x{display:inline}}' +
     '.cmdk-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
-    '@media (max-width:600px){.cmdk{margin-top:12px;max-height:calc(100dvh - 24px)}.cmdk-path,.cmdk-foot{display:none}}' +
+    '@media (max-width:600px),(max-height:500px){.cmdk{margin-top:12px;max-height:calc(var(--seen,100dvh) - 24px)}.cmdk-path,.cmdk-foot{display:none}}' +
     'html.cmdk-lock{overflow:hidden}';
 
   var dlg, input, list, live, opener, results = [], active = 0, liveTimer;
@@ -152,6 +152,10 @@
     input = dlg.querySelector('.cmdk-input');
     list = dlg.querySelector('.cmdk-list');
     live = dlg.querySelector('[role="status"]');
+
+    /* a phone's keyboard covers the page without resizing it, so the list ends where the keyboard starts */
+    var seen = window.visualViewport;
+    if (seen) seen.addEventListener('resize', function () { if (dlg.open && seen.scale < 1.01) dlg.style.setProperty('--seen', seen.height + 'px'); });
 
     input.addEventListener('input', function () { active = 0; render(); });
     input.addEventListener('keydown', onKey);
@@ -265,6 +269,7 @@
   function close() { if (dlg && dlg.open) dlg.close(); }
   function onClosed() {
     document.documentElement.classList.remove('cmdk-lock');
+    dlg.style.removeProperty('--seen');
     live.textContent = '';
     if (opener && opener.focus && document.contains(opener)) opener.focus();
     opener = null;

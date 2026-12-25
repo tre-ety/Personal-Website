@@ -78,7 +78,7 @@
   .lightbox.open { display: flex; animation: lb-in .2s ease-out; }
   @keyframes lb-in { from { opacity: 0; } to { opacity: 1; } }
   .lightbox img {
-    max-width: 100%; max-height: calc(100vh - 160px);
+    max-width: 100%; max-height: calc(100vh - 160px); max-height: calc(100dvh - 160px);   /* dvh: Android's address bar takes some of the screen */
     border-radius: 8px;
     box-shadow: 0 40px 100px rgba(0,0,0,.8);
   }
@@ -121,6 +121,16 @@
     .lb-next { right: 8px; top: auto; bottom: 12px; transform: none; }
     .lb-count { left: 20px; top: 32px; }
     .lb-cap { bottom: 72px; max-width: calc(100vw - 32px); }
+  }
+  /* a phone held sideways: the photo takes the height, with the arrows at its sides */
+  @media (max-height: 500px) {
+    .lightbox { padding: 12px 84px 48px; }
+    .lightbox img { max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); }
+    .lb-prev { left: 16px; top: 50%; bottom: auto; transform: translateY(-50%); }
+    .lb-next { right: 16px; top: 50%; bottom: auto; transform: translateY(-50%); }
+    .lb-close { top: 12px; right: 16px; }
+    .lb-count { left: 24px; top: 24px; }
+    .lb-cap { bottom: 14px; }
   }
 </style>
 </head>
@@ -301,6 +311,7 @@ var lbImg = document.getElementById('lbImg');
 var lbCount = document.getElementById('lbCount');
 var lbIndex = 0;
 var triggerEl;
+var lbBack = null;   /* Android's Back button or gesture closes the photo instead of leaving the page */
 
 function openLightbox(i) {
   triggerEl = document.activeElement;
@@ -310,6 +321,7 @@ function openLightbox(i) {
   document.body.style.overflow = 'hidden';
   setInert(true);
   document.getElementById('lbClose').focus();
+  if (window.CloseWatcher) { lbBack = new CloseWatcher(); lbBack.onclose = function () { lbBack = null; closeLb(); }; }
 }
 /* The viewer steps through only the photos the current filter shows */
 function visible() {
@@ -337,6 +349,7 @@ function closeLb() {
   lb.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
   setInert(false);
+  if (lbBack) { var b = lbBack; lbBack = null; b.destroy(); }
   if (triggerEl) triggerEl.focus();
 }
 /* Keep keyboard and screen-reader focus inside the viewer while it is open */
@@ -362,14 +375,19 @@ document.addEventListener('keydown', function (e) {
   }
 });
 
-/* Swipe between photos on touch screens */
-var touchX = null;
-lb.addEventListener('touchstart', function (e) { touchX = e.changedTouches[0].clientX; }, { passive: true });
-lb.addEventListener('touchend', function (e) {
-  if (touchX === null) return;
-  var dx = e.changedTouches[0].clientX - touchX; touchX = null;
-  if (Math.abs(dx) > 48) step(dx < 0 ? 1 : -1);
+/* Swipe between photos on touch screens: one finger, mostly sideways. Two fingers are zooming, and on a zoomed photo one
+   finger moves it about, so neither changes the photo. */
+var swipe = null;
+lb.addEventListener('touchstart', function (e) {
+  var zoomed = window.visualViewport && visualViewport.scale > 1.01;
+  swipe = e.touches.length === 1 && !zoomed ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
 }, { passive: true });
+lb.addEventListener('touchend', function (e) {
+  if (!swipe) return;
+  var dx = e.changedTouches[0].clientX - swipe.x, dy = e.changedTouches[0].clientY - swipe.y; swipe = null;
+  if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+}, { passive: true });
+lb.addEventListener('touchcancel', function () { swipe = null; });
 </script>
 <script src="shared.js" defer></script>
 <script src="photo-spotlight.js" defer></script>

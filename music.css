@@ -58,7 +58,13 @@
 .music-credit .spotify-mark svg { display: block; width: 24px; height: 24px; }
 
 @media (max-width: 820px), (hover: none) {
-  .rank-name, .album-name { padding-block: 4px; }   /* stacked links: each one at least 24px for a finger */
+  /* a finger needs 44px: the links grow into the space around them, and nothing on the page moves */
+  .rank-name { padding-block: 11px; margin-block: -7px; }
+  .album-name { padding-block: 4px; }
+  .np-track { padding-block: 9px; margin-block: -9px; }
+  .yr-hero-name { padding-block: 4px; margin-block: -4px; }
+  .music-credit .spotify-mark { position: relative; }
+  .music-credit .spotify-mark::after { content: ''; position: absolute; inset: -10px; }
 }
 @media (max-width: 820px) {
   .top-grid { grid-template-columns: 1fr; gap: 36px; }
