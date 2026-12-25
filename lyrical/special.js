@@ -283,13 +283,13 @@
     // What happens to each phrase after its words have landed: up, slowly dimmer, then out. `since`: when it is up.
     const life = new Map(all.map((p) => [p, []])), add = (p, ...f) => life.get(p).push(...f);
     const leave = (p, at, ms) => {
-      const end = at + Math.max(1, ms), off = raised(p, clampN(low - gap - tall.get(p) * RISEN - g.top, 0, g.base * 0.5), RISEN * 0.96);   // never into the clock
+      const end = at + Math.max(1, ms), extra = clampN(low - gap - tall.get(p) * RISEN - g.top, 0, g.base * 0.5), off = raised(p, extra, RISEN * 0.96);   // never into the clock
       add(p, { at, opacity: dim, transform: raised(p, 0, RISEN), easing: 'ease-in' }, { at: end, opacity: 0, transform: off });
       if (!haze) { timeline.add(p, [{ filter: 'blur(0)' }, { filter: 'blur(0.16em)' }], { delay: at, duration: Math.max(1, ms), easing: 'ease-in' }, fx.start); return; }
-      const soft = ghosts.get(p), up = raised(p, 0, RISEN);
+      const soft = ghosts.get(p), up = raised(p, 0, RISEN), part = raised(p, extra * 0.45, RISEN * (1 - 0.04 * 0.45));   // where an 'ease-in' has got to by then
       soft.classList.add('sp-soft');
       p.after(soft);
-      track(soft, [{ at: 0, opacity: 0, transform: up }, { at, opacity: 0, transform: up, easing: 'ease-in' }, { at: end, opacity: 0.7 * dim, transform: off }, { at: Math.min(end + 60, Math.max(dur, end)), opacity: 0, transform: off }], fx.start);
+      track(soft, [{ at: 0, opacity: 0, transform: up }, { at, opacity: 0, transform: up }, { at: at + (end - at) * 0.65, opacity: 0.4 * dim, transform: part }, { at: end, opacity: 0, transform: off }], fx.start);   // gone with the letters, so none of it is behind the phrase that takes their place
     };
     const play = () => life.forEach((f, p) => { if (f.length > 1) track(p, f, fx.start); });
     if (up) { up.style.transform = raised(up, 0, RISEN); add(up, { at: 0, opacity: 1, transform: raised(up, 0, RISEN) }); }
