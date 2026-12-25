@@ -152,16 +152,11 @@
   }
 
   /* ---------- Marbles ---------- */
-  const pen = document.createElement('canvas').getContext('2d'), rings = new Map();
+  const pen = document.createElement('canvas').getContext('2d');
   function ringOf(letter, f) {   // where the ink of an "o" is, in em: from its own left edge, and up from the foot of its box
-    const font = `${f.weight} 200px ${f.family}`, key = letter + font + document.fonts.check(font);
-    if (!rings.has(key)) {
-      if (rings.size > 60) rings.clear();
-      pen.font = font;
-      const m = pen.measureText(letter), k = 1 / 200, w = (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) * k, h = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) * k;
-      rings.set(key, { d: Math.min(Math.max(w, h) * 1.02, w * 1.14), x: (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2 * k, y: (m.fontBoundingBoxDescent + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2) * k });
-    }
-    return rings.get(key);
+    pen.font = `${f.weight} 200px ${f.family}`;   // measured every time: remembered, it could be the stand-in font's, from before the real one arrived
+    const m = pen.measureText(letter), k = 1 / 200, w = (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) * k, h = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) * k;
+    return { d: Math.min(Math.max(w, h) * 1.02, w * 1.14), x: (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2 * k, y: (m.fontBoundingBoxDescent + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2) * k };
   }
   function marble(k, pic) {
     const m = hide(el('i', 'mb-m')), in_ = el('span', 'mb-in');
