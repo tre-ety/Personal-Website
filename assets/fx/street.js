@@ -405,6 +405,9 @@
   /* ---------- Drawing ---------- */
 
   var GROW = 1100, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  /* On phones the processor draws the picture: thousands of short strokes in a second can choke a phone's graphics chip,
+     and Chrome on Android then stops scrolling. The first getContext sets this for good, so it is only said once. */
+  var HOW = window.matchMedia('(hover: none)').matches ? { willReadFrequently: true } : undefined;
   function css(p, k, v) { p.style[k] = v; }
   function stroke(g, s) {
     g.globalAlpha = s[7];
@@ -428,7 +431,7 @@
     css(p.cv, 'display', ''); css(p.cv, 'left', plan.x + 'px'); css(p.cv, 'top', plan.y + 'px'); css(p.cv, 'width', plan.w + 'px'); css(p.cv, 'height', plan.h + 'px');
     [p.cv, p.base].forEach(function (c) {
       c.width = Math.round(plan.w * dpr); c.height = Math.round(plan.h * dpr);
-      var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = 'round';
+      var g = c.getContext('2d', HOW); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = 'round';
     });
     p.W = plan.w; p.H = plan.h; p.air = []; p.at = 0; p.lies = plan;
     var out = [], ink = INKS[p.tone], small = plan.trees[0] ? plan.trees[0].h < 200 : !!plan.small;
