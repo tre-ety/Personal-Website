@@ -98,10 +98,10 @@ const store = {
 function clientId() { return store.get(KEY.clientId) || DEFAULT_CLIENT_ID; }
 let editingClientId = false;
 
-// Lyrical lives at /lyrical/, but Spotify still sends sign-ins back to the old address /lyrics/ (the redirect URI
-// registered in the Spotify dashboard). /lyrics/ forwards straight here with the code, so sign-in works without a
-// dashboard change. If https://<site>/lyrical/ is ever added there, this can become the page's own path again.
-const SPOTIFY_RETURN_PATH = '/lyrics/';
+// Spotify sends sign-ins back here. This must be exactly the redirect URI in the Spotify dashboard (app Client ID
+// d30acb6a...). On 25 Dec 2026 that list held only https://jiomiguelong.uk/lyrical/, so the old /lyrics/ was refused
+// ("redirect_uri: Not matching configuration") and no new device could sign in. /lyrics/ now only forwards old links.
+const SPOTIFY_RETURN_PATH = '/lyrical/';
 function redirectUri() { return location.origin + SPOTIFY_RETURN_PATH; }
 // This page's own clean address (/lyrical/ and /lyrical/index.html are the same page).
 function pagePath() { return location.pathname.replace(/index\.html$/, ''); }

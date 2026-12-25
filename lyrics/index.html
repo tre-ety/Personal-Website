@@ -2,9 +2,9 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<!-- Lyrical moved to /lyrical/ on 12 Dec 2026. This page stays because Spotify still returns sign-ins here (the
-     redirect URI registered in the Spotify dashboard is /lyrics/), and old bookmarks or home-screen icons point here.
-     go.js removes the old /lyrics/ service worker and forwards to /lyrical/, keeping ?code=…&state=… from Spotify. -->
+<!-- Lyrical moved to /lyrical/ on 12 Dec 2026. This page stays for old bookmarks and home-screen icons. Spotify
+     sign-ins no longer return here: since 25 Dec 2026 they go straight to /lyrical/ (the only redirect URI in the
+     Spotify dashboard). go.js removes the old /lyrics/ service worker and forwards, keeping any query string and hash. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
