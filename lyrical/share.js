@@ -774,7 +774,7 @@
     x.save();
     if (hand === 'walls') {
       x.fillStyle = st.v('--wall-a', bg); x.fillRect(0, 0, W / 2, H); x.fillStyle = st.v('--wall-b', bg); x.fillRect(W / 2, 0, W / 2, H);
-      if (!rows.length) { x.restore(); return; }   // a clip's first frame: the card before its lines
+      if (!rows.length) { x.restore(); return; }   // the bare card a clip starts from (clip.js)
       const eye = (rows[0].bl - cap + rows[rows.length - 1].bl) / 2, away = 0.42 / W;   // what is d px from the corner is 1 / (1 + d * away) as large
       x.strokeStyle = st.v('--mortar', fg); x.lineWidth = Math.max(2, W * 0.002);
       const lines = rows.slice(1).map((r, i) => (rows[i].bl + r.bl - cap) / 2), top = (lines[0] ?? rows[0].bl - cap - (B.rowH - cap) / 2 + B.rowH) - B.rowH, foot = (lines[lines.length - 1] ?? top) + B.rowH;
