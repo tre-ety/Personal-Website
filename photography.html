@@ -50,7 +50,7 @@
   .gallery:not(.is-filtered) .photo:nth-child(6n+1):nth-last-child(2) + .photo { grid-row: span 2; aspect-ratio: auto; height: 100%; }
   .gallery.is-filtered .photo { grid-column: auto; grid-row: auto; } /* filtered sets are an even grid */
   .photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
-  .photo:hover img, .photo:focus-visible img { transform: scale(1.03); }
+  .photo:focus-visible img { transform: scale(1.03); }
   .photo:focus-visible { outline-offset: -3px; }
   .photo-cap {
     position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px);
@@ -60,7 +60,11 @@
     opacity: 0; transform: translateY(4px);
     transition: opacity .2s, transform .2s; pointer-events: none;
   }
-  .photo:hover .photo-cap, .photo:focus-visible .photo-cap { opacity: 1; transform: none; }
+  .photo:focus-visible .photo-cap { opacity: 1; transform: none; }
+  @media (hover: hover) {   /* a tap leaves a phone "hovering", which kept the caption on after Back */
+    .photo:hover img { transform: scale(1.03); }
+    .photo:hover .photo-cap { opacity: 1; transform: none; }
+  }
   .lb-cap {
     position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
     max-width: min(70vw, 60ch); text-align: center;
@@ -350,7 +354,16 @@ function closeLb() {
   document.body.style.overflow = '';
   setInert(false);
   if (lbBack) { var b = lbBack; lbBack = null; b.destroy(); }
-  if (triggerEl) triggerEl.focus();
+  if (triggerEl) triggerEl.focus({ preventScroll: true });
+  unzoom();
+}
+/* A phone still pinched in when the photo closes would leave the whole page zoomed in. A new initial-scale puts it
+   back to 1x; it goes straight back to what it was, so the page itself can still be zoomed */
+function unzoom() {
+  if (!window.visualViewport || visualViewport.scale < 1.05) return;
+  var m = document.querySelector('meta[name="viewport"]'), was = m.content;
+  m.content = 'width=device-width, initial-scale=1.001';
+  setTimeout(function () { m.content = was; }, 100);
 }
 /* Keep keyboard and screen-reader focus inside the viewer while it is open */
 function setInert(on) {
