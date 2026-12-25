@@ -3356,6 +3356,18 @@ const STYLES = {
               sample: ['and the city', 'lights go low', ''] },
   gallery:  { name: 'Gallery', group: 'Special', font: 'instrument', layout: 'gallery', tile: 'gallery' },
   shopsigns: { name: 'Shop signs', group: 'Special', font: 'archivoblack', layout: 'shopsigns', tile: 'shopsigns' },
+  jackpot:  { name: 'Jackpot', group: 'Special', font: 'bricolage', layout: 'jackpot', tile: 'jackpot',
+              sample: ['', 'under a silver sky', ''] },
+  switches: { name: 'Switches', group: 'Special', font: 'inter', layout: 'switches', tile: 'switches',
+              sample: ['', 'under a silver sky', ''] },
+  marbles:  { name: 'Marbles', group: 'Special', font: 'poppins', layout: 'marbles', tile: 'marbles',
+              sample: ['', 'the city lights go low', ''] },
+  wayfinding: { name: 'Wayfinding', group: 'Special', font: 'atkinson', layout: 'wayfinding', tile: 'wayfinding',
+              sample: ['', 'under a silver sky', ''] },
+  richtext: { name: 'Rich text', group: 'Special', font: 'inter', layout: 'richtext', tile: 'richtext',
+              sample: ['', 'Sing it back', ''] },
+  metro:    { name: 'Metro', group: 'Special', font: 'spacegrotesk', layout: 'metro', tile: 'metro',
+              sample: ['', 'Sing it back', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
 // Eight Special styles taken out on 25 Dec 2026 (Miguel). Only their names are kept, for past stats (wrapped.js) and for
@@ -3665,6 +3677,13 @@ function coverVars(style, p) {
     case 'autofocus': return { ...base, ...text, '--cur': p.fg, '--acc': p.cur };
     case 'gallery': return { ...base, ...text, '--cur': p.fg, '--card': p.fg, '--card-ink': p.bg, '--lamp': p.glow, '--surface': 'none' };
     case 'shopsigns': return { ...base, ...text, '--surface': 'none', '--s1': p.cur, '--s2': p.acc2, '--s3': p.fg, '--s-ink': p.bg, '--plate': p.fg, '--plate-ink': p.bg, '--tube': p.dark ? '#FFFFFF' : '#000000', '--glow-near': p.dark ? '14%' : '8%', '--glow-far': p.dark ? '24%' : '10%' };
+    // The fifth set (special5.js)
+    case 'jackpot': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--reel': p.fg, '--win': p.cur, '--k-ink': p.bg };
+    case 'switches': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg, '--off': p.bubble, '--knob': p.bg, '--knob-ink': p.fg, '--slide': p.fg };
+    case 'marbles': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg };
+    case 'wayfinding': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--sign': p.cur, '--on': p.bg, '--on-dim': p.bg };
+    case 'richtext': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.cur, '--k2': p.acc2, '--k-ink': p.bg, '--sel': p.bubble, '--bar': p.bubble };
+    case 'metro': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--stop': p.fg };
     default: return { ...base, ...text };
   }
 }
@@ -3760,6 +3779,13 @@ function albumVars(style, cc, from = root) {
       return { ...near, '--unlit': p.dim, '--k0': lit(a), '--k1': lit(b), '--k2': lit(c) };
     }
     case 'gallery': return { ...near, '--unlit': p.dim, '--cur': p.cur };
+    /* The fifth set (special5.js): the same, the words near white and the things among them in the cover's colours. */
+    case 'jackpot': return { ...near, '--unlit': p.dim, '--win': hex(fitTo(cc.main, 7, [INK], true)) };
+    case 'wayfinding': { const sign = fitTo(cc.main, 8, [INK], true); return { ...near, '--unlit': p.dim, '--sign': hex(sign), '--on-dim': hex(fadeTo(INK, 4.6, [sign])) }; }
+    case 'switches': case 'marbles': case 'richtext': case 'metro': {
+      const lit = (g) => hex(fitTo(g, 7, [INK], true)), a = cc.main, b = cc.alt || { ...cc.main, L: 0.9, C: cc.main.C * 0.45 }, c = cc.third || cc.alt || { ...cc.main, L: 0.95, C: cc.main.C * 0.2 };
+      return { ...near, '--unlit': p.dim, '--k0': lit(a), '--k1': lit(b), '--k2': lit(c) };
+    }
     default: return text;
   }
 }
@@ -4009,7 +4035,7 @@ function decorateTile(art, kind) {
     c.appendChild(span('m', text));
   } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'starmap' || kind === 'source' || kind === 'mixedtype' || kind === 'sleeve'
     || kind === 'corner' || kind === 'blueprint'
-    || ['lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'coldwindow', 'autofocus', 'gallery', 'shopsigns'].includes(kind)) {
+    || ['lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'coldwindow', 'autofocus', 'gallery', 'shopsigns', 'jackpot', 'switches', 'wayfinding', 'richtext', 'metro'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
@@ -4018,6 +4044,9 @@ function decorateTile(art, kind) {
     const word = span('m', '');
     c.children[1].before(word);
     word.append(...[...c.children].slice(2, 6));
+  } else if (kind === 'marbles') {
+    c.textContent = '';
+    text.split(/(o)/).forEach((x) => c.append(x === 'o' ? span('o', x) : x));
   } else if (kind === 'wavy') {
     c.textContent = '';
     let n = 0;
