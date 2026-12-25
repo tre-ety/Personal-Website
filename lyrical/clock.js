@@ -53,7 +53,7 @@
   const face = (d, sec) => hm(d) + (sec ? '/' + two(d.getSeconds()) : '');   // Teletext wrote its seconds after a stroke
 
   function draw(d) {
-    const t = hm(d), dress = DRESS[currentStyle] || {}, sameStyle = style === currentStyle;
+    const t = hm(d), dress = DRESS[shownStyle()] || {}, sameStyle = style === shownStyle();
     const pre = typeof dress.pre === 'function' ? dress.pre(d) : dress.pre || '';
     const old = sameStyle && day === pre ? [...box.querySelectorAll('.d')].map((x) => x.textContent) : null;
     if (!old) {
@@ -68,7 +68,7 @@
     }
     const time = box.querySelector('.t');
     time.dataset.t = box.dataset.t = t;   // Karaoke's fill, the copies behind Echo's and Overprint's digits and Slice's lower half
-    const move = currentStyle in CHANGE ? CHANGE[currentStyle] : RISE;
+    const move = shownStyle() in CHANGE ? CHANGE[shownStyle()] : RISE;
     box.querySelectorAll('.d').forEach((x, i) => {
       const c = t.replace(':', '')[i];
       if (x.textContent === c) return;
@@ -76,16 +76,16 @@
       if (old && move && !noMotion() && !now.hidden) x.animate(...move);
     });
     say.textContent = say.dateTime = t;
-    style = currentStyle; shown = t; day = pre;
+    style = shownStyle(); shown = t; day = pre;
   }
   /* Karaoke fills its digits through the minute, one step a second; Teletext shows seconds. The rest wake once a minute. */
-  const everySecond = () => currentStyle === 'karaoke' || currentStyle === 'teletext';
+  const everySecond = () => shownStyle() === 'karaoke' || shownStyle() === 'teletext';
   function tick() {
     clearTimeout(timer);
     if (document.hidden) return;   // drawn again on return
     const d = new Date();
-    if (hm(d) !== shown || style !== currentStyle) draw(d);
-    if (currentStyle === 'karaoke') box.style.setProperty('--fill', noMotion() ? '0%' : (100 - ((d.getSeconds() + 1) / 60) * 100).toFixed(1) + '%');
+    if (hm(d) !== shown || style !== shownStyle()) draw(d);
+    if (shownStyle() === 'karaoke') box.style.setProperty('--fill', noMotion() ? '0%' : (100 - ((d.getSeconds() + 1) / 60) * 100).toFixed(1) + '%');
     for (const x of document.querySelectorAll('#stage .now-in')) { const t = face(d, x.dataset.sec); if (x.textContent !== t) { x.textContent = t; x.dateTime = hm(d); } }
     timer = setTimeout(tick, everySecond() ? 1010 - d.getMilliseconds() : (60 - d.getSeconds()) * 1000 + 20 - d.getMilliseconds());
   }
@@ -101,8 +101,8 @@
   document.head.append(css);
   $('screen').append(now);
   renderHooks.push(() => {
-    if (style !== currentStyle) tick();
-    const own = $('spClock'), hide = !!own && !own.hidden && (currentStyle === 'afterglow' || currentStyle === 'rebus');
+    if (style !== shownStyle()) tick();
+    const own = $('spClock'), hide = !!own && !own.hidden && (shownStyle() === 'afterglow' || shownStyle() === 'rebus');
     if (now.hidden !== hide) now.hidden = hide;
   });
   document.addEventListener('visibilitychange', tick);

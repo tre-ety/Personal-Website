@@ -2952,6 +2952,7 @@ function render() {
   idleCheck();
   if (songOpen()) refreshSongPanel();
   window.trTick?.();   // translation strip under the lyrics (translate.js); may shorten the lyrics area first
+  if (STYLES[currentStyle].mix) window.medleyWear?.();   // the style of the line now sung, before anything is drawn in it (the clock too)
   for (const hook of renderHooks) hook();   // other scripts' per-frame work (foundations.js, playback.js); may refit first
   // Out of signal and this song should have ended: say so, rather than hold its last line as if it still played.
   if (player.trackId && player.playing && spotifyUnreachable() && positionMs() - offsetMs > player.durationMs + 2000) {
@@ -2983,13 +2984,14 @@ function render() {
       (player.item?.name || '') + (artists ? ' · ' + artists : '') + (L.failed ? '\nTrying again' : ''));
   }
   const view = currentView();
-  const style = STYLES[currentStyle];
-  const base = [currentStyle, player.trackId, L.kind, layoutGen].join('|');
+  const style = STYLES[shownStyle()];
+  const song = [currentStyle, player.trackId, L.kind, layoutGen].join('|') + '|';
+  const base = song + shownStyle();
   const key = base + '|' + view.idx;
   scheduleNextLine(view);
   if (key === renderedKey) { timeline.sync(); return; }
   setMessage('');
-  if (base === builtKey && view.synced && player.playing && !view.reading) noteLineLatency(performance.now());   // a line change, not a rebuild
+  if (builtKey.startsWith(song) && view.synced && player.playing && !view.reading) noteLineLatency(performance.now());   // a line change, not a rebuild
   const need = String(marksNeed());   // a change on the root restyles the whole page, so only when it differs
   if (root.style.getPropertyValue('--marks-need') !== need) root.style.setProperty('--marks-need', need);
   (LAYOUTS[style.layout] || buildWindow)(view, style, base === builtKey);
@@ -3200,11 +3202,11 @@ function fitHud() {
    light glass over a light one, whichever its words read better on. Asked again whenever the background changes: a
    style, a cover, a colour block, the album-art screen, the set-up page (paper). */
 let toneOf = null;
-function glassTone() {
+function glassTone(styleBg) {
   if (TV) return;   // no controls on the TV
   const bg = root.classList.contains('in-setup') ? '#FBFBFA'
     : root.classList.contains('has-art') ? $('ground').style.getPropertyValue('--art-bg')
-      : currentStyle === 'block' && root.style.getPropertyValue('--block-bg') || getComputedStyle(root).getPropertyValue('--bg');
+      : currentStyle === 'block' && root.style.getPropertyValue('--block-bg') || styleBg || getComputedStyle(root).getPropertyValue('--bg');
   if (bg === toneOf) return;   // the same background as last time
   toneOf = bg;
   root.style.setProperty('--behind', currentStyle === 'duo' ? '#FBFBFA' : bg.trim() || '#0D0B0A');   // what is behind a panel, for the chips' row in the Style panel (Duo: its white half)
@@ -3354,6 +3356,7 @@ const STYLES = {
               sample: ['and the city', 'lights go low', ''] },
   gallery:  { name: 'Gallery', group: 'Special', font: 'instrument', layout: 'gallery', tile: 'gallery' },
   shopsigns: { name: 'Shop signs', group: 'Special', font: 'archivoblack', layout: 'shopsigns', tile: 'shopsigns' },
+  medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
 // Eight Special styles taken out on 25 Dec 2026 (Miguel). Only their names are kept, for past stats (wrapped.js) and for
 // what a device had saved in them (tidyLook, myStyles). Never use these ids again.
@@ -3394,6 +3397,8 @@ const FONTS = {
   righteous:    { name: 'Righteous', group: 'Mono and retro', css: 'Righteous', weight: 400, family: 'Righteous' },
   doto:         { name: 'Doto', group: 'Mono and retro', css: 'Doto', weight: 900, family: 'Doto:wght@900' },
 };
+// Medley's font: every style it goes through in its own. Not a font to pick, so the lists of fonts leave it out (not enumerable).
+Object.defineProperty(FONTS, 'own', { value: { name: 'own fonts', group: '', css: 'Inter', weight: 800, family: null } });
 
 // Saved choices. Before styles existed there was a "Look" (ink, amber, paper, or the older "serif"):
 // carry it over once, keeping the saved font and size.
@@ -3416,6 +3421,12 @@ tidyLook();
 let currentStyle = store.get(KEY.style) in STYLES ? store.get(KEY.style) : 'ink';
 let currentFont = store.get(KEY.font) in FONTS ? store.get(KEY.font) : STYLES[currentStyle].font;
 let currentScale = SCALES.includes(Number(store.get(KEY.scale))) ? Number(store.get(KEY.scale)) : 1;
+/* Medley (25 Dec 2026, medley.js) draws every line in another Special style. `currentStyle` stays the style that was picked:
+   what is saved, marked in the panel, cast and counted. `worn` is the one the line on screen is drawn in, and whatever is
+   about how the screen looks asks shownStyle() and shownFont(). In every other style they are the same thing. */
+let worn = '';
+const shownStyle = () => (STYLES[currentStyle].mix && worn) || currentStyle;
+const shownFont = () => (currentFont === 'own' ? STYLES[shownStyle()].font : currentFont);
 
 /* ---------- Album colours (12 Dec) ----------
    The lyric text takes its colours from the song's cover; the background stays the style's own (Jio, 12 Dec:
@@ -3677,9 +3688,9 @@ const rgbOf = (v) => {   // any CSS colour to [r, g, b]
 /* What album colours change in each style: the lyric colours, never the background. Styles whose current line
    sits on its own card get the card in the cover's colour instead (Sticky notes, Highlighter's marker, Chat's
    bubble, Label maker's tape, Slant's band) or dark letters in it (Sticker, Receipt); Comic is left alone; Night keeps its own. */
-function albumVars(style, cc) {
+function albumVars(style, cc, from = root) {
   if (style === 'night' || style === 'comic') return null;
-  const own = (k) => rgbOf(getComputedStyle(root).getPropertyValue(k));
+  const own = (k) => rgbOf(getComputedStyle(from).getPropertyValue(k));
   const bg = own('--bg');
   const behind = [bg, ...(SURFACES[style] || []).map(rgbOf)];
   const p = textPalette(cc, behind);
@@ -3812,21 +3823,31 @@ function myPalette(bgHex, inkHex) {
   };
 }
 const albumOn = () => currentColours !== 'style' && !!album.palette && currentStyle !== 'night' && (currentColours === 'cover' || currentStyle !== 'comic');
-function applyAlbum() {
+/* What a style takes from the cover, or from a style of your own (S6), which comes first. `from`: where to read the style's own
+   background; Medley asks for its next styles while another one is on screen. */
+function coloursFor(style, from = root) {
+  const mine = myOn();
+  if (mine) return coverVars(style, myPalette(mine.bg, mine.ink)) || {};
+  return (albumOn() && (currentColours === 'cover' ? coverVars(style, album.palette.full) : albumVars(style, album.palette, from))) || {};
+}
+let coloursGen = 0;   // counts every change of cover, colours or style: what Medley worked out before it no longer holds
+function applyAlbum(next) {   // next: the same cover and choices, Medley's next line in another style: { set, bg }
   for (const k of Object.keys(albumSet)) root.style.removeProperty(k);
-  root.classList.remove('album');
-  const mine = myOn(), myPal = mine && myPalette(mine.bg, mine.ink);   // a style of your own (S6) comes first
-  albumSet = mine ? (coverVars(currentStyle, myPal) || {})
-    : (albumOn() && (currentColours === 'cover' ? coverVars(currentStyle, album.palette.full) : albumVars(currentStyle, album.palette))) || {};
+  const mine = myOn();
+  if (!next) {
+    coloursGen++;
+    root.classList.remove('album');
+    album.blocks = currentStyle !== 'block' ? null : mine ? myPalette(mine.bg, mine.ink).blocks
+      : albumOn() ? (currentColours === 'cover' ? album.palette.full.blocks : albumBlocks(album.palette)) : null;
+  }
+  albumSet = next ? next.set : coloursFor(shownStyle());
   for (const [k, v] of Object.entries(albumSet)) root.style.setProperty(k, v);
-  album.blocks = mine ? (currentStyle === 'block' ? myPal.blocks : null)
-    : albumOn() && currentStyle === 'block' ? (currentColours === 'cover' ? album.palette.full.blocks : albumBlocks(album.palette)) : null;
-  root.classList.toggle('album', !!mine || albumOn());
-  const bg = getComputedStyle(root).getPropertyValue('--bg').trim() || '#0D0B0A';
+  if (!next) root.classList.toggle('album', !!mine || albumOn());
+  const bg = next ? next.bg : getComputedStyle(root).getPropertyValue('--bg').trim() || '#0D0B0A';
   document.querySelector('meta[name="theme-color"]').content = bg;
-  root.style.setProperty('--msg', messageColour(bg));
-  markColours();
-  glassTone();
+  if (!next) root.style.setProperty('--msg', messageColour(bg));
+  if (!next || !$('styleSheet').hidden) markColours();
+  glassTone(bg);
 }
 /* The colour of a message on the empty screen ("Nothing playing on Spotify", "No lyrics found"). It is the neighbouring
    lines' colour, which is meant for large lyrics (about 4:1) and in some styles only for a note, a bubble or a receipt:
@@ -3911,6 +3932,7 @@ function markColours() {
     : p && currentColours === 'cover' ? 'Background and lyrics both use this song’s cover. The cards below keep each style’s usual colours.'
     : p && currentStyle === 'afterglow' ? 'Afterglow keeps its words near white. The pictures use this song’s cover colours.'
     : p && currentStyle === 'latetexts' ? 'The bubbles on the right and the map pins use this song’s cover colours.'
+    : p && currentStyle === 'medley' ? 'Each line takes this song’s cover colours the way its own style does. The backgrounds stay as they are.'
     : p ? 'Lyrics use this song’s cover colours and the background stays as it is. The cards below keep each style’s usual colours.'
     : album.state === 'loading' ? 'Reading the cover…'
     : player.trackId ? 'This song has no cover, so you’re seeing the style’s own colours.'
@@ -3926,7 +3948,7 @@ function loadFont(key) {
   // Re-fit once the font has arrived, as widths change. If it never arrives, the font stack in the
   // CSS falls back to one of the existing fonts.
   link.addEventListener('load', () => {
-    if (key === currentFont) document.fonts.load(FONTS[key].weight + ' 40px ' + FONTS[key].css).then(invalidate, invalidate);
+    if (key === shownFont()) document.fonts.load(FONTS[key].weight + ' 40px ' + FONTS[key].css).then(invalidate, invalidate);
   });
   document.head.appendChild(link);
 }
@@ -3944,15 +3966,16 @@ function warmFont(key) {
 // Re-fit when the font on screen finishes loading: until then the text is laid out in the fallback font,
 // and a wider or taller real font would otherwise overflow.
 document.fonts.addEventListener('loadingdone', (e) => {
-  const fam = FONTS[currentFont].css.replace(/["']/g, '');
+  const fam = FONTS[shownFont()].css.replace(/["']/g, '');
   if (e.fontfaces.some((ff) => ff.family.replace(/["']/g, '') === fam)) invalidate();
 });
 function applyStyle() {
-  root.dataset.style = currentStyle;
-  root.dataset.font = currentFont;
+  root.dataset.style = shownStyle();
+  root.dataset.font = shownFont();
+  root.toggleAttribute('data-mix', !!STYLES[currentStyle].mix);
   root.style.setProperty('--scale', String(currentScale));
   window.lkStyled?.();   // looks.js: line and letter spacing on top of the font's own (Settings > Spacing)
-  loadFont(currentFont);
+  loadFont(shownFont());
   applyAlbum();   // also sets the theme colour
   markChooser();
   invalidate();
@@ -3978,7 +4001,7 @@ function decorateTile(art, kind) {
       [...w].forEach((ch) => g.appendChild(span('k', ch)));
       c.appendChild(g);
     });
-  } else if (kind === 'stack') {
+  } else if (kind === 'stack' || kind === 'medley') {
     c.textContent = '';
     ['Sing it', 'back', 'to me'].forEach((t) => c.appendChild(span('r', t)));
   } else if (kind === 'highlighter') {

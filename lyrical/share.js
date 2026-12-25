@@ -90,7 +90,7 @@
   function readStyle() {
     const s = getComputedStyle(root);
     const v = (k, d = '') => s.getPropertyValue(k).trim() || d;
-    const look = { align: 'centre', place: 'centre', kind: 'text', ...(LOOKS[currentStyle] || {}) };
+    const look = { align: 'centre', place: 'centre', kind: 'text', ...(LOOKS[shownStyle()] || {}) };
     return {
       v, look,
       font: {
@@ -300,7 +300,7 @@
       if (/radial-gradient/.test(over) && glow) radial(x, W, H, 0.18, 0.12, 0.95, 0.85, [[0, glow], [0.72, 'rgba(0, 0, 0, 0)']]);
       return;
     }
-    SURFACES[currentStyle]?.(x, W, H);
+    SURFACES[shownStyle()]?.(x, W, H);
   }
   function blockOnScreen() {
     const B = blockColours();
@@ -1140,9 +1140,9 @@
     const wait = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
     if (st.look.scene === 'signs') window.spKit.needFonts(['tiltneon', 'oswald', 'pacifico', 'doto']);
     // Mixed type and Static use other fonts too (asked for by special2.js when it first draws the style).
-    const links = [...document.querySelectorAll('link[id^="font-"]')].filter((l) => !l.sheet && (l.id === 'font-' + currentFont || (['mixed', 'code', 'letters'].includes(st.look.kind) || st.look.hand === 'plan' || st.look.scene === 'signs')));
+    const links = [...document.querySelectorAll('link[id^="font-"]')].filter((l) => !l.sheet && (l.id === 'font-' + shownFont() || (['mixed', 'code', 'letters'].includes(st.look.kind) || st.look.hand === 'plan' || st.look.scene === 'signs')));
     await Promise.all(links.map((l) => wait(new Promise((r) => { l.addEventListener('load', r, { once: true }); l.addEventListener('error', r, { once: true }); }))));
-    const sample = (sp.lines.join(' ') || 'Aa') + (L_PREFIX[currentStyle] || '');
+    const sample = (sp.lines.join(' ') || 'Aa') + (L_PREFIX[shownStyle()] || '');
     const extra = st.look.scene === 'signs' ? window.spKit.fourth.SIGNS.filter((s) => s.css).map((s) => `${s.w} 64px ${s.css}`) : ['lock', 'cursor'].includes(st.look.scene) ? ['600 40px "Inter"'] : st.look.kind === 'mixed' ? window.spKit.FACES.filter((f) => f.css).map((f) => `${f.italic ? 'italic ' : ''}${f.w} 64px ${f.css}`)
       : ['code', 'letters'].includes(st.look.kind) || st.look.hand === 'plan' ? ['400 40px "Space Mono"', '700 40px "Space Mono"'] : [];
     await Promise.all([

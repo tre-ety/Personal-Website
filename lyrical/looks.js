@@ -253,7 +253,7 @@ function lkFiltered(rgb, b, s) {
 function lkDimFor(level) {
   const d = LK_DIM[level];
   if (!d) return null;
-  let b = d.b, s = LK_COVER_STYLES.has(currentStyle) ? 0 : d.s;
+  let b = d.b, s = LK_COVER_STYLES.has(shownStyle()) ? 0 : d.s;
   const pair = lkPair();
   if (pair && contrast(pair.fg, pair.bg) >= 4.5) {
     const ok = (bb, ss) => contrast(lkFiltered(pair.fg, bb, ss), lkFiltered(pair.bg, bb, ss)) >= 4.5;

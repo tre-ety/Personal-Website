@@ -1,0 +1,107 @@
+/* Lyrical: Medley, the Special style that goes through all the others (25 Dec 2026; Miguel: "a mixture of all current special
+   styles", and "make that a different mixed style, keep current one": Mixed type is another style and stays as it was).
+   Every line is drawn in another Special style: its layout, movement, font, colours, background and clock.
+
+   - The styles are whatever the Special group holds, so one added to or taken out of it joins or leaves by itself.
+   - They are dealt like cards: all of them once, in an order of the song's own, before any comes back. The order comes from the
+     song, so a line looks the same each time it is played, after a jump back, and on the TV.
+   - A line that comes back (a chorus) comes back in the style it had.
+   - A style stays at least HOLD ms: lines sung faster than that share one, so that a quick verse can still be read.
+   - Nothing changes style while the lyrics are dragged to read ahead or behind an open dialog.
+   How a style is put on: `worn`, shownStyle() and shownFont() in lyrical.js. All the grounds are dark (Word search has a dark one
+   here, in index.html), so a change of style is never a flash of light: keep that so when a Special style is added. */
+(() => {
+  'use strict';
+  const HOLD = 1800;
+  const parts = () => Object.keys(STYLES).filter((id) => STYLES[id].group === 'Special' && !STYLES[id].mix && LAYOUTS[STYLES[id].layout]);
+  // Rebus is about its pictures, so it waits for a line that has one.
+  const suits = (id, text) => id !== 'rebus' || text.split(/\s+/).some((w) => window.spKit?.pictureFor(w, true));
+  const plain = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+  function dice(seed) {   // the same numbers for the same song (mulberry32)
+    let a = 0;
+    for (const c of seed) a = Math.imul(a ^ c.codePointAt(0), 0x5BD1E995) ^ (a >>> 15);
+    return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  /* The style of every line of a song. */
+  function deal(lines, seed, all) {
+    const roll = dice(seed), out = [], had = new Map();
+    let deck = [], last = '', since = -Infinity;
+    const recent = [];   // the last few styles dealt, the newest first
+    const draw = (text) => {
+      const at = () => deck.findIndex((id) => id !== last && suits(id, text));
+      let k = at();
+      if (k < 0) {   // none left that goes with this line: a freshly shuffled pack under what is left
+        const pack = [...all];
+        for (let i = pack.length - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [pack[i], pack[j]] = [pack[j], pack[i]]; }
+        const fresh = pack.filter((id) => !deck.includes(id)), soon = recent.slice(0, Math.floor(all.length / 3));
+        deck.push(...fresh.filter((id) => !soon.includes(id)), ...fresh.filter((id) => soon.includes(id)));   // the ones just seen go to the bottom
+        k = at();
+      }
+      return k < 0 ? all[0] : deck.splice(k, 1)[0];
+    };
+    lines.forEach((line, i) => {
+      const words = plain(line.text || '');
+      if (last && (!line.text || line.t - since < HOLD)) { out.push(last); return; }   // a break, or too soon
+      const before = had.get(words), id = before && before !== last ? before : draw(line.text || '');
+      if (words && !before) had.set(words, id);
+      if (line.text) since = line.t;
+      out.push(last = id);
+      recent.unshift(id);
+    });
+    return out;
+  }
+
+  const dealt = { lines: null, all: '', list: [] };
+  function styleOf(lines, i) {
+    const all = parts();
+    if (dealt.lines !== lines || dealt.all !== all.join()) {
+      Object.assign(dealt, { lines, all: all.join(), list: all.length ? deal(lines, player.trackId || '', all) : [] });
+      new Set(all.map((id) => STYLES[id].font)).forEach(warmFont);   // here before their line is
+    }
+    return dealt.list[Math.max(0, Math.min(lines.length - 1, i))] || '';
+  }
+  window.medleyAt = (i) => (STYLES[currentStyle].mix && player.lyrics.lines?.length ? styleOf(player.lyrics.lines, i) : '');
+
+  /* The colours of every style, worked out between lines (on a tablet it takes about as long as drawing the line). They are
+     read from `probe`, an element that is never shown, so the style on screen is left alone. */
+  const probe = document.createElement('i');
+  probe.hidden = true; probe.dataset.mix = '';
+  document.body.append(probe);
+  const ready = { gen: -1, of: new Map(), timer: 0 };
+  function coloursOf(id) {
+    if (ready.gen !== coloursGen) { ready.gen = coloursGen; ready.of.clear(); }
+    if (!ready.of.has(id)) {
+      probe.dataset.style = id;
+      const set = coloursFor(id, probe);
+      ready.of.set(id, { set, bg: set['--bg'] || getComputedStyle(probe).getPropertyValue('--bg').trim() });
+    }
+    return ready.of.get(id);
+  }
+  function prepare() {
+    clearTimeout(ready.timer);
+    if (!STYLES[currentStyle].mix) return;
+    const id = parts().find((p) => ready.gen !== coloursGen || !ready.of.has(p));
+    if (id) { coloursOf(id); ready.timer = setTimeout(prepare, 60); }
+  }
+
+  function wear(id) {
+    if (id === worn) return;
+    worn = id;
+    root.dataset.style = shownStyle();
+    if (root.dataset.font !== shownFont()) { root.dataset.font = shownFont(); loadFont(shownFont()); }
+    window.lkStyled?.();   // the spacing chosen, on top of this font's own
+    applyAlbum(id ? coloursOf(id) : undefined);
+    if (parts().some((p) => !ready.of.has(p))) { clearTimeout(ready.timer); ready.timer = setTimeout(prepare, 400); }   // once this line is up
+  }
+  /* Called by render() before a line is drawn. */
+  window.medleyWear = () => {
+    const L = player.lyrics;
+    if (L.kind === 'loading') return;   // between two songs: as it is
+    if (!player.trackId || !L.lines?.length || (L.kind !== 'synced' && L.kind !== 'plain')) { wear(''); return; }
+    const view = currentView();
+    if (worn && STYLES[worn] && (view.reading || behindDialog())) return;
+    wear(styleOf(L.lines, view.idx));
+  };
+  invalidate();   // in case a line was drawn before this file arrived
+})();

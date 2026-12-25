@@ -205,7 +205,7 @@ function usageTick() {
   const k = player.lyrics.kind;
   if (k !== 'synced' && k !== 'plain') return;
   usage.styles[currentStyle] = (usage.styles[currentStyle] || 0) + USAGE_STEP_S;
-  usage.fonts[currentFont] = (usage.fonts[currentFont] || 0) + USAGE_STEP_S;
+  if (currentFont !== 'own') usage.fonts[currentFont] = (usage.fonts[currentFont] || 0) + USAGE_STEP_S;   // Medley's fonts are its styles' own
   store.set(USAGE_KEY, JSON.stringify(usage));
 }
 setInterval(usageTick, USAGE_STEP_S * 1000);
@@ -351,6 +351,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 15, date: '25 December 2026, late', items: [
+    { title: 'Medley mixes all the Special styles', text: 'Each line appears in a different Special style, and a chorus keeps the style it had. The order is each song’s own. Mixed type is still there as it was.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 14, date: '25 December 2026, late', items: [
     { title: 'Favourites go with your Spotify account', text: 'Starred styles and fonts are now saved to the account you sign in with, so they are there on every device, and anyone else who signs in has their own. The ones you had on each device are put together.', go: 'settings', sec: 'acTitle' },
   ] },

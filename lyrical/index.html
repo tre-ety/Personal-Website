@@ -414,13 +414,20 @@
     --surface: var(--sheet);
   }
 
+  /* Medley (25 Dec, medley.js): each line wears another style's rules above; these are only for its card, its fonts and a message */
+  [data-style="medley"] { --bg: #000000; --fg: #FFFFFF; --cur: #FFFFFF; --ctx: rgba(255, 255, 255, 0.6); --ctx-far: rgba(255, 255, 255, 0.5); }
+  /* and no line of it jumps from a dark screen to a white one: Word search at night, pale ink on slate (13:1), ringed in light blue */
+  [data-mix][data-style="wordsearch"] {
+    --bg: #171A21; --fg: #F2F3F6; --cur: #8FB4FF; --unlit: #9A9EAB; --ctx: rgba(242, 243, 246, 0.66); --ctx-far: rgba(242, 243, 246, 0.56); --fs-fg: #FBFBFA;
+  }
+
   /* ---------- Fonts ---------- */
   [data-font] {
     --line-font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --line-weight: 800; --line-stretch: 84%; --line-tracking: -0.015em; --line-leading: 1.1;
     --font-fit: 1;                         /* evens out fonts that look smaller or larger at one size */
   }
-  [data-font="inter"]      { --line-font: "Inter", "Bricolage Grotesque", system-ui, sans-serif; --line-stretch: 100%; --line-tracking: -0.025em; }
+  :is([data-font="inter"], [data-font="own"]) { --line-font: "Inter", "Bricolage Grotesque", system-ui, sans-serif; --line-stretch: 100%; --line-tracking: -0.025em; }
   [data-font="fraunces"]   { --line-font: "Fraunces", Georgia, serif; --line-weight: 600; --line-stretch: 100%; --line-tracking: -0.01em; }
   [data-font="playfair"]   { --line-font: "Playfair Display", "Fraunces", Georgia, serif; --line-weight: 700; --line-stretch: 100%; --line-tracking: -0.01em; }
   [data-font="bebas"]      { --line-font: "Bebas Neue", Impact, "Arial Narrow", sans-serif; --line-weight: 400; --line-stretch: 100%; --line-tracking: 0.01em; --font-fit: 1.18; --line-leading: 1.02; }
@@ -1796,6 +1803,18 @@
   .tile-art[data-layout="blueprint"] .w:last-child { color: var(--bg); -webkit-text-stroke: 2px var(--unlit); paint-order: stroke fill; }
   .tile-art[data-layout="blueprint"] .c::after { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 9px; border-inline: 1.5px solid var(--fg); background: linear-gradient(var(--fg), var(--fg)) 0 50% / 100% 1px no-repeat; }
 
+  /* Medley: a band each for three of the styles it goes through */
+  .tile-art[data-layout="medley"] { padding: 0; }
+  .tile-art[data-layout="medley"] :is(.p, .n) { display: none; }
+  .tile-art[data-layout="medley"] .c { position: absolute; inset: 0; max-width: none; display: grid; grid-template-rows: 1fr 1fr 1fr; overflow: hidden; }
+  .tile-art[data-layout="medley"] .r { display: grid; place-content: center; white-space: nowrap; }
+  .tile-art[data-layout="medley"] .r:nth-child(1) { font: 400 23px/1 "Archivo Black", sans-serif; text-transform: uppercase; background: #000000; color: #7CF0B4; }
+  .tile-art[data-layout="medley"] .r:nth-child(2) {
+    font: 700 22px/1 "Poppins", sans-serif; color: #F2F7FF;
+    background: linear-gradient(rgba(242, 247, 255, 0.14) 1px, transparent 1px) 0 0 / 11px 11px, linear-gradient(90deg, rgba(242, 247, 255, 0.14) 1px, transparent 1px) 0 0 / 11px 11px, #12386F;
+  }
+  .tile-art[data-layout="medley"] .r:nth-child(3) { font: 400 29px/0.8 "Bebas Neue", sans-serif; text-transform: uppercase; background: linear-gradient(90deg, #0F3D33 50%, #0A2B24 0); color: #FFC56B; }
+
   /* Font tiles: a sample line in each font, in the colours of the style now selected */
   .sheet h4 { font-size: var(--site-t-xs); color: var(--site-muted); margin: 14px 0 8px; font-weight: 600; }
   .tiles.fonts { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
@@ -2342,21 +2361,22 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=46"></script>
+<script src="/lyrical/lyrical.js?v=47"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
-<script src="/lyrical/special.js?v=7"></script>
+<script src="/lyrical/special.js?v=8"></script>
 <script src="/lyrical/special2.js?v=6"></script>
 <script src="/lyrical/special3.js?v=3"></script>
 <script src="/lyrical/special4.js?v=1"></script>
-<script src="/lyrical/clock.js?v=5"></script>
-<script src="/lyrical/foundations.js?v=18"></script>
+<script src="/lyrical/medley.js?v=1"></script>
+<script src="/lyrical/clock.js?v=6"></script>
+<script src="/lyrical/foundations.js?v=19"></script>
 <script src="/lyrical/translate.js?v=5"></script>
 <script src="/lyrical/specks.js?v=3"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=12"></script>
+<script src="/lyrical/share.js?v=13"></script>
 <script src="/lyrical/playback.js?v=6"></script>
 <script src="/lyrical/explore.js?v=6"></script>
-<script src="/lyrical/looks.js?v=4"></script>
+<script src="/lyrical/looks.js?v=5"></script>
 <script src="/lyrical/library.js?v=4"></script>
 <script src="/lyrical/edit.js?v=2"></script>
 <script src="/lyrical/mystyles.js?v=3"></script>

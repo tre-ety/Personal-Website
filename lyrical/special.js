@@ -250,7 +250,8 @@
     const { lines, idx } = view;
     const dur = lineWindow(lines, idx).dur, fx = { start: lines[idx].t, dur }, gone = untilNext(lines, idx);
     const list = text(view) ? phrases(view, idx, pictures) : [[{ text: '♪', at: 0, next: 400, n: 1 }]];
-    const old = idx > 0 && lines[idx - 1].text ? phrases(view, idx - 1, pictures).pop() : null;
+    // what is left of the line before, unless Medley drew that one in another style
+    const old = idx > 0 && lines[idx - 1].text && (window.medleyAt?.(idx - 1) || shownStyle()) === shownStyle() ? phrases(view, idx - 1, pictures).pop() : null;
     const put = (toks, host) => { const p = el('div', 'sp-p'); p.dir = 'auto'; writeWords(p, toks); host.append(p); return p; };
     const els = list.map((toks) => put(toks, box));
     let up = null;
@@ -586,7 +587,7 @@
   clock.box.append(clock.date, clock.time);
   $('backdrop').append(clock.box);
   function tick() {
-    if (currentStyle !== 'afterglow' && currentStyle !== 'rebus') return;
+    if (shownStyle() !== 'afterglow' && shownStyle() !== 'rebus') return;
     const hide = screenH() < 400 || root.classList.contains('has-art');
     if (clock.box.hidden !== hide) { clock.box.hidden = hide; if (stage.childElementCount) invalidate(); }
     const d = new Date();
