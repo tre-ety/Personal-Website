@@ -166,7 +166,9 @@
       let a = lo, b = hi;
       if (layout(b, brk).ok) return layout(b, brk);
       for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (layout(m, brk).ok) a = m; else b = m; }
-      return layout(Math.floor(a * 10) / 10, brk);
+      let px = Math.floor(a * 10) / 10, best = layout(px, brk);
+      while (!best.ok && px > lo) best = layout(px = Math.max(lo, px - 0.1), brk);   // letter widths do not shrink evenly: a hair smaller can be a hair wider
+      return best;
     }
     return layout(lo, true);
   }
@@ -772,6 +774,7 @@
     x.save();
     if (hand === 'walls') {
       x.fillStyle = st.v('--wall-a', bg); x.fillRect(0, 0, W / 2, H); x.fillStyle = st.v('--wall-b', bg); x.fillRect(W / 2, 0, W / 2, H);
+      if (!rows.length) { x.restore(); return; }   // a clip's first frame: the card before its lines
       const eye = (rows[0].bl - cap + rows[rows.length - 1].bl) / 2, away = 0.42 / W;   // what is d px from the corner is 1 / (1 + d * away) as large
       x.strokeStyle = st.v('--mortar', fg); x.lineWidth = Math.max(2, W * 0.002);
       const lines = rows.slice(1).map((r, i) => (rows[i].bl + r.bl - cap) / 2), top = (lines[0] ?? rows[0].bl - cap - (B.rowH - cap) / 2 + B.rowH) - B.rowH, foot = (lines[lines.length - 1] ?? top) + B.rowH;
@@ -798,6 +801,7 @@
       const sq = W / 40;
       x.fillStyle = `color-mix(in oklab, ${fg} 9%, transparent)`;
       for (let i = 1; i * sq < Math.max(W, H); i++) { const t = i % 5 ? 1 : 2.5; if (i * sq < W) x.fillRect(i * sq, 0, t, H); if (i * sq < H) x.fillRect(0, i * sq, W, t); }
+      if (!rows.length) { x.restore(); return; }
       x.strokeStyle = st.v('--rule', fg); x.lineWidth = 1.5; x.setLineDash([22, 6, 5, 6]);
       rows.forEach((r) => { for (const Y of [r.bl - cap, r.bl]) { x.beginPath(); x.moveTo(0, Y); x.lineTo(W, Y); x.stroke(); } });
       x.setLineDash([]);
@@ -883,6 +887,10 @@
       return o;
     });
     const end = rows[rows.length - 1], bottom = y, say = (c = cur) => { setFont(x, st.font, p); x.fillStyle = c; rows.forEach((r) => x.fillText(r.text, r.l, r.bl)); };
+    // What stands behind the block, on a clip's first frame too (the card before its lines).
+    if (scene === 'cursor') { x.fillStyle = dots(40, [[20, 20, 1.6, mix(fg, 18, 'transparent')]]); x.fillRect(0, 0, W, H); }
+    else if (scene === 'window') { const u = Math.min(W, H) / 100; for (const [X, Y, s, k] of kit.LIGHTS) { const c = v('--k' + k, '#FFC58A'); radial(x, W, H, X / 100, Y / 100, (s * u) / 2 / W, (s * u) / 2 / H, [[0, mix(c, 14, 'transparent')], [0.74, mix(c, 14, 'transparent')], [1, mix(c, 0.4, 'transparent')]]); } }
+    else if (scene === 'wall') { const lamp = v('--lamp', '#5A4530'); radial(x, W, H, 0.3, 0.42, 0.8, 0.6, [[0, mix(lamp, 78, 'transparent')], [0.72, mix(lamp, 0.4, 'transparent')]]); }
     if (!end) return;
     const wide = area.w;
     x.save();
@@ -912,7 +920,6 @@
       path('M6.500 6.500l11 11M17.500 6.500l-11 11', area.l + wide - 0.4 * p - z, mid - z / 2, z, 24, null, v('--ctx', fg));
       say(); x.fillStyle = v('--acc', '#B9A2FF'); x.fillRect(Math.min(end.l + end.w + 0.04 * p, area.l + wide - 0.2 * p), end.bl - cap * 1.18, Math.max(3, 0.05 * p), cap * 1.4);
     } else if (scene === 'cursor') {   // the last word is selected
-      x.fillStyle = dots(40, [[20, 20, 1.6, mix(fg, 18, 'transparent')]]); x.fillRect(0, 0, W, H);
       const c = v('--c1', '#FF8A5C'), q = end.words[end.words.length - 1], a = 0.08 * p, box = [q.l - a, end.bl - cap - 0.2 * p, q.w + a * 2, cap + 0.2 * p + Math.max(desc * 0.75, 0.2 * p)], g = Math.max(12, 0.11 * p), z = Math.max(26, 0.26 * p);
       x.fillStyle = mix(c, 9, 'transparent'); x.fillRect(...box); x.strokeStyle = c; x.lineWidth = Math.max(3, 0.03 * p); x.strokeRect(...box);
       x.fillStyle = c; for (const X of [box[0], box[0] + box[2]]) for (const Y of [box[1], box[1] + box[3]]) x.fillRect(X - g / 2, Y - g / 2, g, g);
@@ -928,7 +935,6 @@
       }));
     } else if (scene === 'window') {   // the street outside, the mist, and the words wiped into it
       const unit = Math.min(W, H) / 100, tone = (k) => v('--k' + k, '#FFC58A'), mist = v('--mist', '#17222C');
-      for (const [X, Y, s, k] of kit.LIGHTS) radial(x, W, H, X / 100, Y / 100, (s * unit) / 2 / W, (s * unit) / 2 / H, [[0, mix(tone(k), 14, 'transparent')], [0.74, mix(tone(k), 14, 'transparent')], [1, mix(tone(k), 0.4, 'transparent')]]);
       radial(x, W, H, 0.5, (by + B.h / 2) / H, 0.62, (B.h / 2 + 1.1 * p) / H, [[0, mix(mist, 90, fg)], [0.4, mix(mist, 90, fg)], [1, mix(mist, 0.4, 'transparent')]]);
       const near = (X, Y) => kit.LIGHTS.reduce((m, l) => { const d = Math.hypot((l[0] / 100) * W - X, (l[1] / 100) * H - Y) - l[2] * unit; return d < m.d ? { d, k: l[3] } : m; }, { d: Infinity, k: 0 }).k, lit = (k) => mix(tone(k), 72, cur);
       setFont(x, st.font, p);
@@ -946,7 +952,7 @@
       for (const [X, Y, i, j] of [[l, t, 1, 1], [r, t, -1, 1], [l, b, 1, -1], [r, b, -1, -1]]) { x.moveTo(X + i * z, Y); x.lineTo(X, Y); x.lineTo(X, Y + j * z); }
       x.stroke();
     } else if (scene === 'wall') {
-      const lamp = v('--lamp', '#5A4530'); radial(x, W, H, 0.3, 0.42, 0.8, 0.6, [[0, mix(lamp, 78, 'transparent')], [0.72, mix(lamp, 0.4, 'transparent')]]); say();
+      say();
     } else if (scene === 'signs') {
       const tube = v('--tube', '#FFFFFF'), near = parseFloat(v('--glow-near', '38%')), far = parseFloat(v('--glow-far', '50%')), s1 = v('--s1', '#FFD36B'), s2 = v('--s2', '#FF7FB0'), s3 = v('--s3', '#7FE3E0');
       rows.forEach((r) => r.words.forEach((q) => {
