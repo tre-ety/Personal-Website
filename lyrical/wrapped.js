@@ -139,7 +139,7 @@
       body.append(sec);
     }
     const since = new Date(wr.data.since || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    body.append(el('p', 'wr-note', `Counted on this device since ${since}. It stays on this device.`));
+    $('wrTip').textContent = `Counted on this device since ${since}, and kept only here.`;
   }
   function wrOpen() {
     const d = $('wrDialog');
@@ -174,7 +174,7 @@
     .wr-q { margin: 0; padding: 12px 14px; border-left: 3px solid var(--site-lead); background: var(--site-panel); border-radius: 0 var(--site-radius-panel) var(--site-radius-panel) 0; }
     .wr-q p { margin: 0; white-space: pre-line; }
     .wr-q .wr-by { margin-top: 6px; font-size: var(--site-t-sm); color: var(--site-muted); }
-    .wr-empty, .wr-note { margin: 0; color: var(--site-muted); font-size: var(--site-t-sm); }
+    .wr-empty { margin: 0; color: var(--site-muted); font-size: var(--site-t-sm); }
     #wrPick button:focus-visible, #wrClose:focus-visible, #wrOpenBtn:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
   `;
   const css = document.createElement('style');
@@ -182,10 +182,11 @@
   document.head.append(css);
   const d = document.createElement('dialog');
   d.id = 'wrDialog'; d.setAttribute('aria-labelledby', 'wrTitle');
-  d.innerHTML = '<div class="pick"><header><div class="sheet-title"><h2 id="wrTitle">Lyrical Wrapped</h2></div>' +
+  d.innerHTML = '<div class="pick"><header><div class="sheet-title">' + infoMark('h2', 'Lyrical Wrapped', 'wrTip', '', 'wrTitle') + '</div>' +
     '<button id="wrClose" type="button">Close</button></header>' +
     '<div id="wrPick" role="group" aria-label="Which time">' + PERIODS.map(([k, t]) => `<button type="button" data-wr="${k}" aria-pressed="false">${t}</button>`).join('') + '</div>' +
     '<div id="wrBody" aria-live="polite"></div></div>';
+  infoSet(d);
   document.body.append(d);
   $('wrClose').addEventListener('click', () => d.close());
   $('wrPick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { wr.period = b.dataset.wr; wrDraw(); } });
@@ -196,8 +197,9 @@
   if (body) {
     const sec = document.createElement('section');
     sec.className = 'set-sec'; sec.setAttribute('aria-labelledby', 'wrSetTitle');
-    sec.innerHTML = '<h3 id="wrSetTitle">Lyrical Wrapped</h3><button id="wrOpenBtn" class="set-plain" type="button">Open your recap</button>' +
-      '<p class="hint">This month, last month or this year: time with lyrics up, top songs, artists and styles. Counted on this device only.</p>';
+    sec.innerHTML = infoMark('h3', 'Lyrical Wrapped', 'wrSetTip', 'A recap of this month, last month or this year: your time with lyrics up, and your top songs, artists and styles. It’s counted on this device only.', 'wrSetTitle') +
+      '<button id="wrOpenBtn" class="set-plain" type="button">Open your recap</button>';
+    infoSet(sec);
     const anchor = $('lbBackupTitle')?.closest('section');
     if (anchor) anchor.before(sec); else body.append(sec);
     $('wrOpenBtn').addEventListener('click', wrOpen);

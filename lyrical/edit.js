@@ -151,8 +151,10 @@ function edDraw() {
   $('edTimeBtn').disabled = !textMode && !ed.rows.some((r) => r.text.trim());   // as text: checked when pressed
   const timed = edTimed(ed.rows);
   $('edNote').textContent = textMode
-    ? (ed.rows.length ? 'One line per row. Times in [m:ss.xx] at the start of a line are kept.' : 'LRCLIB has no lyrics for this song. Paste or type them, one line per row, then time them.')
-    : rowsMode ? (timed ? 'Tap a time to pick that line, then move it, or set it to the moment playing now.' : 'These lyrics have no times. Time the lines to make them follow the song.') : '';
+    ? (ed.rows.length ? '' : 'LRCLIB has no lyrics for this song. Paste or type them, one line per row, then time them.')
+    : rowsMode && !timed ? 'These lyrics have no times. Time the lines to make them follow the song.' : '';
+  $('edTip').textContent = textMode && ed.rows.length ? 'Put one line on each row. A time in [m:ss.xx] at the start of a line is kept.'
+    : rowsMode && timed ? 'Tap a time to pick that line. Then move it, or set it to the moment playing now.' : '';
   if (rowsMode) edDrawRows();
   if (textMode && document.activeElement !== $('edArea')) $('edArea').value = edTimed(ed.rows) ? edLrc(ed.rows, 0, false) : edPlain(ed.rows);
   if (timeMode) edDrawTime();
@@ -514,8 +516,8 @@ function edSetup() {
   d.id = 'edDialog'; d.setAttribute('aria-labelledby', 'edTitle');
   // Fixed markup only: the song's words go in as text (edDrawRows, textContent and input values).
   d.innerHTML = '<div class="pick">' +
-    '<header><div class="sheet-title"><h2 id="edTitle">Fix lyrics</h2><p class="summary" id="edSong"></p></div>' +
-    '<button id="edClose" type="button">Close</button></header>' +
+    '<header><div class="sheet-title">' + infoMark('h2', 'Fix lyrics', 'edTip', '', 'edTitle', 'About this editor') + '<p class="summary" id="edSong"></p></div>' +
+    '<button id="edClose" type="button" autofocus>Close</button></header>' +
     '<div class="ed-body"><p id="edNote" class="q-note"></p>' +
     '<ol id="edRows"></ol>' +
     '<label for="edArea" class="sr" id="edAreaLabel">Lyrics as text</label><textarea id="edArea" spellcheck="true" autocomplete="off" hidden></textarea>' +
@@ -533,6 +535,7 @@ function edSetup() {
     '<button id="edTimeBtn" type="button">Time the lines</button><button id="edAsText" type="button">Edit as text</button>' +
     '<button id="edCopy" type="button">Copy as LRC</button><button id="edPublish" type="button">Send to LRCLIB…</button>' +
     '<button id="edDrop" type="button">Use LRCLIB’s version</button></div></div>';
+  infoSet(d);
   document.body.append(d);
   d.addEventListener('click', (e) => {
     e.stopPropagation();

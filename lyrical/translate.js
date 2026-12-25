@@ -171,9 +171,8 @@ function trLangName(code) {
 }
 function trHintText() {
   const to = trToName();
-  if (tr.mode === 'off') return `For songs in other languages: a line in ${to} under the lyrics, the words in Latin letters, or both. Uses Google Translate.`;
-  const sent = ' Each song’s lyrics go to Google Translate once.';
-  if (!trHasLyrics()) return 'Play a song in another language to see it here.' + sent;
+  if (tr.mode === 'off') return '';   // what it does is behind the info button (trMark)
+  if (!trHasLyrics()) return 'Play a song in another language to see it here.';
   if (tr.track !== trKeyFor(player.trackId) || tr.state === 'idle' || tr.state === 'loading') return 'Translating this song…';
   if (tr.state === 'failed') {
     return tr.tries > TR_RETRY_MS.length ? 'Couldn’t reach Google Translate for this song.' : 'Couldn’t reach Google Translate. Lyrical will try again shortly.';
@@ -190,7 +189,10 @@ function trHintText() {
 function trMark() {
   document.querySelectorAll('[data-pick-tr]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pickTr === tr.mode)));
   const hint = $('trHint');
-  if (hint) hint.textContent = trHintText();
+  if (!hint) return;
+  hint.textContent = trHintText();
+  $('trTip').textContent = `For songs in other languages. Adds a line in ${trToName()} under the lyrics, the words in Latin letters, or both. ` +
+    'Each song’s lyrics are sent to Google Translate once.';
 }
 
 /* ---------- The strip under the lyrics ---------- */
@@ -353,7 +355,7 @@ function trSetup() {
   if (pick) {
     const box = document.createElement('div');
     box.className = 'tr-pick';
-    box.innerHTML = '<h3 id="trTitle">Translation</h3>' +
+    box.innerHTML = infoMark('h3', 'Translation', 'trTip', '', 'trTitle') +
       '<div class="seg" role="group" aria-labelledby="trTitle">' +
       '<button type="button" data-pick-tr="off">Off</button>' +
       '<button type="button" data-pick-tr="en"></button>' +
@@ -361,6 +363,7 @@ function trSetup() {
       '<button type="button" data-pick-tr="both">Both</button></div>' +
       '<label class="tr-to" for="trTo">Translate into</label><select id="trTo"></select>' +
       '<p class="hint" id="trHint"></p>';
+    infoSet(box);
     box.addEventListener('click', (e) => {
       const b = e.target.closest('[data-pick-tr]');
       if (b) trSetMode(b.dataset.pickTr);

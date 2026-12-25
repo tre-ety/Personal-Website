@@ -181,7 +181,6 @@ function lkMarkKeep() {
     if (ar) say.push(`Songs by ${item.artists[0].name} open in ${STYLES[ar.style].name}${sr ? ', except this one' : ''}.`);
     if (lk.why === 'shuffle') say.push(`Shuffle chose ${STYLES[currentStyle].name} for this song.`);
     if (lk.why === 'preset') say.push(`${lk.whyName} preset: the look for these hours.`);
-    if (!sr && !ar && !lk.why) say.push('Press one to bring back this style and font whenever it plays.');
   }
   if (lk.low) say.push('Battery saver: nothing moves until the tablet charges.');
   $('lkKeepHint').textContent = say.join(' ');
@@ -274,9 +273,7 @@ function lkDimApply() {
   }
   const hint = $('lkDimHint');
   if (hint) {
-    hint.textContent = lk.dim === 'off' ? 'Darker and warmer for night. The current line always stays readable.'
-      : d?.held ? `Held at ${Math.round(d.b * 100)}% brightness in this style, so the current line stays readable.`
-        : 'Darker and warmer for night. The current line always stays readable.';
+    hint.textContent = lk.dim !== 'off' && d?.held ? `Held at ${Math.round(d.b * 100)}% brightness in this style, so the current line stays readable.` : '';
   }
 }
 /* lyrical.js: the contrast an album colour needs (before the dim) to keep 4.7:1 under it (4.5:1 plus room for the tint). */
@@ -380,8 +377,7 @@ function lkBattery() {
   const hint = $('lkBattHint');
   if (hint) {
     hint.textContent = !navigator.getBattery ? 'This browser doesn’t report the battery, so the saver never comes on here.'
-      : lk.low ? 'On now: the battery is low and not charging.'
-        : 'Under 20% and not charging, the lyrics stop moving (same style) until it charges or reaches 25%.';
+      : lk.low ? 'On now: the battery is low and not charging.' : '';
   }
 }
 if (navigator.getBattery && !TV) {
@@ -417,15 +413,15 @@ function lkMarkSettings() {
   const sh = $('lkShufHint');
   if (sh) {
     const n = favs.style.length;
-    sh.textContent = n >= 2 ? `Each new song opens in another of your ${n} starred styles. Songs and artists with their own look keep it.`
-      : `Star at least two styles in the Style panel first (${n} starred now).`;
+    sh.textContent = n >= 2 ? '' : `Star at least two styles in the Style panel first (${n} starred now).`;
+    $('lkShufTip').textContent = `Each new song opens in another of your ${n >= 2 ? n + ' ' : ''}starred styles. A song or artist with its own look keeps it.`;
   }
   const songs = Object.keys(lk.rules.song).length, artists = Object.keys(lk.rules.artist).length;
   const rh = $('lkRulesHint');
   if (rh) {
     rh.textContent = songs || artists
-      ? `${songs} ${songs === 1 ? 'song' : 'songs'} and ${artists} ${artists === 1 ? 'artist' : 'artists'} keep their own look (Style panel > Keep this look for).`
-      : 'No song or artist keeps its own look yet. Set one in the Style panel > Keep this look for.';
+      ? `${songs} ${songs === 1 ? 'song' : 'songs'} and ${artists} ${artists === 1 ? 'artist' : 'artists'} keep their own look.`
+      : 'None keep their own look yet.';
     $('lkClear').hidden = !(songs || artists);
   }
   lkRenderPresets();
@@ -452,8 +448,7 @@ function lkRenderPresets() {
   ul.hidden = !lk.presets.length;
   const full = lk.presets.length >= LK_MAX.presets;
   $('lkSave').disabled = false;
-  $('lkPresetHint').textContent = full ? `That’s ${LK_MAX.presets} presets, the most there can be: saving under an existing name replaces it.`
-    : 'Saves the style, font, size, colours and translation now on screen. With hours, the first song in them opens in this look and the first song after them goes back to yours. Translation changes only when you press Use.';
+  $('lkPresetHint').textContent = full ? `That’s ${LK_MAX.presets} presets, the most there can be. Saving under a name you already have replaces that one.` : '';
 }
 function lkSavePreset() {
   const name = $('lkName').value.trim().slice(0, 24);
@@ -580,9 +575,11 @@ function lkSetup() {
   if (colours) {
     const keep = document.createElement('div');
     keep.className = 'colour-pick lk-keep'; keep.id = 'lkKeep';
-    keep.innerHTML = '<h3 id="lkKeepTitle">Keep this look for</h3><div class="seg" role="group" aria-labelledby="lkKeepTitle">' +
+    keep.innerHTML = infoMark('h3', 'Keep this look for', 'lkKeepTip', 'Press one, and the style and font on screen now come back whenever that song or artist plays.', 'lkKeepTitle') +
+      '<div class="seg" role="group" aria-labelledby="lkKeepTitle">' +
       '<button type="button" data-lk-keep="song" aria-pressed="false">This song</button>' +
       '<button type="button" data-lk-keep="artist" aria-pressed="false">This artist</button></div><p class="hint" id="lkKeepHint"></p>';
+    infoSet(keep);
     keep.addEventListener('click', (e) => {
       const b = e.target.closest('[data-lk-keep]');
       if (b && !b.disabled) lkKeep(b.dataset.lkKeep);
@@ -593,30 +590,34 @@ function lkSetup() {
   // Settings: Screen, Spacing, Automatic looks, Presets (after Backing vocals)
   const body = $('setBody');
   if (body) {
-    const mk = (id, title, html) => {
+    const mk = (id, head, html) => {
       const sec = document.createElement('section');
       sec.className = 'set-sec lk-sec'; sec.setAttribute('aria-labelledby', id);
-      sec.innerHTML = `<h3 id="${id}">${title}</h3>` + html;
+      sec.innerHTML = head + html;
+      infoSet(sec);
       return sec;
     };
-    const screen = mk('lkScreenTitle', 'Screen',
-      '<h4 id="lkClockL">Clock when nothing plays</h4>' + lkPick('clock', [['off', 'Off'], ['on', 'On'], ['awake', 'On, screen stays on']], 'Clock when nothing plays') +
-      '<p class="hint">After 2 minutes paused, a dim clock with the last song’s cover. Tap to bring the lyrics back.</p>' +
-      '<h4>Dim</h4>' + lkPick('dim', [['off', 'Off'], ['1', 'Dim'], ['2', 'Dimmer'], ['3', 'Dimmest']], 'Dim') +
+    const screen = mk('lkScreenTitle', '<h3 id="lkScreenTitle">Screen</h3>',
+      infoMark('h4', 'Clock when nothing plays', 'lkClockTip', 'After 2 minutes paused, a dim clock appears with the last song’s cover. Tap it to bring the lyrics back.') +
+      lkPick('clock', [['off', 'Off'], ['on', 'On'], ['awake', 'On, screen stays on']], 'Clock when nothing plays') +
+      infoMark('h4', 'Dim', 'lkDimTip', 'Makes the lyrics darker and warmer for night. The current line always stays readable.') +
+      lkPick('dim', [['off', 'Off'], ['1', 'Dim'], ['2', 'Dimmer'], ['3', 'Dimmest']], 'Dim') +
       '<p class="hint" id="lkDimHint"></p>' +
-      '<h4>Burn-in guard</h4>' + lkPick('burn', [['on', 'On'], ['off', 'Off']], 'Burn-in guard') +
-      '<p class="hint">Moves the lyrics, dock and clock by a few pixels every 3 minutes, so nothing stays on the same pixels of an OLED screen.</p>');
-    const spacing = mk('lkSpaceTitle', 'Spacing',
+      infoMark('h4', 'Burn-in guard', 'lkBurnTip', 'Moves the lyrics, controls and clock a few pixels every 3 minutes, so nothing stays on the same pixels of an OLED screen.') +
+      lkPick('burn', [['on', 'On'], ['off', 'Off']], 'Burn-in guard'));
+    const spacing = mk('lkSpaceTitle',
+      infoMark('h3', 'Spacing', 'lkSpaceTip', 'This is added to each font’s own spacing, in every style.', 'lkSpaceTitle'),
       '<h4>Line spacing</h4>' + lkPick('line', [['tighter', 'Tighter'], ['normal', 'Normal'], ['looser', 'Looser'], ['loosest', 'Loosest']], 'Line spacing') +
-      '<h4>Letter spacing</h4>' + lkPick('letter', [['normal', 'Normal'], ['wider', 'Wider'], ['widest', 'Widest']], 'Letter spacing') +
-      '<p class="hint">On top of each font’s own spacing, in every style.</p>');
-    const auto = mk('lkAutoTitle', 'Automatic looks',
-      '<h4>Shuffle starred styles</h4>' + lkPick('shuffle', [['off', 'Off'], ['on', 'On']], 'Shuffle starred styles') +
+      '<h4>Letter spacing</h4>' + lkPick('letter', [['normal', 'Normal'], ['wider', 'Wider'], ['widest', 'Widest']], 'Letter spacing'));
+    const auto = mk('lkAutoTitle', '<h3 id="lkAutoTitle">Automatic looks</h3>',
+      infoMark('h4', 'Shuffle starred styles', 'lkShufTip', '') + lkPick('shuffle', [['off', 'Off'], ['on', 'On']], 'Shuffle starred styles') +
       '<p class="hint" id="lkShufHint"></p>' +
-      '<h4>Battery saver</h4>' + lkPick('battery', [['on', 'On'], ['off', 'Off']], 'Battery saver') +
+      infoMark('h4', 'Battery saver', 'lkBattTip', 'When the battery is under 20% and not charging, the lyrics stop moving until it charges or reaches 25%. The style stays the same.') +
+      lkPick('battery', [['on', 'On'], ['off', 'Off']], 'Battery saver') +
       '<p class="hint" id="lkBattHint"></p>' +
-      '<h4>Songs and artists</h4><p class="hint" id="lkRulesHint"></p><button id="lkClear" class="set-plain" type="button">Clear all</button>');
-    const presets = mk('lkPresetTitle', 'Presets',
+      infoMark('h4', 'Songs and artists', 'lkRulesTip', 'A song or artist you gave its own look always opens in it. Set one in the Style panel, under Keep this look for.') +
+      '<p class="hint" id="lkRulesHint"></p><button id="lkClear" class="set-plain" type="button">Clear all</button>');
+    const presets = mk('lkPresetTitle', infoMark('h3', 'Presets', 'lkPresetTip', 'A preset saves the style, font, size, colours and translation on screen now. If you give it hours, the first song in them opens in this look, and the first song after them goes back to yours. Translation only changes when you press Use.', 'lkPresetTitle'),
       '<ul id="lkPresets" hidden></ul>' +
       '<div class="lk-form"><label class="wide" for="lkName">Name<input id="lkName" type="text" maxlength="24" autocomplete="off" placeholder="Bedtime"></label>' +
       `<label for="lkFrom">From${lkHours('lkFrom')}</label><label for="lkTo">Until${lkHours('lkTo')}</label>` +

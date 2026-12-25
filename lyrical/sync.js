@@ -173,7 +173,7 @@
     document.querySelectorAll('[data-sy]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.sy === 'on') === on())));
     $('syNow').hidden = !on() || !store.get(SY.statsKey);
     if (!on()) {
-      note.textContent = 'Keeps styles, timings, rules, presets, your own styles, saved lines and lyrics fixes the same on every device where it is on. Favourites don’t need it: they go with your Spotify account. Text size, all-songs timing, dim and the clock stay per device.';
+      note.textContent = '';
       return;
     }
     const ago = meta.last ? Math.round((Date.now() - meta.last) / 60000) : -1;
@@ -212,11 +212,13 @@
   if (body) {
     const sec = document.createElement('section');
     sec.className = 'set-sec lb-sec'; sec.setAttribute('aria-labelledby', 'syTitle');
-    sec.innerHTML = '<h3 id="syTitle">Sync settings</h3>' +
+    sec.innerHTML = infoMark('h3', 'Sync settings', 'syTip', 'Keeps styles, timings, rules, presets, your own styles, saved lines and lyrics fixes the same on every device where sync is on. ' +
+      'Favourites don’t need it, because they go with your Spotify account. Text size, timing for all songs, dim and the clock are set on each device.', 'syTitle') +
       '<div class="lb-pick" role="group" aria-label="Sync settings" style="--n:2">' +
       '<button type="button" data-sy="off">Off</button><button type="button" data-sy="on">On</button></div>' +
       '<p class="hint" id="syNote" aria-live="polite"></p>' +
       '<button id="syNow" class="set-plain" type="button" hidden>Sync now</button>';
+    infoSet(sec);
     const anchor = $('lbBackupTitle')?.closest('section');
     if (anchor) anchor.after(sec); else body.append(sec);
     sec.addEventListener('click', (e) => {
