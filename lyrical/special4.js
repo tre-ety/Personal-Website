@@ -593,6 +593,7 @@
     });
   }
 
+  window.spKit.fourth = { SIGNS, LIGHTS, ARROW, GLASS: GLASS.d, PLAY, strokes, footOf };   // for the lyric cards (share.js)
   Object.assign(LAYOUTS, {
     lockscreen: buildLock, voicenote: buildVoice, suggested: buildSuggested, cursors: buildCursors, capsules: buildCapsules,
     coldwindow: buildWindow4, autofocus: buildFocus4, gallery: buildGallery, shopsigns: buildSigns,

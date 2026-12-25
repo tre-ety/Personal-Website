@@ -3647,7 +3647,7 @@ function coverVars(style, p) {
     case 'suggested': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--acc': p.cur, '--field': `color-mix(in oklab, ${p.bg} 74%, ${p.dark ? '#000000' : '#FFFFFF'})` };
     case 'cursors': return { ...base, ...text, '--surface': 'var(--grid)', '--c1': p.cur, '--c1-ink': p.bg, '--c2': p.acc2, '--c2-ink': p.bg };
     case 'capsules': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg };
-    case 'coldwindow': return { ...base, ...near, '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.glow, '--surface': 'none', '--mist': p.bg };
+    case 'coldwindow': return { ...base, ...near, '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--surface': 'none', '--mist': p.bg };
     case 'autofocus': return { ...base, ...text, '--cur': p.fg, '--acc': p.cur };
     case 'gallery': return { ...base, ...text, '--cur': p.fg, '--card': p.fg, '--card-ink': p.bg, '--lamp': p.glow, '--surface': 'none' };
     case 'shopsigns': return { ...base, ...text, '--surface': 'none', '--s1': p.cur, '--s2': p.acc2, '--s3': p.fg, '--s-ink': p.bg, '--plate': p.fg, '--plate-ink': p.bg, '--tube': p.dark ? '#FFFFFF' : '#000000', '--glow-near': p.dark ? '14%' : '8%', '--glow-far': p.dark ? '24%' : '10%' };
