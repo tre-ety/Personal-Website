@@ -2961,7 +2961,9 @@ function render() {
   }
   hideArt();
   if (!player.trackId) {
-    return setMessage(player.idleMessage || (failures ? "Can't reach Spotify\nWaiting for a connection" : 'Nothing playing on Spotify'));
+    // No idleMessage: Spotify has not answered yet, so nothing is known about what is playing (25 Dec: opened with no
+    // signal, this used to say "Nothing playing on Spotify" until the first check failed).
+    return setMessage(player.idleMessage || (failures ? "Can't reach Spotify\nWaiting for a connection" : 'Connecting…'));
   }
   if (L.kind === 'loading') {
     if (renderedKey !== 'loading:' + player.trackId) { setMessage(''); stage.replaceChildren(); renderedKey = 'loading:' + player.trackId; builtKey = ''; }

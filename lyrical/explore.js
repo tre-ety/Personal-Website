@@ -168,10 +168,13 @@ function exClose() {
 const EX_PARAMS = ['share_text', 'share_url', 'share_title', 'go'];
 let exPending = null;   // { go } or { share } to act on once Lyrical is running
 // Kept in the tab as well until it is acted on (25 Dec): connecting Spotify leaves the page, and a song shared to a
-// signed-out Lyrical used to be forgotten on the way back. Dropped after 15 minutes.
+// signed-out Lyrical used to be forgotten on the way back. A song shared with no signal waits the same way. Dropped
+// after 15 minutes.
 const EX_KEPT = 'lyricsScreen.arrival', EX_KEPT_MS = 15 * 60000;
+const EX_RETRY_MS = 5000;   // a song shared with no signal: how often Spotify is asked again
+let exRetryAt = 0;
 function exKeep(p) {
-  try { if (p) sessionStorage.setItem(EX_KEPT, JSON.stringify({ ...p, at: Date.now() })); else sessionStorage.removeItem(EX_KEPT); }
+  try { if (p) sessionStorage.setItem(EX_KEPT, JSON.stringify({ at: Date.now(), ...p })); else sessionStorage.removeItem(EX_KEPT); }
   catch { /* storage unavailable: only an arrival while signed out is lost */ }
 }
 function exKept() {
@@ -194,7 +197,7 @@ function exKept() {
   history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
 })();
 async function exArrive() {
-  if (!exPending || !started || TV || !$('setup').hidden) return;
+  if (!exPending || !started || TV || !$('setup').hidden || Date.now() < exRetryAt) return;
   const p = exPending; exPending = null; exKeep(null);
   if (p.go === 'find') { openFind(); exSetMode('favs'); return; }
   if (p.go === 'any') { openFind(); exSetMode('any'); return; }
@@ -211,8 +214,17 @@ async function exArrive() {
   try {
     const track = await spotify('GET', '/tracks/' + id);
     if (track?.uri) exShow(track);
-  } catch (err) { controlError(err); }
+  } catch (err) {
+    // No answer at all: no signal. The song waits, and opens once Spotify can be reached (unless another came meanwhile).
+    const at = p.at || Date.now();
+    if (err.status || err.code || Date.now() - at > EX_KEPT_MS) { controlError(err); return; }
+    if (exPending) return;
+    if (!p.waiting) toast('No connection. The song opens when Spotify can be reached.', 6000);
+    exPending = { ...p, at, waiting: true }; exKeep(exPending);
+    exRetryAt = Date.now() + EX_RETRY_MS;
+  }
 }
+window.addEventListener('online', () => { exRetryAt = 0; });
 
 /* ---------- L8: read ahead ---------- */
 const ra = { id: null, x0: 0, y0: 0, from: 0, step: 64, active: false, timer: 0, endedAt: -Infinity };   // endedAt: when the last drag ended (none yet)

@@ -70,7 +70,9 @@ const lyrical = (rx) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 51
 <path d="M132 256H380" stroke="${T.teal}" stroke-width="60"/>
 <path d="M154 348H358" stroke="${T.teal}" stroke-opacity=".4" stroke-width="36"/></g></svg>`;
 // Lyrical's home-screen shortcuts (manifest.webmanifest): one glyph each, so they can be told apart (25 Dec 2026; all
-// four used to show the app icon). The glyphs are the ones on Lyrical's own buttons, on its 24-unit grid.
+// four used to show the app icon). The glyphs are the ones on Lyrical's own buttons, on its 24-unit grid. The paper is a
+// circle, not the app icon's square: Android puts a shortcut's icon inside a white circle of its own, where a square
+// showed as a faint box and left the glyph tiny (seen on Android 16).
 const SHORTCUTS = {
   find: 'M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
   any: 'M3 5h13v2H3zM3 10h13v2H3zM3 15h8v2H3zM18 10v7.2a2.8 2.8 0 1 0 2 2.68V12h2v-2z',
@@ -78,8 +80,8 @@ const SHORTCUTS = {
   settings: 'M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.4a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z',
 };
 const shortcut = (d) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-<rect width="512" height="512" rx="112" fill="${T.paper}"/>
-<path transform="translate(106 106) scale(12.5)" fill="${T.teal}" d="${d}"/></svg>`;
+<circle cx="256" cy="256" r="256" fill="${T.paper}"/>
+<path transform="translate(46 46) scale(17.5)" fill="${T.teal}" d="${d}"/></svg>`;
 const fontCss = ['core','latin','latin-ext','latin-rest'].map(n=>`@font-face{font-family:B;src:url(data:font/woff2;base64,${fs.readFileSync(path.resolve(site,'assets/fonts/bricolage-grotesque-'+n+'.woff2')).toString('base64')});font-weight:200 800;font-stretch:75% 100%}`).join('');
 const og = `<html><head><style>${fontCss}
 *{margin:0;box-sizing:border-box}body{width:1200px;height:630px;background:${S.paper};font-family:B;color:${S.ink};position:relative;overflow:hidden}
