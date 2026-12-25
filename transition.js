@@ -913,7 +913,10 @@
   function refresh(now) {
     var clear = now - freed > fade, moved = !mask || cutY !== window.scrollY || bare !== clear;
     if (!moved && !(trees.length && now - freed < 2000 && now - cutAt >= 100)) return;
-    if (!mask) { mask = document.createElement('canvas').getContext('2d'); mask.canvas.width = W; mask.canvas.height = H; }
+    if (!mask) {   /* on touch screens the processor draws it, like the street scene (street.js): Chrome on Android froze otherwise */
+      mask = document.createElement('canvas').getContext('2d', window.matchMedia('(hover: none)').matches ? { willReadFrequently: true } : undefined);
+      mask.canvas.width = W; mask.canvas.height = H;
+    }
     cutAt = now; cutY = window.scrollY; bare = clear;
     if (moved) outline(clear);
     mask.clearRect(0, 0, W, H); mask.fill(shape);
