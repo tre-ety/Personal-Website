@@ -424,7 +424,157 @@
     if (fx) sing(toks, fx);
   }
 
-  window.spKit.fifth = { REEL, CONTROLS, TOOLS, DRAWN, POINT, TICK, ringOf, pictures, weak, longest, seedOf };   // for the lyric cards (share.js)
+  /* ---------- Lyric cards (drawn by share.js) ----------
+     prep: which words carry something. width: a word with the room for it. draw: the finished lines, all sung. */
+  const cardWords = (line) => line.split(/\s+/).filter(Boolean).map((text) => ({ text, n: [...text].length, back: /^\(|\)$/.test(text) }));
+  function cardPlan(lines, alone = true) {   // word -> its picture ({ id }), or { whole } for the word a line without one turns to
+    const m = new Map();
+    for (const line of lines) {
+      const toks = cardWords(line);
+      if (!toks.length) continue;
+      const some = pictures(toks, line);
+      toks.forEach((t) => { if (t.pic && !m.has(t.text)) m.set(t.text, { id: t.pic.id, k: m.size }); });
+      if (!some && alone) { const t = longest(toks); if (!m.has(t.text)) m.set(t.text, { whole: true, k: m.size }); }
+    }
+    return m;
+  }
+  const eachWord = (o, fn) => o.rows.forEach((r, i) => r.words.forEach((q, j) => fn(q, r, i, j)));
+  const BEFORE = { switch: 1.74, slider: 2.42, button: 1.06, tick: 1.06 };   // em before the word
+  const cards = {
+    jackpot: {
+      scene: 'card', lead: 1.26, maxEm: 0.14, prep: (lines) => cardPlan(lines),
+      width: (x, st, w, z) => { const c = st.plan.get(w); return x.measureText(w).width + (c ? (c.id ? 1.38 : 0.4) * z : 0); },
+      draw(o) {
+        const { x, st, p, v, cur, cap, W, H } = o, ink = v('--k-ink', '#2A0E10'), win = v('--win', '#FFC93C');
+        if (getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() !== 'none') o.radial(x, W, H, 0.5, 0.5, 0.7, 0.6, [[0, 'rgba(58, 20, 28, 0.6)'], [1, 'rgba(58, 20, 28, 0)']]);
+        eachWord(o, (q, r) => {
+          const c = st.plan.get(q.word), h = (c?.id ? 1.02 : 1.14) * p, w = c?.id ? 1.24 * p : q.w, t = r.bl - cap / 2 - h / 2;
+          if (c) {
+            x.fillStyle = win; o.roundRect(x, q.l, t, w, h, 0.2 * p); x.fill();
+            const g = x.createLinearGradient(0, t, 0, t + h), dark = o.mix(ink, 30, 'transparent'), none = o.mix(ink, 0.4, 'transparent');
+            g.addColorStop(0, dark); g.addColorStop(0.22, none); g.addColorStop(0.78, none); g.addColorStop(1, dark); x.fillStyle = g; x.fill();
+            if (c.id) o.picture(c.id, q.l + w / 2, t + h / 2, 0.72 * p, ink);
+          }
+          x.fillStyle = c?.whole ? ink : cur; x.fillText(q.word, q.l + (c ? (c.id ? 1.38 : 0.2) * p : 0), r.bl);
+        });
+      },
+    },
+    switches: {
+      scene: 'card', lead: 1.26, maxEm: 0.13,
+      prep: (lines) => { const m = cardPlan(lines); m.forEach((c) => { c.kind = c.id ? ['switch', 'button', 'slider'][c.k % 3] : ['switch', 'tick'][c.k % 2]; }); return m; },
+      width: (x, st, w, z) => { const c = st.plan.get(w); return x.measureText(w).width + (c ? BEFORE[c.kind] * z : 0); },
+      draw(o) {
+        const { x, st, p, v, cur, cap } = o, ink = v('--k-ink', '#0A1210'), knob = v('--knob', '#FFFFFF'), disc = (cx, cy, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
+        eachWord(o, (q, r) => {
+          const c = st.plan.get(q.word), mid = r.bl - cap / 2;
+          if (c) {
+            const k = v('--k' + (c.k % 3), '#5FE08A');
+            if (c.kind === 'switch') { const h = 0.86 * p, w = 1.58 * p, kx = q.l + w - 0.43 * p; x.fillStyle = k; o.roundRect(x, q.l, mid - h / 2, w, h, h / 2); x.fill(); disc(kx, mid, 0.36 * p, knob); if (c.id) o.picture(c.id, kx, mid, 0.45 * p, v('--knob-ink', ink)); }
+            else if (c.kind === 'slider') { const w = 2.26 * p, kx = q.l + w - 0.38 * p; x.fillStyle = k; o.roundRect(x, q.l + 0.1 * p, mid - 0.1 * p, w - 0.3 * p, 0.2 * p, 0.1 * p); x.fill(); disc(kx, mid, 0.38 * p, v('--slide', '') || o.mix(k, 45, knob)); o.picture(c.id, kx, mid, 0.47 * p, ink); }
+            else if (c.kind === 'button') { disc(q.l + 0.45 * p, mid, 0.45 * p, k); o.picture(c.id, q.l + 0.45 * p, mid, 0.56 * p, ink); }
+            else { x.fillStyle = k; o.roundRect(x, q.l, mid - 0.45 * p, 0.9 * p, 0.9 * p, 0.24 * p); x.fill(); x.save(); x.translate(q.l + 0.08 * p, mid - 0.37 * p); x.scale((0.74 * p) / 24, (0.74 * p) / 24); x.strokeStyle = ink; x.lineWidth = 3.4; x.lineCap = x.lineJoin = 'round'; x.stroke(new Path2D(TICK)); x.restore(); }
+          }
+          x.fillStyle = cur; x.fillText(q.word, q.l + (c ? BEFORE[c.kind] * p : 0), r.bl);
+        });
+      },
+    },
+    marbles: {
+      scene: 'card', lead: 1.24, maxEm: 0.14, prep: (lines) => ({ pics: [...cardPlan(lines, false).values()], none: !lines.some((l) => LATIN.test(l) && /o/i.test(l)) }),
+      draw(o) {
+        const { x, st, p, v, cur, fg } = o, ink = v('--k-ink', '#14101A'), { pics, none } = st.plan;
+        let n = 0;
+        const ball = (cx, cy, d) => {
+          const k = v('--k' + (n % 3), '#FF8F6B'), j = v('--k' + ((n + 1) % 3), '#6FD3E8'), pic = pics.length ? pics[n % pics.length] : null, r = d / 2;
+          n++;
+          x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip();
+          const g = x.createRadialGradient(cx - r * 0.28, cy - r * 0.4, 0, cx - r * 0.28, cy - r * 0.4, d * 0.95); g.addColorStop(0, o.mix(k, 62, '#FFFFFF')); g.addColorStop(0.5, k); g.addColorStop(1, o.mix(k, 72, o.bg)); x.fillStyle = g; x.fillRect(cx - r, cy - r, d, d);
+          if (pic) o.picture(pic.id, cx, cy, d * 0.66, ink);
+          else for (const [w, h, c] of [[0.56, 0.26, o.mix(k, 22, '#FFFFFF')], [0.46, 0.15, j]]) { x.fillStyle = c; x.beginPath(); x.ellipse(cx, cy, w * d, h * d, -0.6, 0, 7); x.fill(); }
+          x.fillStyle = 'rgba(255, 255, 255, 0.86)'; x.beginPath(); x.ellipse(cx - r * 0.32, cy - r * 0.56, r * 0.34, r * 0.22, -0.49, 0, 7); x.fill();
+          x.restore();
+        };
+        o.say(cur);
+        eachWord(o, (q, r) => {
+          if (LATIN.test(q.word)) [...q.word].forEach((c, i, all) => {
+            if (!/[oO]/.test(c)) return;
+            const l = q.l + x.measureText(all.slice(0, i).join('')).width, m = x.measureText(c), w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, d = Math.min(Math.max(w, h) * 1.02, w * 1.14);
+            const cx = l + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, cy = r.bl - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+            x.fillStyle = v('--k' + (n % 3), fg); x.fillText(c, l, r.bl); ball(cx, cy, d);
+          });
+        });
+        if (none) ball(Math.min(o.end.l + o.end.w + 0.42 * p, o.W - 0.3 * p), o.end.bl - 0.27 * p, 0.54 * p);
+      },
+    },
+    wayfinding: {
+      scene: 'card', align: 'left', lead: 1.5, maxEm: 0.12, room: [1.34, 0, 0], prep: (lines) => cardPlan(lines, false),
+      width: (x, st, w, z) => x.measureText(w).width + (st.plan.has(w) ? 1.14 * z : 0),
+      draw(o) {
+        const { x, st, p, v, cur, cap, rows, end, B, W } = o, sign = v('--sign', '#FFC61A'), on = v('--on', '#14120A'), rule = o.mix(o.fg, 14, o.bg), thick = Math.max(2, 0.02 * p);
+        x.fillStyle = rule; rows.forEach((r) => x.fillRect(0, r.top - thick / 2, W, thick));
+        x.fillStyle = sign; x.fillRect(0, end.top, W, B.rowH);
+        const plate = (l, mid, lit, fn) => { x.fillStyle = lit ? on : sign; o.roundRect(x, l, mid - 0.49 * p, 0.98 * p, 0.98 * p, 0.12 * p); x.fill(); fn(l + 0.49 * p, mid, lit ? sign : on); };
+        rows.forEach((r, i) => {
+          const lit = r === end, mid = r.top + B.rowH / 2, l = o.area.l;
+          plate(l, mid, lit, (cx, cy, c) => { x.save(); x.translate(cx, cy); x.rotate([0, 45, 90, -45][(rows.length + i) % 4] * Math.PI / 180); x.scale((0.74 * p) / 24, (0.74 * p) / 24); x.translate(-12, -12); x.fillStyle = c; x.fill(new Path2D(POINT)); x.restore(); });
+          const bl = mid + cap / 2;
+          r.words.forEach((q) => { const c = st.plan.get(q.word); if (c) plate(q.l, mid, lit, (cx, cy, k) => o.picture(c.id, cx, cy, 0.72 * p, k)); x.fillStyle = lit ? on : cur; x.fillText(q.word, q.l + (c ? 1.14 * p : 0), bl); });
+        });
+      },
+    },
+    richtext: {
+      scene: 'card', lead: 1.26, maxEm: 0.13, room: [0, 0, 1.2],
+      prep: (lines) => {
+        const m = cardPlan(lines, false), kinds = ['bold', 'mark', 'under', 'link', 'italic', 'tint'];
+        lines.forEach((line) => { let k = seedOf(line); const able = cardWords(line).filter((t) => !t.back && !weak(t) && t.n > 1 && !m.has(t.text)); able.forEach((t, i) => { if (i % 2 === 0 && !m.has(t.text)) m.set(t.text, { kind: kinds[k++ % kinds.length] }); }); });
+        return m;
+      },
+      width: (x, st, w, z) => { const c = st.plan.get(w); if (c?.kind !== 'bold') return x.measureText(w).width + (c?.id ? 0.96 : c?.kind === 'mark' ? 0.24 : 0) * z; const was = x.font; x.font = was.replace(/\b\d{3}\b/, '900'); const n = x.measureText(w).width; x.font = was; return n; },
+      draw(o) {
+        const { x, st, p, v, cur, cap, desc } = o, k0 = v('--k0', '#FFE066'), link = v('--k1', '#7FB2FF'), rule = (l, y, w, h, c) => { x.fillStyle = c; x.fillRect(l, y, w, h); }, plain = x.font;
+        eachWord(o, (q, r) => {
+          const c = st.plan.get(q.word), kind = c?.id ? 'smile' : c?.kind;
+          x.fillStyle = kind === 'link' ? link : kind === 'tint' ? v('--k2', '#FF9C85') : cur;
+          if (kind === 'mark') { rule(q.l, r.bl - cap - 0.2 * p, q.w, cap + 0.2 * p + Math.max(desc * 0.8, 0.2 * p), k0); x.fillStyle = v('--k-ink', '#17130A'); x.fillText(q.word, q.l + 0.12 * p, r.bl); }
+          else if (kind === 'bold') { x.font = plain.replace(/\b\d{3}\b/, '900'); x.fillText(q.word, q.l, r.bl); x.font = plain; }
+          else if (kind === 'italic') { x.save(); x.translate(q.l, r.bl); x.transform(1, 0, -0.2, 1, 0, 0); x.fillText(q.word, 0, 0); x.restore(); }
+          else x.fillText(q.word, q.l, r.bl);
+          if (kind === 'under' || kind === 'link') rule(q.l, r.bl + 0.13 * p, q.w, Math.max(3, 0.06 * p), kind === 'link' ? link : cur);
+          if (kind === 'smile') o.picture(c.id, q.l + q.w - 0.41 * p, r.bl - cap / 2, 0.82 * p, k0);
+        });
+        // the toolbar, under the lines
+        const z = Math.min(46, o.area.w / 13), w = z * 1.44 * TOOLS.length + z * 0.32, h = z * 1.62, l = (o.W - w) / 2, t = o.bottom + 0.42 * p;
+        x.fillStyle = v('--bar', '#20232D'); o.roundRect(x, l, t, w, h, z * 0.42); x.fill();
+        const c = o.mix(o.fg, 76, v('--bar', '#20232D')), names = { bold: ['B', '900'], italic: ['I', 'italic 700'], under: ['U', '650'], tint: ['A', '650'] };
+        TOOLS.forEach((id, i) => {
+          const cx = l + z * 0.16 + z * 1.44 * (i + 0.5), cy = t + h / 2;
+          if (DRAWN[id]) { x.save(); x.translate(cx - z * 0.42, cy - z * 0.42); x.scale((z * 0.84) / 24, (z * 0.84) / 24); x.strokeStyle = c; x.lineWidth = 2; x.lineCap = x.lineJoin = 'round'; DRAWN[id].forEach((d) => x.stroke(new Path2D(d))); x.restore(); return; }
+          x.font = `${names[id][1]} ${z * 0.72}px "Inter", system-ui, sans-serif`; x.fillStyle = c; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(names[id][0], cx, cy); x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+          if (id === 'under' || id === 'tint') rule(cx - z * 0.24, cy + z * 0.4, z * 0.48, Math.max(3, z * (id === 'tint' ? 0.12 : 0.06)), id === 'tint' ? v('--k2', '#FF9C85') : c);
+        });
+      },
+    },
+    metro: {
+      scene: 'card', lead: 1.98, maxEm: 0.12, prep: (lines) => cardPlan(lines, false),
+      draw(o) {
+        const { x, st, p, v, rows, W } = o, F = 0.62 * p, stop = v('--stop', '#FFFFFF'), seed = rows.length;
+        o.say(o.cur);
+        const S = rows.map((r) => ({ y: r.bl + 0.62 * p, mids: r.words.map((q) => q.l + q.w / 2) }));
+        S.forEach(({ y, mids }, i) => {
+          const first = i === 0 && !(S.length === 1 && mids.length < 2), final = i + 1 === S.length, a = first ? mids[0] - F * 0.5 : 0, b = final ? mids[mids.length - 1] + F * 0.5 : W, th = 0.12 * p, k = v('--k' + ((seed + i) % 3), '#FF6B5E');
+          x.fillStyle = k; x.fillRect(a, y - th / 2, b - a, th);
+          for (const X of [first && a, final && b]) if (X !== false) x.fillRect(X - th * 0.42, y - F * 0.36, th * 0.84, F * 0.72);
+          rows[i].words.forEach((q, j) => {
+            const c = st.plan.get(q.word), d = c ? F * 0.92 : weak({ text: q.word }) ? F * 0.36 : F * 0.48, e = Math.max(3, F * 0.08);
+            x.beginPath(); x.arc(mids[j], y, d / 2 - e / 2, 0, 7); x.fillStyle = c ? stop : o.bg; x.fill(); x.lineWidth = e; x.strokeStyle = stop; x.stroke();
+            if (c) o.picture(c.id, mids[j], y, d * 0.7, v('--k-ink', '#0C0E12'));
+          });
+        });
+      },
+    },
+  };
+
+  window.spKit.cards = { ...window.spKit.cards, ...cards };
+  window.spKit.fifth = { REEL, CONTROLS, TOOLS, DRAWN, POINT, TICK, ringOf, pictures, weak, longest, seedOf, cardPlan, cardWords, eachWord, sentence, follows, keep, clamped, hide };   // for the files that come after
   Object.assign(LAYOUTS, { jackpot: buildJackpot, switches: buildSwitches, marbles: buildMarbles, wayfinding: buildWayfinding, richtext: buildRich, metro: buildMetro });
   // The panel's tiles are made before this file runs: the pictures in them.
   const art = (kind, fn) => document.querySelectorAll(`[data-pick-style="${kind}"] .c`).forEach((c) => { if (!c.querySelector('svg')) fn(c); });

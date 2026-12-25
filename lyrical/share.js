@@ -80,10 +80,10 @@
     suggested: { scene: 'search', align: 'left', lead: 1.24, maxEm: 0.09, room: [1.3, 0.45, 0.45] },
     cursors: { scene: 'cursor', lead: 1.5, maxEm: 0.13, room: [0.2, 0.2, 0.7] },
     capsules: { scene: 'capsules', lead: 1.22, maxEm: 0.14 },
-    coldwindow: { scene: 'window', lead: 1.2, maxEm: 0.15, room: [0.1, 0, 0.5] },
     autofocus: { scene: 'focus', lead: 1.34, maxEm: 0.13, room: [0.4, 0.2, 0.2] },
     gallery: { scene: 'wall', align: 'left', maxEm: 0.12 },
     shopsigns: { scene: 'signs', lead: 1.5, maxEm: 0.13 },
+    ...window.spKit?.cards,   // special5.js and later files bring their own: prep(lines, st), width(x, st, word, px), draw(tools)
   };
 
   /* ---------- Reading the style ---------- */
@@ -320,7 +320,7 @@
     setFont(x, f, px);
     const lead = Math.max(f.leading, L.lead || 0, st.upper && lines.some((t) => MARKS.test(t)) ? 1.2 : 0);
     const rowH = px * lead;
-    const tape = L.kind === 'tape', own = L.kind === 'mixed' ? mixedWidth : L.scene === 'signs' ? signWidth : L.scene === 'capsules' ? capsuleWidth : null;
+    const tape = L.kind === 'tape', own = L.kind === 'mixed' ? mixedWidth : L.scene === 'signs' ? signWidth : L.scene === 'capsules' ? capsuleWidth : L.width || null;
     const padX = tape ? 0.42 * px : 0;
     const opts = { allowBreak: brk, balance: L.align !== 'left' };
     if (tape) { opts.wordW = (w) => widthOf(x, w) + padX * 2; opts.gap = 0.3 * px; }
@@ -363,6 +363,7 @@
     if (L.kind === 'mixed') st.faces = mixedFaces(lines);
     if (L.scene === 'signs') st.signs = signsFor(lines);
     if (L.scene === 'capsules') st.caps = capsulesFor(lines);
+    if (L.prep) st.plan = L.prep(lines, st);
     paintBackground(x, W, H, st);
 
     const [padT, padX, padB] = F.pad;
@@ -870,7 +871,7 @@
     footerText(x, spec, l + pad, t + h / 2 - 44, wide - pad * 2, st.v('--card-ink', '#2A221A'), false, false);
   }
   function drawScene(x, st, B, bx, by, cur, W, H, area, spec) {
-    const p = B.px, scene = st.look.scene, v = st.v, fg = v('--fg', cur), bg = v('--bg', '#000000'), kit = window.spKit.fourth, own = scene === 'signs' ? signWidth : scene === 'capsules' ? capsuleWidth : null;
+    const p = B.px, scene = st.look.scene, v = st.v, fg = v('--fg', cur), bg = v('--bg', '#000000'), kit = window.spKit.fourth, own = scene === 'signs' ? signWidth : scene === 'capsules' ? capsuleWidth : st.look.width || null;
     const mix = (a, n, b) => `color-mix(in oklab, ${a} ${n}%, ${b})`, UI = (z, w = 600) => { x.font = `${w} ${z}px "Inter", ${FOOT_FONT}`; x.letterSpacing = '0px'; x.fontStretch = 'normal'; };
     const path = (d, l, t, z, box, fill, stroke) => { x.save(); x.translate(l, t); x.scale(z / box, z / box); const q = new Path2D(d); if (fill) { x.fillStyle = fill; x.fill(q); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = box * 0.09; x.lineCap = x.lineJoin = 'round'; x.stroke(q); } x.restore(); };
     const picture = (id, cx, cy, z, c) => path(WORD_ICONS[id][3], cx - z / 2, cy - z / 2, z, 256, c);
@@ -889,12 +890,12 @@
     const end = rows[rows.length - 1], bottom = y, say = (c = cur) => { setFont(x, st.font, p); x.fillStyle = c; rows.forEach((r) => x.fillText(r.text, r.l, r.bl)); };
     // What stands behind the block, on a clip's first frame too (the card before its lines).
     if (scene === 'cursor') { x.fillStyle = dots(40, [[20, 20, 1.6, mix(fg, 18, 'transparent')]]); x.fillRect(0, 0, W, H); }
-    else if (scene === 'window') { const u = Math.min(W, H) / 100; for (const [X, Y, s, k] of kit.LIGHTS) { const c = v('--k' + k, '#FFC58A'); radial(x, W, H, X / 100, Y / 100, (s * u) / 2 / W, (s * u) / 2 / H, [[0, mix(c, 14, 'transparent')], [0.74, mix(c, 14, 'transparent')], [1, mix(c, 0.4, 'transparent')]]); } }
     else if (scene === 'wall') { const lamp = v('--lamp', '#5A4530'); radial(x, W, H, 0.3, 0.42, 0.8, 0.6, [[0, mix(lamp, 78, 'transparent')], [0.72, mix(lamp, 0.4, 'transparent')]]); }
     if (!end) return;
     const wide = area.w;
     x.save();
-    if (scene === 'lock') {   // the notification, with the last two behind it
+    if (st.look.draw) st.look.draw({ x, st, B, rows, end, bottom, p, W, H, area, spec, cur, fg, bg, v, mix, UI, path, picture, cut, say, cap, asc, desc, roundRect, widthOf, setFont, radial });
+    else if (scene === 'lock') {   // the notification, with the last two behind it
       const t = by - 1.35 * p, h = bottom + 0.5 * p - t, R = 0.42 * p, z = 0.6 * p;
       for (const [k, n] of [[2, 6], [1, 9]]) { x.fillStyle = mix(fg, n, bg); roundRect(x, area.l + wide * 0.0275 * k, t + h * 0.4 + 0.2 * p * k, wide * (1 - 0.055 * k), h * 0.6, R); x.fill(); }
       x.save(); x.shadowColor = 'rgba(0, 0, 0, 0.3)'; x.shadowBlur = 0.4 * p; x.shadowOffsetY = 0.12 * p; x.fillStyle = mix(fg, 13, bg); roundRect(x, area.l, t, wide, h, R); x.fill(); x.restore();
@@ -933,18 +934,6 @@
         if (c) { x.fillStyle = k; if (c.id) { roundRect(x, q.l, mid - h / 2, 1.5 * p, h, h / 2); x.fill(); picture(c.id, q.l + 0.75 * p, mid, 0.62 * p, ink); } else { roundRect(x, q.l, r.bl - cap - 0.2 * p, q.w, cap + 0.2 * p + Math.max(desc * 0.9, 0.2 * p), 0.56 * p); x.fill(); } }
         x.fillStyle = c && !c.id ? ink : cur; x.fillText(q.word, q.l + (c ? (c.id ? 1.62 : 0.3) * p : 0), r.bl);
       }));
-    } else if (scene === 'window') {   // the street outside, the mist, and the words wiped into it
-      const unit = Math.min(W, H) / 100, tone = (k) => v('--k' + k, '#FFC58A'), mist = v('--mist', '#17222C');
-      radial(x, W, H, 0.5, (by + B.h / 2) / H, 0.62, (B.h / 2 + 1.1 * p) / H, [[0, mix(mist, 90, fg)], [0.4, mix(mist, 90, fg)], [1, mix(mist, 0.4, 'transparent')]]);
-      const near = (X, Y) => kit.LIGHTS.reduce((m, l) => { const d = Math.hypot((l[0] / 100) * W - X, (l[1] / 100) * H - Y) - l[2] * unit; return d < m.d ? { d, k: l[3] } : m; }, { d: Infinity, k: 0 }).k, lit = (k) => mix(tone(k), 72, cur);
-      setFont(x, st.font, p);
-      rows.forEach((r) => r.words.forEach((q) => { const g = x.createLinearGradient(q.l, 0, q.l + q.w, 0); g.addColorStop(0, lit(near(q.l, r.bl - cap / 2))); g.addColorStop(1, lit(near(q.l + q.w, r.bl - cap / 2))); x.fillStyle = g; x.fillText(q.word, q.l, r.bl); }));
-      const n = end.words.length;
-      for (const i of new Set([0, Math.floor(n / 2), n - 1])) {   // a drip from the foot of a letter
-        const q = end.words[i], foot = kit.footOf(q.word, st.font, ((i * 37) % 10) / 10); if (!foot) continue;
-        const X = q.l + q.w * foot.x, Y = end.bl + (foot.y - 0.05) * p, h = (0.35 + ((i * 7) % 5) * 0.1) * p, g = x.createLinearGradient(0, Y, 0, Y + h), c = lit(near(X, Y)), t = Math.max(4, 0.05 * p);
-        g.addColorStop(0, mix(c, 0.4, 'transparent')); g.addColorStop(0.6, c); x.fillStyle = g; roundRect(x, X - t / 2, Y, t, h, t / 2); x.fill();
-      }
     } else if (scene === 'focus') {   // the camera has the last row
       say();
       const a = 0.24 * p, l = end.l - a, r = end.l + end.w + a, t = end.bl - cap - a, b = end.bl + Math.max(desc * 0.8, a), z = 0.3 * p;
