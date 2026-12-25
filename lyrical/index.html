@@ -1351,7 +1351,7 @@
   .stepper { display: flex; align-items: center; border-radius: var(--site-radius-pill); background: var(--site-panel); }
   .all-timing .stepper button { background: transparent; color: var(--site-ink); padding: 0 16px; font-weight: 500; }
   .all-timing .stepper button:active { background: var(--site-panel); }
-  .all-timing .offset { min-width: 104px; text-align: center; font-variant-numeric: tabular-nums; color: var(--site-ink-2); font-size: 14px; }
+  .all-timing .offset { flex: 0 1 104px; text-align: center; font-variant-numeric: tabular-nums; color: var(--site-ink-2); font-size: 14px; }
   #hud .stepper { flex: none; }
   #hud .stepper button { padding: 0 16px; }
   #hud .stepper button:disabled { cursor: default; }   /* nothing playing: no song to time */
@@ -1931,6 +1931,7 @@
   .size-pick button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .size-pick button:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
   #styleSheet .hint { margin: 10px 0 0; font-size: 14px; color: var(--site-muted); line-height: 1.4; }
+  .hint:empty { display: none; }
   /* Colours: album colours (from the song's cover) or the style's own, at the top of the Styles tab */
   .colour-pick { padding: 14px 0 6px; }
   .colour-pick h3 { margin: 0 0 10px; }
@@ -1941,10 +1942,11 @@
   }
   .colour-pick .seg button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .colour-pick .seg button:focus-visible { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
-  .colour-pick .swatches { display: inline-flex; gap: 4px; margin-right: 8px; vertical-align: -3px; }
+  .colour-pick .swatches { display: inline-flex; gap: 4px; margin-left: 10px; vertical-align: -3px; }
+  .colour-pick .swatches[hidden] { display: none; }
   .colour-pick .swatches span { width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 1px var(--site-line-strong); }
   /* Timing for all songs (18 Dec): the dock's stepper again, in the panel */
-  .all-timing .stepper { display: inline-flex; }
+  .all-timing .stepper { display: inline-flex; max-width: 100%; }
   .all-timing .stepper button { min-height: 48px; font-size: 15px; }
   .account { margin-top: 28px; padding-top: 4px; border-top: 1px solid var(--site-line); }
   .account .signout { margin-top: 14px; }
@@ -2016,6 +2018,7 @@
   }
   @media (orientation: portrait) { .jumps { max-height: 22vh; } }
   .jumps:empty { display: none; }
+  #songLines { margin-top: 8px; }   /* clear of the buttons above it */
   .jump {
     display: block; flex: none; width: 100%; text-align: left; margin: 0; padding: 11px 12px; border-radius: var(--site-radius-pill);   /* flex: none, or a two-line lyric is squeezed under the next one */
     background: transparent; color: var(--site-ink-2); font-size: 17px; font-weight: 500; line-height: 1.35;
@@ -2084,7 +2087,6 @@
   .share-actions button:disabled { opacity: 0.45; cursor: default; }
   #btnShareSend[hidden] { display: none; }
   #btnShareSend[hidden] + #btnShareSave { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }   /* the only action: filled */
-  .share-note { margin: 0; font-size: 13px; color: var(--site-muted); line-height: 1.4; flex: none; }
   /* Short windows (a phone on its side): the whole side column scrolls rather than squeezing the lines away. */
   @media (max-height: 600px) and (orientation: landscape) {
     .share-body { grid-template-columns: minmax(0, 1fr) minmax(280px, 1.1fr); gap: 12px; padding: 10px 14px 12px; }
@@ -2234,13 +2236,14 @@
     <div class="sheet-body">
       <section id="panel-styles" class="tab-panel" role="tabpanel" aria-labelledby="tab-styles">
         <div class="colour-pick">
-          <h3 id="colourTitle">Colours</h3>
+          <h3 id="colourTitle" data-info="colourTip">Colours<span id="colourSwatches" class="swatches" aria-hidden="true" hidden></span></h3>
           <div class="seg" role="group" aria-labelledby="colourTitle">
             <button type="button" data-pick-colours="text" aria-pressed="true">Lyrics from cover</button>
             <button type="button" data-pick-colours="cover" aria-pressed="false">All from cover</button>
             <button type="button" data-pick-colours="style" aria-pressed="false">Style&rsquo;s own</button>
           </div>
-          <p class="hint"><span id="colourSwatches" class="swatches" aria-hidden="true" hidden></span><span id="colourHint"></span></p>
+          <p class="hint" id="colourHint"></p>
+          <p id="colourTip" hidden></p>
         </div>
         <nav class="jumps-bar" aria-label="Style groups" id="styleJumps"></nav>
         <div id="styleGroups"></div>
@@ -2254,21 +2257,22 @@
         <div id="fontGroups"></div>
       </section>
       <section id="panel-size" class="tab-panel" role="tabpanel" aria-labelledby="tab-size" hidden>
-        <h3 id="sizeTitle">Text size</h3>
+        <h3 id="sizeTitle" data-info="sizeTip">Text size</h3>
         <div class="size-pick" id="sizeChips" role="group" aria-labelledby="sizeTitle"></div>
-        <p class="hint">Changes every style. The current line always fits on screen.</p>
+        <p id="sizeTip" hidden>This changes the size in every style. The current line always fits on screen.</p>
         <div class="all-timing" role="group" aria-labelledby="allTimingTitle">
-          <h3 id="allTimingTitle">Lyrics timing for all songs</h3>
+          <h3 id="allTimingTitle" data-info="allTimingTip">Lyrics timing for all songs</h3>
           <div class="stepper">
             <button id="btnAllEarlier" type="button" aria-label="Show lyrics earlier for all songs">Earlier</button>
             <span class="offset" id="baseOffsetLabel" aria-live="polite">No change</span>
             <button id="btnAllLater" type="button" aria-label="Show lyrics later for all songs">Later</button>
           </div>
-          <p class="hint">For a speaker that plays late, such as Bluetooth. To fix one song, use Earlier and Later in the controls. Lyrical remembers that for the song.</p>
+          <p id="allTimingTip" hidden>For a speaker that plays late, such as a Bluetooth one. To fix a single song, use Earlier and Later in the controls. Lyrical remembers it for that song.</p>
         </div>
         <div class="account">
-          <h3 id="acTitle">Spotify account</h3>
-          <p class="hint" id="acNote">Your favourite styles and fonts are saved for each Spotify account.</p>
+          <h3 id="acTitle" data-info="acTip">Spotify account</h3>
+          <p class="hint" id="acNote"></p>
+          <p id="acTip" hidden>Your favourite styles and fonts are saved for each Spotify account.</p>
           <button id="btnSignOut" class="signout" type="button">Sign out of Spotify</button>
         </div>
       </section>
@@ -2280,7 +2284,7 @@
   <div class="sheet" role="dialog" aria-modal="false" aria-labelledby="songTitle">
     <header><h2 id="songTitle">Up next</h2><button id="btnSongDone" type="button">Done</button></header>
     <div class="sheet-body">
-      <div class="q-head"><h3>Lyrics</h3><button id="btnShareLines" class="small share-open" type="button" aria-haspopup="dialog" hidden>Share lines</button></div>
+      <div class="q-head"><h3 data-info="songLinesTip">Lyrics</h3><p id="songLinesTip" hidden></p><button id="btnShareLines" class="small share-open" type="button" aria-haspopup="dialog" hidden>Share lines</button></div>
       <p id="songLinesNote" class="q-note"></p>
       <div id="songLines" class="jumps"></div>
       <div class="q-head"><h3>Queue</h3><button id="btnRefreshQueue" class="small" type="button">Refresh</button></div>
@@ -2292,7 +2296,7 @@
 
 <div id="findSheet" hidden>
   <div class="sheet" role="dialog" aria-modal="false" aria-labelledby="findTitle">
-    <header><h2 id="findTitle">Search favourites</h2><button id="btnFindDone" type="button">Done</button></header>
+    <header><h2 id="findTitle" data-info="findTip" data-info-name="About this search">Search favourites</h2><p id="findTip" hidden></p><button id="btnFindDone" type="button">Done</button></header>
     <div class="find-bar">
       <label for="findInput">Words you remember from a song</label>
       <input id="findInput" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-describedby="findProgress">
@@ -2313,7 +2317,7 @@
 <dialog id="shareDialog" aria-labelledby="shareTitle" aria-describedby="shareSong">
   <div class="share">
     <header>
-      <div class="sheet-title"><h2 id="shareTitle">Share lines</h2><p id="shareSong" class="summary"></p></div>
+      <div class="sheet-title"><h2 id="shareTitle" data-info="shareTip">Share lines</h2><p id="shareTip" hidden>Pick up to four lines next to each other. Tap the line just before or after to add it, or an end one to drop it. Cards credit the song and artist and hold four lines at most, so they stay a short quote.</p><p id="shareSong" class="summary"></p></div>
       <button id="btnShareDone" type="button">Done</button>
     </header>
     <div class="share-body">
@@ -2330,7 +2334,6 @@
           <button id="btnShareSend" type="button">Share</button>
           <button id="btnShareSave" type="button" class="secondary">Save image</button>
         </div>
-        <p class="share-note">Cards credit the song and artist and hold at most four lines, so they stay a short quote.</p>
       </div>
     </div>
   </div>
@@ -2338,8 +2341,9 @@
 
 <section id="setup" aria-labelledby="setupTitle" hidden>
   <div class="card">
-    <h1 id="setupTitle">Lyrical</h1>
+    <h1 id="setupTitle" data-info="setupTip">Lyrical</h1>
     <p id="setupIntro">One-off set-up. Paste the Client ID from your Spotify developer app, and add the redirect URI below to that app's settings.</p>
+    <p id="setupTip" hidden></p>
     <div id="clientBlock">
       <label for="clientId">Spotify Client ID</label>
       <input id="clientId" autocomplete="off" spellcheck="false" placeholder="32-character Client ID">
@@ -2361,7 +2365,8 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=47"></script>
+<script src="/lyrical/lyrical.js?v=48"></script>
+<script src="/lyrical/info.js?v=1"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
 <script src="/lyrical/special.js?v=8"></script>
 <script src="/lyrical/special2.js?v=6"></script>
@@ -2369,22 +2374,22 @@
 <script src="/lyrical/special4.js?v=1"></script>
 <script src="/lyrical/medley.js?v=1"></script>
 <script src="/lyrical/clock.js?v=6"></script>
-<script src="/lyrical/foundations.js?v=19"></script>
-<script src="/lyrical/translate.js?v=5"></script>
+<script src="/lyrical/foundations.js?v=20"></script>
+<script src="/lyrical/translate.js?v=6"></script>
 <script src="/lyrical/specks.js?v=3"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=13"></script>
-<script src="/lyrical/playback.js?v=6"></script>
-<script src="/lyrical/explore.js?v=6"></script>
-<script src="/lyrical/looks.js?v=5"></script>
-<script src="/lyrical/library.js?v=4"></script>
-<script src="/lyrical/edit.js?v=2"></script>
-<script src="/lyrical/mystyles.js?v=3"></script>
-<script src="/lyrical/pip.js?v=1"></script>
-<script src="/lyrical/wrapped.js?v=3"></script>
+<script src="/lyrical/share.js?v=14"></script>
+<script src="/lyrical/playback.js?v=7"></script>
+<script src="/lyrical/explore.js?v=7"></script>
+<script src="/lyrical/looks.js?v=6"></script>
+<script src="/lyrical/library.js?v=5"></script>
+<script src="/lyrical/edit.js?v=3"></script>
+<script src="/lyrical/mystyles.js?v=4"></script>
+<script src="/lyrical/pip.js?v=2"></script>
+<script src="/lyrical/wrapped.js?v=4"></script>
 <script src="/lyrical/clip.js?v=2"></script>
-<script src="/lyrical/sync.js?v=3"></script>
-<script src="/lyrical/account.js?v=1"></script>
+<script src="/lyrical/sync.js?v=4"></script>
+<script src="/lyrical/account.js?v=2"></script>
 <script src="/lyrical/handover.js?v=3"></script>
 </body>
 </html>

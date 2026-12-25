@@ -143,7 +143,7 @@ function lbShowLines() {
   const q = lbFilter(), list = $('libList');
   const rows = lib.lines.filter((e) => !q || (e.lines.join(' ') + ' ' + e.name + ' ' + e.artist).toLowerCase().includes(q));
   $('libNote').textContent = !lib.lines.length ? 'No saved lines yet. In Up next, Share lines > Save lines keeps up to 4 lines from the song playing.'
-    : rows.length ? `${rows.length} saved, newest first. They stay on this device.` : 'No saved lines match.';
+    : rows.length ? `${rows.length} saved, newest first.` : 'No saved lines match.';
   list.replaceChildren(...rows.map((e) => {
     const k = String(lib.lines.indexOf(e));
     const li = lbEl('li', 'lib-row');
@@ -422,26 +422,28 @@ function lbSetup() {
   // Settings: Saving, Gestures and keys, Backup (after Presets, or Backing vocals)
   const body = $('setBody');
   if (body) {
-    const mk = (id, title, html) => {
+    const mk = (id, head, html) => {
       const sec = lbEl('section', 'set-sec lb-sec'); sec.setAttribute('aria-labelledby', id);
-      sec.innerHTML = `<h3 id="${id}">${title}</h3>` + html;
+      sec.innerHTML = head + html;
+      infoSet(sec);
       return sec;
     };
     const pick = (name, opts, label) => `<div class="lb-pick" role="group" aria-label="${label}" style="--n:${opts.length}">` +
       opts.map(([v, t]) => `<button type="button" data-lb-set="${name}" data-v="${v}">${t}</button>`).join('') + '</div>';
-    const saving = mk('lbSaveTitle', 'Saving',
+    const saving = mk('lbSaveTitle', infoMark('h3', 'Saving', 'lbSaveTip', '', 'lbSaveTitle'),
       pick('saveTo', [['playlist', 'Lyrics favourites'], ['liked', 'Liked Songs'], ['both', 'Both']], 'Saved goes to') +
       '<p class="hint" id="lbSaveHint"></p><button id="lbReconnect" class="set-plain" type="button" hidden>Reconnect Spotify</button>');
-    const keys = mk('lbKeysTitle', 'Gestures and keys',
-      '<h4>Swipe for songs</h4>' + pick('swipe', [['off', 'Off'], ['on', 'On']], 'Swipe for songs') +
-      '<p class="hint">Swipe the lyrics left for the next song, right for the previous one. Off by default, so a stray swipe can’t skip.</p>' +
+    const keys = mk('lbKeysTitle', '<h3 id="lbKeysTitle">Gestures and keys</h3>',
+      infoMark('h4', 'Swipe for songs', 'lbSwipeTip', 'Swipe the lyrics left for the next song, or right for the previous one. It’s off to begin with, so a stray swipe can’t skip a song.') +
+      pick('swipe', [['off', 'Off'], ['on', 'On']], 'Swipe for songs') +
       '<button id="lbKeysOpen" class="set-plain" type="button">Keyboard shortcuts</button>');
-    const backup = mk('lbBackupTitle', 'Backup',
+    const backup = mk('lbBackupTitle',
+      infoMark('h3', 'Backup', 'lbBackupTip', 'The file holds your styles, favourites, timings, rules, presets, saved lines and the rest of these settings, to load on another device. Your Spotify sign-in is never in it.', 'lbBackupTitle'),
       '<div id="lbBackup"><button id="lbExport" class="set-plain" type="button">Save settings to a file</button>' +
       '<button id="lbLoad" class="set-plain" type="button">Load settings from a file</button>' +
       '<button id="lbLoadYes" class="set-plain" type="button" hidden>Load them</button><button id="lbLoadNo" class="set-plain" type="button" hidden>Cancel</button></div>' +
       '<input id="lbFile" type="file" accept="application/json,.json" hidden>' +
-      '<p class="hint" id="lbBackupNote" aria-live="polite">Styles, favourites, timings, rules, presets, saved lines and the rest of these settings, to load on another device. Never your Spotify sign-in.</p>');
+      '<p class="hint" id="lbBackupNote" aria-live="polite"></p>');
     const anchor = $('lkPresetTitle')?.closest('section') || $('bvTitle')?.closest('section') || body.querySelector('.tr-pick');
     if (anchor) anchor.after(saving, keys, backup); else body.prepend(saving, keys, backup);
     for (const sec of [saving, keys, backup]) {
@@ -484,10 +486,10 @@ function lbMark() {
   const hint = $('lbSaveHint');
   if (!hint) return;
   const scoped = hasLibraryScopes();
-  hint.textContent = (now.saveTo === 'playlist' ? 'Save adds the song to your private Lyrics favourites playlist.'
+  $('lbSaveTip').textContent = (now.saveTo === 'playlist' ? 'Save adds the song to your private Lyrics favourites playlist.'
     : now.saveTo === 'liked' ? 'Save adds the song to Liked Songs in Spotify.' : 'Save adds the song to Lyrics favourites and Liked Songs.') +
-    ' Tapping Saved again takes it back out.' +
-    (scoped ? '' : ' Liked Songs and History need one more Spotify permission: reconnect once on each device, the TV included.');
+    ' Tap Saved to take it back out.';
+  hint.textContent = scoped ? '' : 'Liked Songs and History need one more Spotify permission. Reconnect once on each device, the TV included.';
   $('lbReconnect').hidden = scoped;
 }
 lbSetup();

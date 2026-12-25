@@ -125,8 +125,9 @@
   if (body) {
     const sec = document.createElement('section');
     sec.className = 'set-sec'; sec.setAttribute('aria-labelledby', 'pipTitle');
-    sec.innerHTML = '<h3 id="pipTitle">Floating window</h3><button id="pipBtn" class="set-plain" type="button">Pop out the lyrics</button>' +
-      '<p class="hint">A small window with the current line that stays on top of your other windows while you work. Key: P.</p>';
+    sec.innerHTML = infoMark('h3', 'Floating window', 'pipTip', 'A small window with the current line. It stays on top of your other windows while you work. The P key opens and closes it too.', 'pipTitle') +
+      '<button id="pipBtn" class="set-plain" type="button">Pop out the lyrics</button>';
+    infoSet(sec);
     const anchor = $('lbBackupTitle')?.closest('section');
     if (anchor) anchor.after(sec); else body.append(sec);
     $('pipBtn').addEventListener('click', () => window.pipToggle());

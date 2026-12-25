@@ -97,7 +97,7 @@ function sleepCheck() {
   idleFrom = 0;   // let the screen sleep straight away (F5), rather than after 10 more minutes
 }
 function sleepText() {
-  if (!sleep) return 'Off. Pauses Spotify when the time is up; the lyrics dim over the last minute.';
+  if (!sleep) return '';
   if (sleep.mode === 'end') return 'Pauses at the end of this song.';
   const at = new Date(sleep.until).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   return 'Pauses at ' + at + ' (' + Math.max(1, Math.ceil(sleepLeft() / 60000)) + ' min left).';
@@ -459,12 +459,14 @@ function pbSetup() {
   sheet.innerHTML = '<div class="sheet" role="dialog" aria-modal="false" aria-labelledby="setTitle">' +
     '<header><h2 id="setTitle">Settings</h2><button id="btnSetDone" type="button">Done</button></header>' +
     '<div class="sheet-body" id="setBody">' +
-    '<section class="set-sec" aria-labelledby="sleepTitle"><h3 id="sleepTitle">Sleep timer</h3>' +
+    '<section class="set-sec" aria-labelledby="sleepTitle">' +
+    infoMark('h3', 'Sleep timer', 'sleepTip', 'Pauses Spotify when the time is up. The lyrics dim over the last minute.', 'sleepTitle') +
     '<div class="sleep-pick" role="group" aria-labelledby="sleepTitle">' +
     '<button type="button" data-sleep="off">Off</button><button type="button" data-sleep="15">15 min</button>' +
     '<button type="button" data-sleep="30">30 min</button><button type="button" data-sleep="60">60 min</button>' +
     '<button type="button" data-sleep="end">End of song</button></div><p class="hint" id="sleepHint"></p></section>' +
     '</div></div>';
+  infoSet(sheet);
   $('findSheet').after(sheet);
   const body = $('setBody');
   // Moved from the Style panel: translation (translate.js), timing for all songs, What's new, the account.
@@ -474,8 +476,9 @@ function pbSetup() {
   }
   const diag = document.createElement('section');
   diag.className = 'set-sec';
-  diag.innerHTML = '<h3>Something not working?</h3><button id="btnDiag" class="set-plain" type="button">Diagnostics</button>' +
-    '<p class="hint">Shows what Lyrical can see, with a report to copy and send. It never includes your Spotify sign-in.</p>';
+  diag.innerHTML = infoMark('h3', 'Something not working?', 'diagTip', 'Diagnostics shows what Lyrical can see, as a report you can copy and send. Your Spotify sign-in is never in it.') +
+    '<button id="btnDiag" class="set-plain" type="button">Diagnostics</button>';
+  infoSet(diag);
   body.append(diag);
   sheet.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -527,12 +530,13 @@ function pbSetup() {
   // P2 / P7: the devices dialog.
   const dd = document.createElement('dialog');
   dd.id = 'devDialog'; dd.setAttribute('aria-labelledby', 'devTitle');
-  dd.innerHTML = '<div class="dlg"><header><h2 id="devTitle">Play on</h2><div class="acts">' +
-    '<button id="btnDevRefresh" class="ghost" type="button">Refresh</button><button id="btnDevClose" type="button">Close</button></div></header>' +
+  dd.innerHTML = '<div class="dlg"><header>' + infoMark('h2', 'Play on', 'devTip', 'A phone only shows here while its Spotify app is open.', 'devTitle') +
+    '<div class="acts">' +
+    '<button id="btnDevRefresh" class="ghost" type="button">Refresh</button><button id="btnDevClose" type="button" autofocus>Close</button></div></header>' +
     '<div class="dlg-body"><p id="devNote" class="q-note" aria-live="polite"></p><ul id="devList" class="dev-list"></ul>' +
     '<div class="dev-vol" id="devVolume" hidden><label for="volRange"><span>Volume</span><span id="volValue"></span></label>' +
-    '<input id="volRange" type="range" min="0" max="100" step="1"></div><p id="devVolumeNote" class="q-note"></p>' +
-    '<p class="q-note">A phone shows here only while its Spotify app is open.</p></div></div>';
+    '<input id="volRange" type="range" min="0" max="100" step="1"></div><p id="devVolumeNote" class="q-note"></p></div></div>';
+  infoSet(dd);
   document.body.append(dd);
   dd.addEventListener('click', (e) => {
     e.stopPropagation();

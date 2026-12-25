@@ -1082,7 +1082,7 @@
   function markList() {
     [...list.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k >= S.a && k <= S.b && S.a >= 0)));
     const n = S.a < 0 ? 0 : S.b - S.a + 1;
-    hint.textContent = n ? `${n} of ${MAX_LINES} lines. Tap the line just before or after to add it; tap an end one to drop it.` : 'Tap a line to start.';
+    hint.textContent = n ? `${n} of ${MAX_LINES} lines.` : 'Tap a line to start.';
     btnSend.disabled = btnSave.disabled = !n;
   }
   function pick(k) {

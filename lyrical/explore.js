@@ -63,17 +63,18 @@ async function playTrack(track, positionMs = 0) {
 
 /* ---------- L6: All of Spotify in the Search panel ---------- */
 // Modes: 'favs' (Search favourites), 'any' (All of Spotify) and, from library.js (batch 5), 'history' and 'lines'.
+// Each: the panel's title, the label over the box, and what the info button says.
 const EX_MODES = {
-  favs: ['Search favourites', 'Words you remember from a song'],
-  any: ['Search Spotify', 'Song or artist'],
-  history: ['Recently played', 'Filter by song or artist'],
-  lines: ['Saved lines', 'Filter by words, song or artist'],
+  favs: ['Search favourites', 'Words you remember from a song', 'Looks through the lyrics of every song in your Lyrics favourites. Tap a line to play the song from there.'],
+  any: ['Search Spotify', 'Song or artist', 'Finds any song on Spotify. Tap Lyrics to read a song’s lyrics without playing it, or play it, or add it to your queue.'],
+  history: ['Recently played', 'Filter by song or artist', 'The last songs you played on Spotify, each with a line from its lyrics if this device has shown them. Spotify lists a song once it has played for 30 seconds.'],
+  lines: ['Saved lines', 'Filter by words, song or artist', 'The lines you kept with Save lines, which is in Up next under Share lines. They stay on this device unless Sync settings is on.'],
 };
 function exSetMode(mode) {
   ex.mode = Object.prototype.hasOwnProperty.call(EX_MODES, mode) ? mode : 'favs';
   const any = ex.mode === 'any', favs = ex.mode === 'favs';
   document.querySelectorAll('[data-find-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.findMode === ex.mode)));
-  [$('findTitle').textContent, $('findLabel').textContent] = EX_MODES[ex.mode];
+  [$('findTitle').textContent, $('findLabel').textContent, $('findTip').textContent] = EX_MODES[ex.mode];
   for (const id of ['findCount', 'findResults', 'findProgress']) $(id).hidden = !favs;
   document.querySelector('#findSheet .find-actions').hidden = !favs;
   $('exList').hidden = !any; $('exNote').hidden = !any;
@@ -90,7 +91,7 @@ async function exSearch() {
   const run = ++ex.run;
   if (q.length < 2) {
     ex.results = []; list.replaceChildren();
-    note.textContent = q ? 'Type at least two letters.' : 'Any song on Spotify: read its lyrics without playing it, then play it or add it to your queue.';
+    note.textContent = q ? 'Type at least two letters.' : '';
     return;
   }
   if (!hasControlScopes()) { note.textContent = 'Reconnect Spotify once to search here.'; return; }
@@ -100,7 +101,7 @@ async function exSearch() {
     if (run !== ex.run) return;
     ex.results = (data?.tracks?.items || []).filter((t) => t && t.id && t.uri);
     list.replaceChildren(...ex.results.map(exRow));
-    note.textContent = ex.results.length ? `${ex.results.length} song${ex.results.length > 1 ? 's' : ''}. Tap Lyrics to read one without playing it.` : 'Nothing on Spotify matches that.';
+    note.textContent = ex.results.length ? `${ex.results.length} song${ex.results.length > 1 ? 's' : ''}.` : 'Nothing on Spotify matches that.';
   } catch (err) {
     if (run !== ex.run) return;
     noteError('Spotify search', err);
@@ -127,6 +128,7 @@ async function exShow(track) {
   $('exTitle').textContent = track.name;
   $('exBy').textContent = exArtists(track);
   $('exLines').replaceChildren();
+  $('exHint').textContent = $('exTip').textContent = '';
   $('exState').textContent = 'Finding the lyrics…'; $('exState').hidden = false;
   if (!dlg.open) dlg.showModal();
   ex.open = true;
@@ -156,7 +158,8 @@ async function exShow(track) {
   }
   box.replaceChildren(...items);
   box.classList.toggle('timed', synced);
-  $('exHint').textContent = synced ? 'Tap a line to play the song from there.' : 'These lyrics have no timings.';
+  $('exTip').textContent = synced ? 'Tap a line to play the song from there.' : '';
+  $('exHint').textContent = synced ? '' : 'These lyrics have no timings.';
 }
 function exClose() {
   const dlg = $('exDialog');
@@ -358,6 +361,7 @@ function exSetup() {
   const bar = document.querySelector('#findSheet .find-bar');
   const label = bar.querySelector('label');
   label.id = 'findLabel';
+  $('findTip').textContent = EX_MODES.favs[2];
   const seg = document.createElement('div');
   seg.className = 'find-mode'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Search in');
   seg.append(exButton('Favourites', { findMode: 'favs' }), exButton('All of Spotify', { findMode: 'any' }));
@@ -389,11 +393,12 @@ function exSetup() {
   // The lyrics dialog.
   const dlg = document.createElement('dialog');
   dlg.id = 'exDialog'; dlg.setAttribute('aria-labelledby', 'exTitle');
-  dlg.innerHTML = '<div class="dlg"><header><div><h2 id="exTitle"></h2><p id="exBy"></p></div>' +
-    '<button id="btnExClose" type="button">Close</button></header>' +
+  dlg.innerHTML = '<div class="dlg"><header><div>' + infoMark('h2', '', 'exTip', '', 'exTitle', 'About these lyrics') + '<p id="exBy"></p></div>' +
+    '<button id="btnExClose" type="button" autofocus>Close</button></header>' +
     '<div class="ex-body"><p id="exState" aria-live="polite"></p><ol id="exLines"></ol></div>' +
     '<footer><p id="exHint"></p><div class="ex-acts"><button id="btnExPlay" type="button">Play</button>' +
     '<button id="btnExQueue" class="secondary" type="button">Add to queue</button></div></footer></div>';
+  infoSet(dlg);
   document.body.append(dlg);
   dlg.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -422,9 +427,10 @@ function exSetup() {
   if (body) {
     const sec = document.createElement('section');
     sec.className = 'set-sec'; sec.setAttribute('aria-labelledby', 'bvTitle');
-    sec.innerHTML = '<h3 id="bvTitle">Backing vocals</h3><div class="bv-pick" role="group" aria-labelledby="bvTitle">' +
-      '<button type="button" data-bv="small">Smaller</button><button type="button" data-bv="same">Same size</button></div>' +
-      '<p class="hint">Words in round brackets, such as “(ooh)”, drawn smaller than the lead line. Section names such as “[Chorus]” are never shown.</p>';
+    sec.innerHTML = infoMark('h3', 'Backing vocals', 'bvTip', 'Backing vocals are the words in round brackets, such as “(ooh)”. Smaller draws them smaller than the lead line. Section names such as “[Chorus]” are never shown.', 'bvTitle') +
+      '<div class="bv-pick" role="group" aria-labelledby="bvTitle">' +
+      '<button type="button" data-bv="small">Smaller</button><button type="button" data-bv="same">Same size</button></div>';
+    infoSet(sec);
     const after = body.querySelector('.tr-pick');
     if (after) after.after(sec); else body.prepend(sec);
     const mark = () => sec.querySelectorAll('[data-bv]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.bv === 'small') === backingSmall)));

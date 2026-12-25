@@ -175,10 +175,10 @@
   function say() {
     const note = $('acNote'), t = signIn();
     if (!note || !t?.user) return;
-    note.textContent = `Connected as ${t.name || t.user}. ` + ({
-      ok: 'Your favourite styles and fonts are saved to this account, so you’ll find them wherever you sign in to Lyrical.',
-      later: 'Your favourite styles and fonts are saved here for this account. Lyrical couldn’t reach the server, so your other devices will get them later.',
-    }[ac.state] || 'Your favourite styles and fonts are saved for this account on this device.');
+    note.textContent = `Connected as ${t.name || t.user}.` +
+      (ac.state === 'later' ? ' Lyrical couldn’t reach the server, so your other devices will get your favourites later.' : '');
+    $('acTip').textContent = ac.state === 'ok' ? 'Your favourite styles and fonts are saved to this account, so you’ll find them wherever you sign in to Lyrical.'
+      : 'Your favourite styles and fonts are saved for this account on this device.';
   }
 
   const fresh = () => { if (signIn() && Date.now() - ac.last > AGAIN_MS) { ac.tries = 0; run(); } };

@@ -232,12 +232,9 @@ function usedRender(kind) {
   const block = document.createElement('div');
   block.className = 'used-block';
   if (top.length) {
-    const h = document.createElement('h3');
-    h.className = 'grp'; h.id = 'grp-' + kind + '-used';
-    h.textContent = 'Most used';
-    const hint = document.createElement('p');
-    hint.className = 'hint used-hint';
-    hint.textContent = 'Time on screen on this device since ' + sinceText() + '.';
+    block.innerHTML = infoMark('h3', 'Most used', 'usedTip-' + kind, 'The times are how long each one has been on screen on this device since ' + sinceText() + '.', 'grp-' + kind + '-used');
+    block.firstChild.className = 'grp';
+    infoSet(block);
     const grid = document.createElement('div');
     grid.className = kind === 'style' ? 'tiles' : 'tiles fonts';
     for (const id of top) {
@@ -247,7 +244,7 @@ function usedRender(kind) {
       c.querySelector('.tile-name')?.append(t);
       grid.append(c);
     }
-    block.append(h, hint, grid);
+    block.append(grid);
   }
   if (never.length) {
     const h = document.createElement('h3');
@@ -351,49 +348,52 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 16, date: '25 December 2026, night', items: [
+    { title: 'Descriptions behind an info button', text: 'What a setting does now sits behind the small i beside its heading. Rest the pointer on it to read the description, or click or tap it to keep the text open. Press it again to close it.', go: 'settings' },
+  ] },
   { v: 15, date: '25 December 2026, late', items: [
-    { title: 'Medley mixes all the Special styles', text: 'Each line appears in a different Special style, and a chorus keeps the style it had. The order is each song’s own. Mixed type is still there as it was.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Medley mixes all the Special styles', text: 'Each line appears in a different Special style, and a chorus keeps the style it had. Every song has its own order. Mixed type is still there, unchanged.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 14, date: '25 December 2026, late', items: [
-    { title: 'Favourites go with your Spotify account', text: 'Starred styles and fonts are now saved to the account you sign in with, so they are there on every device, and anyone else who signs in has their own. The ones you had on each device are put together.', go: 'settings', sec: 'acTitle' },
+    { title: 'Favourites go with your Spotify account', text: 'Starred styles and fonts are now saved to the account you sign in with. You’ll find them on every device, and anyone else who signs in has their own. The ones you had on each device have been put together.', go: 'settings', sec: 'acTitle' },
   ] },
   { v: 13, date: '25 December 2026, night', items: [
-    { title: 'Nine new Special styles', text: 'Lock screen drops each line in as a notification. Voice note plays it as a message. Suggested types it into a search box. Cursors picks out each word with the artist’s arrow. Capsules sets pictures between the words. Cold window writes them on misted glass. Autofocus sharpens a phrase at a time. Gallery hangs the cover on a wall beside them. Shop signs lights every word as its own sign.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Nine new Special styles', text: 'Lock screen drops each line in as a notification, and Voice note plays it as a message. Suggested types it into a search box. Cursors picks out each word with the artist’s arrow, while Capsules sets pictures between the words. Cold window writes them on misted glass. Autofocus sharpens a phrase at a time. Gallery hangs the cover on a wall beside them. Shop signs lights every word as its own sign.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 12, date: '25 December 2026', items: [
     { title: 'Sleeve moves like Afterglow', text: 'Beside the cover, the words blur in two or three at a time. Each finished phrase rises, shrinks and fades as the next one starts.', go: 'style', sec: 'grp-style-special' },
     { title: 'Eight Special styles are gone', text: 'Slab, Carousel, Concertina, Extrude, Slice, Stripes, Gravity and Confetti have been taken out. A screen that was using one now opens in Ink. Song rules and presets that used one are ignored, and a style of your own made from one keeps its colours and font.' },
   ] },
   { v: 11, date: '24 December 2026, afternoon', items: [
-    { title: 'More Special styles', text: 'Corner bends the line round a wall. Word search rings the words in a grid. Blueprint draws them to scale.', go: 'style', sec: 'grp-style-special' },
+    { title: 'More Special styles', text: 'Corner bends the line round a wall, Word search rings the words in a grid, and Blueprint draws them to scale.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 10, date: '24 December 2026, afternoon', items: [
-    { title: 'Sleeve, a Special style', text: 'It looks like Cover, with the song’s cover beside the lyrics, and its lyrics move.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Sleeve, a Special style', text: 'Like Cover, it puts the song’s cover beside the lyrics. The lyrics in this one move.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 9, date: '24 December 2026, afternoon', items: [
     { title: 'The time, in every style', text: 'Every style now shows the time, drawn the way that style draws its lyrics: split-flap digits on Flipboard, a date stamp on Stamp, a star’s place in the sky on Star map, the status bar in Source, the line on the receipt.', go: 'style', sec: '' },
   ] },
   { v: 8, date: '24 December 2026, afternoon', items: [
-    { title: 'Four more Special styles', text: 'Star map draws a line of stars from word to word. Source types the lyrics in a code editor. Static builds the letters out of noise. Mixed type gives every word its own font.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Four more Special styles', text: 'Star map draws a line of stars from word to word, and Source types the lyrics in a code editor. Static builds the letters out of noise. Mixed type gives every word its own font.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 7, date: '24 December 2026', items: [
     { title: 'Special styles', text: 'Style has a new group, Special, with three moving styles. Afterglow blurs the words in two or three at a time, Late texts turns the song into a text conversation with map cards, and Rebus sets a picture beside the words that have one.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 6, date: '20 December 2026, night', items: [
-    { title: 'Sync settings', text: 'Settings > Sync settings keeps styles, favourites, timings, rules, presets and your own styles the same on your phone, tablet and laptop. Switch it on on each one; each needs your Lyrical key (the #statskey link). Text size and dim stay per device.', go: 'settings', sec: 'syTitle' },
+    { title: 'Sync settings', text: 'Settings > Sync settings keeps styles, favourites, timings, rules, presets and your own styles the same on your phone, tablet and laptop. Turn it on on each of them. Each one needs your Lyrical key (the #statskey link). Text size and dim are set on each device.', go: 'settings', sec: 'syTitle' },
     { title: 'Sign in with your phone', text: 'On a new laptop or a TV’s web browser, Sign in with my phone on the first page shows a QR code. Scan it with your phone, check both show the same code, and that screen signs in with your styles and settings.' },
-    { title: 'TV remote', text: 'While casting, the TV remote’s play, pause and skip buttons (and OK, left and right) control Spotify. Not every TV passes them on; the phone’s controls always work.' },
+    { title: 'TV remote', text: 'While casting, the TV remote’s play, pause and skip buttons (and OK, left and right) control Spotify. Not every TV passes them on, but the phone’s controls always work.' },
   ] },
   { v: 5, date: '20 December 2026, evening', items: [
     { title: 'Make your own style', text: 'Style > Your styles > Make your own: start from any style, pick a background, a lyrics colour and a font. Lyrical keeps every line easy to read, and says when it had to adjust a colour.', go: 'mine' },
-    { title: 'Lyric clips', text: 'Up next > Share lines > Make a clip: a 5 to 15 second video of the lines writing themselves in, in your style, for Stories. No sound, so add the song in the app you post to.', go: 'share' },
-    { title: 'Lyrical Wrapped', text: 'Settings > Lyrical Wrapped: this month, last month or this year, with your time with lyrics up, top songs, artists and styles. Counted on this device from today.', go: 'wrapped' },
+    { title: 'Lyric clips', text: 'Up next > Share lines > Make a clip records a 5 to 15 second video for Stories, with the lines writing themselves in, in your style. It has no sound, so add the song in the app you post it to.', go: 'share' },
+    { title: 'Lyrical Wrapped', text: 'Settings > Lyrical Wrapped shows your time with lyrics up and your top songs, artists and styles, for this month, last month or this year. It counts on this device only, starting on 20 December.', go: 'wrapped' },
     { title: 'Floating window', text: 'On a computer in Chrome or Edge: Settings > Floating window, or press P, for a small window with the current line that stays on top while you work.', go: 'settings', sec: 'pipTitle', need: 'pip' },
   ] },
   { v: 4, date: '20 December 2026, later', items: [
-    { title: 'Words on their beat', text: 'Where LRCLIB has a time for every word, Karaoke, Focus, Caption, Swell and Haze light each word as it is sung, not by guesswork. Settings > Diagnostics counts how many of your songs have it.' },
-    { title: 'Fix lyrics', text: 'Up next > Fix lyrics: change a wrong word, move a line earlier or later, or set it to the moment playing. Kept for that song on this device and the TV.', go: 'fix' },
-    { title: 'Time lyrics yourself', text: 'Songs with words but no times: Fix lyrics > Time the lines, play the song and tap Next line as each line starts. No lyrics at all? Add lyrics, paste them, then time them.', go: 'fix' },
+    { title: 'Words on their beat', text: 'Where LRCLIB has a time for every word, Karaoke, Focus, Caption, Swell and Haze now light each word as it is sung. Before, they estimated it. Settings > Diagnostics counts how many of your songs have it.' },
+    { title: 'Fix lyrics', text: 'Up next > Fix lyrics: change a wrong word, move a line earlier or later, or set it to the moment playing. Lyrical keeps the fix for that song on this device and the TV.', go: 'fix' },
+    { title: 'Time lyrics yourself', text: 'If a song has words but no times, press Fix lyrics > Time the lines, play the song and tap Next line as each line starts. If it has no lyrics at all, press Add lyrics, paste them in, then time them.', go: 'fix' },
     { title: 'Send your fix to LRCLIB', text: 'A saved fix can be sent to LRCLIB, so every app that uses it gets your version. It becomes public, so Lyrical asks first.' },
   ] },
   { v: 3, date: '20 December 2026', items: [
@@ -412,18 +412,18 @@ const NEWS = [   // newest first; a new release takes the next v and opens the s
     { title: 'Cleaner lyrics', text: 'Section names such as [Chorus] are no longer shown, and backing vocals in brackets are drawn smaller (Settings > Backing vocals).' },
     { title: 'Lyrics for any song', text: 'Search > All of Spotify finds any song: read its lyrics without playing it, play it, or add it to the end of the queue.', go: 'any' },
     { title: 'Read ahead', text: 'Drag the lyrics up or down to read ahead or back. Tap the pill, or wait 5 seconds, to return to the song.' },
-    { title: 'Translate into 21 languages', text: 'Settings > Translation > Translate into: Spanish, French, Japanese, Korean and more, not only English.' },
+    { title: 'Translate into 21 languages', text: 'Settings > Translation > Translate into now has Spanish, French, Japanese, Korean and more, as well as English.' },
     { title: 'Share a song to Lyrical', text: 'Share a Spotify song to Lyrical to open its lyrics, or long-press the home-screen icon for shortcuts. Reinstall Lyrical from /lyrical/ once to get both.' },
     { title: 'A look for a song or artist', text: 'Style panel > Keep this look for: this song, or every song by this artist, always opens in the style and font you chose.', go: 'keep' },
     { title: 'Shuffle and presets', text: 'Settings > Automatic looks gives each song another of your starred styles. Settings > Presets saves a whole look under a name, for set hours if you like.', go: 'settings', sec: 'lkAutoTitle' },
     { title: 'Clock, dim and burn-in guard', text: 'After 2 minutes paused a dim clock with the last cover appears; tap for the lyrics. Settings > Screen also dims the lyrics for night and moves them a few pixels now and then for OLED screens.', go: 'settings', sec: 'lkScreenTitle' },
     { title: 'Line and letter spacing', text: 'Settings > Spacing loosens or tightens the lines and letters in every style.', go: 'settings', sec: 'lkSpaceTitle' },
-    { title: 'Battery saver', text: 'Under 20% and not charging, the lyrics stop moving (same style) until the tablet charges.' },
+    { title: 'Battery saver', text: 'When the battery is under 20% and not charging, the lyrics stop moving until the tablet charges. The style stays the same.' },
   ] },
   { v: 1, date: '19 December 2026', items: [
-    { title: 'Pick the right lyrics', text: 'Wrong words, or none at all? Up next > Other versions lists every match LRCLIB has for the song. Lyrical remembers your pick for that song, on the TV too.', go: 'versions' },
+    { title: 'Pick the right lyrics', text: 'If a song has the wrong words, or none at all, Up next > Other versions lists every match LRCLIB has for it. Lyrical remembers your pick for that song, on the TV too.', go: 'versions' },
     { title: 'A countdown in long breaks', text: 'In an intro or a long instrumental, a strip under the lyrics counts down to the next line and shows it.' },
-    { title: 'Your most used styles', text: 'The Style panel now starts with the styles and fonts you use most, counted on this device only. After two weeks it also lists the ones you have not tried.', go: 'style' },
+    { title: 'Your most used styles', text: 'The Style panel now starts with the styles and fonts you use most. They are counted on this device only. After two weeks it also lists the ones you have not tried.', go: 'style' },
     { title: 'The screen can sleep', text: 'After 10 minutes with nothing playing and no taps, Lyrical lets the screen turn off. Play a song or tap the screen to keep it on.' },
     { title: 'Covers shown in full', text: 'Songs without lyrics show the cover whole and sharp, on a colour from the cover. The Spotify icon in the controls opens the song in Spotify.' },
     { title: 'Fixed', text: 'Lyrics with a time on every word no longer show codes such as <00:12.34> between the words.' },
@@ -569,7 +569,6 @@ const FND_CSS = `
 
   /* F2: Most used and Not tried yet, at the top of Styles and Fonts */
   #styleSheet .used-block .grp { color: var(--site-lead-ink); }
-  #styleSheet .used-hint { margin: -4px 0 10px; }
   .tile-name .used-t { font-weight: 400; color: var(--site-muted); }
   .untried { display: flex; flex-wrap: wrap; gap: 8px; }
   .untried button {

@@ -3912,7 +3912,8 @@ function albumColours(item) {
   img.onerror = () => { if (album.want === url) setPalette(null, 'failed'); };
   img.src = url;
 }
-/* The Colours switch at the top of the Styles tab, and the line under it saying what is showing. */
+/* The Colours switch at the top of the Styles tab. What each choice does is behind its info button; the line under the
+   switch says why the choice doesn't show here (a style that keeps its own colours, a song with no cover). */
 function markColours() {
   const mine = myOn();
   document.querySelectorAll('#styleSheet [data-pick-colours]').forEach((b) => b.setAttribute('aria-pressed', String(!mine && b.dataset.pickColours === currentColours)));
@@ -3926,17 +3927,17 @@ function markColours() {
   }
   sw.hidden = !sw.childElementCount;
   hint.textContent = mine ? `“${mine.name || 'Your style'}” uses its own colours. Pick one of these to go back to the cover’s or the style’s.`
-    : currentColours === 'style' ? 'Each style uses its own colours.'
+    : currentColours === 'style' ? ''
     : currentStyle === 'night' ? 'Night always uses its own dim colours.'
     : currentStyle === 'comic' && currentColours === 'text' ? 'Comic keeps its own colours here. Pick All from cover to colour it too.'
-    : p && currentColours === 'cover' ? 'Background and lyrics both use this song’s cover. The cards below keep each style’s usual colours.'
-    : p && currentStyle === 'afterglow' ? 'Afterglow keeps its words near white. The pictures use this song’s cover colours.'
-    : p && currentStyle === 'latetexts' ? 'The bubbles on the right and the map pins use this song’s cover colours.'
-    : p && currentStyle === 'medley' ? 'Each line takes this song’s cover colours the way its own style does. The backgrounds stay as they are.'
-    : p ? 'Lyrics use this song’s cover colours and the background stays as it is. The cards below keep each style’s usual colours.'
-    : album.state === 'loading' ? 'Reading the cover…'
-    : player.trackId ? 'This song has no cover, so you’re seeing the style’s own colours.'
-    : 'Play a song and its cover sets the colours.';
+    : !p && album.state !== 'loading' && player.trackId ? 'This song has no cover, so you’re seeing the style’s own colours.' : '';
+  const own = currentColours !== 'text' ? ''
+    : currentStyle === 'afterglow' ? ' Afterglow keeps its words near white, and its pictures take the cover’s colours.'
+    : currentStyle === 'latetexts' ? ' In Late texts, the bubbles on the right and the map pins take the cover’s colours.'
+    : currentStyle === 'medley' ? ' In Medley, each line takes the cover’s colours the way its own style does, and the backgrounds stay as they are.' : '';
+  $('colourTip').textContent = 'Lyrics from cover colours the words from the song’s cover and leaves the background as it is. ' +
+    'All from cover colours the background too. Style’s own uses the colours each style came with.' + own +
+    ' The cards below always show each style’s usual colours.';
 }
 
 function loadFont(key) {
@@ -4815,7 +4816,8 @@ function refreshSongPanel() {
       if (L.kind === 'synced') { b.type = 'button'; b.dataset.line = String(i); }
       return b;
     }));
-    note.textContent = L.kind === 'synced' ? 'Tap a line to jump to it.' :
+    $('songLinesTip').textContent = L.kind === 'synced' ? 'Tap a line to jump to it.' : '';
+    note.textContent = L.kind === 'synced' ? '' :
       L.kind === 'plain' ? 'These lyrics are not timed, so they cannot jump to a line.' :
       L.kind === 'loading' ? 'Finding the lyrics…' : L.kind === 'instrumental' ? 'Instrumental.' : 'No lyrics for this song.';
   }
@@ -5163,7 +5165,7 @@ function findSearch() {
     const reading = find.state === 'reading' || find.state === 'listing';
     if (!n) text = reading ? 'Nothing yet. Still reading lyrics…' : find.songs.size ? 'No favourite has that line.' : '';
     else text = (loose ? `No exact match. ${songs} with all those words` : songs) +
-      (n > FIND_SHOW_SONGS ? `, the first ${FIND_SHOW_SONGS} shown.` : '.') + ' Tap a line to play it.';
+      (n > FIND_SHOW_SONGS ? `, the first ${FIND_SHOW_SONGS} shown.` : '.');
   } else if (q) text = 'Type at least two letters.';
   // Redraw only when the results change, so a result keeps focus while lyrics are still being read.
   const key = q + '|' + hits.slice(0, FIND_SHOW_SONGS).map((h) => h.s.id + ':' + h.rows.length + ':' + h.rows.slice(0, FIND_SHOW_LINES).map((r) => r.a).join(',')).join(';');
@@ -5571,9 +5573,8 @@ function showSetup(errorText = '') {
   const hasId = !!clientId() && !editingClientId;
   $('clientBlock').hidden = hasId;
   $('btnChangeId').hidden = !hasId;
-  $('setupIntro').textContent = hasId
-    ? 'Connect your Spotify account to show lyrics for whatever you are playing.'
-    : "One-off set-up. Paste the Client ID from your Spotify developer app, and add the redirect URI below to that app's settings.";
+  $('setupIntro').hidden = hasId;   // the one-off steps
+  $('setupTip').textContent = hasId ? 'Connect your Spotify account and Lyrical shows the lyrics of whatever you’re playing.' : '';
   $('clientId').value = editingClientId ? '' : clientId();
   $('redirectUri').textContent = redirectUri();
   $('setupError').textContent = errorText;

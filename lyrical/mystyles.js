@@ -176,9 +176,9 @@
     #myDialog .pick { max-height: calc(100dvh - 32px); }
     .my-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 20px; display: flex; flex-direction: column; gap: 12px; }
     .my-prev .tile-art { height: 130px; border-radius: var(--site-radius-panel); box-shadow: 0 0 0 1px var(--site-line-2); }
-    .my-note, .my-hint { margin: 0; font-size: var(--site-t-sm); color: var(--site-muted); }
+    .my-note { margin: 0; font-size: var(--site-t-sm); color: var(--site-muted); }
     #myDialog .my-f { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; color: var(--site-ink); font-size: 15px; font-weight: 400; }
-    .my-f > span, .my-f > legend { font-weight: 600; font-size: 15px; padding: 0; }
+    .my-f > span, .my-f > legend, #myDialog .my-f label[for="myBase"] { font-weight: 600; font-size: 15px; padding: 0; }
     .my-f > legend { margin-bottom: 10px; }   /* a legend takes no part in the gap, and the picked colour's ring touched it */
     #myDialog .my-f input[type="text"], #myDialog .my-f select {
       min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--site-ink); background: var(--site-panel);
@@ -218,8 +218,7 @@
       '<div id="myPreview" class="my-prev" aria-hidden="true"></div>' +
       '<p id="myNote" class="my-note" role="status"></p>' +
       '<label class="my-f"><span>Name</span><input id="myName" type="text" maxlength="30" autocomplete="off" spellcheck="false"></label>' +
-      '<label class="my-f"><span>Start from</span><select id="myBase"></select></label>' +
-      '<p class="my-hint">The layout, the way lines move and the letters come from this style.</p>' +
+      '<div class="my-f">' + infoMark('label', 'Start from', 'myBaseTip', 'The layout, the letters and the way lines move come from this style.') + '<select id="myBase"></select></div>' +
       '<fieldset class="my-f"><legend>Background</legend><div class="my-sw" id="myBgSw"></div>' +
       '<label class="my-pick"><input id="myBg" type="color" aria-describedby="myBgHex"> Any colour <span id="myBgHex"></span></label></fieldset>' +
       '<fieldset class="my-f"><legend>Lyrics colour</legend><div class="my-sw" id="myInkSw"></div>' +
@@ -228,6 +227,8 @@
       '</div>' +
       '<div class="my-bar"><button id="mySave" type="button">Save and use</button><button id="myDelete" type="button">Delete</button>' +
       '<p id="myMsg" role="status"></p></div></div>';
+    infoSet(d);
+    d.querySelector('.is-label label').htmlFor = 'myBase';
     document.body.append(d);
 
     // Start from: every style but Night (which keeps its own dim colours), in the Style panel's groups
