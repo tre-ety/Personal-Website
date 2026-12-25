@@ -3350,17 +3350,28 @@ const STYLES = {
               sample: ['', 'Sing it back', ''] },
   capsules: { name: 'Capsules', group: 'Special', font: 'bricolage', layout: 'capsules', tile: 'capsules',
               sample: ['', 'under a silver sky', ''] },
-  coldwindow: { name: 'Cold window', group: 'Special', font: 'gochi', layout: 'coldwindow', tile: 'coldwindow',
-              sample: ['', 'Sing it back', ''] },
   autofocus: { name: 'Autofocus', group: 'Special', font: 'spacegrotesk', layout: 'autofocus', tile: 'autofocus',
               sample: ['and the city', 'lights go low', ''] },
   gallery:  { name: 'Gallery', group: 'Special', font: 'instrument', layout: 'gallery', tile: 'gallery' },
   shopsigns: { name: 'Shop signs', group: 'Special', font: 'archivoblack', layout: 'shopsigns', tile: 'shopsigns' },
+  jackpot:  { name: 'Jackpot', group: 'Special', font: 'bricolage', layout: 'jackpot', tile: 'jackpot',
+              sample: ['', 'under a silver sky', ''] },
+  switches: { name: 'Switches', group: 'Special', font: 'inter', layout: 'switches', tile: 'switches',
+              sample: ['', 'under a silver sky', ''] },
+  marbles:  { name: 'Marbles', group: 'Special', font: 'poppins', layout: 'marbles', tile: 'marbles',
+              sample: ['', 'the city lights go low', ''] },
+  wayfinding: { name: 'Wayfinding', group: 'Special', font: 'atkinson', layout: 'wayfinding', tile: 'wayfinding',
+              sample: ['', 'under a silver sky', ''] },
+  richtext: { name: 'Rich text', group: 'Special', font: 'inter', layout: 'richtext', tile: 'richtext',
+              sample: ['', 'Sing it back', ''] },
+  metro:    { name: 'Metro', group: 'Special', font: 'spacegrotesk', layout: 'metro', tile: 'metro',
+              sample: ['', 'Sing it back', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
 // Eight Special styles taken out on 25 Dec 2026 (Miguel). Only their names are kept, for past stats (wrapped.js) and for
 // what a device had saved in them (tidyLook, myStyles). Never use these ids again.
-const GONE_STYLES = { slab: 'Slab', carousel: 'Carousel', concertina: 'Concertina', extrude: 'Extrude', slice: 'Slice', stripes: 'Stripes', gravity: 'Gravity', confetti: 'Confetti' };
+const GONE_STYLES = { slab: 'Slab', carousel: 'Carousel', concertina: 'Concertina', extrude: 'Extrude', slice: 'Slice', stripes: 'Stripes', gravity: 'Gravity', confetti: 'Confetti',
+  coldwindow: 'Cold window' };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
 // `group` sets where the font appears in the chooser; the CSS for each key is under [data-font].
@@ -3661,10 +3672,16 @@ function coverVars(style, p) {
     case 'suggested': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--acc': p.cur, '--field': `color-mix(in oklab, ${p.bg} 74%, ${p.dark ? '#000000' : '#FFFFFF'})` };
     case 'cursors': return { ...base, ...text, '--surface': 'var(--grid)', '--c1': p.cur, '--c1-ink': p.bg, '--c2': p.acc2, '--c2-ink': p.bg };
     case 'capsules': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg };
-    case 'coldwindow': return { ...base, ...near, '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--surface': 'none', '--mist': p.bg };
     case 'autofocus': return { ...base, ...text, '--cur': p.fg, '--acc': p.cur };
     case 'gallery': return { ...base, ...text, '--cur': p.fg, '--card': p.fg, '--card-ink': p.bg, '--lamp': p.glow, '--surface': 'none' };
     case 'shopsigns': return { ...base, ...text, '--surface': 'none', '--s1': p.cur, '--s2': p.acc2, '--s3': p.fg, '--s-ink': p.bg, '--plate': p.fg, '--plate-ink': p.bg, '--tube': p.dark ? '#FFFFFF' : '#000000', '--glow-near': p.dark ? '14%' : '8%', '--glow-far': p.dark ? '24%' : '10%' };
+    // The fifth set (special5.js)
+    case 'jackpot': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--reel': p.fg, '--win': p.cur, '--k-ink': p.bg };
+    case 'switches': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg, '--off': p.bubble, '--knob': p.bg, '--knob-ink': p.fg, '--slide': p.fg };
+    case 'marbles': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg };
+    case 'wayfinding': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--sign': p.cur, '--on': p.bg, '--on-dim': p.bg };
+    case 'richtext': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.cur, '--k2': p.acc2, '--k-ink': p.bg, '--sel': p.bubble, '--bar': p.bubble };
+    case 'metro': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--stop': p.fg };
     default: return { ...base, ...text };
   }
 }
@@ -3698,6 +3715,12 @@ function albumVars(style, cc, from = root) {
   const text = { ...near, '--cur': p.cur, '--accent': p.cur, '--cur-shadow': 'none', '--unsung': p.unsung, '--lit': p.cur,
     '--unlit': p.dim, '--dim': p.dim, '--row2': p.alt, '--w2': p.alt, '--w3': p.fg, '--e1': p.cur, '--e2': p.alt, '--e3': p.cur };
   const card = (g) => hex(fitTo(g || cc.main, 7, [INK], true));   // pale, for ink letters
+  const deeper = () => {   // Rebus's and Sleeve's pictures: a deeper shade of the words' colour, as strong
+    const [L, a, b] = rgbToLab(rgbOf(p.cur)), deep = (k) => labToRgbLinear([L * k, a, b]).map(gam8);
+    let k = 0.74;
+    while (k < 1 && worst(deep(k), behind) < 3) k += 0.02;
+    return hex(deep(k));
+  };
   switch (style) {
     case 'neon': case 'terminal': case 'led': {   // a glow in its own colour, which lifts what is behind the letters a little
       const glow = hex(fitTo(cc.main, 5.6, behind, relLum(bg) < 0.2));
@@ -3737,29 +3760,34 @@ function albumVars(style, cc, from = root) {
     case 'afterglow': case 'rebus': case 'latetexts': {
       const second = cc.alt || cc.main, lit = (g, k) => hex(fitTo(g, k, behind, true));
       if (style === 'afterglow') return { '--cur': p.fg, '--ico': lit(second, 5.5) };
-      if (style === 'rebus') {   // the pictures in a deeper shade of the words' colour, as strong
-        const [L, a, b] = rgbToLab(rgbOf(p.cur)), deep = (k) => labToRgbLinear([L * k, a, b]).map(gam8);
-        let k = 0.74;
-        while (k < 1 && worst(deep(k), behind) < 3) k += 0.02;
-        return { '--cur': p.cur, '--fg': p.cur, '--ico': hex(deep(k)), '--ctx': hex(fadeTo(rgbOf(p.cur), 4, behind)), '--ctx-far': hex(fadeTo(rgbOf(p.cur), 3.4, behind)) };
+      if (style === 'rebus') {
+        return { '--cur': p.cur, '--fg': p.cur, '--ico': deeper(), '--ctx': hex(fadeTo(rgbOf(p.cur), 4, behind)), '--ctx-far': hex(fadeTo(rgbOf(p.cur), 3.4, behind)) };
       }
       return { '--bubble-cur': hex(fitTo(cc.main, 5, [own('--on-cur')], false)), '--pin': lit(second, 7) };
     }
+    case 'sleeve': return { ...text, '--ico': deeper() };
     case 'source': return { ...text, '--fn': p.alt };
     case 'static': return { ...text, '--cur': hex(fitTo(cc.main, 6, behind, true)), '--st-solid': '100%', '--st-cell': '66%' };   // as in coverVars
     case 'mixedtype': { const b = solidBlock(cc.main, bg); return { ...text, '--mt-b': b.bg, '--mt-b-ink': b.ink }; }
     /* The fourth set (special4.js): the words stay near white and one thing in each carries the cover, as in the styles they
-       take after: the app's icon, the wave, the arrow, the capsules, the lights behind the glass, the brackets, the signs. */
+       take after: the app's icon, the wave, the arrow, the capsules, the brackets, the signs. */
     case 'lockscreen': case 'suggested': case 'autofocus': return { ...near, '--cur': p.fg, '--unlit': p.dim, '--acc': hex(fitTo(cc.main, 6, behind, true)) };
     case 'voicenote': { const onCur = own('--on-cur');   // the bubble on the right in the cover's colour, the wave in its lighter one
       const b = fitTo(cc.main, 6, [onCur], false); return { '--bubble-cur': hex(b), '--wave': hex(fitTo(cc.alt || cc.main, 4.5, [b, own('--bubble')], true)) }; }
     case 'cursors': return { ...near, '--unlit': p.dim, '--c1': hex(fitTo(cc.main, 7, [INK], true)), '--c2': hex(fitTo(cc.alt || { ...cc.main, L: 0.92, C: cc.main.C * 0.4 }, 7, [INK], true)) };
-    case 'capsules': case 'coldwindow': case 'shopsigns': {
+    case 'capsules': case 'shopsigns': {
       const lit = (g) => hex(fitTo(g, 7, [INK], true)), [a, b, c] = [cc.main, cc.alt || { ...cc.main, L: 0.9, C: cc.main.C * 0.45 }, cc.third || cc.alt || { ...cc.main, L: 0.95, C: cc.main.C * 0.2 }];
       if (style === 'shopsigns') return { ...near, '--unlit': p.dim, '--s1': lit(a), '--s2': lit(b), '--s3': lit(c), '--plate': hex(fitTo(cc.main, 5.2, [WHITE], false)) };
       return { ...near, '--unlit': p.dim, '--k0': lit(a), '--k1': lit(b), '--k2': lit(c) };
     }
     case 'gallery': return { ...near, '--unlit': p.dim, '--cur': p.cur };
+    /* The fifth set (special5.js): the same, the words near white and the things among them in the cover's colours. */
+    case 'jackpot': return { ...near, '--unlit': p.dim, '--win': hex(fitTo(cc.main, 7, [INK], true)) };
+    case 'wayfinding': { const sign = fitTo(cc.main, 8, [INK], true); return { ...near, '--unlit': p.dim, '--sign': hex(sign), '--on-dim': hex(fadeTo(INK, 4.6, [sign])) }; }
+    case 'switches': case 'marbles': case 'richtext': case 'metro': {
+      const lit = (g) => hex(fitTo(g, 7, [INK], true)), a = cc.main, b = cc.alt || { ...cc.main, L: 0.9, C: cc.main.C * 0.45 }, c = cc.third || cc.alt || { ...cc.main, L: 0.95, C: cc.main.C * 0.2 };
+      return { ...near, '--unlit': p.dim, '--k0': lit(a), '--k1': lit(b), '--k2': lit(c) };
+    }
     default: return text;
   }
 }
@@ -4010,15 +4038,23 @@ function decorateTile(art, kind) {
     c.appendChild(span('m', text));
   } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'starmap' || kind === 'source' || kind === 'mixedtype' || kind === 'sleeve'
     || kind === 'corner' || kind === 'blueprint'
-    || ['lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'coldwindow', 'autofocus', 'gallery', 'shopsigns'].includes(kind)) {
+    || ['lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'jackpot', 'switches', 'wayfinding', 'richtext', 'metro'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
+    if (kind === 'sleeve') {   // a picture, and a word selected in the phrase that has risen
+      if (window.wordIcon) c.firstElementChild.before(window.wordIcon('music-notes'));
+      const p = art.querySelector('.p'), words = p.textContent.split(' ').slice(-3);
+      p.replaceChildren(words.slice(0, -1).join(' ') + ' ', span('m', words[words.length - 1]));
+    }
   } else if (kind === 'wordsearch') {   // three rows of a grid, the middle one with its word ringed
     art.querySelectorAll('.p, .c, .n').forEach((e) => e.replaceChildren(...[...e.textContent].map((ch) => span('k', ch))));
     const word = span('m', '');
     c.children[1].before(word);
     word.append(...[...c.children].slice(2, 6));
+  } else if (kind === 'marbles') {
+    c.textContent = '';
+    text.split(/(o)/).forEach((x) => c.append(x === 'o' ? span('o', x) : x));
   } else if (kind === 'wavy') {
     c.textContent = '';
     let n = 0;

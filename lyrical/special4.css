@@ -1,4 +1,4 @@
-/* Lyrical: looks, clocks and tiles of the nine styles in special4.js (25 Dec 2026). */
+/* Lyrical: looks, clocks and tiles of the eight styles in special4.js (25 Dec 2026). */
 
 /* ---------- Colours ---------- */
 /* --unlit: words still to come, 4:1 or more, so the line can be read ahead */
@@ -26,10 +26,6 @@
   --bg: #0A0A0B; --fg: #FAF7F2; --cur: #FAF7F2; --unlit: #87848A; --ctx: rgba(250, 247, 242, 0.62); --ctx-far: rgba(250, 247, 242, 0.52);
   --k0: #FFB347; --k1: #9FD8B4; --k2: #F2A0B8; --k-ink: #15110A;
 }
-[data-style="coldwindow"] {
-  --bg: #0A1016; --fg: #F2F7FA; --cur: #F2F7FA; --unlit: #83919C; --ctx: rgba(233, 242, 247, 0.6); --ctx-far: rgba(233, 242, 247, 0.5);
-  --k0: #FFC58A; --k1: #9FD0FF; --k2: #FF9E9A; --mist: #17222C;
-}
 [data-style="autofocus"] {
   --bg: #08090B; --fg: #F1F2F4; --cur: #F1F2F4; --unlit: #868A93; --ctx: rgba(241, 242, 244, 0.6); --ctx-far: rgba(241, 242, 244, 0.5);
   --acc: #FFD84A;
@@ -44,11 +40,11 @@
 }
 
 /* ---------- Shared ---------- */
-#stage:is([data-layout="lockscreen"], [data-layout="voicenote"], [data-layout="suggested"], [data-layout="cursors"], [data-layout="capsules"], [data-layout="coldwindow"], [data-layout="autofocus"], [data-layout="gallery"], [data-layout="shopsigns"]) { display: block; padding: 0; overflow: hidden; }
-#stage .line.current:is(.lockscreen, .voicenote, .suggested, .cursors, .capsules, .coldwindow, .autofocus, .gallery, .shopsigns) { transition: none; color: var(--fg); }
-#stage .line.current:is(.lockscreen, .voicenote, .suggested, .cursors, .capsules, .coldwindow, .autofocus, .gallery, .shopsigns).idle { color: var(--ctx); }
+#stage:is([data-layout="lockscreen"], [data-layout="voicenote"], [data-layout="suggested"], [data-layout="cursors"], [data-layout="capsules"], [data-layout="autofocus"], [data-layout="gallery"], [data-layout="shopsigns"]) { display: block; padding: 0; overflow: hidden; }
+#stage .line.current:is(.lockscreen, .voicenote, .suggested, .cursors, .capsules, .autofocus, .gallery, .shopsigns) { transition: none; color: var(--fg); }
+#stage .line.current:is(.lockscreen, .voicenote, .suggested, .cursors, .capsules, .autofocus, .gallery, .shopsigns).idle { color: var(--ctx); }
 #stage .line.current:is(.cursors, .autofocus) { position: absolute; inset: 0; width: auto; max-width: none; font-size: 100px; }
-#stage .line.current:is(.capsules, .coldwindow) { position: absolute; left: 50%; translate: -50% -50%; width: max-content; }
+#stage .line.current.capsules { position: absolute; left: 50%; translate: -50% -50%; width: max-content; }
 .s4-w { display: inline-block; white-space: pre; }
 html[data-font="inter"] #stage .line:is(.lockscreen, .voicenote, .suggested) { font-weight: 620; }
 
@@ -140,22 +136,6 @@ html[data-font="inter"] #stage .line:is(.lockscreen, .voicenote, .suggested) { f
 .cp-in.live { background: none; }
 .cp-bg { position: absolute; inset: 0; z-index: -1; border-radius: 1em; background: var(--k); }
 
-/* ---------- Cold window ---------- */
-.cw-out, .cw-mist { position: absolute; inset: 0; }
-.cw-out, .cw-breath, #stage .line.coldwindow { will-change: transform; }   /* layers of their own: writing a word does not paint the lights again */
-.cw-light { position: absolute; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, color-mix(in oklab, var(--k) 46%, transparent) 0 52%, color-mix(in oklab, var(--k) 30%, transparent) 62%, transparent 71%); }
-.cw-mist { background: linear-gradient(color-mix(in oklab, var(--mist) 70%, transparent), color-mix(in oklab, var(--mist) 84%, transparent)); }
-.cw-breath { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--mist) 90%, var(--fg)) 40%, transparent); }
-#stage .line.coldwindow { line-height: max(1.16, var(--line-leading)); }
-.cw-w { overflow: clip; padding: 0.2em 0.08em; margin: -0.2em -0.08em; }
-.cw-w:not(:has(.cw-in)), .cw-in { background: linear-gradient(100deg, color-mix(in oklab, var(--a) 72%, var(--cur)), color-mix(in oklab, var(--b) 72%, var(--cur))); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.cw-in { display: inline-block; padding: 0.2em 0.08em; margin: -0.2em -0.08em; }
-.cw-gone { pointer-events: none; }
-#stage .line.cw-gone { position: absolute; left: 50%; translate: -50% -50%; width: max-content; }
-.cw-base { display: inline-block; width: 0; height: 0; }
-.cw-drip { position: absolute; width: max(3px, 0.05em); margin-left: max(-1.5px, -0.025em); overflow: hidden; }
-.cw-drip i { position: absolute; inset: 0; border-radius: 1em; background: linear-gradient(transparent, color-mix(in oklab, var(--a) 72%, var(--cur)) 60%); }
-
 /* ---------- Autofocus ---------- */
 .af-p { position: absolute; width: max-content; line-height: 1.34; white-space: nowrap; }
 #stage .autofocus.idle .af-p { left: 50%; translate: -50% 0; }
@@ -230,7 +210,6 @@ html[data-style="cursors"] #now {   /* another cursor in the drawing, whose name
   & .nw::before { content: ""; position: absolute; left: -1em; top: -1.05em; width: 1.15em; height: 1.45em; background: var(--c2); clip-path: polygon(8% 4%, 8% 82%, 34% 64%, 52% 96%, 70% 90%, 53% 59%, 90% 57%); }
 }
 html[data-style="capsules"] #now { color: var(--cur); font-size: calc(var(--px) * var(--font-fit) * 0.86); & .c { display: none; } & .m { margin-inline-start: 0.16em; padding: 0.06em 0.36em 0.1em; border-radius: 1em; background: var(--k0); color: var(--k-ink); } }
-html[data-style="coldwindow"] #now { color: color-mix(in oklab, var(--k0) 50%, var(--cur)); rotate: -2deg; font-size: calc(var(--px) * var(--font-fit) * 1.1); }
 html[data-style="autofocus"] #now {
   color: var(--cur); font-size: calc(var(--px) * var(--font-fit) * 0.68);
   & .nw { --l: 0.36em; --t: 2px; padding: 0.3em 0.5em; background:
@@ -239,12 +218,12 @@ html[data-style="autofocus"] #now {
 }
 html[data-style="gallery"] #now { --x: 7cqw; font-size: calc(var(--px) * var(--font-fit) * 0.74); & .nw { background: var(--card); color: var(--card-ink); padding: 0.18em 0.5em 0.22em; box-shadow: 0 0.1em 0.4em rgba(0, 0, 0, 0.4); } }
 html[data-style="shopsigns"] #now { color: var(--s-ink); font-size: calc(var(--px) * var(--font-fit) * 0.7); & .nw { background: var(--s1); border-radius: 0.16em; padding: 0.2em 0.44em 0.24em; box-shadow: 0 0 0.7em color-mix(in oklab, var(--s1) 40%, transparent); } }
-html.has-art:is([data-style="suggested"], [data-style="cursors"], [data-style="capsules"], [data-style="coldwindow"], [data-style="autofocus"], [data-style="gallery"], [data-style="shopsigns"]) #now {
+html.has-art:is([data-style="suggested"], [data-style="cursors"], [data-style="capsules"], [data-style="autofocus"], [data-style="gallery"], [data-style="shopsigns"]) #now {
   --acc: var(--art-fg); --c2: var(--art-fg); --c2-ink: var(--art-bg); --k0: var(--art-fg); --k-ink: var(--art-bg); --card: var(--art-fg); --card-ink: var(--art-bg); --s1: var(--art-fg); --s-ink: var(--art-bg);
 }
 
 /* ---------- Tiles in the Style panel ---------- */
-.tile-art:is([data-layout="lockscreen"], [data-layout="voicenote"], [data-layout="cursors"], [data-layout="capsules"], [data-layout="coldwindow"], [data-layout="shopsigns"], [data-layout="gallery"]) :is(.p, .n) { display: none; }
+.tile-art:is([data-layout="lockscreen"], [data-layout="voicenote"], [data-layout="cursors"], [data-layout="capsules"], [data-layout="shopsigns"], [data-layout="gallery"]) :is(.p, .n) { display: none; }
 .tile-art[data-layout="lockscreen"] { padding-top: 40px; }
 .tile-art[data-layout="lockscreen"]::before { content: "21:47"; position: absolute; left: 0; right: 0; top: 10px; font-size: 24px; font-weight: 600; line-height: 1; letter-spacing: -0.04em; color: var(--fg); }
 .tile-art[data-layout="lockscreen"] .c { position: relative; box-sizing: border-box; width: 100%; overflow: visible; text-align: start; font-size: calc(11.5px * var(--font-fit)); padding: 9px 9px 9px 31px; border-radius: 9px; background: color-mix(in oklab, var(--fg) 14%, var(--bg)); box-shadow: 0 5px 0 -3px color-mix(in oklab, var(--fg) 8%, var(--bg)); }
@@ -261,10 +240,6 @@ html.has-art:is([data-style="suggested"], [data-style="cursors"], [data-style="c
 .tile-art[data-layout="cursors"] .w:last-child { position: relative; display: inline-block; padding: 0 3px; color: var(--c1); outline: 1.5px solid var(--c1); }
 .tile-art[data-layout="cursors"] .w:last-child::after { content: ""; position: absolute; left: calc(100% - 3px); top: calc(100% - 2px); width: 15px; height: 19px; background: var(--c1); clip-path: polygon(8% 4%, 8% 82%, 34% 64%, 52% 96%, 70% 90%, 53% 59%, 90% 57%); }
 .tile-art[data-layout="capsules"] .c { font-size: calc(20px * var(--font-fit)); white-space: normal; overflow: visible; line-height: 1.2; }
-.tile-art[data-layout="coldwindow"] { --surface: radial-gradient(circle at 18% 74%, color-mix(in oklab, var(--k0) 34%, transparent) 0 13px, transparent 15px), radial-gradient(circle at 80% 70%, color-mix(in oklab, var(--k2) 32%, transparent) 0 17px, transparent 19px), radial-gradient(circle at 58% 24%, color-mix(in oklab, var(--k1) 30%, transparent) 0 9px, transparent 11px); }
-.tile-art[data-layout="coldwindow"] .c { font-size: calc(23px * var(--font-fit)); overflow: visible; rotate: -2deg; color: color-mix(in oklab, var(--k0) 50%, var(--cur)); }
-.tile-art[data-layout="coldwindow"] .w:nth-child(2) { color: color-mix(in oklab, var(--k1) 50%, var(--cur)); } .tile-art[data-layout="coldwindow"] .w:last-child { position: relative; color: color-mix(in oklab, var(--k2) 50%, var(--cur)); }
-.tile-art[data-layout="coldwindow"] .w:last-child::after { content: ""; position: absolute; left: 60%; top: 82%; width: 2px; height: 20px; border-radius: 2px; background: currentColor; opacity: 0.8; }
 .tile-art[data-layout="autofocus"] { align-items: flex-start; gap: 8px; }
 .tile-art[data-layout="autofocus"] .n { display: none; }
 .tile-art[data-layout="autofocus"] .p { font-size: calc(13px * var(--font-fit)); overflow: visible; color: var(--unlit); -webkit-text-fill-color: transparent; text-shadow: 0 0 2.500px currentColor; }

@@ -4,7 +4,7 @@
    - Source: a code editor. The line is a string being typed, the rest of it showing as grey autocomplete.
    - Static: big letters built from their own letters, which settle out of noise at the start of the line.
    - Mixed type: every word in another typeface, about one in three on a label.
-   - Sleeve: Cover to look at, with Afterglow's movement.
+   - Sleeve: Cover to look at, with a mix of Afterglow's and Rebus's movement.
 
    The first four show the whole line from its first moment, so it can be read ahead, and mark each word as it is sung. Word times
    are estimates in most lyrics, so nothing here depends on them being exact: a word marked early or late is still readable.
@@ -453,11 +453,14 @@
   }
 
   /* ---------- Sleeve ---------- */
-  /* Cover's picture of the song with Afterglow's movement (Miguel, 25 Dec: "I want afterglow special style to be the
-     animation for sleeve special style"): the line two or three words at a time, letters coming out of a blur, each phrase
-     rising, shrinking and dimming while the next one starts under it. phraseFlow() in special.js moves both styles, so a
-     change to Afterglow's movement is one to Sleeve's. What stays Cover's: the cover with its song and artists, the font, the
-     colours, the side the lyrics stand on; so no small pictures beside the words and no large clock.
+  /* Cover's picture of the song, moving as a mix of Afterglow and Rebus (Miguel, 25 Dec: "sleeve animations should be a mix of
+     afterglow and rebus").
+     - Afterglow's: the line two or three words at a time, letters coming out of a blur, each phrase rising, shrinking and
+       dimming while the next one starts under it.
+     - Rebus's: a small picture beside a word that has one, one word of the line selected, a phrase written from the middle
+       (upright) sliding along to make room for its next word, and the letters dropping out in no order at the end.
+     phraseFlow() in special.js moves both this and Afterglow; `mix` is Rebus's half. What stays Cover's: the cover with its
+     song and artists, the font, the colours, the side the lyrics stand on and the small clock.
      Whenever nothing may move it is Cover, line for line. The cover itself never moves and nothing passes over it (Spotify's rules). */
   function buildSleeve(view) {
     if (!moving(view)) {
@@ -474,7 +477,7 @@
     box.setAttribute('aria-hidden', 'true');   // the whole line is beside it for screen readers
     stage.append(box, el('span', 'sr', line || '♪'));
     const base = Math.max(16, Math.min(H * (upright ? 0.075 : 0.1), w * 0.13) * currentScale * fontFit());   // as large as Cover writes the line being sung
-    phraseFlow(view, box, { top: 0, bottom: C.height, mid: C.height / 2, base }, { pictures: false, dim: faint(), rest: 1, haze: true });
+    phraseFlow(view, box, { top: 0, bottom: C.height, mid: C.height / 2, base }, { mix: true, dim: faint(), rest: 1 });
   }
   /* How faint a phrase may get in this song's colours: Afterglow's 0.62 where the words are near white, less where they carry
      a colour of the cover, as long as it reads at 4:1 on the background (Cover's rule for the lines round the one being sung). */

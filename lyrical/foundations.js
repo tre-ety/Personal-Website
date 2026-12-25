@@ -348,8 +348,15 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
-  { v: 16, date: '25 December 2026, night', items: [
+  { v: 18, date: '25 December 2026, night', items: [
     { title: 'Descriptions behind an info button', text: 'What a setting does now sits behind the small i beside its heading. Rest the pointer on it to read the description, or click or tap it to keep the text open. Press it again to close it.', go: 'settings' },
+  ] },
+  { v: 17, date: '25 December 2026, late', items: [
+    { title: 'Six new Special styles', text: 'Jackpot spins a reel to each word’s picture. Switches turns a control on as its word is sung. Marbles rolls one into every “o”. Wayfinding sets the line as airport signs. Rich text formats the words as they come. Metro makes each word a stop on a line.', go: 'style', sec: 'grp-style-special' },
+  ] },
+  { v: 16, date: '25 December 2026, late', items: [
+    { title: 'Sleeve mixes Afterglow and Rebus', text: 'Beside the cover, words still blur in two or three at a time and rise. Now some have a small picture, one word of the line is selected, and the letters drop out in no order.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Cold window is gone', text: 'A screen that was using it now opens in Ink. Song rules and presets that used it are ignored.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 15, date: '25 December 2026, late', items: [
     { title: 'Medley mixes all the Special styles', text: 'Each line appears in a different Special style, and a chorus keeps the style it had. Every song has its own order. Mixed type is still there, unchanged.', go: 'style', sec: 'grp-style-special' },
@@ -358,7 +365,7 @@ const NEWS = [   // newest first; a new release takes the next v and opens the s
     { title: 'Favourites go with your Spotify account', text: 'Starred styles and fonts are now saved to the account you sign in with. You’ll find them on every device, and anyone else who signs in has their own. The ones you had on each device have been put together.', go: 'settings', sec: 'acTitle' },
   ] },
   { v: 13, date: '25 December 2026, night', items: [
-    { title: 'Nine new Special styles', text: 'Lock screen drops each line in as a notification, and Voice note plays it as a message. Suggested types it into a search box. Cursors picks out each word with the artist’s arrow, while Capsules sets pictures between the words. Cold window writes them on misted glass. Autofocus sharpens a phrase at a time. Gallery hangs the cover on a wall beside them. Shop signs lights every word as its own sign.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Eight new Special styles', text: 'Lock screen drops each line in as a notification. Voice note plays it as a message. Suggested types it into a search box. Cursors picks out each word with the artist’s arrow. Capsules sets pictures between the words. Autofocus sharpens a phrase at a time. Gallery hangs the cover on a wall beside them. Shop signs lights every word as its own sign.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 12, date: '25 December 2026', items: [
     { title: 'Sleeve moves like Afterglow', text: 'Beside the cover, the words blur in two or three at a time. Each finished phrase rises, shrinks and fades as the next one starts.', go: 'style', sec: 'grp-style-special' },
