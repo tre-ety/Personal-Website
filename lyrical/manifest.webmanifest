@@ -41,7 +41,7 @@
       "url": "/lyrical/?go=find",
       "icons": [
         {
-          "src": "/lyrical/icon-192.png",
+          "src": "/lyrical/shortcut-find.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -54,19 +54,7 @@
       "url": "/lyrical/?go=any",
       "icons": [
         {
-          "src": "/lyrical/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Settings",
-      "short_name": "Settings",
-      "url": "/lyrical/?go=settings",
-      "icons": [
-        {
-          "src": "/lyrical/icon-192.png",
+          "src": "/lyrical/shortcut-any.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -78,7 +66,20 @@
       "url": "/lyrical/?go=clock",
       "icons": [
         {
-          "src": "/lyrical/icon-192.png",
+          "src": "/lyrical/shortcut-clock.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "description": "Show the clock now, without waiting for the music to stop"
+    },
+    {
+      "name": "Settings",
+      "short_name": "Settings",
+      "url": "/lyrical/?go=settings",
+      "icons": [
+        {
+          "src": "/lyrical/shortcut-settings.png",
           "sizes": "192x192",
           "type": "image/png"
         }

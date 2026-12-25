@@ -37,7 +37,7 @@ jobs:
         run: node .github/tokens/site_tokens.js .
       - name: Commit if anything changed
         run: |
-          git add -N assets/mark   # so a new file counts as a change
+          git add -N assets/mark lyrical   # so a new file counts as a change
           if git diff --quiet; then echo "Icons and Lyrical tokens already match the design."; exit 0; fi
           if ! git diff --quiet -- lyrical/icon-192.png; then
             # The installed Lyrical app caches icon-192.png: bump its cache so it fetches the new one.
@@ -46,6 +46,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/favicon.svg assets/mark favicon.ico assets/apple-touch-icon.png og-image.png lyrical/icon-192.png lyrical/icon-512.png lyrical/icon-maskable-512.png lyrical/site-tokens.css lyrical/sw.js
+          git add assets/favicon.svg assets/mark favicon.ico assets/apple-touch-icon.png og-image.png lyrical/icon-192.png lyrical/icon-512.png lyrical/icon-maskable-512.png lyrical/shortcut-*.png lyrical/site-tokens.css lyrical/sw.js
           git commit -m "Icons and Lyrical tokens regenerated from shared.css"
           git pull --rebase origin main && git push origin HEAD:main

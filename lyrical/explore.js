@@ -6,8 +6,11 @@
 // - P4 Add to queue: on those results and on every Search favourites result. Spotify's API adds to the end of its
 //   queue and cannot take a song out again, so there is no Undo (said in the toast).
 // - L7 Spotify's share menu: the installed app is a share target (manifest share_target). A shared song link opens
-//   that song's lyrics as above. Albums, playlists and podcasts are refused with a toast.
-// - D1 home-screen shortcuts (manifest shortcuts): /lyrical/?go=find, ?go=any, ?go=settings, ?go=clock (batch 4).
+//   that song's lyrics as above. Albums, playlists and podcasts are refused with a toast. Signed out, the share waits
+//   until Spotify is connected.
+// - D1 home-screen shortcuts (manifest shortcuts): /lyrical/?go=find, ?go=any, ?go=clock (batch 4), ?go=settings.
+//   In that order: Android shows only the first three (it keeps the fourth place for its own "Site settings"), and
+//   Settings is the one with a button in the dock.
 // - L8 read ahead: drag the lyrics up or down to read ahead or back (the window moves a line per step); they return
 //   to the song 5 s after the finger lifts, or at once from the "Back to the song" button. Not on the TV.
 // - L4 setting: Settings > Backing vocals, Smaller (default) or Same size. The drawing is in lyrical.js (markBacking).
@@ -164,19 +167,35 @@ function exClose() {
 /* ---------- L7 + D1: arriving from Spotify's share menu or a home-screen shortcut ---------- */
 const EX_PARAMS = ['share_text', 'share_url', 'share_title', 'go'];
 let exPending = null;   // { go } or { share } to act on once Lyrical is running
+// Kept in the tab as well until it is acted on (25 Dec): connecting Spotify leaves the page, and a song shared to a
+// signed-out Lyrical used to be forgotten on the way back. Dropped after 15 minutes.
+const EX_KEPT = 'lyricsScreen.arrival', EX_KEPT_MS = 15 * 60000;
+function exKeep(p) {
+  try { if (p) sessionStorage.setItem(EX_KEPT, JSON.stringify({ ...p, at: Date.now() })); else sessionStorage.removeItem(EX_KEPT); }
+  catch { /* storage unavailable: only an arrival while signed out is lost */ }
+}
+function exKept() {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(EX_KEPT));
+    if (p && Date.now() - p.at < EX_KEPT_MS && (typeof p.share === 'string' || typeof p.go === 'string')) return p;
+  } catch { /* nothing usable */ }
+  return null;
+}
 (function readArrival() {
+  if (TV) return;
   const q = new URLSearchParams(location.search);
-  if (!EX_PARAMS.some((k) => q.has(k))) return;
+  if (!EX_PARAMS.some((k) => q.has(k))) { exPending = exKept(); return; }
   const shared = [q.get('share_url'), q.get('share_text'), q.get('share_title')].filter(Boolean).join(' ');
   if (shared) exPending = { share: shared };
   else if (q.get('go')) exPending = { go: q.get('go') };
+  exKeep(exPending);
   for (const k of EX_PARAMS) q.delete(k);
   const rest = q.toString();
   history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
 })();
 async function exArrive() {
   if (!exPending || !started || TV || !$('setup').hidden) return;
-  const p = exPending; exPending = null;
+  const p = exPending; exPending = null; exKeep(null);
   if (p.go === 'find') { openFind(); exSetMode('favs'); return; }
   if (p.go === 'any') { openFind(); exSetMode('any'); return; }
   if (p.go === 'settings') { window.openSettings?.(); return; }
