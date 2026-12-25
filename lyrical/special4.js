@@ -361,7 +361,7 @@
       if (t.cap) {
         const T = clamped(t, 380);
         timeline.add(t.cap, [{ opacity: 0, transform: 'scale(0.1, 0.5)' }, { opacity: 1, transform: 'scale(1.06, 1.03)', offset: 0.66 }, { opacity: 1, transform: 'none' }], { delay: t.at, duration: T, easing: 'cubic-bezier(0.25, 0.8, 0.35, 1)' }, fx.start);
-        timeline.add(t.cap.firstChild, [{ opacity: 0, transform: 'translateX(-0.5em) rotate(-30deg)' }, { opacity: 1, transform: 'none' }], { delay: t.at + T * 0.3, duration: T * 0.8, easing: 'cubic-bezier(0.2, 1.3, 0.4, 1)' }, fx.start);
+        timeline.add(t.cap.firstChild, [{ opacity: 0, transform: 'translateX(-0.5em) rotate(-30deg)' }, { opacity: 1, transform: 'none' }], { delay: t.at + T * 0.3, duration: T * 0.7, easing: 'cubic-bezier(0.2, 1.3, 0.4, 1)' }, fx.start);
       }
       if (t === whole) {
         const bg = hide(el('i', 'cp-bg'));
@@ -593,7 +593,7 @@
       const T = clamped(t, 230);
       timeline.add(t.on, [{ opacity: 0 }, { opacity: 0.9, offset: 0.16 }, { opacity: 0.35, offset: 0.4 }, { opacity: 1, offset: 0.72 }, { opacity: 1 }], { delay: t.at, duration: T }, fx.start);
       turn(t.off, 'var(--unlit)', 'var(--lit)', t.at + T * 0.72, fx.start);   // the letters beneath, in case an edge of them shows
-      timeline.add(t.el, [{ transform: 'none' }, { transform: 'scale(1.045)', offset: 0.5 }, { transform: 'none' }], { delay: t.at, duration: Math.min(360, T * 1.6), easing: 'ease-out' }, fx.start);
+      timeline.add(t.el, [{ transform: 'none' }, { transform: 'scale(1.045)', offset: 0.5 }, { transform: 'none' }], { delay: t.at, duration: Math.max(1, Math.min(360, T * 1.6, fx.dur - t.at)), easing: 'ease-out' }, fx.start);
     });
   }
 
