@@ -1358,6 +1358,8 @@
   #hud .stepper { flex: none; }
   #hud .stepper button { padding: 0 16px; }
   #hud .stepper button:disabled { cursor: default; }   /* nothing playing: no song to time */
+  #hud #btnTapSong { display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; font-weight: 400; }
+  #btnTapSong svg { width: 18px; height: 18px; flex: none; fill: currentColor; }
   #hud .offset { min-width: 96px; text-align: center; font-variant-numeric: tabular-nums; font-size: 14px; }
   /* Playback: plain glyphs, the largest in the middle */
   .transport { grid-area: play; display: flex; align-items: center; gap: 10px; }
@@ -1405,6 +1407,7 @@
     }
     .dock-panels { justify-self: start; }
     .timing { justify-content: space-between; }
+    .timing .cap-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* read out, not shown: no room */
     #hud .dock-panels .quiet { padding: 0 11px; }
   }
   @media (max-width: 380px) {
@@ -1412,7 +1415,7 @@
     #hud .transport { gap: 4px; }
     #hud .offset { min-width: 84px; }
     #hud #btnSave { padding: 0 13px; }
-    #hud .stepper button { padding: 0 13px; }
+    #hud .stepper button { padding: 0 11px; }
     #hud:has(#btnCast:not([hidden])) #saveLabel { display: none; }   /* Save as its heart alone (its name stays as the aria-label) */
   }
   @media (max-width: 345px) {
@@ -1953,6 +1956,7 @@
   /* Timing for all songs (18 Dec): the dock's stepper again, in the panel */
   .all-timing .stepper { display: inline-flex; max-width: 100%; }
   .all-timing .stepper button { min-height: 48px; font-size: 15px; }
+  .all-timing .tap-open { min-height: 48px; margin-left: 8px; padding: 0 18px; background: var(--site-panel); color: var(--site-ink); font-size: 15px; font-weight: 500; }
   .account { margin-top: 28px; padding-top: 4px; border-top: 1px solid var(--site-line); }
   .account .signout { margin-top: 14px; }
   @media (orientation: portrait) {
@@ -2210,10 +2214,10 @@
   <button id="btnReconnect" type="button" hidden>Reconnect Spotify for controls</button>
   <div class="dock-low">
   <div class="timing" role="group" aria-labelledby="timingCap">
-    <span class="cap" id="timingCap">Timing for this song</span>
+    <span class="cap" id="timingCap">Timing<span class="cap-more"> for this song</span></span>
     <div class="stepper">
       <button id="btnEarlier" type="button" aria-label="Show this song's lyrics earlier">Earlier</button>
-      <span class="offset" id="offsetLabel" aria-live="polite">In sync</span>
+      <button id="btnTapSong" type="button" aria-haspopup="dialog" title="Tap along"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm0 4.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z"/></svg><span class="offset" id="offsetLabel" aria-live="polite">In sync</span><span class="sr">, tap along to fix it</span></button>
       <button id="btnLater" type="button" aria-label="Show this song's lyrics later">Later</button>
     </div>
   </div>
@@ -2274,7 +2278,8 @@
             <span class="offset" id="baseOffsetLabel" aria-live="polite">No change</span>
             <button id="btnAllLater" type="button" aria-label="Show lyrics later for all songs">Later</button>
           </div>
-          <p id="allTimingTip" hidden>For a speaker that plays late, such as a Bluetooth one. To fix a single song, use Earlier and Later in the controls. Lyrical remembers it for that song.</p>
+          <button id="btnTapAll" class="tap-open" type="button" aria-haspopup="dialog">Tap along</button>
+          <p id="allTimingTip" hidden>For a speaker that plays late, such as a Bluetooth one. Tap along measures the delay for you. To fix a single song, use Earlier and Later in the controls. Lyrical remembers it for that song.</p>
         </div>
         <div class="account">
           <h3 id="acTitle" data-info="acTip">Spotify account</h3>
@@ -2372,7 +2377,8 @@
   </svg>
 </button>
 
-<script src="/lyrical/lyrical.js?v=51"></script>
+<script src="/lyrical/timing.js?v=1"></script>
+<script src="/lyrical/lyrical.js?v=52"></script>
 <script src="/lyrical/info.js?v=1"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
 <script src="/lyrical/special.js?v=9"></script>
@@ -2383,15 +2389,16 @@
 <script src="/lyrical/special6.js?v=1"></script>
 <script src="/lyrical/medley.js?v=1"></script>
 <script src="/lyrical/clock.js?v=6"></script>
-<script src="/lyrical/foundations.js?v=23"></script>
+<script src="/lyrical/foundations.js?v=24"></script>
 <script src="/lyrical/translate.js?v=6"></script>
 <script src="/lyrical/specks.js?v=3"></script>
 <script src="/lyrical/stats.js?v=1"></script>
 <script src="/lyrical/share.js?v=17"></script>
 <script src="/lyrical/playback.js?v=7"></script>
 <script src="/lyrical/explore.js?v=7"></script>
+<script src="/lyrical/tap.js?v=1"></script>
 <script src="/lyrical/looks.js?v=6"></script>
-<script src="/lyrical/library.js?v=5"></script>
+<script src="/lyrical/library.js?v=6"></script>
 <script src="/lyrical/edit.js?v=3"></script>
 <script src="/lyrical/mystyles.js?v=4"></script>
 <script src="/lyrical/pip.js?v=2"></script>

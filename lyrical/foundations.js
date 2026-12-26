@@ -120,7 +120,7 @@ function showPickResults() {
     const meta = document.createElement('span');
     meta.className = 'meta';
     const d = Number(r.duration) || 0, diff = Math.round(d - want);
-    const kind = r.instrumental ? 'Instrumental' : r.syncedLyrics ? 'Timed' : 'Not timed';
+    const kind = r.instrumental ? 'Instrumental' : r.hasWordSync ? 'Timed word by word' : r.syncedLyrics ? 'Timed' : 'Not timed';
     meta.textContent = [mmss(d * 1000), diff === 0 ? 'same length' : Math.abs(diff) + ' s ' + (diff > 0 ? 'longer' : 'shorter'), kind].join(' · ');
     b.append(name, by, meta);
     const first = firstLine(r);
@@ -175,7 +175,7 @@ async function useAutomatic() {
   setPick(item.id, undefined);
   $('pickNote').textContent = 'Finding the automatic match…';
   let record;
-  try { record = await lookupLyrics(item); }
+  try { record = await lookupLyrics(item); record = await addWords(item, record).catch(() => record); }
   catch {
     setPick(item.id, before);
     $('pickNote').textContent = "Couldn't reach LRCLIB. Check the connection and try again.";
@@ -348,6 +348,11 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 20, date: '26 December 2026', items: [
+    { title: 'Words light up closer to the singing', text: 'More songs have real word times, taken from other versions of their lyrics. For the rest, Lyrical estimates from each word’s syllables and the song’s pace. Flash, Punch, Bounce and Underline now follow the words too.' },
+    { title: 'The next song starts on time', text: 'Lyrical changes to the next song as this one ends. A first line sung straight away used to show late.' },
+    { title: 'Tap along to fix the timing', text: 'Press the timing in the controls, then tap when you hear each line start. After four taps Lyrical shows how early or late the lyrics are, and can fix this song or every song. Earlier and Later now move by 0.1 s.', go: 'tap' },
+  ] },
   { v: 19, date: '25 December 2026, night', items: [
     { title: 'Ten new Special styles', text: 'In Peek, small pictures look out from behind their words. Face up turns playing cards over among them. Reactions drops a word’s picture under the line and counts it. Island shows a phrase at a time in a pill. In Keycaps every word is a lit key, and Cells is a spreadsheet. Loupe moves a magnifying glass along the line, Doodles draws round the key words, Red string joins pinned photos and Tickets tear off their stubs.', go: 'style', sec: 'grp-style-special' },
   ] },
@@ -671,6 +676,7 @@ function fndSetup() {
       const h = b.dataset.sec && $(b.dataset.sec);
       if (h) h.scrollIntoView({ block: 'start' });
     } else if (['any', 'history', 'lines'].includes(b.dataset.go)) { closeNews(); openFind(); window.exSetMode?.(b.dataset.go); }
+    else if (b.dataset.go === 'tap') { closeNews(); tapOpen(); }
     else if (b.dataset.go === 'fix') { closeNews(); openSong(); $('btnEditLyrics')?.focus({ preventScroll: false }); }
     else if (b.dataset.go === 'keep') {
       closeNews(); openChooser(); showChooserTab('styles');

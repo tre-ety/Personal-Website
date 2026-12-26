@@ -290,7 +290,7 @@ function wordTimes(body) {
 }
 /* The line's word starts (song ms, one per word of `text`) and the end of its last word, when the times fit the text:
    the same words, at least half of them timed, in order. Untimed words between two timed ones share the gap by their
-   letters. Otherwise null, and the styles keep their estimate (wordStarts). */
+   letters. Otherwise null, and the styles use an estimate (wordTimings). */
 function lineWords(body, text, t) {
   if (!WORD_TAG.test(body)) return null;
   WORD_TAG.lastIndex = 0;
@@ -429,7 +429,7 @@ async function findLyrics(item, touch = true) {
   const edited = editedRecord(item.id);
   if (edited) return toLyrics(edited);
   const cached = cacheGet(item.id, touch);
-  if (cached) { if (touch) upgradeWords(item, cached.record); return toLyrics(cached.record); }
+  if (cached) { if (touch) checkAgain(item, cached); return toLyrics(cached.record); }
   // The look-ahead may be fetching this song already: wait for it rather than ask LRCLIB twice.
   const ahead = lyricsAhead.get(item.id);
   if (ahead) {
@@ -437,9 +437,13 @@ async function findLyrics(item, touch = true) {
     const got = cacheGet(item.id, touch);
     if (got) return toLyrics(got.record);
   }
-  const record = await lookupLyrics(item);
+  let record = await lookupLyrics(item);
+  // The look-ahead has time to find word times before the song starts. A song already playing shows its lines at once,
+  // and the word times follow (checkAgain).
+  if (!touch) record = await addWords(item, record).catch(() => record);
   // Cache misses too (as null) so a song without lyrics isn't searched again on every poll.
   cachePut(item.id, record);
+  if (touch) checkAgain(item, { record, at: 0 }, true);
   return toLyrics(record);
 }
 /* L9 (20 Dec): lyrics fixed by hand, kept by edit.js under KEY.edits = { song id: { synced, plain, ... } }. Read here,
@@ -451,23 +455,41 @@ function editedRecord(id) {
   const plain = typeof e.plain === 'string' && e.plain.length < 200000 ? e.plain : null;
   return synced || plain ? { instrumental: false, syncedLyrics: synced, plainLyrics: synced ? null : plain, ws: 0, edited: true } : null;
 }
-/* L3 (20 Dec): lyrics kept before word timing existed (no ws mark) are looked up once more, in the background, the
-   first time they show. If LRCLIB now has word times they replace the kept copy (and show at once); if not, the copy is
-   marked as checked and stays as it was. Once per song. A version picked by hand is looked up by its own id
-   (lookupLyrics), and a fix made meanwhile (edit.js) is left alone. */
-const wordsAsked = new Set();
-function upgradeWords(item, record) {
-  if (!record || record.ws !== undefined || record.instrumental || wordsAsked.has(item.id) || navigator.onLine === false) return;
-  wordsAsked.add(item.id);
-  lookupLyrics(item).then((fresh) => {
-    if (editedRecord(item.id)) return;
-    if (fresh?.ws && typeof applyRecord === 'function') { applyRecord(item, fresh); return; }
-    const hit = store.json(KEY.lyrics + item.id);
-    if (!hit?.record) return;
-    hit.record.ws = 0;
-    cacheSave(KEY.lyrics + item.id, JSON.stringify(hit), cacheIndex(), item.id);
-  }, () => { wordsAsked.delete(item.id); });
+/* Word times come from LRCLIB's Lyricsfile for the song or, when it has none, from another version of the same recording
+   that does (timing.js withWordTimes; one search). A song timed by hand keeps its lines where they were, or that timing
+   would no longer fit. A version picked by hand (Up next > Other versions) is used exactly as it is. */
+async function addWords(item, record) {
+  if (!record?.syncedLyrics || record.ws || window.lyricsPicked?.(item.id)) return record;
+  return keepPlace(item, record, withWordTimes(record, await lyricsSearch(item), item.duration_ms) || record);
 }
+const keepPlace = (item, old, fresh) => (trackOffset(item.id) ? inPlaceOf(old, fresh) : fresh);
+/* Saved lyrics are looked up again in the background as the song plays, in case LRCLIB has something better by now
+   (26 Dec; before, a copy without word times was never checked again): lyrics where there were none, line times where there
+   was only text, or word times. Every CHECK_AGAIN_MS until the copy has word times, and once for every copy saved
+   before CHECKS_SINCE, when their last word's end began to be kept. Better lyrics show at once; if there is nothing better
+   the copy stays as it is. A fix made by hand meanwhile (edit.js) is left alone. fetched: the record has only just come
+   from LRCLIB, so only its word times are looked for. */
+const CHECK_AGAIN_MS = 14 * 86400000;
+const CHECKS_SINCE = Date.UTC(2026, 11, 26, 1, 30);
+const checkedAgain = new Set();
+function checkAgain(item, { record, at }, fetched = false) {
+  const due = fetched ? record?.syncedLyrics && !record.ws : at < CHECKS_SINCE || (!record?.ws && Date.now() - at > CHECK_AGAIN_MS);
+  if (!due || record?.instrumental || checkedAgain.has(item.id) || navigator.onLine === false) return;
+  checkedAgain.add(item.id);
+  (async () => {
+    // the first song of a visit can get here before foundations.js has loaded (applyRecord, lyricsPicked)
+    if (document.readyState === 'loading') await new Promise((go) => document.addEventListener('DOMContentLoaded', go, { once: true }));
+    const picked = window.lyricsPicked?.(item.id);
+    const found = keepPlace(item, record, fetched ? record : await lookupLyrics(item));
+    const fresh = await addWords(item, found);
+    if (editedRecord(item.id) || window.lyricsPicked?.(item.id) !== picked) return;   // changed by hand meanwhile
+    const level = (r) => (!r ? 0 : r.syncedLyrics ? (r.ws ? 3 : 2) : 1);
+    const better = level(fresh) > level(record) || (level(fresh) === 3 && fresh.syncedLyrics !== record.syncedLyrics);
+    if (better) applyRecord(item, fresh);
+    else if (!fetched) cachePut(item.id, record);   // checked today
+  })().catch(() => { checkedAgain.delete(item.id); });
+}
+const lyricsSearch = async (item) => (await lrclib('search', { track_name: cleanTitle(item.name), artist_name: item.artists?.[0]?.name || '' })) || [];
 // The LRCLIB lookup alone, with no cache: the record kept (see below), or null when LRCLIB has nothing for the song.
 // Also used by Search favourites, which keeps its own copy of the lyrics.
 async function lookupLyrics(item) {
@@ -488,17 +510,20 @@ async function lookupLyrics(item) {
     record = await lrclib('get', { track_name: title, artist_name: artist, album_name: album, duration });
     if (record) break;
   }
-  if (!record) {
-    // Fallback: search, then keep only results within a few seconds of the track length.
-    const results = await lrclib('search', { track_name: cleanTitle(item.name), artist_name: artist }) || [];
-    const close = results.filter((r) => Math.abs((r.duration || 0) - duration) <= 4);
-    record = close.find((r) => r.syncedLyrics) || close.find((r) => r.plainLyrics || r.instrumental) || null;
+  if (!record || (!record.syncedLyrics && !record.instrumental)) {
+    // Nothing, or only the text: search, then keep only results within a few seconds of the track length. Timed ones
+    // first, then the nearest in length (a second's difference counts less than word times).
+    let results = [];
+    try { results = await lyricsSearch(item); } catch (err) { if (!record) throw err; }
+    const off = (r) => Math.abs((r.duration || 0) - item.duration_ms / 1000) - (r.hasWordSync ? 1 : 0);
+    const close = results.filter((r) => Math.abs((r.duration || 0) - duration) <= 4).sort((a, b) => off(a) - off(b));
+    record = close.find((r) => r.syncedLyrics) || record || close.find((r) => r.plainLyrics || r.instrumental) || null;
   }
   return keepRecord(record);
 }
 // Keep only what toLyrics() uses: the timed lyrics, or the plain text when there are none that parse. A Lyricsfile with
 // word times (LRCLIB's hasWordSync, 20 Dec L3) is kept as word-timed LRC instead of the line-timed copy. ws: 1 when the
-// kept lyrics have word times, 0 when not (a record without ws was kept before L3: see upgradeWords).
+// kept lyrics have word times, 0 when not (see checkAgain).
 function keepRecord(record) {
   if (!record) return null;
   let synced = record.syncedLyrics && parseLrc(record.syncedLyrics).length ? record.syncedLyrics : null;
@@ -510,7 +535,8 @@ function keepRecord(record) {
   return { instrumental: !!record.instrumental, syncedLyrics: synced, plainLyrics: synced ? null : record.plainLyrics || null, ws };
 }
 /* Lyricsfile (LRCLIB's YAML lyrics format, github.com/tranxuanthang/lyricsfile) to word-timed LRC. Reads only what it
-   needs: lines[].start_ms and lines[].words[] {text, start_ms, end_ms} (a word's text keeps its trailing space).
+   needs: lines[].start_ms, end_ms and lines[].words[] {text, start_ms, end_ms} (a word's text keeps its trailing space).
+   The last word nearly always has no end of its own (99 of 100 lines, 26 Dec), so it is held until the line's end.
    Anything it can't read gives null, and the line-timed copy is used. */
 function lyricsfileLrc(yaml) {
   let doc;
@@ -527,9 +553,10 @@ function lyricsfileLrc(yaml) {
     if (!ln || !Number.isFinite(Number(ln.start_ms))) continue;
     const words = Array.isArray(ln.words) ? ln.words.filter((w) => w && Number.isFinite(Number(w.start_ms))) : [];
     if (!words.length) { out.push(`[${stamp(ln.start_ms)}]${clean(ln.text)}`); continue; }
-    const last = words[words.length - 1];
+    const last = words[words.length - 1], held = Number(last.end_ms ?? NaN), lineEnd = Number(ln.end_ms ?? NaN);
+    const end = Number.isFinite(held) ? held : lineEnd >= Number(last.start_ms) + 150 ? lineEnd : null;
     out.push(`[${stamp(ln.start_ms)}]` + words.map((w) => `<${stamp(w.start_ms)}>${clean(w.text)}`).join('') +
-      (Number.isFinite(Number(last.end_ms)) ? `<${stamp(last.end_ms)}>` : ''));
+      (end !== null ? `<${stamp(end)}>` : ''));
   }
   return out.length ? out.join('\n') : null;
 }
@@ -694,8 +721,8 @@ function anchorTo(start, force) {
     // A correction that moves the song back must not take back a line already shown: go back only as far as
     // the start of the line on screen; later answers carry on from there.
     const now = performance.now(), lines = player.lyrics.lines;
-    const shown = currentIndex(lines, now - was + offsetMs + lineLead);
-    if (shown >= 0 && currentIndex(lines, now - start + offsetMs + lineLead) < shown) start = Math.min(start, now + offsetMs + lineLead - lines[shown].t);
+    const shown = currentIndex(lines, now - was + offsetMs + showLead());
+    if (shown >= 0 && currentIndex(lines, now - start + offsetMs + showLead()) < shown) start = Math.min(start, now + offsetMs + showLead() - lines[shown].t);
     if (Math.abs(start - was) < 4) return;
   }
   player.progressMs = 0; player.sampledAt = start;
@@ -719,7 +746,10 @@ function applySample(data, sample) {
   const restart = (list) => {
     clock.samples = list; clock.track = player.trackId; clock.pending = null;
     clockFresh = 2;
-    anchorTo(clockStart(), true);
+    // The song was started by songEnds, and this is Spotify's first word on it: a small correction, not a jump.
+    const small = upNext.ended && upNext.ended.next === player.trackId && Math.abs(clockStart() - player.sampledAt) < 1500;
+    if (upNext.ended) upNext.ended.next = null;
+    anchorTo(clockStart(), !small);
   };
   if (!sameTrack || clock.track !== player.trackId || playStateChanged || !clock.samples.length) return restart([smp]);
   const diff = smp.s - clockStart(), d = Math.abs(diff);
@@ -781,6 +811,7 @@ function setMessage(text) {
 }
 function resetStage(layout, opts = {}) {
   timeline.clear();
+  fadeLead = 0;
   stage.replaceChildren();   // every rebuild starts from an empty screen
   stage.removeAttribute('style');
   delete stage.dataset.block;
@@ -827,6 +858,7 @@ function currentIndex(lines, pos) {
 const nowIn = (cls, seconds) => (window.clockEl ? [window.clockEl(cls, seconds)] : []);
 function enter(el) {
   if (!el || noMotion()) return;
+  fadesIn();
   el.classList.add('enter');
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('enter')));
 }
@@ -893,6 +925,12 @@ function trimToFit(current, limit = stage.clientHeight) {
    at the line's time rather than after building and painting it. Measured on the device: a running average of
    the time from choosing a new line to the frame that shows it (render() and the next frame), 0-80 ms. */
 let lineLead = 16;
+/* A line that fades in (enter) can be read about FADE_LEAD_MS into its fade, so in those styles it starts that much
+   sooner and is readable as it is sung (26 Dec). Styles whose effects follow the song clock are not moved. */
+const FADE_LEAD_MS = 80;
+let fadeLead = 0;
+const showLead = () => lineLead + fadeLead;
+const fadesIn = () => { if (!STYLES[currentStyle].mix) fadeLead = FADE_LEAD_MS; };   // Medley's next line may not fade
 function noteLineLatency(startedAt) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const took = Math.min(120, performance.now() - startedAt);
@@ -905,7 +943,7 @@ function currentView() {
   if (L.kind === 'instrumental') return { lines: [{ t: 0, text: '♪' }], idx: 0, synced: false, pos, instrumental: true };
   const synced = L.kind === 'synced';
   const idx = synced
-    ? currentIndex(L.lines, pos + (player.playing ? lineLead : 0))
+    ? currentIndex(L.lines, pos + (player.playing ? showLead() : 0))
     // Unsynced lyrics: estimate the line from how far through the song we are.
     : Math.min(L.lines.length - 1, Math.max(0, Math.floor((pos / Math.max(player.durationMs, 1)) * L.lines.length)));
   // Read ahead (19 Dec, backlog L8, explore.js): while the lyrics are dragged, show the window around the line read to.
@@ -1073,6 +1111,12 @@ function realWords(view, n) {
   const endLast = ln.we !== null && ln.we !== undefined ? ln.we - ln.t : at[n - 1] + Math.max(200, avg);
   return at.map((a, k) => [a, Math.max(1, Math.min(dur, k + 1 < n ? at[k + 1] : endLast) - a)]);
 }
+/* Each word of the current line as [start, length] in ms from the line's start: its real times or, where the lyrics have
+   none, the estimate (timing.js), which ends within `most`. Every style that follows the words reads them here. */
+function wordTimings(view, words, most = Infinity) {
+  return realWords(view, words.length) || wordEstimate(words, lineWindow(view.lines, view.idx).dur, most, view.lines);
+}
+const wordStarts = (words, most, view) => wordTimings(view, words, most).map((w) => w[0]);
 const lineHasWords = (view) => view.idx >= 0 && !!view.lines[view.idx]?.ws;
 function currentEl(view) {
   return view.idx >= 0 ? lineEl(view.lines[view.idx].text, 'current') : lineEl('♪', 'current idle');
@@ -1085,7 +1129,7 @@ function nextEl(view, cls = 'context') {
 }
 function fontFit() { return parseFloat(getComputedStyle(root).getPropertyValue('--font-fit')) || 1; }
 
-/* Karaoke: the current line fills from dim to amber, word by word, over the line's duration. */
+/* Karaoke: the current line fills from dim to amber, word by word, as it is sung. */
 function buildKaraoke(view) {
   resetStage('karaoke');
   const H = screenH();
@@ -1093,11 +1137,8 @@ function buildKaraoke(view) {
   const wipes = [];
   if (animated(view)) {
     const words = view.lines[view.idx].text.split(/\s+/).filter(Boolean);
-    const total = words.reduce((n, w) => n + w.length + 1, 0);
-    const { start, dur } = lineWindow(view.lines, view.idx);
-    const real = realWords(view, words.length);   // L3: the words' own times, where the lyrics have them
+    const { start } = lineWindow(view.lines, view.idx), times = wordTimings(view, words);
     cur.textContent = '';
-    let acc = 0;
     words.forEach((w, i) => {
       if (i) cur.appendChild(document.createTextNode(' '));
       const kw = document.createElement('span'); kw.className = 'kw';
@@ -1106,10 +1147,7 @@ function buildKaraoke(view) {
       const fill = document.createElement('span'); fill.className = 'kw-fill'; fill.textContent = w;
       mask.style.transform = 'translateX(-100%)'; fill.style.transform = 'translateX(100%)';
       mask.appendChild(fill); kw.append(base, mask); cur.appendChild(kw);
-      // Longer words take longer: each word's share is its length (plus the space after it).
-      const s = (dur * acc) / total; acc += w.length + 1;
-      if (real) wipes.push([mask, fill, real[i][0], real[i][1], start]);
-      else wipes.push([mask, fill, s, Math.max((dur * acc) / total - s, 1), start]);
+      wipes.push([mask, fill, times[i][0], times[i][1], start]);
     });
   }
   stage.append(cur, nextEl(view));
@@ -1366,17 +1404,19 @@ function buildFlash(view, mode = 'flash') {
   }
   const words = lines[idx].text.split(/\s+/).filter(Boolean);
   const { start, dur } = lineWindow(lines, idx);
-  const per = Math.ceil(words.length / Math.max(1, Math.floor(dur / 250)));
-  const groups = [];
-  for (let i = 0; i < words.length; i += per) groups.push(words.slice(i, i + per).join(' '));
-  const slice = dur / groups.length;
-  const fade = Math.min(70, slice / 4);
+  // Each word shows as it is sung, and stays until the next. Words sung closer together than this share the screen.
+  const least = Math.min(220, dur / 2), starts = wordStarts(words, dur * 0.86, view), groups = [];
+  words.forEach((word, i) => {
+    const g = groups[groups.length - 1];
+    if (g && (starts[i] - g.at < least || dur - starts[i] < least)) g.text += ' ' + word;
+    else groups.push({ text: word, at: g ? starts[i] : 0 });   // the first shows with the line: no empty screen
+  });
   // The words are the effect; the caption under them carries the line for screen readers.
   box.setAttribute('aria-hidden', 'true');
   groups.forEach((g, k) => {
-    const w = make(g);
+    const w = make(g.text);
     w.style.opacity = '0';
-    const a = k * slice, b = (k + 1) * slice, last = k === groups.length - 1;
+    const last = k === groups.length - 1, a = g.at, b = last ? dur : groups[k + 1].at, slice = b - a, fade = Math.min(70, slice / 4);
     // Punch: each word lands from large with a small overshoot; Flash: a quick fade and settle.
     // A word that already fills the box starts less large, so no frame spills off the box (and screen).
     const pin = Math.min(180, slice * 0.45);
@@ -1431,6 +1471,7 @@ function buildChat(view, sameBase) {
         const dy = before[old.indexOf(b)] - after[i];
         if (dy) b.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
       });
+      fadesIn();
       nb.animate([{ opacity: 0, transform: 'translateY(18px) scale(0.96)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
     }
     // Bubbles pushed past the top fade away and are removed.
@@ -1628,20 +1669,14 @@ function buildFocus(view) {
   const cs = getComputedStyle(root);
   const lit = cs.getPropertyValue('--lit').trim() || '#EDB183', unlit = cs.getPropertyValue('--unlit').trim() || '#7E7C7B';
   const sung = cs.getPropertyValue('--cur').trim() || '#FBFBFA';
-  // Words light by their share of the first 85% of the line; the animations end there, so the line is
-  // still (last word lit, the rest sung) for the rest of its time.
+  // Each word lights as it is sung. The animations end with the last word, so the line is still (last word lit,
+  // the rest sung) for the rest of its time.
   // Each change of colour is its own 1 ms animation, and fill holds the colour in between (18 Dec, optimisation
   // audit). One animation across the whole line restyled the page on every frame (about 60 times a second) just to
   // hold a colour, because colour cannot be animated off the main thread.
-  const total = words.reduce((n, w) => n + w.length + 1, 0), span = 0.85, D = fx.ms(fx.dur * span);
-  const real = realWords(view, spans.length);   // L3: real word times, where the lyrics have them
-  let acc = 0;
+  const times = wordTimings(view, words);
   spans.forEach((s, k) => {
-    let on = (acc / total) * D;
-    acc += s.textContent.length + 1;
-    const last = k === spans.length - 1;
-    let off = Math.min(1, acc / total) * D;
-    if (real) { on = real[k][0]; off = real[k][0] + real[k][1]; }
+    const on = times[k][0], off = on + times[k][1], last = k === spans.length - 1;
     timeline.add(s, [{ color: on > 0 ? unlit : lit }, { color: lit }], { delay: on, duration: 1 }, fx.start);
     // fill 'forwards': until it starts, the lit animation above decides the colour
     if (!last) timeline.add(s, [{ color: lit }, { color: sung }], { delay: off, duration: 1, fill: 'forwards' }, fx.start);
@@ -1783,14 +1818,11 @@ function buildBounce(view) {
   fillFit(el, W * 0.9, (H - 104) * Math.min(1, 0.72 * currentScale), H * 0.3 * currentScale);
   const fx = lineFx(view);
   if (!fx) return;
-  // Each word lands at its share of the line (longer words take longer); the last lands well before the end.
+  // Each word touches down as it is sung (halfway through its fall and bounce) and is still before the line ends.
   const anim = Math.min(420, Math.max(fx.dur * 0.3, Math.min(120, fx.dur)));
-  const spread = Math.max(0, Math.min(fx.dur * 0.7, fx.dur - anim));
-  const total = words.reduce((n, w) => n + w.length + 1, 0);
-  let acc = 0;
-  spans.forEach((s) => {
-    const delay = (spread * acc) / total;
-    acc += s.textContent.length + 1;
+  const at = wordStarts(words, fx.dur * 0.7, view);
+  spans.forEach((s, k) => {
+    const delay = Math.max(0, Math.min(fx.dur - anim, at[k] - anim / 2));
     timeline.add(s, [
       { opacity: 0, transform: 'translateY(-0.75em)', easing: 'cubic-bezier(0.5, 0, 1, 0.6)' },
       { opacity: 1, transform: 'translateY(0)', offset: 0.5, easing: 'cubic-bezier(0, 0.4, 0.5, 1)' },
@@ -2113,8 +2145,8 @@ function buildSlant(view) {
   }
 }
 
-/* Underline: the line large; a thick bar slides under each word in turn (by its share of the line), and
-   stops under the last word at 85% of the line. Without motion every word is underlined. */
+/* Underline: the line large; a thick bar slides under each word as it is sung, and stops under the last.
+   Without motion every word is underlined. */
 function buildUnderline(view) {
   resetStage('underline');
   const H = screenH(), W = screenW();
@@ -2146,17 +2178,18 @@ function buildUnderline(view) {
   bar.className = 'ubar'; bar.setAttribute('aria-hidden', 'true');
   bar.style.height = Math.max(3, px * 0.08) + 'px';
   stage.appendChild(bar);
-  const total = words.reduce((n, w) => n + w.length + 1, 0), D = fx.dur * 0.85, move = Math.min(160, D * 0.2) / D;
-  const ons = []; let acc = 0;
-  for (const w of words) { ons.push(acc / total); acc += w.length + 1; }
-  const frames = [{ transform: at[0], opacity: 0, offset: 0 }, { transform: at[0], opacity: 1, offset: Math.min(1, move) }];
+  const starts = wordStarts(words, fx.dur * 0.85, view);
+  const D = Math.max(1, Math.min(fx.dur, starts[starts.length - 1] + 200)), move = Math.min(160, D * 0.2) / D;
+  const ons = starts.map((t) => Math.min(1, t / D));
+  const frames = [{ transform: at[0], opacity: 0, offset: 0 }, { transform: at[0], opacity: 0, offset: ons[0] },
+    { transform: at[0], opacity: 1, offset: Math.min(1, ons[0] + move) }];
   for (let k = 1; k < at.length; k++) {
     const from = Math.max(ons[k], frames[frames.length - 1].offset);
     const to = Math.min(1, from + move, k + 1 < ons.length ? Math.max(from, ons[k + 1]) : 1);
     frames.push({ transform: at[k - 1], opacity: 1, offset: from }, { transform: at[k], opacity: 1, offset: to });
   }
   frames.push({ transform: at[at.length - 1], opacity: 1, offset: 1 });
-  timeline.add(bar, frames, { duration: fx.ms(D), easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }, fx.start);
+  timeline.add(bar, frames, { duration: D, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }, fx.start);
 }
 
 /* Headline: a newspaper front page. Ink on newsprint between a heavy rule and a double rule, the next line
@@ -2302,15 +2335,6 @@ function keepWords(el, minPx = 16) {
   while (el.scrollWidth > el.clientWidth + 1 && size > minPx && guard++ < 40) { size *= 0.93; el.style.fontSize = size + 'px'; }
   if (el.scrollWidth > el.clientWidth + 1) el.style.overflowWrap = '';
 }
-/* When each word starts, by its share of the line's letters, over the first `span` of the line's time (as Focus). */
-function wordStarts(words, D, view) {
-  const real = view && realWords(view, words.length);   // L3: real word times, where the lyrics have them
-  if (real) return real.map((r) => r[0]);
-  const total = words.reduce((n, w) => n + w.length + 1, 0);
-  let acc = 0;
-  return words.map((w) => { const at = (acc / total) * D; acc += w.length + 1; return at; });
-}
-
 /* Cover: the song's cover beside the lyrics (landscape) or above them (portrait), as Spotify's own lyrics view
    and Apple Music now show it. Spotify's rules for showing cover art (developer.spotify.com design guidelines): the
    whole cover, never cropped, blurred, moved or drawn over, with 4 to 8 px rounded corners. So the cover is one
@@ -2941,7 +2965,7 @@ function scheduleNextLine(view) {
   clearTimeout(lineTimer);
   if (!player.playing || !view.synced) return;
   const next = view.lines[(view.reading ? view.realIdx : view.idx) + 1];   // the song's own next line, also while reading ahead
-  if (next) lineTimer = setTimeout(render, Math.max(0, next.t - lineLead - view.pos) + 1);
+  if (next) lineTimer = setTimeout(render, Math.max(0, next.t - showLead() - view.pos) + 1);
 }
 function render() {
   // Screen off or Lyrical in the background (18 Dec, optimisation audit): nothing is drawn, not even the line timer's
@@ -2950,6 +2974,7 @@ function render() {
   const L = player.lyrics;
   if (root.classList.contains('paused') === player.playing) root.classList.toggle('paused', !player.playing);   // Rewind's PLAY / PAUSE
   idleCheck();
+  watchSongEnd();
   if (songOpen()) refreshSongPanel();
   window.trTick?.();   // translation strip under the lyrics (translate.js); may shorten the lyrics area first
   if (STYLES[currentStyle].mix) window.medleyWear?.();   // the style of the line now sung, before anything is drawn in it (the clock too)
@@ -3025,17 +3050,71 @@ let aheadFor = null;   // the song the queue was last looked ahead from
 async function prefetchUpcoming() {
   if (!player.trackId || aheadFor === player.trackId || document.hidden || navigator.onLine === false) return;
   aheadFor = player.trackId;
-  let queue;
-  try { queue = (await spotify('GET', '/me/player/queue'))?.queue || []; } catch { aheadFor = null; return; }
-  const next = queue.filter((it) => it && it.type !== 'episode' && (it.id || it.uri)).slice(0, LYRICS_AHEAD);
-  for (const it of next) {
-    it.id = it.id || it.uri;   // local files have no Spotify ID (as in poll)
+  try { await askNext(); } catch { aheadFor = null; return; }
+  await fetchAhead(upNext.list.filter((it) => it?.id && it.type !== 'episode').slice(0, LYRICS_AHEAD));
+}
+async function fetchAhead(items) {
+  for (const it of items) {
     if (cacheGet(it.id, false) || lyricsAhead.has(it.id)) continue;
     const fetching = findLyrics(it, false);
     lyricsAhead.set(it.id, fetching);
     try { await fetching; } catch { /* weak signal: the song is tried again when it plays */ }
     finally { lyricsAhead.delete(it.id); }
   }
+}
+/* The next song on time (26 Dec). Spotify is asked what is playing every 2 s and just after a song should end, so the next
+   song's lyrics used to come up some way into it, too late for a first line sung in its first second (a quarter of
+   Miguel's songs). Lyrical knows what comes next (Spotify's queue, asked at the start of a song and again
+   NEXT_CHECK_MS before its end) and when this song ends, so it changes over by itself at that moment, and Spotify's next
+   answer confirms it and sets the clock. With no signal it carries on like this through the songs it has looked ahead to.
+   ended: the song just left, whose last seconds Spotify may go on reporting for a moment. If the song had not ended after
+   all (Repeat song, a pause, a changed queue), the next answer puts it right, and that song is not cut short again. */
+const NEXT_CHECK_MS = 10000;
+const upNext = { from: null, list: [], checked: null, ended: null, wrong: null, timer: null, alone: 0 };   // alone: songs started since Spotify last answered
+const songLeft = () => player.durationMs - (positionMs() - offsetMs);
+async function askNext() {
+  const from = player.trackId, data = await spotify('GET', '/me/player/queue');
+  if (player.trackId !== from) return;
+  const now = data?.currently_playing;
+  if (now && (now.id || now.uri) !== from) return;   // Spotify has moved on: its next answer says so
+  const list = (data?.queue || []).filter(Boolean);
+  for (const it of list) it.id = it.id || it.uri;    // local files have no Spotify ID (as in poll)
+  upNext.from = from; upNext.list = list;
+}
+function watchSongEnd() {   // from render(), several times a second
+  if (!player.playing || !player.trackId || upNext.timer) return;
+  const left = songLeft();
+  if (left < NEXT_CHECK_MS && left > 1500 && upNext.checked !== player.trackId && navigator.onLine !== false) {
+    upNext.checked = player.trackId;
+    askNext().then(() => fetchAhead(upNext.list.slice(0, 1).filter((it) => it.id && it.type !== 'episode')), () => {});
+  }
+  if (left < 400 && left > -400) upNext.timer = setTimeout(() => { upNext.timer = null; songEnds(); }, Math.max(0, left));
+}
+function songEnds() {
+  const left = songLeft(), id = player.trackId, it = upNext.from === id ? upNext.list[0] : null;
+  if (!it?.id || !it.duration_ms || it.type === 'episode' || it.id === id || upNext.wrong === id) return;
+  if (upNext.alone >= LYRICS_AHEAD) return;
+  if (!player.playing || document.hidden || left > 30 || left < -1000 || (typeof pb !== 'undefined' && pb.repeat === 'track')) return;
+  const at = performance.now() + left;
+  upNext.ended = { id, until: at + 4000, next: it.id };
+  upNext.from = it.id; upNext.list = upNext.list.slice(1); upNext.alone++;
+  clock.samples = []; clock.pending = null; clock.track = null;
+  player.progressMs = 0; player.sampledAt = at; player.clockGen++;
+  startSong(it);
+  render();
+  schedulePoll(400);
+}
+// An answer still about the song that has just ended, in its last seconds.
+const stillEnded = (data) => !!upNext.ended && data.item.id === upNext.ended.id && player.trackId !== upNext.ended.id &&
+  performance.now() < upNext.ended.until && (data.progress_ms || 0) > data.item.duration_ms - 6000;
+function startSong(item) {
+  if (upNext.ended?.id === item.id && performance.now() < upNext.ended.until + 10000) upNext.wrong = item.id;   // it had not ended
+  else if (upNext.wrong && upNext.wrong !== player.trackId) upNext.wrong = null;
+  player.trackId = item.id; player.item = item; player.durationMs = item.duration_ms;
+  player.lyricsAttempts = 0;
+  refreshOffset(); updateOffsetLabel();   // this song's own timing, if it was nudged before
+  loadLyrics(item);
+  albumColours(item);
 }
 // Spotify has not answered the last two checks (no signal, or Spotify is down). The song plays on from the clock.
 const spotifyUnreachable = () => failures >= 2;
@@ -3059,7 +3138,7 @@ async function poll() {
     // Spotify answers again after failing: the signal is back, even when the browser never said it went (weak
     // signal, a tunnel), so lyrics that failed meanwhile get a fresh set of tries.
     if (failures > 0 && player.lyrics.failed) player.lyricsAttempts = 0;
-    failures = 0;
+    failures = 0; upNext.alone = 0;
     const data = result.data;
     if (result.nothing || !data || !data.item) {
       player.trackId = null; player.item = null; player.playing = false;
@@ -3069,19 +3148,16 @@ async function poll() {
     } else {
       const item = data.item;
       item.id = item.id || item.uri; // local files have no Spotify ID
-      if (item.id !== player.trackId) {
-        player.trackId = item.id; player.item = item; player.durationMs = item.duration_ms;
-        player.lyricsAttempts = 0;
-        refreshOffset(); updateOffsetLabel();   // this song's own timing, if it was nudged before
-        loadLyrics(item);
-        albumColours(item);
-      } else if (player.lyrics.failed && !player.lyricsLoading &&
+      const behind = stillEnded(data);
+      if (behind) { /* the next song is already showing (songEnds) */ }
+      else if (item.id !== player.trackId) startSong(item);
+      else if (player.lyrics.failed && !player.lyricsLoading &&
           (player.lyricsAttempts < 3 || Date.now() - player.lyricsTriedAt > LYRICS_RETRY_MS)) {
         loadLyrics(item); // LRCLIB was unreachable last time; try again
       }
       player.idleMessage = '';
       // An answer from before our own play, pause or seek reached Spotify is ignored; ask again shortly.
-      const held = guardRejects(data, result);
+      const held = behind || guardRejects(data, result);
       if (!held) applySample(data, result);
       if (held) {
         next = 500;
@@ -3187,7 +3263,7 @@ function offsetText(ms, zero) {
 function updateOffsetLabel() {
   $('offsetLabel').textContent = offsetText(trackOffset(), 'In sync');
   $('baseOffsetLabel').textContent = offsetText(baseOffsetMs, 'No change');
-  $('btnEarlier').disabled = $('btnLater').disabled = !player.trackId;
+  $('btnEarlier').disabled = $('btnLater').disabled = $('btnTapSong').disabled = !player.trackId;
 }
 /* The controls dock, a card floating near the bottom edge (24 Dec). While it shows, the lyrics area gives up the card's
    height and the gap under it (--hud-h), so the lyrics refit above it (same mechanics as the Style panel) and no line
@@ -4426,8 +4502,8 @@ stage.addEventListener('click', (e) => {
 // The background beside and under the floating controls: a tap there puts them away, like a tap on the lyrics.
 $('ground').addEventListener('click', hideHud);
 // position = progress + offset, so a larger offset makes each line appear earlier.
-$('btnEarlier').addEventListener('click', (e) => { e.stopPropagation(); nudge(+250); });
-$('btnLater').addEventListener('click', (e) => { e.stopPropagation(); nudge(-250); });
+$('btnEarlier').addEventListener('click', (e) => { e.stopPropagation(); nudge(+100); });
+$('btnLater').addEventListener('click', (e) => { e.stopPropagation(); nudge(-100); });
 $('btnAllEarlier').addEventListener('click', (e) => { e.stopPropagation(); nudgeAll(+100); });
 $('btnAllLater').addEventListener('click', (e) => { e.stopPropagation(); nudgeAll(-100); });
 $('btnSignOut').addEventListener('click', (e) => {

@@ -283,8 +283,8 @@ function lbKey(e) {
     ' ': () => { showHud(); togglePlay(); },
     ArrowRight: () => { showHud(); skip('next'); },
     ArrowLeft: () => { showHud(); skip('previous'); },
-    '[': () => nudge(+250),   // as the dock's Earlier
-    ']': () => nudge(-250),   // as Later
+    '[': () => nudge(+100),   // as the dock's Earlier
+    ']': () => nudge(-100),   // as Later
     f: () => toggleFullscreen(), F: () => toggleFullscreen(),
   }[e.key];
   if (!act) return;
