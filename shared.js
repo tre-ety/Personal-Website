@@ -232,9 +232,11 @@
   if (!window.HTMLScriptElement || !HTMLScriptElement.supports || !HTMLScriptElement.supports('speculationrules')) return;
   var s = document.createElement('script');
   s.type = 'speculationrules';
-  s.textContent = JSON.stringify({ prefetch: [{ eagerness: 'moderate', where: { and: [
-    { href_matches: '/*' }, { not: { href_matches: ['/*.*', '/lyrical/*', '/lyrics/*'] } }   /* pages only: no files, and Lyrical looks after itself */
-  ] } }] });
+  /* Pages only: no files, and Lyrical looks after itself. A selector, not href_matches: Google read the pattern in that rule as a
+     link and reported it as a missing page (404) in Search Console. Keep anything that looks like an address out of here. */
+  s.textContent = JSON.stringify({ prefetch: [{ eagerness: 'moderate', where: {
+    selector_matches: "a[href^='/']:not([href*='.'], [href*=lyric])"
+  } }] });
   document.head.appendChild(s);
 })();
 
