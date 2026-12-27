@@ -23,12 +23,12 @@
 <style>
   .entry-foot .tag { font-size: var(--t-xs); }
   .entry-case { font-size: var(--t-sm); font-weight: 600; }
+  .entry-sum { margin-top: 14px; font-size: var(--t-md); line-height: 1.55; color: var(--ink); max-width: var(--measure); }
+  .entry-sum + .entry-bullets { margin-top: 14px; }
+  .entry-reads { font-size: var(--t-sm); line-height: 1.6; color: var(--muted); }
   .skills-label { font-size: var(--t-sm); font-weight: 600; color: var(--ink); margin: 22px 0 10px; }
   .skills-label:first-child { margin-top: 24px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  button.chip.more-chip { cursor: pointer; color: var(--lead-ink); font-weight: 600; background: none; border-color: var(--line-strong); }
-  button.chip.more-chip:hover { background: var(--lead-soft); }
-  @media (max-width: 820px), (hover: none) { button.chip.more-chip { min-height: 44px; padding-inline: 16px; } .chips { align-items: center; } }
 
   /* Printable: the page doubles as a CV */
   @media print {
@@ -41,7 +41,7 @@
     .entry { break-inside: avoid; padding: 14px 0; }
     .entry-bullets li, .entry-org, .entry-when, .chip, .tag { color: #000; }
     .chip { border-color: #999; background: none; }
-    .more-chip, .entry-case { display: none !important; }
+    .entry-case, .entry-reads { display: none !important; }
   }
 </style>
 </head>
@@ -51,7 +51,7 @@
 <nav class="nav" aria-label="Main">
   <a href="/" class="nav-brand">Jio Miguel Ong</a>
   <ul class="nav-menu" id="nav-menu">
-    <li><a href="/" class="nav-link">About</a></li>
+    <li><a href="/#about" class="nav-link">About</a></li>
     <li><a href="/work" class="nav-link">Work</a></li>
     <li><a href="/writing" class="nav-link">Writing</a></li>
     <li><a href="/experience" class="nav-link" aria-current="page">Experience</a></li>
@@ -78,7 +78,7 @@
   <header class="page-head plate-deep">
     <div class="shell">
       <h1 class="display">My roles, in detail.</h1>
-      <p class="lede">My professional experience, <span class="hi">organised by field:</span> product, strategy and research roles, hospitality leadership, and volunteering and community engagement.</p>
+      <p class="lede"><span class="hi">The strongest evidence for each job comes first.</span> The jobs are grouped by field: product and strategy, communications and organising, hospitality, and community work.</p>
     </div>
   </header>
 
@@ -86,38 +86,45 @@
     <aside class="rail" aria-label="Sections">
       <div class="rail-title">On this page</div>
       <nav class="rail-nav" aria-label="On this page">
-        <a href="#strategy" class="rail-link">Product, strategy and research</a>
+        <a href="#strategy" class="rail-link">Product and strategy</a>
+        <a href="#communications" class="rail-link">Communications, organising and research</a>
         <a href="#hospitality" class="rail-link">Hospitality</a>
         <a href="#community" class="rail-link">Volunteering and community</a>
         <a href="#skills" class="rail-link">Skills</a>
       </nav>
-      <p class="rail-note">Discipline colours: amber for product and strategy, plum for policy, organising and community, teal for communications.</p>
     </aside>
 
     <section aria-label="Experience timeline" data-tl-draw>
 
       <div class="group" id="strategy">
-        <h2 class="group-title">Product, strategy and research</h2>
+        <h2 class="group-title">Product and strategy</h2>
 
         <article class="entry">
           <div class="entry-when">Aug 2026 – <span class="now">Present</span></div>
           <div>
             <h3 class="entry-role">Product Owner</h3>
             <p class="entry-org">Car Planet UK</p>
+            <p class="entry-sum">I own the backlog, roadmap and release testing for a portfolio of live in-house products in automotive retail, used every day by staff and customers.</p>
             <ul class="entry-bullets">
-              <li>Own the backlog, roadmap and release testing for a portfolio of live in-house web, mobile and AI products in automotive retail, used daily by staff and customers and spanning consumer websites, dealer operations, logistics and customer communication.</li>
-              <li>Handle the customer-facing website as an end-to-end ecommerce journey, from marketing and lead creation through the customer's online application to selling the car, delivery where applicable and aftersales care, improving the in-house dealership software based on customer demand and the current process to make each step smoother for both the customer and the business.</li>
-              <li>Prioritise requests raised directly by sales, operations, finance and HR into one roadmap for a single shared development team, working with developers, designers and operational teams from discovery to launch and testing releases directly with users.</li>
-              <li>Authored 500+ Jira tickets between September and mid-December 2026, writing every story with a user story, Given/When/Then acceptance criteria, out-of-scope notes and cross-functional dependencies, splitting large pieces into sub-tasks the team can estimate and querying the product databases in SQL to verify current behaviour before describing it.</li>
-              <li>Archived stale tickets and tiered the rest by business impact to make the backlogs easier to prioritise, and audited my own active tickets against live data with read-only queries, correcting those the data contradicted before they reached development.</li>
-              <li>Introduced paired UI/UX tickets that block build work until the design is approved, and led the redesign of workforce-management and logistics-planning modules, replacing third-party tools with in-house ones, defining business rules with the teams that use them, producing a redesign canvas for review before any build and capturing a shared design language so later modules stay consistent.</li>
-              <li>Specified financial controls, refund workflows, team-level permissions, inspection sign-off rules and management dashboards across the operations and logistics platforms, and initiated a data audit of the logistics platform covering release tracking, error logging and KPI reporting.</li>
-              <li>Ran two rounds of pre-launch testing of a conversational AI assistant, a cross-branch staff stress-test and an AI-assisted adversarial test that fact-checked every answer against published information, converting findings into prioritised fixes and new stories, and scoped a call-deflection pilot with legal and data-protection review built in from the start.</li>
-              <li>Contributed, alongside its Product Owner, to an AI conversation-intelligence platform being readied for sale to other businesses as B2B SaaS, working on its legal and data-protection readiness for wider roll-out and sale, with every open point kept in one compliance tracker ahead of external legal review, and on masking sensitive details in live audio and call transcripts and keeping AI processing in Europe.</li>
-              <li>Reworked multi-channel customer messaging and CRM lead-management flows, moved customer emails into marketing-automation journeys so that copy and timing can change without a release, and specified A/B tests to measure journey changes.</li>
-              <li>Produced product and capability analyses combining read-only database queries with page-by-page walkthroughs of the live applications, including the conversation-intelligence platform's AI pipeline and access model with prioritised recommendations on data-protection prerequisites, metric integrity and AI cost, and product-overview decks with presenter scripts.</li>
+              <li>Wrote 500+ Jira tickets between September and mid-December 2026, every story with Given/When/Then acceptance criteria, out-of-scope notes and the teams it depends on.</li>
+              <li>Turn requests from sales, operations, finance and HR into one roadmap for a single development team, and test releases with the people who use them.</li>
+              <li>Ran two rounds of pre-launch testing on a conversational AI assistant: a staff stress-test across branches, then an adversarial test that fact-checked every answer.</li>
+              <li>Cover web, mobile and AI products: consumer websites, dealer operations, logistics and customer communication.</li>
+              <li>Look after the customer-facing website as one ecommerce journey: marketing and lead creation, the online application, the sale, delivery where it applies, and aftersales care. Improve the in-house dealership software behind it, so that each step is smoother for the customer and the business.</li>
+              <li>Work with developers, designers and operational teams from discovery to launch.</li>
+              <li>Split large pieces into sub-tasks the team can estimate, and query the product databases in SQL to check what a product does today before describing it.</li>
+              <li>Archived stale tickets and tiered the rest by business impact. Audited my own active tickets against live data with read-only queries, and corrected those the data contradicted before they reached development.</li>
+              <li>Introduced paired UI/UX tickets that block build work until the design is approved.</li>
+              <li>Led the redesign of workforce-management and logistics-planning modules, replacing third-party tools with in-house ones. Defined the business rules with the teams that use them, put a redesign canvas to review before any build, and captured a shared design language so that later modules stay consistent.</li>
+              <li>Specified financial controls, refund workflows, team-level permissions, inspection sign-off rules and management dashboards across the operations and logistics platforms.</li>
+              <li>Started a data audit of the logistics platform, covering release tracking, error logging and KPI reporting.</li>
+              <li>Turned the findings from the AI assistant tests into prioritised fixes and new stories. The adversarial round used AI too, and checked answers against published information. Scoped a call-deflection pilot with legal and data-protection review built in from the start.</li>
+              <li>Contributed, alongside its Product Owner, to an AI conversation-intelligence platform being readied for sale to other businesses as B2B SaaS. Worked on its legal and data-protection readiness for wider roll-out and sale, with every open point in one compliance tracker ahead of external legal review, on masking sensitive details in live audio and call transcripts, and on keeping AI processing in Europe.</li>
+              <li>Reworked multi-channel customer messaging and CRM lead-management flows, and moved customer emails into marketing-automation journeys so that copy and timing can change without a release. Specified A/B tests to measure the changes.</li>
+              <li>Wrote product and capability analyses from read-only database queries and page-by-page walkthroughs of the live applications. One covered the conversation-intelligence platform's AI pipeline and access model, with prioritised recommendations on data-protection prerequisites, metric integrity and AI cost.</li>
+              <li>Made product-overview decks with presenter scripts.</li>
             </ul>
-            <div class="entry-foot"><span class="tag tag-amber">Product ownership</span></div>
+            <div class="entry-foot"><span class="tag tag-amber">Product ownership</span><span class="entry-reads text-links">How I work, in my articles: <a href="/writing/one-roadmap">one roadmap</a>, <a href="/writing/testable-criteria">testable criteria</a>, <a href="/writing/ticket-memory">tickets</a> and <a href="/writing/check-the-data">checking the data</a>.</span></div>
           </div>
         </article>
 
@@ -127,17 +134,21 @@
             <h3 class="entry-role">Product Manager</h3>
             <p class="entry-org">CIRQL</p>
             <p class="entry-org">Flexible hours. Overlapped with Varaha Infra and the end of my degree until June 2026, and finished the day after I joined Car Planet UK.</p>
+            <p class="entry-sum">I ran a consumer app for finding events and campus social life as a whole product, from the roadmap and design to launch content and user growth.</p>
             <ul class="entry-bullets">
-              <li>Managed CIRQL, a consumer (B2C) event-discovery and campus-social app with live-streamed events, as a whole product, from market positioning and roadmap through design, development priorities, launch content and user growth, across both sides of the platform, the users discovering and joining events and the event organisers supplying listings.</li>
-              <li>Created CIRQL's product roadmap for the year ahead, covering role-based ticket types (student tickets verified by university email, member-only and early-bird), discount codes, purchase limits and waitlists, a door check-in app that works without signal with ID checks and signed waivers, paid memberships with digital membership cards, community announcements and chat, attendance analytics, and a live map with live video from nearby events; these features are now live for consumers, event organisers and university societies.</li>
-              <li>Conducted AI-assisted competitor and market-positioning analysis covering 10+ comparable event-discovery and campus-social platforms, including Eventbrite, Meetup and Ticketmaster UK, completing the framework and analysis stage in one to two hours against a full day for manual research; surfaced differentiation gaps that recalibrated the 2026 roadmap, deferring the user-acquisition push from April to August to prioritise application development and UI/UX optimisation.</li>
-              <li>Directed AI-assisted drafting of landing page and link-in-bio copy through five revision passes, correcting AI-introduced errors such as inaccurate image generation and misdirected phrasing, and implemented dynamic QR codes across distribution channels to enable location-level engagement analytics, cutting production time by approximately 50 per cent against a manual approach at a lower cost than an equivalent commercial tool.</li>
-              <li>Built working fluency in the application's Flutter, Dart and Firebase architecture through AI-assisted code interpretation, with outputs checked manually before use, cutting scoping time by approximately a full working day compared with manual review and enabling substantive contribution to feature scoping, technical feasibility assessments and prioritisation discussions.</li>
-              <li>Produced and hosted approximately 35 live-streamed events that drove user engagement and platform visibility, helping the events brought under CIRQL go from 50 a week to around 112 a week by the time I left.</li>
-              <li>Synthesised user feedback on interface issues, from inconsistent iconography and low-resolution branding to unintuitive go-live and event-selection flows across the CIRQL and Open CIRQL features, into a prioritised design and development programme spanning the interface, landing page and QR-code journey, informing roadmap adjustments ahead of pre-revenue investment rounds.</li>
-              <li>Managed a team of 10 developers, making core product decisions by combining competitor and user-feedback analysis with informal A/B testing and UX research, using Jira and Confluence on a limited basis to translate findings into clear requirements and communicate customer needs to the development team.</li>
-              <li>Led user acquisition through direct networking at live events, onboarding 50+ new users and representing the platform to target audiences across London.</li>
-              <li>Sourced and onboarded 10+ event-organiser partnerships, expanding the breadth and quality of listings and strengthening the platform's supply-side ecosystem.</li>
+              <li>Helped the events brought under CIRQL go from 50 a week to around 112 a week by the time I left, and produced and hosted around 35 live-streamed events.</li>
+              <li>Compared CIRQL with 10+ event platforms, then moved the user push from April to August so that app development and UI/UX work came first.</li>
+              <li>Managed a team of 10 developers, making the core product decisions and turning user feedback, informal A/B tests and UX research into clear requirements.</li>
+              <li>Looked after both sides of the platform: the people discovering and joining events, and the organisers supplying the listings.</li>
+              <li>Set the product roadmap for the year ahead: ticket types for students (verified by university email), members and early birds, discount codes, purchase limits and waitlists, a door check-in app that works without signal, with ID checks and signed waivers, paid memberships with digital cards, community announcements and chat, attendance analytics, and a live map with live video from nearby events. These are now live for consumers, event organisers and university societies.</li>
+              <li>Finished the analysis of platforms such as Eventbrite, Meetup and Ticketmaster UK in one to two hours, with AI, against a full day of manual research. The gaps it found recalibrated the 2026 roadmap.</li>
+              <li>Directed AI-assisted drafting of the landing-page and link-in-bio copy through five revision passes, correcting errors the AI introduced, such as inaccurate images and misdirected phrasing. It took about 50 per cent less time than a manual approach and cost less than an equivalent commercial tool.</li>
+              <li>Put dynamic QR codes across the distribution channels, so that engagement could be measured by location.</li>
+              <li>Learned to read the app's Flutter, Dart and Firebase code with AI help, checking its answers by hand. That cut scoping by about a full working day and let me contribute to feature scoping, technical feasibility and prioritisation.</li>
+              <li>Turned feedback on the interface, from inconsistent icons and low-resolution branding to confusing go-live and event-selection flows across CIRQL and Open CIRQL, into one prioritised design and development programme for the interface, the landing page and the QR-code journey, ahead of pre-revenue investment rounds.</li>
+              <li>Onboarded 50+ new users through direct networking at live events across London.</li>
+              <li>Found and onboarded 10+ event organisers, which widened the range and quality of the listings.</li>
+              <li>Used Jira and Confluence on a limited basis to pass findings and customer needs to the developers.</li>
             </ul>
             <div class="entry-foot"><span class="tag tag-amber">Product &amp; strategy</span><a class="text-link entry-case" href="/work/cirql-user-push">Case study: moving the user push</a><a class="text-link entry-case" href="/work/cirql-events-growth">Case study: growing the events</a></div>
           </div>
@@ -149,33 +160,44 @@
             <h3 class="entry-role">Associate Product Manager</h3>
             <p class="entry-org">Varaha Infra Limited</p>
             <p class="entry-org">Flexible hours, alongside the final year of my degree and, from April 2026, CIRQL.</p>
+            <p class="entry-sum">I helped an Indian infrastructure firm judge where to expand, and kept its leadership up to date on the coal and energy sector.</p>
             <ul class="entry-bullets">
-              <li>Helped develop an in-house expansion-analysis software product, built to replace third-party tools and their costs, that assessed market viability across other regions of India and international markets, giving leadership a data-led basis for prioritising where to expand.</li>
-              <li>Ran the expansion-viability analysis for Madhya Pradesh and Gujarat and their principal industrial centres, comparing cost structures, supply-chain economics and state renewable-energy incentives such as electricity-duty exemptions, stamp-duty reimbursements and wheeling-charge waivers, building a market-entry evidence base that leadership retained for future consideration.</li>
-              <li>Managed and modelled commercial datasets in Excel covering coal pricing, logistics costs and supply-chain volumes, turning raw data into decision-support reporting that informed executive oversight and capital-allocation decisions.</li>
-              <li>Designed and ran a recurring AI-automated market-intelligence workflow (using ChatGPT, Gemini and Claude) monitoring regulatory, pricing and supply-chain signals across the Indian coal and energy sector from September 2025 to June 2026, synthesising them into structured insight reports for senior leadership's forward planning and risk assessment.</li>
-              <li>Acted as the UK-based point of contact for investors and external stakeholders, coordinating bilateral meetings between UK parties and senior leadership visiting from India to keep engagement aligned across both markets.</li>
-              <li>Translated complex commercial analysis into investor-facing decks, briefing materials and summary reports, packaging insights into clear, decision-ready formats for leadership and investors.</li>
+              <li>Assessed Madhya Pradesh and Gujarat as places to expand, comparing costs, supply chains and renewable-energy incentives. Leadership kept the assessment for future consideration.</li>
+              <li>Helped develop an in-house product, built to replace third-party tools and their costs, that assesses whether a market is viable across India and abroad.</li>
+              <li>Designed and ran an AI-automated research workflow that tracked regulation, prices and supply chains from September 2025 to June 2026, for leadership's planning and risk assessment.</li>
+              <li>Covered the main industrial centres of both states, and incentives such as electricity-duty exemptions, stamp-duty reimbursements and wheeling-charge waivers.</li>
+              <li>Built the research workflow with ChatGPT, Gemini and Claude, and turned what it found into structured reports for senior leadership.</li>
+              <li>Managed and modelled Excel datasets on coal pricing, logistics costs and supply-chain volumes, and turned them into reporting for executive oversight and capital-allocation decisions.</li>
+              <li>Was the UK point of contact for investors and external stakeholders, and set up meetings between UK parties and senior leadership visiting from India.</li>
+              <li>Turned the analysis into investor decks, briefings and summary reports for leadership and investors.</li>
             </ul>
             <div class="entry-foot"><span class="tag tag-amber">Product &amp; strategy</span><a class="text-link entry-case" href="/work/varaha-expansion">Case study: where to expand in India</a></div>
           </div>
         </article>
+      </div>
+
+      <div class="group" id="communications">
+        <h2 class="group-title">Communications, organising and research</h2>
 
         <article class="entry">
           <div class="entry-when">Oct 2025 – <span class="now">Present</span></div>
           <div>
             <h3 class="entry-role">Regional Communications, Media and Public Relations Officer (Volunteer)</h3>
             <p class="entry-org">St John Ambulance</p>
+            <p class="entry-sum">I help the charity's volunteers, cadets and first aid services reach local media and communities across London and Greater London.</p>
             <ul class="entry-bullets">
-              <li>Serve as one of the Regional PR Community of Practice Officers for London, responsible for publicity and media outreach across London and Greater London so that the work of the charity's volunteers, cadets and first aid services reaches local media and communities; completed role training that included a practice news release the Community of Practice lead judged to meet the publishing standard.</li>
-              <li>Distribute news releases, letters to the editor and first aid advice articles to London media, adapting centrally drafted releases for London audiences, across campaigns including the Save a Life September launch on Greater London choking awareness and its letter to the editor, the Casual Responder workforce pilot recruitment drive, the inaugural Christmas Concert in Clerkenwell, first aid advice for Halloween, Diwali and Bonfire Night, the charity's 140th year at the Lord Mayor's Show, a Wandsworth volunteer's medical aid drive to Ukraine and cold-water safety for the Festive Dip.</li>
-              <li>Write a tailored pitch for each release, summarising the news angle and why it matters to the outlet's audience, stating embargo or immediate-use status and offering further detail or audience-specific material, and manage embargo timing by putting the embargo in the subject line and holding user-submission sites until it lifts.</li>
-              <li>Maintain and expand the London media distribution list across national and regional newsrooms (including the Evening Standard, BBC, Capital, Heart, Newsquest and Reach titles), commercial and community radio, hyperlocal and community titles, faith and ethnic-minority press and trade publications, and handle journalist follow-up questions and requests for campaign images.</li>
               <li>Secured published coverage in the Enfield Independent for a National Volunteers' Week feature.</li>
-              <li>Act as the PR contact for London's St John Ambulance networks, introducing the role to London network leads and designing a Microsoft Form, circulated through county and network leadership, to build a profile of local community magazines, newsletters and volunteer-run radio stations for future outreach.</li>
-              <li>Circulate internal communications on behalf of national teams, including the Brand and Content team's volunteer content survey to London's network, community, clinical and fundraising leads, to shape templates, guidance and training for the brand refresh.</li>
-              <li>Help source volunteer spokespeople for campaign interviews such as Save a Life September, and route media requests for comment or interviews to the right campaign or event lead under the press protocol.</li>
-              <li>Work within the Regional PR Community of Practice alongside the Regional Communications Manager, the national PR team and fellow regional officers, coordinating distribution through the team's shared channel and news media tracker, and follow brand, embargo, GDPR and safeguarding standards for content involving volunteers and cadets, with GDPR, Introduction to Safeguarding, Safeguarding Level 1 and Equity, Diversity and Inclusion training completed.</li>
+              <li>Sent 7+ campaigns to London media, adapting national releases for London audiences. Six of them were published by a local London outlet.</li>
+              <li>Write a separate pitch for each outlet: the news angle, why it matters to its audience, the embargo status and what else I can send.</li>
+              <li>Serve as one of the Regional PR Community of Practice Officers for London, responsible for publicity and media outreach.</li>
+              <li>Campaigns so far: the Save a Life September launch on choking awareness in Greater London and its letter to the editor, the Casual Responder recruitment pilot, the first Christmas concert in Clerkenwell, first aid advice for Halloween, Diwali and Bonfire Night, the charity's 140th year at the Lord Mayor's Show, a Wandsworth volunteer's medical aid drive to Ukraine, and cold-water safety for the Festive Dip.</li>
+              <li>Manage embargoes by putting them in the subject line and holding user-submission sites until they lift.</li>
+              <li>Keep and grow the London media list: national and regional newsrooms (including the Evening Standard, BBC, Capital, Heart, Newsquest and Reach titles), commercial and community radio, hyperlocal and community titles, faith and ethnic-minority press, and trade publications. Answer journalists' follow-up questions and requests for campaign images.</li>
+              <li>Act as the PR contact for London's St John Ambulance networks. Introduced the role to network leads, and designed a Microsoft Form, sent out through county and network leadership, to build a profile of local magazines, newsletters and volunteer-run radio stations.</li>
+              <li>Circulate internal communications for national teams, including the Brand and Content team's volunteer content survey to London's network, community, clinical and fundraising leads, to shape templates, guidance and training for the brand refresh.</li>
+              <li>Help find volunteer spokespeople for campaign interviews such as Save a Life September, and pass media requests for comment or interviews to the right campaign or event lead under the press protocol.</li>
+              <li>Work alongside the Regional Communications Manager, the national PR team and fellow regional officers, coordinating through the team's shared channel and news media tracker.</li>
+              <li>Follow brand, embargo, GDPR and safeguarding standards for content involving volunteers and cadets. Completed training in GDPR, Introduction to Safeguarding, Safeguarding Level 1, and Equity, Diversity and Inclusion, plus role training with a practice news release that the Community of Practice lead judged to meet the publishing standard.</li>
             </ul>
             <div class="entry-foot"><span class="tag tag-teal">Communications</span><a class="text-link entry-case" href="/work/st-john-london-media">Case study: getting into London media</a></div>
           </div>
@@ -186,11 +208,14 @@
           <div>
             <h3 class="entry-role">Civil Society Organising Intern</h3>
             <p class="entry-org">Citizens UK (TELCO)</p>
+            <p class="entry-sum">I organised across the East London boroughs on six policy priorities, and delivered the communications for the V&amp;A Living Wage campaign end to end.</p>
             <ul class="entry-bullets">
-              <li>Advised on and advanced an integrated portfolio of six policy priorities spanning the Living Wage, Living Hours, temporary accommodation, ESOL provision, air quality and youth safety across the East London boroughs, coordinating multi-stakeholder engagement among faith institutions, schools, universities, trade unions, councils and grassroots networks.</li>
-              <li>Used AI tools to draft and restructure running orders and speech timings for 10+ campaign events spanning nationwide asks and borough-level actions, and to convert 10+ pieces of existing policy and campaign material into accessible public-facing formats such as posters and adverts, cutting materials production time by approximately 25 per cent while retaining manual review for audience fit.</li>
-              <li>Designed and delivered end-to-end campaign communications for the V&amp;A Living Wage initiative, scripting, filming and editing student testimony content and supporting the formal accountability submission to the Mayor of London at Tower Hamlets Town Hall.</li>
-              <li>Managed turnout strategy, delegate tracking and operational delivery for three organising events, the TELCO Delegates Assembly, National Delegates Assembly and Issues Workshop (chairing the Safety panel), deploying CRM-style tracking systems to monitor engagement metrics and reinforce institutional accountability across member organisations.</li>
+              <li>Scripted, filmed and edited student testimony for the V&amp;A Living Wage campaign, and supported the accountability submission and the invitation that led to a meeting with the Mayor of London.</li>
+              <li>Managed turnout, delegate tracking and delivery for three events: the TELCO Delegates Assembly, the National Delegates Assembly and the Issues Workshop, where I chaired the Safety panel.</li>
+              <li>Drafted running orders and speech timings for 10+ campaign events and turned 10+ pieces of policy material into posters and adverts, about 25 per cent faster with AI and manual review.</li>
+              <li>Worked on the Living Wage, Living Hours, temporary accommodation, ESOL provision, air quality and youth safety.</li>
+              <li>Coordinated engagement among faith institutions, schools, universities, trade unions, councils and grassroots networks.</li>
+              <li>Used CRM-style tracking to monitor engagement and reinforce accountability across member organisations.</li>
             </ul>
             <div class="entry-foot"><span class="tag tag-plum">Policy &amp; organising</span><a class="text-link entry-case" href="/work/living-wage-film">Case study: the Living Wage film</a></div>
           </div>
@@ -202,10 +227,11 @@
             <h3 class="entry-role">OSINT Analyst</h3>
             <p class="entry-org">Self-employed, freelance by contract</p>
             <p class="entry-org">Started while I was at school in Cebu.</p>
+            <p class="entry-sum">I ran open-source investigations on social media for clients that included local government bodies and academic institutions.</p>
             <ul class="entry-bullets">
-              <li>Conducted social media investigations on behalf of a range of client organisations, including local government bodies and academic institutions, producing intelligence products to inform organisational decision-making.</li>
-              <li>Developed expertise in open-source research methodologies, refining information-gathering and media analysis techniques across a sustained period of independent practice.</li>
-              <li>Acquired foundational knowledge in cybersecurity disciplines, including penetration testing and operational security, broadening the analytical and technical scope of investigative work undertaken.</li>
+              <li>Wrote up the findings as intelligence products that informed decisions in the client organisations.</li>
+              <li>Built up my own open-source research and media-analysis methods over a sustained period of independent work.</li>
+              <li>Learned the foundations of cybersecurity, including penetration testing and operational security.</li>
             </ul>
             <div class="entry-foot"><span class="tag">OSINT</span></div>
           </div>
@@ -220,10 +246,10 @@
           <div>
             <h3 class="entry-role">Chef de Partie</h3>
             <p class="entry-org">Camino, Ibérica, The Lockdown Room and The Barre</p>
+            <p class="entry-sum">I ran a section in high-volume venues, from preparation and service to shift handovers, and directed demi and commis chefs.</p>
             <ul class="entry-bullets">
-              <li>Led section operations across high-volume venues, overseeing preparation workflows, service execution and shift handovers while directing demi and commis chef teams.</li>
-              <li>Sustained quality and throughput during peak trading by prioritising workload, maintaining cross-section communication and resolving operational issues in real time.</li>
-              <li>Managed stock and supplier coordination to keep ingredients and equipment available through every service.</li>
+              <li>Kept quality and pace at peak times by prioritising the work, keeping the sections talking and fixing problems as they came up.</li>
+              <li>Managed stock and suppliers, so that ingredients and equipment were there for every service.</li>
             </ul>
             <div class="entry-foot"><span class="tag">Hospitality</span></div>
           </div>
@@ -234,10 +260,10 @@
           <div>
             <h3 class="entry-role">Supervisor</h3>
             <p class="entry-org">Five Guys Enterprises</p>
+            <p class="entry-sum">I was promoted to supervise the front-line team after a structured operational and compliance certification programme.</p>
             <ul class="entry-bullets">
-              <li>Promoted to a supervisory remit following completion of a structured operational and compliance certification programme.</li>
-              <li>Oversaw front-line team performance during live service to brand standards and health and safety protocols.</li>
-              <li>Produced two-week forward rota plans to optimise staffing levels against company performance targets and service KPIs.</li>
+              <li>Oversaw the team during live service, to brand standards and health and safety protocols.</li>
+              <li>Planned rotas two weeks ahead, to match staffing to company performance targets and service KPIs.</li>
             </ul>
             <div class="entry-foot"><span class="tag">Hospitality</span></div>
           </div>
@@ -248,10 +274,10 @@
           <div>
             <h3 class="entry-role">Crew Member</h3>
             <p class="entry-org">Five Guys Enterprises</p>
+            <p class="entry-sum">I worked in front-line service and learned the company's operating standards and wider hospitality practice.</p>
             <ul class="entry-bullets">
-              <li>Completed comprehensive e-learning on health and safety codes and employee rights, applying them on shift in front-line service.</li>
-              <li>Built a thorough working knowledge of the company's operating standards and wider hospitality industry practice.</li>
-              <li>Adapted quickly to local workplace culture in the UK hospitality sector, building strong working relationships across the team ahead of promotion to Supervisor.</li>
+              <li>Completed e-learning on health and safety codes and employee rights, and applied it on shift.</li>
+              <li>Adapted quickly to UK hospitality and built strong working relationships across the team before my promotion to Supervisor.</li>
             </ul>
             <div class="entry-foot"><span class="tag">Hospitality</span></div>
           </div>
@@ -259,17 +285,17 @@
       </div>
 
       <div class="group" id="community">
-        <h2 class="group-title">Volunteering and community engagement</h2>
+        <h2 class="group-title">Volunteering and community</h2>
 
         <article class="entry">
           <div class="entry-when">Sep 2025 – <span class="now">Present</span></div>
           <div>
             <h3 class="entry-role">Volunteer</h3>
             <p class="entry-org">St Luke's Community Centre, Islington</p>
+            <p class="entry-sum">I help with front of house and administration at a busy community hub, and point people to the right programmes and outside services.</p>
             <ul class="entry-bullets">
-              <li>Provided front-of-house and administrative support within a high-footfall community hub, signposting service users to relevant programmes and external referral pathways.</li>
-              <li>Supported the planning and operational delivery of large-scale community events, including seasonal festivals and stall management.</li>
-              <li>Facilitated daily community programming, including the over-55s Lunch Club, in line with safeguarding standards.</li>
+              <li>Support the planning and running of large community events, including seasonal festivals and stalls.</li>
+              <li>Help run daily programmes, including the over-55s Lunch Club, in line with safeguarding standards.</li>
             </ul>
             <div class="entry-foot"><span class="tag tag-plum">Community</span></div>
           </div>
@@ -280,10 +306,10 @@
           <div>
             <h3 class="entry-role">PASS Mentor</h3>
             <p class="entry-org">Queen Mary University of London</p>
+            <p class="entry-sum">I ran weekly peer-assisted study sessions for first-year undergraduates, to build their academic skills and get them ready for exams.</p>
             <ul class="entry-bullets">
-              <li>Facilitated weekly peer-assisted learning sessions, building academic capability and examination readiness among first-year undergraduates.</li>
-              <li>Cultivated an inclusive, collaborative learning environment encouraging independent enquiry and structured problem-solving.</li>
-              <li>Modelled time management and exam strategies while directing students to relevant university resources.</li>
+              <li>Kept the sessions inclusive and collaborative, and encouraged independent questions and structured problem-solving.</li>
+              <li>Showed how to manage time and approach exams, and pointed students to the right university resources.</li>
             </ul>
             <div class="entry-foot"><span class="tag tag-plum">Mentoring</span></div>
           </div>
@@ -294,31 +320,31 @@
         <h2 class="group-title">Skills</h2>
         <div class="skills-label">Product ownership</div>
         <div class="chips">
-          <span class="chip">Scrum</span><span class="chip">Product operations</span><span class="chip">Software product management</span><span class="chip">Backlog ownership</span><span class="chip">User stories with Given/When/Then acceptance criteria</span><span class="chip">Roadmap prioritisation across competing departments</span><span class="chip">Release testing with end users</span><span class="chip">A/B test specification</span><span class="chip">Pre-launch stress-testing of LLM assistants</span><span class="chip">Role-based access requirements</span><span class="chip">Product usage analytics</span><span class="chip">Phased pilot planning</span><span class="chip">Deflection-metric design</span><span class="chip">KPI and release-impact monitoring</span><span class="chip">SQL querying of product databases to verify current behaviour</span><span class="chip">Data-protection requirements (UK GDPR, DPIAs)</span><span class="chip">Jira</span><span class="chip">Confluence</span><span class="chip">Figma</span><span class="chip">Salesforce</span><span class="chip">Mailchimp</span><span class="chip">Superchat (WhatsApp and SMS)</span>
+          <span class="chip">Backlog ownership</span><span class="chip">User stories with Given/When/Then acceptance criteria</span><span class="chip">Roadmap prioritisation across competing departments</span><span class="chip">Release testing with end users</span><span class="chip">SQL querying of product databases to verify current behaviour</span><span class="chip">Data-protection requirements (UK GDPR, DPIAs)</span>
         </div>
         <div class="skills-label">Domain</div>
         <div class="chips">
-          <span class="chip">Ecommerce, from lead to aftersales</span><span class="chip">Automotive retail operations</span><span class="chip">Vehicle inspection and preparation workflows</span><span class="chip">Logistics and driver operations</span><span class="chip">Workforce scheduling</span><span class="chip">Vehicle finance, refunds and reconciliation</span><span class="chip">CRM and lead lifecycle</span><span class="chip">B2B SaaS (conversation intelligence and AI call scoring)</span><span class="chip">B2C consumer apps (event discovery and social)</span>
+          <span class="chip">Ecommerce, from lead to aftersales</span><span class="chip">Automotive retail operations</span><span class="chip">CRM and lead lifecycle</span><span class="chip">B2B SaaS (conversation intelligence and AI call scoring)</span><span class="chip">B2C consumer apps (event discovery and social)</span>
         </div>
         <div class="skills-label">Product and strategy</div>
         <div class="chips">
-          <span class="chip">Product roadmapping</span><span class="chip">Competitor and market analysis</span><span class="chip">User acquisition and growth</span><span class="chip">Flutter, Dart and Firebase (working familiarity)</span><span class="chip">Cross-border commercial strategy</span><span class="chip">Commercial due diligence</span><span class="chip">Financial modelling</span><span class="chip">Partnership development</span><span class="chip">Agentic AI tooling</span>
+          <span class="chip">Product roadmapping</span><span class="chip">Competitor and market analysis</span><span class="chip">User acquisition and growth</span><span class="chip">A/B test specification</span><span class="chip">Partnership development</span>
         </div>
         <div class="skills-label">Policy and research</div>
         <div class="chips">
-          <span class="chip">Public policy analysis</span><span class="chip">Research and briefing</span><span class="chip">Open-source intelligence (OSINT)</span><span class="chip">Power mapping</span><span class="chip">Lobbying and advocacy</span><span class="chip">Community organising</span><span class="chip">Coalition building</span><span class="chip">Civic engagement</span>
+          <span class="chip">Public policy analysis</span><span class="chip">Research and briefing</span><span class="chip">Open-source intelligence (OSINT)</span><span class="chip">Power mapping</span><span class="chip">Community organising</span>
         </div>
         <div class="skills-label">Communications and campaigns</div>
         <div class="chips">
-          <span class="chip">Strategic communications</span><span class="chip">Media relations</span><span class="chip">Press release drafting</span><span class="chip">Press release distribution and embargo management</span><span class="chip">Media list management</span><span class="chip">Internal communications</span><span class="chip">Public affairs</span><span class="chip">Copywriting and editorial production</span><span class="chip">Campaign strategy</span><span class="chip">Political messaging</span><span class="chip">Crisis and reputation management</span>
+          <span class="chip">Media relations</span><span class="chip">Press release drafting</span><span class="chip">Media list management</span><span class="chip">Campaign strategy</span><span class="chip">Copywriting and editorial production</span>
         </div>
         <div class="skills-label">Operations and leadership</div>
         <div class="chips">
-          <span class="chip">Project management</span><span class="chip">Project planning</span><span class="chip">Event coordination and delivery</span><span class="chip">Logistics planning</span><span class="chip">Cross-functional collaboration</span><span class="chip">Leadership</span><span class="chip">Mentoring</span><span class="chip">Safeguarding awareness</span><span class="chip">Stakeholder engagement</span>
+          <span class="chip">Project management</span><span class="chip">Event coordination and delivery</span><span class="chip">Stakeholder engagement</span><span class="chip">Leadership</span><span class="chip">Mentoring</span>
         </div>
         <div class="skills-label">Tools</div>
         <div class="chips">
-          <span class="chip">ChatGPT, Claude, Gemini, Perplexity, NotebookLM</span><span class="chip">Cursor and Antigravity</span><span class="chip">Lovable</span><span class="chip">Midjourney and ElevenLabs</span><span class="chip">Microsoft 365: Word, Excel (advanced formulae, PivotTables and data analysis), PowerPoint, Outlook, Teams, OneNote and SharePoint</span><span class="chip">Adobe Photoshop, Illustrator, InDesign, Premiere Pro, After Effects, Lightroom and Acrobat Pro</span><span class="chip">Google Workspace</span><span class="chip">AWS (working knowledge)</span><span class="chip">Microsoft Dynamics 365</span><span class="chip">CRM and database tracking systems</span><span class="chip">Canva</span><span class="chip">Content production and video editing</span>
+          <span class="chip">Jira, Confluence and Figma</span><span class="chip">ChatGPT, Claude, Gemini, Perplexity and NotebookLM</span><span class="chip">Salesforce and Mailchimp</span><span class="chip">Microsoft 365, including advanced Excel</span><span class="chip">Adobe Photoshop, Illustrator, InDesign and Premiere Pro</span>
         </div>
         <div class="skills-label">Languages</div>
         <div class="chips">
@@ -329,22 +355,15 @@
     </section>
     <script src="/fold.js"></script>
     <script>
-    /* Three bullets a role and five skills a group; the rest one tap away. Languages are short and always shown. */
-    (function () {
-      [].forEach.call(document.querySelectorAll('.entry-bullets'), function (ul) { siteFoldList(ul, 3); });
-      [].forEach.call(document.querySelectorAll('#skills .chips'), function (box) {
-        var b = siteFold(box.children, 5, { className: 'chip more-chip',
-          label: function (k, open) { return open ? 'Fewer' : '+' + k + ' more'; } });
-        if (b) box.appendChild(b);
-      });
-    })();
+    /* Three bullets a role; the rest are one tap away */
+    [].forEach.call(document.querySelectorAll('.entry-bullets'), function (ul) { siteFoldList(ul, 3); });
     </script>
   </div>
 
   <section class="cta-band plate-ink" aria-label="Get in touch">
     <div class="shell">
       <h2 class="display">Let's talk.</h2>
-      <p>Open to conversations about product and strategy roles, campaigns and communications.</p>
+      <p>Open to conversations about product and strategy, communications and campaigns. Email is fastest.</p>
       <div class="cta-row"><a href="mailto:jiomiguelong@outlook.com" class="btn btn-lead">Email me</a><a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener" class="btn btn-ghost">Connect on LinkedIn</a></div>
     </div>
   </section>

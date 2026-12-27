@@ -171,12 +171,13 @@
 
   /* ---------- Lyrics I keep pulling up ----------
      The songs whose words I had up most on my lyrics screen, counted once a play by the music Worker (18 Dec 2026).
-     The section stays hidden until the Worker has at least three, and whenever it does not answer. */
+     The section stays hidden until the Worker has at least three and one has been read more than another (a list of
+     songs all read once ranks nothing), and whenever it does not answer. */
   (function () {
     var box = $('[data-lyrics-top]');
     if (!box) return;
     M.get('/lyrical/top').then(function (d) {
-      if (!d.tracks || d.tracks.length < 3) return;
+      if (!d.tracks || d.tracks.length < 3 || d.tracks.every(function (t) { return t.reads === d.tracks[0].reads; })) return;
       var ol = el('ol', 'rank rank-tracks rank-lyrics');
       ol.style.setProperty('--half', Math.ceil(d.tracks.length / 2));   /* two columns on a laptop, read downwards */
       d.tracks.forEach(function (t) {

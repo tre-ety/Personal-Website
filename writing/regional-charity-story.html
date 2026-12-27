@@ -40,6 +40,7 @@
   /* smaller type, so a narrower line; the rule above it still runs the full column */
   .post-body .aside { font-size: var(--t-sm); color: var(--muted); max-width: calc(var(--measure) * 17 / 15); padding: 14px 4.5em 0 0; border-top: 1px solid var(--line); margin-top: 28px; }
   .post-end { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line-2); display: flex; gap: 10px; flex-wrap: wrap; }
+  .post-body .post-next { flex: 1 0 100%; margin-bottom: 14px; }
   @media (max-width: 820px) { .post-body { padding-bottom: 72px; } .post-body .aside { padding-right: 0; } }
 </style>
 </head>
@@ -49,7 +50,7 @@
 <nav class="nav" aria-label="Main">
   <a href="/" class="nav-brand">Jio Miguel Ong</a>
   <ul class="nav-menu" id="nav-menu">
-    <li><a href="/" class="nav-link">About</a></li>
+    <li><a href="/#about" class="nav-link">About</a></li>
     <li><a href="/work" class="nav-link">Work</a></li>
     <li><a href="/writing" class="nav-link" aria-current="page">Writing</a></li>
     <li><a href="/experience" class="nav-link">Experience</a></li>
@@ -88,6 +89,7 @@
     <p>The published piece I can point to is a National Volunteers' Week feature in the Enfield Independent. It is one story in one local paper. It also put volunteering in front of people who live close enough to do it, which a national headline can't promise.</p>
     <p class="aside">I do this as a volunteer, and these are my own notes, not guidance from the charity. The role is on <a href="/experience">Experience</a>, and the full case study is <a href="/work/st-john-london-media">Getting a national charity's stories into London media</a>.</p>
     <div class="post-end">
+      <!-- NEXT:START --><p class="post-next">Read next: <a href="/writing/policy-to-poster">From policy brief to poster: making campaign material people read</a></p><!-- NEXT:END -->
       <a href="/writing" class="btn btn-ghost">More writing</a>
       <a href="mailto:jiomiguelong@outlook.com" class="btn btn-lead">Write to me about this</a>
     </div>
