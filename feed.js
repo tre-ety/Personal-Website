@@ -21,12 +21,14 @@
           '<h1 class="display">Follow by RSS.</h1>' +
           '<p class="lede">This is the RSS feed for my writing. Copy its address into a feed reader such as Feedly, ' +
           'Inoreader, NetNewsWire or Readwise Reader, and new pieces arrive there on their own.</p>' +
-          '<div class="head-follow">' +
+          '<div class="list-follow" style="margin-top: 30px; padding-bottom: 0">' +
           '<button type="button" class="btn btn-lead" data-copy="' + FEED + '">' +
           '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.5"/></svg>' +
           '<span>Copy feed address</span></button>' +
           '<small>jiomiguelong.uk/feed.xml</small></div>';
       }
+      var follow = page.querySelector('.shell.list-follow');   // Writing's own copy, under the list
+      if (follow) follow.remove();
       var list = page.querySelector('#post-list');
       if (list) list.setAttribute('aria-label', 'Everything in the feed');
 

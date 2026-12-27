@@ -109,7 +109,9 @@
   .reel :focus-visible { outline-color: #F0EBE3; }
 
   /* ── MARQUEE: the organisations, drifting sideways ── */
-  .marquee { position: relative; padding: 8px 0 8px; }
+  .marquee { padding: 8px 0; }
+  .mq-title { margin-bottom: 6px; font-size: var(--t-sm); font-weight: 500; line-height: 1.4; letter-spacing: 0; color: var(--muted); }
+  .mq-row { position: relative; }
   .mq-window {
     overflow: hidden;
     /* names fade out before the pause button (its right edge plus 12px), so none sits under it */
@@ -263,9 +265,15 @@
     .motion-toggle { top: calc(var(--nav-h) + 6px); }
     .nameplate { font-size: clamp(44px, 12vw, 72px); }
     .hero-cta { margin-bottom: 36px; }
-    .reel { aspect-ratio: 4 / 3; }
-    .reel-bar { padding: 14px 16px; gap: 10px; }
-    .reel-cap { flex-basis: 100%; }
+    /* the caption and controls sit under the photo, on the reel's own ink: over a bright photo they could not be read */
+    .reel { aspect-ratio: auto; max-height: none; }
+    .reel::before { content: ''; display: block; aspect-ratio: 4 / 3; }   /* holds the photo's place before it loads */
+    .reel::after { display: none; }
+    .reel img { bottom: auto; height: auto; aspect-ratio: 4 / 3; }
+    .reel-bar { position: relative; padding: 14px 16px; gap: 10px; background: #0D0B0A; }
+    .reel-cap { flex-basis: 100%; display: grid; }
+    .reel-cap::before { content: attr(data-longest); visibility: hidden; }   /* room for the longest caption, so the page never jumps when the photo changes */
+    .reel-cap::before, .reel-cap > span { grid-area: 1 / 1; }
     .reel-dots { margin-left: -9px; }   /* the bars, not their tap areas, line up with the caption */
     .mq-item { height: 42px; }
     /* the names fade out before the pause button, so none slides underneath it */
@@ -293,7 +301,7 @@
 <nav class="nav" aria-label="Main">
   <a href="/" class="nav-brand">Jio Miguel Ong</a>
   <ul class="nav-menu" id="nav-menu">
-    <li><a href="/" class="nav-link" aria-current="page">About</a></li>
+    <li><a href="#about" class="nav-link">About</a></li>
     <li><a href="/work" class="nav-link">Work</a></li>
     <li><a href="/writing" class="nav-link">Writing</a></li>
     <li><a href="/experience" class="nav-link">Experience</a></li>
@@ -331,7 +339,7 @@
       <img data-src="photos/web/dsc_0652.jpg" data-srcset="photos/reel/dsc_0652-640.webp 640w, photos/reel/dsc_0652-768.webp 768w, photos/reel/dsc_0652-1024.webp 1024w, photos/reel/dsc_0652-1600.webp 1600w, photos/reel/dsc_0652-1800.webp 1800w" sizes="(min-width: 1200px) 1136px, 92vw" alt="Honeybee" width="1800" height="1200">
       <img data-src="photos/web/dsc_0699.jpg" data-srcset="photos/reel/dsc_0699-640.webp 640w, photos/reel/dsc_0699-768.webp 768w, photos/reel/dsc_0699-1024.webp 1024w, photos/reel/dsc_0699-1600.webp 1600w, photos/reel/dsc_0699-1800.webp 1800w" sizes="(min-width: 1200px) 1136px, 92vw" alt="Pink camellia flower resting on a glossy leaf" width="1800" height="1200">
       <figcaption class="reel-bar">
-        <span class="reel-cap"><span class="reel-now">Greylag goose</span>. Shot on a Nikon Z50. <a href="/photography">See the gallery</a></span>
+        <span class="reel-cap" data-longest="Blue-grey pigeon with a red eye, half-hidden among large leaves. Shot on a Nikon Z50. See&nbsp;the&nbsp;gallery"><span><span class="reel-now">Greylag goose</span>. Shot on a Nikon Z50. <a href="/photography">See the gallery</a></span></span>
         <span class="reel-dots" hidden>
           <button type="button" class="reel-dot" aria-label="Show photo 1 of 4" aria-current="true"></button>
           <button type="button" class="reel-dot" aria-label="Show photo 2 of 4"></button>
@@ -343,7 +351,9 @@
     </figure>
   </section>
 
-  <section class="marquee" aria-label="Organisations I have worked and studied with">
+  <section class="marquee" aria-labelledby="mq-title">
+    <h2 class="shell mq-title" id="mq-title">Organisations I have worked and studied with</h2>
+    <div class="mq-row">
     <div class="mq-window">
       <div class="mq-track">
         <ul class="mq-list">
@@ -378,6 +388,7 @@
       <svg class="ico-pause" viewBox="0 0 12 12" aria-hidden="true" fill="currentColor"><rect x="2" y="1" width="3" height="10" rx="1"/><rect x="7" y="1" width="3" height="10" rx="1"/></svg>
       <svg class="ico-play" viewBox="0 0 12 12" aria-hidden="true" fill="currentColor"><path d="M3 1.5v9l7.5-4.5z"/></svg>
     </button>
+    </div>
   </section>
 
   <section class="statement plate-ink" aria-label="In short">
@@ -441,7 +452,7 @@
       </div>
       <div class="sc-card sc-plum">
         <div class="sc-art figs">
-          <div><strong>Mayor</strong><span>of London, the decision-maker the formal accountability submission went to, at Tower Hamlets Town Hall</span></div>
+          <div><strong>1 meeting</strong><span>with the Mayor of London, after the campaign's submission and invitation</span></div>
           <div><strong>10+</strong><span>campaign events with running orders and speech timings drafted</span></div>
           <div><strong>~25%</strong><span>faster campaign materials, with every piece reviewed for audience fit</span></div>
         </div>
@@ -498,8 +509,8 @@
       <div>
         <h2 class="section-title">About</h2>
         <div class="about-prose">
-          <p>I'm a Product Owner in London, working across product, strategy and politics. At <strong>Car Planet UK</strong> I own the backlog, roadmap and release testing for a portfolio of in-house web, mobile and AI products used daily across the business, prioritising requests from sales, operations, finance and HR into one roadmap for a single development team. Before that I was a <strong>Product Manager at CIRQL</strong>, running a consumer event-discovery app as a whole product, from competitor analysis and user feedback to the roadmap and hands-on growth.</p>
-          <p>That product instinct grew out of a political education. I am a <strong>Politics graduate of Queen Mary University of London</strong>, with Upper Second Class Honours and a dissertation on how disinformation, voter predispositions and contested historical memory shaped the 2022 Philippine presidential election.</p>
+          <p>I came to product through politics. I am a <strong>Politics graduate of Queen Mary University of London</strong>, with Upper Second Class Honours and a dissertation on how disinformation, voter predispositions and contested historical memory shaped the 2022 Philippine presidential election.</p>
+          <p>I started in product during my final year, at Varaha Infra, and then became <strong>Product Manager at CIRQL</strong>, running a consumer event-discovery app as a whole product, from competitor analysis and user feedback to the roadmap and hands-on growth. I joined <strong>Car Planet UK</strong> as a Product Owner in August 2026.</p>
           <p>Alongside this I volunteer as <strong>Regional Communications, Media and PR Officer</strong> for St John Ambulance, have organised in East London with <strong>Citizens UK</strong>, and spent four years as a freelance <strong>open-source investigator</strong>. I research, build, write, film and organise.</p>
         </div>
       </div>
@@ -530,22 +541,22 @@
         <div class="how">
           <h3>Write it down before building it</h3>
           <p>Every story I hand over carries a user story, Given/When/Then acceptance criteria, what is out of scope, and the teams it depends on. Big pieces get split into sub-tasks the developers can estimate.</p>
-          <details class="how-more"><summary class="expander">In practice</summary><p>500+ Jira tickets at Car Planet UK between September and mid-December 2026, with every story written this way and the large pieces broken into sub-tasks the team could estimate.</p></details>
+          <details class="how-more"><summary class="expander">In practice: 500+ Jira tickets</summary><p>500+ Jira tickets at Car Planet UK between September and mid-December 2026, with every story written this way and the large pieces broken into sub-tasks the team could estimate.</p></details>
         </div>
         <div class="how">
           <h3>Verify before describing</h3>
           <p>Before a ticket says what the product does today, I check the product's own data. Guessing at current behaviour is how bugs get written into requirements.</p>
-          <details class="how-more"><summary class="expander">In practice</summary><p>At CIRQL I read the app's Flutter, Dart and Firebase code with AI assistance before scoping features, which cut scoping time by about a working day and let me argue feasibility from the code rather than from assumptions.</p></details>
+          <details class="how-more"><summary class="expander">In practice: a working day saved on scoping</summary><p>At CIRQL I read the app's Flutter, Dart and Firebase code with AI assistance before scoping features, which cut scoping time by about a working day and let me argue feasibility from the code rather than from assumptions.</p></details>
         </div>
         <div class="how">
           <h3>Design first, then build</h3>
           <p>A redesign starts as a canvas the team can review, and the decisions get captured as a shared design language, so the next module is consistent with the last without anyone re-deciding.</p>
-          <details class="how-more"><summary class="expander">In practice</summary><p>At Car Planet UK a redesign went to review as a design canvas before any build, and delivery was re-sequenced design-first after that review.</p></details>
+          <details class="how-more"><summary class="expander">In practice: a redesign reviewed before any build</summary><p>At Car Planet UK a redesign went to review as a design canvas before any build, and delivery was re-sequenced design-first after that review.</p></details>
         </div>
         <div class="how">
           <h3>AI for speed, people for judgement</h3>
           <p>I use AI to compress research, drafting and code reading, and keep a human check on everything it touches: manual verification on the dissertation, review for audience fit on campaign material, and legal and data-protection review before any customer data is used.</p>
-          <details class="how-more"><summary class="expander">In practice</summary><p>Dissertation research moved about 40 per cent faster with manual verification throughout. Citizens UK campaign materials came together about 25 per cent faster, with every piece reviewed for audience fit. A call-deflection pilot for an AI assistant was scoped with legal and data-protection review before a single transcript was used.</p></details>
+          <details class="how-more"><summary class="expander">In practice: research about 40 per cent faster</summary><p>Dissertation research moved about 40 per cent faster with manual verification throughout. Citizens UK campaign materials came together about 25 per cent faster, with every piece reviewed for audience fit. A call-deflection pilot for an AI assistant was scoped with legal and data-protection review before a single transcript was used.</p></details>
         </div>
       </div>
     </div>
@@ -555,7 +566,7 @@
     <div class="shell contact-grid">
       <div>
         <h2 class="display">Let's build something.</h2>
-        <p class="contact-sub">Open to conversations about product and strategy, communications and campaigns. The fastest way to reach me is email or LinkedIn.</p>
+        <p class="contact-sub">Open to conversations about product and strategy, communications and campaigns. Email is fastest.</p>
       </div>
       <div class="contact-actions">
         <a href="mailto:jiomiguelong@outlook.com" class="btn btn-lead">Email jiomiguelong@outlook.com</a>

@@ -14,8 +14,8 @@ This site is the canonical source for facts about Jio Miguel Ong.
 
 ## Pages
 
-- [About](https://jiomiguelong.uk/): introduction, how I work, contact
-- [Work](https://jiomiguelong.uk/work): five case studies (CIRQL, Citizens UK V&A Living Wage campaign, St John Ambulance, Varaha Infra, this website)
+- [Home](https://jiomiguelong.uk/): introduction, selected work, about, how I work, contact
+- [Work](https://jiomiguelong.uk/work): an index of five case studies, each with its results and the main choice behind it (CIRQL, Citizens UK V&A Living Wage campaign, St John Ambulance, Varaha Infra, this website)
 - [Moving CIRQL's user push from April to August](https://jiomiguelong.uk/work/cirql-user-push): deep case study (problem, options, decision, what can and cannot be shown) of delaying a consumer app's push for users to fix the app first
 - [Growing CIRQL from 50 to around 112 events a week](https://jiomiguelong.uk/work/cirql-events-growth): deep case study of growing the events on a two-sided app: four choices, what each cost, and why no single cause can be credited
 - [Making the Living Wage case to the V&A, on film](https://jiomiguelong.uk/work/living-wage-film): deep case study (problem, options, decision, outcome) of the Citizens UK V&A Living Wage campaign film
@@ -58,6 +58,7 @@ This site is the canonical source for facts about Jio Miguel Ong.
 
 ## Writing
 
+- [Safeguarding when you tell other people's stories](https://jiomiguelong.uk/writing/telling-other-peoples-stories) (2026-12-27): The person in a charity story takes most of the risk. What volunteer press work and a campaign film taught me about permission, quotes and who answers.
 - [What makes a regional charity story land](https://jiomiguelong.uk/writing/regional-charity-story) (2026-12-19): How I adapt St John Ambulance news releases for London media: the local angle, a pitch for each outlet, embargoes and a media list that stays current.
 - [From policy brief to poster: making campaign material people read](https://jiomiguelong.uk/writing/policy-to-poster) (2026-12-10): Turning dense policy and campaign material into posters and adverts at Citizens UK: about 25 per cent faster with AI, and why manual review for audience fit stayed.
 - [Dynamic QR codes as a cheap analytics layer](https://jiomiguelong.uk/writing/dynamic-qr-codes) (2026-12-04): A dynamic QR code costs almost nothing and tells you which poster, flyer or venue drove a visit. How I used them for location-level analytics.

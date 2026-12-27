@@ -40,6 +40,7 @@
   /* smaller type, so a narrower line; the rule above it still runs the full column */
   .post-body .aside { font-size: var(--t-sm); color: var(--muted); max-width: calc(var(--measure) * 17 / 15); padding: 14px 4.5em 0 0; border-top: 1px solid var(--line); margin-top: 28px; }
   .post-end { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line-2); display: flex; gap: 10px; flex-wrap: wrap; }
+  .post-body .post-next { flex: 1 0 100%; margin-bottom: 14px; }
   @media (max-width: 820px) { .post-body { padding-bottom: 72px; } .post-body .aside { padding-right: 0; } }
 </style>
 </head>
@@ -49,7 +50,7 @@
 <nav class="nav" aria-label="Main">
   <a href="/" class="nav-brand">Jio Miguel Ong</a>
   <ul class="nav-menu" id="nav-menu">
-    <li><a href="/" class="nav-link">About</a></li>
+    <li><a href="/#about" class="nav-link">About</a></li>
     <li><a href="/work" class="nav-link">Work</a></li>
     <li><a href="/writing" class="nav-link" aria-current="page">Writing</a></li>
     <li><a href="/experience" class="nav-link">Experience</a></li>
@@ -85,9 +86,10 @@
     <p><strong>Write for the room it will hang in.</strong> The same campaign needed different words for a mosque noticeboard, a university corridor and a trade union newsletter. Material written for everyone reads slightly wrong everywhere. Tailoring it to each setting, and checking with people who knew those settings, is what got it read and not just seen.</p>
     <p><strong>Keep the facts traceable.</strong> Shortening policy is risky, because each simplification can drift into something that is no longer true. Every figure and claim on a finished piece had to trace back to the source material, and anything that could not be traced came out.</p>
     <p><strong>Review for audience fit, by a person, every time.</strong> This step could not be compressed. A model can make text shorter and clearer, but it cannot tell you that a phrase will land badly with a particular community, or that an image sends the wrong signal. People who knew the audiences made that call, on every piece, before it went out.</p>
-    <p class="aside">The same balance runs through <a href="/writing/ai-judgement">AI for speed, people for judgement</a>: the tool sped up drafting, and people stayed accountable for what was published.</p>
     <p>This carries straight into product work. A requirement, a release note and a campaign poster face the same test: does the person it is for understand what to do next? Getting there faster helps, but only if the result is accurate and written for the right audience.</p>
+    <p class="aside">The same balance runs through <a href="/writing/ai-judgement">AI for speed, people for judgement</a>: the tool sped up drafting, and people stayed accountable for what was published.</p>
     <div class="post-end">
+      <!-- NEXT:START --><p class="post-next">Read next: <a href="/writing/dynamic-qr-codes">Dynamic QR codes as a cheap analytics layer</a></p><!-- NEXT:END -->
       <a href="/writing" class="btn btn-ghost">More writing</a>
       <a href="mailto:jiomiguelong@outlook.com" class="btn btn-lead">Write to me about this</a>
     </div>

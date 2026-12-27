@@ -238,7 +238,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .chip-amber { background: var(--amber-soft); color: var(--amber-ink); border-color: rgba(162,86,26,.25); }
 .chip-plum  { background: var(--plum-soft);  color: var(--plum-ink);  border-color: rgba(168,52,64,.25); }
-.chip-teal  { background: var(--teal);       color: #F0EBE3;         border-color: transparent; }
+.chip-teal  { background: var(--teal-soft);  color: var(--teal-text);  border-color: rgba(30,85,92,.25); }
 
 /* === PLATES (flat colour bands; children inherit the re-tuned tokens) === */
 .plate-teal, .plate-deep, .plate-plum, .plate-ink { background: var(--plate); color: var(--ink); border-top: 0; }
@@ -320,6 +320,23 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .rail-link:hover { color: var(--ink); background: var(--panel); }
 .rail-link.is-active { color: var(--ink); background: var(--panel-2); }
 .rail-note { font-size: var(--t-xs); color: var(--dim); line-height: 1.5; }
+
+/* A case study page: its facts and contents stand in the rail. On a tablet or phone the facts run in one line above
+   the results and the contents list goes, so the story starts as high as it did. */
+.case-facts { display: grid; gap: 14px; margin-bottom: 28px; }
+.case-facts dt { font-size: var(--t-xs); color: var(--dim); margin-bottom: 2px; }
+.case-facts dd { font-size: var(--t-sm); font-weight: 500; line-height: 1.4; color: var(--ink); }
+.case-facts .tag { font-size: inherit; font-weight: inherit; color: inherit; }
+.case-rail .rail-link { padding-block: 7px; }   /* so a full list fits a small laptop */
+@media (max-width: 1000px) {
+  .case-rail { max-width: var(--col); }
+  .case-rail .rail-title, .case-rail .rail-nav { display: none; }
+  .case-facts { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 0; }
+  .case-facts dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .case-facts dd { color: var(--muted); font-weight: 400; }
+  .case-facts .tag { font-size: var(--t-xs); font-weight: 600; color: var(--ink-2); }
+}
+@media print { .case-rail { position: static; } .case-rail .rail-title, .case-rail .rail-nav { display: none; } }
 
 /* === TIMELINE (experience, education) === */
 .group { padding-top: 24px; margin-bottom: 56px; scroll-margin-top: calc(var(--nav-h) + 32px); }
@@ -513,6 +530,8 @@ footer {
   .fc-title { margin-bottom: 2px; }
   .fc-col a, .foot a { display: flex; align-items: center; min-height: 44px; padding-block: 0; }
   .entry-case { display: inline-flex; align-items: center; min-height: 44px; margin-block: -5px; }
+  .case-go .text-link, .case-facts .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .case-facts .text-link { margin-block: -11px; }
   .tl-title a { display: inline-block; padding-block: 11px; margin-block: -11px; }   /* a bigger target, the same line */
 }
 @media print {

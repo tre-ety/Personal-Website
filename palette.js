@@ -9,7 +9,7 @@
   if (window.sitePalette) return;
 
   var PAGES = [
-    ['/', 'About', 'Home, introduction, product owner, car planet uk, london, how I work'],
+    ['/', 'Home', 'About, introduction, product owner, car planet uk, london, how I work'],
     ['/work', 'Work', 'Case studies, projects, results, portfolio'],
     ['/writing', 'Writing', 'Blog, posts, musings, articles'],
     ['/research', 'Research', 'Dissertation, disinformation, Philippine election, politics, study'],

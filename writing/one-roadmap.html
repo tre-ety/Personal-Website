@@ -40,6 +40,7 @@
   /* smaller type, so a narrower line; the rule above it still runs the full column */
   .post-body .aside { font-size: var(--t-sm); color: var(--muted); max-width: calc(var(--measure) * 17 / 15); padding: 14px 4.5em 0 0; border-top: 1px solid var(--line); margin-top: 28px; }
   .post-end { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line-2); display: flex; gap: 10px; flex-wrap: wrap; }
+  .post-body .post-next { flex: 1 0 100%; margin-bottom: 14px; }
   @media (max-width: 820px) { .post-body { padding-bottom: 72px; } .post-body .aside { padding-right: 0; } }
 </style>
 </head>
@@ -49,7 +50,7 @@
 <nav class="nav" aria-label="Main">
   <a href="/" class="nav-brand">Jio Miguel Ong</a>
   <ul class="nav-menu" id="nav-menu">
-    <li><a href="/" class="nav-link">About</a></li>
+    <li><a href="/#about" class="nav-link">About</a></li>
     <li><a href="/work" class="nav-link">Work</a></li>
     <li><a href="/writing" class="nav-link" aria-current="page">Writing</a></li>
     <li><a href="/experience" class="nav-link">Experience</a></li>
@@ -86,9 +87,10 @@
     <p><strong>What does it depend on?</strong> A change requested by one department often relies on a rule owned by another. Sequencing those dependencies is often the real priority decision, because if you build the visible screen before the rule behind it is agreed, you build it twice.</p>
     <p><strong>Is this the problem, or a solution to it?</strong> Requests often arrive as solutions: "add a button that does X". Going back to the underlying problem sometimes shows that one change would satisfy two departments at once, which is the cheapest win a shared team can get.</p>
     <p>The second thing I learned is that the explanation matters more than the ranking. A department that drops down the list will accept it far more readily if it can see why, and knows what would move its request back up. So the roadmap also records the reasoning, visible to everyone who raised something, with the trade-offs spelled out.</p>
-    <p class="aside">The habit of writing the reasoning down is the same one behind <a href="/writing/ticket-memory">The ticket is the product's memory</a>: decisions that live only in conversations get relitigated.</p>
     <p>None of this removes disagreement, and it should not. Four departments with different goals will pull in different directions, and that tension is how a business notices what matters. My job as product owner is to give it a fair place to happen, and to make sure that when the team starts building, everyone knows why this came first.</p>
+    <p class="aside">The habit of writing the reasoning down is the same one behind <a href="/writing/ticket-memory">The ticket is the product's memory</a>: decisions that live only in conversations get relitigated.</p>
     <div class="post-end">
+      <!-- NEXT:START --><p class="post-next">Read next: <a href="/writing/testable-criteria">Writing acceptance criteria a developer can actually test</a></p><!-- NEXT:END -->
       <a href="/writing" class="btn btn-ghost">More writing</a>
       <a href="mailto:jiomiguelong@outlook.com" class="btn btn-lead">Write to me about this</a>
     </div>
