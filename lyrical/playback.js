@@ -298,6 +298,7 @@ async function diagReport() {
     'Spotify: ' + (tok ? 'signed in' : 'signed out') + (tok ? '; controls ' + (hasControlScopes() ? 'on' : 'off (needs Reconnect)') : '') + (granted.length ? '; permissions: ' + granted.join(', ') : ''),
     'Spotify answers: ' + (trips.length ? 'round trip ' + trips[Math.floor(trips.length / 2)] + ' ms (fastest ' + trips[0] + ', slowest ' + trips[trips.length - 1] + ', last ' + trips.length + ')' : 'none timed yet') +
       '; failures in a row: ' + failures,
+    'Spotify limit: ' + limitReport(),
     'Sync: ' + (spread === null ? 'not enough answers yet' : 'answers agree to within ' + spread + ' ms') + '; timing this song ' + trackOffset() + ' ms, all songs ' + baseOffsetMs + ' ms',
     'Now: ' + (player.trackId ? (player.playing ? 'playing' : 'paused') + ', lyrics ' + L.kind + (L.lines ? ' (' + L.lines.length + ' lines)' : '') + (L.failed ? ', failed to load' : '') + (window.lyricsPicked?.(player.trackId) !== undefined ? ', version chosen by hand' : '') : 'nothing playing'),
     'Style: ' + currentStyle + ', font ' + currentFont + ', size ' + currentScale + ', colours ' + currentColours + ', translation ' + (window.trMode?.() || 'off'),
@@ -469,6 +470,7 @@ function pbSetup() {
   infoSet(sheet);
   $('findSheet').after(sheet);
   const body = $('setBody');
+  limitSetup(body);   // limit.js: when Spotify's request limit ends
   // Moved from the Style panel: translation (translate.js), timing for all songs, What's new, the account.
   for (const sel of ['.tr-pick', '#panel-size .all-timing', '#panel-size .news-open', '#panel-size .account']) {
     const el = document.querySelector(sel);

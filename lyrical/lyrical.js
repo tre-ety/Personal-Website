@@ -220,6 +220,7 @@ async function accessToken(forceRefresh = false) {
 
 /* ---------- Spotify: what's playing ---------- */
 async function fetchNowPlaying(retried = false) {
+  limitGate('/me/player/currently-playing');   // limit.js: not while Spotify's request limit is used up
   const token = await accessToken();
   const sentAt = performance.now();
   const res = await fetch('https://api.spotify.com/v1/me/player/currently-playing?market=from_token', {
@@ -227,11 +228,9 @@ async function fetchNowPlaying(retried = false) {
   });
   const receivedAt = performance.now();
   if (res.status === 401 && !retried) { await accessToken(true); return fetchNowPlaying(true); }
+  if (res.status === 429) throw limitHit('/me/player/currently-playing', res, await res.json().catch(() => null));
+  limitClear('now');
   if (res.status === 204) return { nothing: true };
-  if (res.status === 429) {
-    const wait = Number(res.headers.get('Retry-After')) || 30;
-    throw Object.assign(new Error('Rate limited'), { code: 'rate_limited', waitMs: wait * 1000 });
-  }
   if (res.status === 403) {
     throw Object.assign(new Error('Spotify refused access (403). Check the app owner has Premium and that your account is listed under User Management in the Spotify developer dashboard.'), { code: 'forbidden' });
   }
@@ -2980,9 +2979,10 @@ function render() {
   if (STYLES[currentStyle].mix) window.medleyWear?.();   // the style of the line now sung, before anything is drawn in it (the clock too)
   for (const hook of renderHooks) hook();   // other scripts' per-frame work (foundations.js, playback.js); may refit first
   // Out of signal and this song should have ended: say so, rather than hold its last line as if it still played.
-  if (player.trackId && player.playing && spotifyUnreachable() && positionMs() - offsetMs > player.durationMs + 2000) {
+  const limited = limitLong(limitOf('now'));   // or Spotify isn't answering because its request limit is used up
+  if (player.trackId && player.playing && (limited || spotifyUnreachable()) && positionMs() - offsetMs > player.durationMs + 2000) {
     hideArt();
-    return setMessage("Can't reach Spotify\nThe next song's lyrics will show when the connection is back");
+    return setMessage(limited ? limitScreen() : "Can't reach Spotify\nThe next song's lyrics will show when the connection is back");
   }
   // No lyrics, or an instrumental: the song's cover instead (when it has one and it loads).
   if (player.trackId && (L.kind === 'none' || L.kind === 'instrumental') && showArt(L.kind)) {
@@ -3179,7 +3179,7 @@ async function poll() {
       player.trackId = null; player.item = null; player.playing = false; player.idleMessage = err.message;
       next = 60000;
     }
-    else if (err.code === 'rate_limited') { next = err.waitMs; noteError('Spotify', err); }
+    else if (err.code === 'rate_limited') { next = err.waitMs; limitIdle(); if (err.sent) noteError('Spotify', err); }
     // Back off to at most 15 s (was a minute), so a short spell of signal, such as a Tube station, is not missed.
     else { failures++; next = Math.min(15000, 5000 * 2 ** Math.min(failures - 1, 4)); noteError('Spotify', err); }
   }
@@ -4536,6 +4536,7 @@ function offerReconnect() {
   $('toast').append(' ', btn);
 }
 async function spotify(method, path, body, retried = false) {
+  limitGate(path);
   const token = await accessToken();
   const url = path.startsWith('https://') ? path : 'https://api.spotify.com/v1' + path;
   const headers = { Authorization: 'Bearer ' + token };
@@ -4545,6 +4546,8 @@ async function spotify(method, path, body, retried = false) {
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { /* the player answers some calls with plain text */ }
+  if (res.status === 429) throw limitHit(path, res, data);
+  limitClear(limitKind(path));
   if (!res.ok) {
     throw Object.assign(new Error(data?.error?.message || 'Spotify error ' + res.status),
       { status: res.status, reason: data?.error?.reason || '' });
@@ -4560,7 +4563,7 @@ function controlError(err) {
   else if (err.status === 403 && err.reason === 'PREMIUM_REQUIRED') text = 'This needs Spotify Premium.';
   else if (err.status === 403 && /scope/i.test(msg)) text = 'Reconnect Spotify to allow this (tap Reconnect).';
   else if (err.status === 403) text = 'Spotify did not allow that: ' + msg;
-  else if (err.status === 429) text = 'Spotify is busy. Try again in a moment.';
+  else if (err.status === 429) text = limitSay(err);
   else if (err.status) text = 'Spotify error ' + err.status + (msg ? ': ' + msg : '');
   toast(text);
   if (err.status === 404) window.offerDevices?.();   // playback.js: a Choose a device button in the toast
@@ -4941,7 +4944,7 @@ async function loadQueue() {
     note.textContent = items.length ? '' : 'Nothing queued.';
   } catch (err) {
     list.replaceChildren();
-    note.textContent = err.status === 404 || !player.trackId ? 'Nothing playing.' : 'Could not load the queue.';
+    note.textContent = err.status === 404 || !player.trackId ? 'Nothing playing.' : err.status === 429 ? limitSay(err) : 'Could not load the queue.';
     if (err.code === 'signed_out') controlError(err);
   }
 }

@@ -115,7 +115,7 @@ async function lbHistory(force = false) {
   } catch (err) {
     if (run !== lib.historyRun) return;
     noteError('History', err);
-    note.textContent = err.status === 403 ? 'Spotify didn’t allow the history. Reconnect once on this device. ' : 'Couldn’t reach Spotify. Check the Wi-Fi and try again. ';
+    note.textContent = err.status === 403 ? 'Spotify didn’t allow the history. Reconnect once on this device. ' : err.status === 429 ? limitSay(err) + ' ' : 'Couldn’t reach Spotify. Check the Wi-Fi and try again. ';
     note.append(lbButton(err.status === 403 ? 'Reconnect' : 'Try again', { lib: err.status === 403 ? 'reconnect' : 'retry' }, 'set-plain'));
   }
 }

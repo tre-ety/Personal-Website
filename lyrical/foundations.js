@@ -348,6 +348,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 21, date: '27 December 2026', items: [
+    { title: 'See when Spotify is back', text: 'Spotify stops answering for a while when Lyrical has asked it too much. Settings now counts down to when it’s back, and the lyrics screen says so too.', go: 'settings', sec: 'limitTitle' },
+  ] },
   { v: 20, date: '26 December 2026', items: [
     { title: 'Words light up closer to the singing', text: 'More songs have real word times, taken from other versions of their lyrics. For the rest, Lyrical estimates from each word’s syllables and the song’s pace. Flash, Punch, Bounce and Underline now follow the words too.' },
     { title: 'The next song starts on time', text: 'Lyrical changes to the next song as this one ends. A first line sung straight away used to show late.' },

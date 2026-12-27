@@ -105,7 +105,7 @@ async function exSearch() {
   } catch (err) {
     if (run !== ex.run) return;
     noteError('Spotify search', err);
-    note.textContent = navigator.onLine === false ? 'Offline: Spotify search needs a connection.' : 'Couldn’t search Spotify. Try again in a moment.';
+    note.textContent = navigator.onLine === false ? 'Offline: Spotify search needs a connection.' : err.status === 429 ? limitSay(err) : 'Couldn’t search Spotify. Try again in a moment.';
   }
 }
 function exRow(t, i) {
