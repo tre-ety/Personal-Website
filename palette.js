@@ -33,7 +33,7 @@
     ['/work#living-wage', 'Taking the V&A Living Wage campaign to Tower Hamlets Town Hall', 'Citizens UK, TELCO, organising, mayor, museum, campaign'],
     ['/work/living-wage-film', 'Making the Living Wage case to the V&A, on film', 'Citizens UK, TELCO, deep case study, campaign film, mayor, museum, decision'],
     ['/work#st-john', 'Earning media for first aid and volunteer recruitment', 'St John Ambulance, communications, media, press, PR, charity, volunteer'],
-    ['/work/st-john-london-media', "Getting a national charity's stories into London media", 'St John Ambulance, deep case study, press, PR, pitching, coverage, EC1 Echo, choking campaign'],
+    ['/work/st-john-london-media', "Getting a national charity's stories into London media", 'St John Ambulance, deep case study, press, PR, pitching, coverage, published stories, articles, EC1 Echo, Maritime Radio, choking campaign'],
     ['/work#varaha', 'Coal market intelligence for an Indian infrastructure firm', 'Varaha Infra, India, energy, research, strategy'],
     ['/work/varaha-expansion', 'Judging where an infrastructure firm could expand in India', 'Varaha Infra, deep case study, Madhya Pradesh, Gujarat, build or buy, expansion, strategy'],
     ['/work#this-website', 'This website, run as a product', 'personal project, product, site, privacy, analytics'],
