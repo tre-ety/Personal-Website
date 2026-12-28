@@ -78,7 +78,7 @@
     if (d.getElementById('pipNext').textContent !== next) d.getElementById('pipNext').textContent = next;
     d.getElementById('pipRoot').classList.toggle('playing', !!player.playing);
     // The tab may be hidden (it stops asking Spotify then): ask from here instead, every few seconds.
-    if (document.hidden && started && Date.now() - (pollAt || 0) > PIP_POLL_MS) poll();
+    if (document.hidden && started && Date.now() - (pollAt || 0) > Math.max(PIP_POLL_MS, pollEvery)) poll();
   }
   async function pipStart() {
     if (pip.win) { pip.win.focus(); return; }

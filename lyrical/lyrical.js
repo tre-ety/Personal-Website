@@ -16,9 +16,18 @@ const SCOPES = 'user-read-currently-playing user-read-playback-state user-modify
   'user-library-read user-library-modify user-read-recently-played';
 const CONTROL_SCOPES = ['user-modify-playback-state', 'playlist-read-private', 'playlist-modify-private'];
 const LIBRARY_SCOPES = ['user-library-read', 'user-library-modify', 'user-read-recently-played'];
-const POLL_PLAYING_MS = 2000;     // how often to re-check Spotify while music plays (finds a seek within 2 s)
+/* How often Spotify is asked what is playing. Spotify allows an unpublished number of requests a day, and asking every 2 s
+   all through each song used it up in a long day (98% of Lyrical's requests). 28 Dec 2026, Miguel's choice: every 2 s only
+   while it matters, which is a song's first 20 s (half his skips, and the clock settling), its last seconds, and after a
+   seek, a touch or an answer that disagrees with the clock. The lyrics run on Lyrical's own clock in between; only a skip,
+   pause or seek made on another device shows later, by up to 6 s. */
+const POLL_PLAYING_MS = 2000;     // while it matters
+const POLL_STEADY_MS = 6000;      // the rest of a song
+const POLL_SETTLE_MS = 20000;     // it matters this long after a song starts, moves or resumes, or the screen is touched
 const POLL_PAUSED_MS = 5000;      // while paused
 const POLL_IDLE_MS = 10000;       // nothing playing
+const POLL_QUIET_MS = 15000;      // paused or nothing playing for POLL_QUIET_AFTER_MS, with no touch
+const POLL_QUIET_AFTER_MS = 5 * 60000;
 const HUD_TIMEOUT_MS = 5000;
 // Offline lyrics (18 Dec): the lyrics of the last LYRICS_CACHE_MAX songs shown (about 1 MB) stay on the device, the
 // songs played most kept longest, and the next LYRICS_AHEAD songs in the Spotify queue are fetched ahead, so bad or no
@@ -698,6 +707,12 @@ const OUTLIER_MS = 250;         // further than this (beyond the round trip) fro
 const SEEK_MS = 2000;           // further than this: a seek, believed at once
 let clockFresh = 0;             // answers to fetch quickly after the clock was reset or an answer was held back
 const CLOCK_PAD_MS = 25;         // Spotify's own jitter, added to each answer's round-trip window
+/* An answer whose window misses the clock by more than ODD_MS: noise, or the song hung for a moment on the device playing
+   it. Six quick checks settle which, as a majority of the answers kept must agree before the clock moves. At most every
+   ODD_GAP_MS, so a jittery connection does not keep them going. */
+const ODD_MS = 40, ODD_CHECKS = 6, ODD_GAP_MS = 20000;
+let oddAt = -ODD_GAP_MS;
+let settleFrom = 0;             // performance.now() when the song last started, moved or resumed, or the screen was touched
 function clockStart() {
   // Marzullo's algorithm (as NTP uses): the start time that the most answers' windows agree on, and the middle
   // of that agreement. With clean answers this is the intersection of all of them (precise to a few ms); a stray
@@ -744,7 +759,7 @@ function applySample(data, sample) {
   const smp = { s: (sample.sentAt + sample.receivedAt) / 2 - reported, w: (sample.receivedAt - sample.sentAt) / 2 };
   const restart = (list) => {
     clock.samples = list; clock.track = player.trackId; clock.pending = null;
-    clockFresh = 2;
+    clockFresh = 2; settleFrom = performance.now();
     // The song was started by songEnds, and this is Spotify's first word on it: a small correction, not a jump.
     const small = upNext.ended && upNext.ended.next === player.trackId && Math.abs(clockStart() - player.sampledAt) < 1500;
     if (upNext.ended) upNext.ended.next = null;
@@ -757,6 +772,7 @@ function applySample(data, sample) {
   if (d > SEEK_MS) return restart([smp]);
   // Further on than we thought: out-of-date answers are only ever behind, so this is a skip forward.
   if (diff < -(OUTLIER_MS + smp.w + clockW)) return restart([smp]);
+  if (d > smp.w + ODD_MS && performance.now() - oddAt > ODD_GAP_MS) { oddAt = performance.now(); clockFresh = Math.max(clockFresh, ODD_CHECKS); }
   if (d > OUTLIER_MS + smp.w + clockW) {
     const p = clock.pending;
     if (p && Math.abs(smp.s - p.s) <= OUTLIER_MS + p.w + smp.w) return restart([p, smp]);   // confirmed: a seek
@@ -3050,7 +3066,10 @@ let aheadFor = null;   // the song the queue was last looked ahead from
 async function prefetchUpcoming() {
   if (!player.trackId || aheadFor === player.trackId || document.hidden || navigator.onLine === false) return;
   aheadFor = player.trackId;
-  try { await askNext(); } catch { aheadFor = null; return; }
+  // The answer from the end of the last song still holds (nextFrom moved it on), so that is one queue request a song.
+  if (upNext.from !== player.trackId || upNext.list.length < LYRICS_AHEAD || performance.now() - upNext.at > NEXT_KEEP_MS) {
+    try { await askNext(); } catch { aheadFor = null; return; }
+  }
   await fetchAhead(upNext.list.filter((it) => it?.id && it.type !== 'episode').slice(0, LYRICS_AHEAD));
 }
 async function fetchAhead(items) {
@@ -3070,7 +3089,11 @@ async function fetchAhead(items) {
    ended: the song just left, whose last seconds Spotify may go on reporting for a moment. If the song had not ended after
    all (Repeat song, a pause, a changed queue), the next answer puts it right, and that song is not cut short again. */
 const NEXT_CHECK_MS = 10000;
-const upNext = { from: null, list: [], checked: null, ended: null, wrong: null, timer: null, alone: 0 };   // alone: songs started since Spotify last answered
+const NEXT_KEEP_MS = 30000;   // how long an answer about the queue is good for
+/* fades: Spotify may move on before a song's end (its Crossfade setting, up to 12 s), which Lyrical can't predict, so the
+   last FADE_MS are checked every 2 s. Taken to be on until a song plays to its end. */
+const FADE_MS = 14000;
+const upNext = { from: null, list: [], at: 0, checked: null, ended: null, wrong: null, timer: null, alone: 0, fades: true };   // alone: songs started since Spotify last answered
 const songLeft = () => player.durationMs - (positionMs() - offsetMs);
 async function askNext() {
   const from = player.trackId, data = await spotify('GET', '/me/player/queue');
@@ -3079,7 +3102,11 @@ async function askNext() {
   if (now && (now.id || now.uri) !== from) return;   // Spotify has moved on: its next answer says so
   const list = (data?.queue || []).filter(Boolean);
   for (const it of list) it.id = it.id || it.uri;    // local files have no Spotify ID (as in poll)
-  upNext.from = from; upNext.list = list;
+  upNext.from = from; upNext.list = list; upNext.at = performance.now();
+}
+// The song after `from` has started: the rest of the queue follows it.
+function nextFrom(from, id) {
+  if (upNext.from === from && upNext.list[0]?.id === id) { upNext.from = id; upNext.list = upNext.list.slice(1); }
 }
 function watchSongEnd() {   // from render(), several times a second
   if (!player.playing || !player.trackId || upNext.timer) return;
@@ -3097,7 +3124,7 @@ function songEnds() {
   if (!player.playing || document.hidden || left > 30 || left < -1000 || (typeof pb !== 'undefined' && pb.repeat === 'track')) return;
   const at = performance.now() + left;
   upNext.ended = { id, until: at + 4000, next: it.id };
-  upNext.from = it.id; upNext.list = upNext.list.slice(1); upNext.alone++;
+  nextFrom(id, it.id); upNext.alone++; upNext.fades = false;
   clock.samples = []; clock.pending = null; clock.track = null;
   player.progressMs = 0; player.sampledAt = at; player.clockGen++;
   startSong(it);
@@ -3124,6 +3151,15 @@ let pollTimer = null;
 let failures = 0;
 
 let pollAt = 0;   // when Spotify was last asked (the floating window, pip.js, asks itself while the tab is hidden)
+let pollEvery = 0;   // ms its answer is good for, when that is longer than usual (for pip.js)
+let quietFrom = Date.now();   // since when nothing has played and nobody has touched the screen, for the polling
+/* Someone is at the screen: ask at once if the last answer is over 2 s old, and often for a while. */
+function pollTouched() {
+  quietFrom = Date.now(); settleFrom = performance.now();
+  if (started && Date.now() - pollAt > POLL_PLAYING_MS && $('setup').hidden && store.json(KEY.tokens)) schedulePoll(0);
+}
+document.addEventListener('pointerdown', pollTouched, true);
+document.addEventListener('keydown', pollTouched, true);
 function schedulePoll(ms) {
   clearTimeout(pollTimer);
   if (document.hidden) return; // resumes when the screen is visible again (or the floating window keeps asking)
@@ -3131,7 +3167,8 @@ function schedulePoll(ms) {
   pollTimer = setTimeout(poll, ms);
 }
 async function poll() {
-  pollAt = Date.now();
+  pollAt = Date.now(); pollEvery = 0;
+  const quiet = pollAt - quietFrom > POLL_QUIET_AFTER_MS;
   let next = POLL_IDLE_MS;
   try {
     const result = await fetchNowPlaying();
@@ -3144,13 +3181,18 @@ async function poll() {
       player.trackId = null; player.item = null; player.playing = false;
       player.idleMessage = data && data.currently_playing_type === 'ad' ? 'Advert playing' :
         data && data.currently_playing_type === 'episode' ? 'Podcast playing, no lyrics' : 'Nothing playing on Spotify';
-      next = POLL_IDLE_MS;
+      next = quiet ? POLL_QUIET_MS : POLL_IDLE_MS;
     } else {
       const item = data.item;
       item.id = item.id || item.uri; // local files have no Spotify ID
       const behind = stillEnded(data);
       if (behind) { /* the next song is already showing (songEnds) */ }
-      else if (item.id !== player.trackId) startSong(item);
+      else if (item.id !== player.trackId) {
+        const left = songLeft();
+        if (player.playing && left > 1500 && left < FADE_MS) upNext.fades = true;
+        nextFrom(player.trackId, item.id);
+        startSong(item);
+      }
       else if (player.lyrics.failed && !player.lyricsLoading &&
           (player.lyricsAttempts < 3 || Date.now() - player.lyricsTriedAt > LYRICS_RETRY_MS)) {
         loadLyrics(item); // LRCLIB was unreachable last time; try again
@@ -3163,12 +3205,17 @@ async function poll() {
         next = 500;
       } else if (player.playing) {
         // Check again shortly after the song should end, so the next song's lyrics appear quickly.
-        const remaining = player.durationMs - (positionMs() - offsetMs);
-        next = Math.max(800, Math.min(POLL_PLAYING_MS, remaining + 300));
+        const remaining = songLeft(), end = upNext.fades ? FADE_MS : 2000;
+        const steady = performance.now() - settleFrom > POLL_SETTLE_MS && remaining > end;
+        next = Math.max(800, Math.min(steady ? POLL_STEADY_MS : POLL_PLAYING_MS, remaining + 300));
+        // and just before it, so a late pause or seek is known before the next song comes up (songEnds).
+        if (steady) next = Math.min(next, Math.max(1000, remaining - end + 200));
+        quietFrom = Date.now();
         // Just after a new song, seek or resume: two quicker checks narrow the song clock (see applySample).
         if (clockFresh > 0) { clockFresh--; next = Math.min(next, 1000); }
+        if (steady) pollEvery = next;
       } else {
-        next = POLL_PAUSED_MS;
+        next = quiet ? POLL_QUIET_MS : POLL_PAUSED_MS;
       }
       if (quickPolls > 0) { quickPolls--; next = Math.min(next, 500); }
     }
@@ -3184,6 +3231,7 @@ async function poll() {
     else { failures++; next = Math.min(15000, 5000 * 2 ** Math.min(failures - 1, 4)); noteError('Spotify', err); }
   }
   if (!player.trackId && quickPolls > 0) { quickPolls--; next = Math.min(next, 500); }
+  if (!player.playing && next === POLL_QUIET_MS) pollEvery = next;
   render();   // apply a new clock, track or message now rather than on the next tick
   schedulePoll(next);
 }
@@ -3242,7 +3290,7 @@ $('btnFs').addEventListener('click', (e) => { e.stopPropagation(); toggleFullscr
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearTimeout(pollTimer); }
   // Back on screen: the song may have been moved or paused meanwhile, so the next answer starts the clock afresh.
-  else { keepAwake(); clock.samples = []; render(); if ($('setup').hidden && store.json(KEY.tokens)) poll(); }
+  else { keepAwake(); clock.samples = []; quietFrom = Date.now(); render(); if ($('setup').hidden && store.json(KEY.tokens)) poll(); }
 });
 // Back online (the tablet's Wi-Fi dropped): ask Spotify straight away instead of waiting out the back-off
 // (up to a minute), and give lyrics that failed to load while offline a fresh set of tries.
