@@ -164,7 +164,7 @@ function limitSetup(body) {   // from playback.js, which makes the panel
   document.head.append(css);
   const sec = document.createElement('section');
   sec.className = 'set-sec'; sec.setAttribute('aria-labelledby', 'limitTitle');
-  sec.innerHTML = infoMark('h3', 'Spotify limit', 'limitTip', 'Spotify answers a set number of requests and doesn’t publish the number. Once it’s used up, Spotify stops answering until the time shown here. Every app on the same Spotify developer account shares the limit.', 'limitTitle') +
+  sec.innerHTML = infoMark('h3', 'Spotify limit', 'limitTip', 'Spotify answers a set number of requests and doesn’t publish the number. Once it’s used up, Spotify stops answering until the time shown here. Every app on the same Spotify developer account shares the limit. To make it last, Lyrical checks the song every 2 seconds for its first 20 seconds, then every 6.', 'limitTitle') +
     '<ul id="limitList" class="limit-list"></ul><p class="hint" id="limitNote" role="status"></p>' +
     '<button id="btnLimit" class="set-plain" type="button" hidden>Check now</button>';
   infoSet(sec);
