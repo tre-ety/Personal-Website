@@ -3,7 +3,8 @@
    injected here. Accessibility: a modal <dialog> (the page behind is inert), Tab is kept inside, Esc closes,
    the input is an ARIA combobox over a listbox, and a live region reads out how many results match.
    Writing posts are read from /writing on first open, so a newly published post appears without edits here.
-   The private /lyrical/ tool (and the old /lyrics/ address that forwards to it) is deliberately never listed. */
+   The private /lyrical/ tool (and the old /lyrics/ address that forwards to it) is deliberately never listed;
+   its public case study, /work/lyrical, is. */
 (function () {
   'use strict';
   if (window.sitePalette) return;
@@ -36,8 +37,10 @@
     ['/work/st-john-london-media', "Getting a national charity's stories into London media", 'St John Ambulance, deep case study, press, PR, pitching, coverage, published stories, articles, EC1 Echo, Maritime Radio, choking campaign'],
     ['/work#varaha', 'Coal market intelligence for an Indian infrastructure firm', 'Varaha Infra, India, energy, research, strategy'],
     ['/work/varaha-expansion', 'Judging where an infrastructure firm could expand in India', 'Varaha Infra, deep case study, Madhya Pradesh, Gujarat, build or buy, expansion, strategy'],
+    ['/work/lyrical', 'Lyrical: a private lyrics screen, built with AI', 'personal project, deep case study, product, Spotify, music, claude, timing, trade-off, backlog'],
     ['/work#this-website', 'This website, run as a product', 'personal project, product, site, privacy, analytics'],
-    ['/work/this-website', 'Running this website as a product', 'deep case study, visit counter, cookies, privacy, effects, decision, trade-off']
+    ['/work/this-website', 'Running this website as a product', 'deep case study, visit counter, cookies, privacy, effects, decision, trade-off'],
+    ['/work/built-with-ai', 'How I built this website with AI', 'deep case study, claude, mcp, skills, agents, figma, replit, microsoft 365, workflow, what went wrong']
   ];
   /* Fallback if /writing cannot be fetched; replaced by the live list when it can. */
   var POSTS = [

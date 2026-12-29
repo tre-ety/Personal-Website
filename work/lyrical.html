@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lyrical: a private lyrics screen, built with AI — Jio Miguel Ong</title>
+<meta name="description" content="A case study on a private Spotify lyrics screen built with AI: checking a timing result that looked too good, cutting requests by more than half, and why it isn't a public app.">
+<meta name="author" content="Jio Miguel Ong">
+<meta name="theme-color" content="#FBFAF7">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Lyrical: a private lyrics screen, built with AI">
+<meta property="og:description" content="A case study on a private Spotify lyrics screen built with AI: checking a timing result that looked too good, cutting requests by more than half, and why it isn't a public app.">
+<meta property="og:url" content="https://jiomiguelong.uk/work/lyrical">
+<meta property="og:image" content="https://jiomiguelong.uk/og-image.png">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="canonical" href="https://jiomiguelong.uk/work/lyrical">
+<link rel="alternate" type="application/rss+xml" title="Jio Miguel Ong: Writing" href="/feed.xml">
+<link rel="preload" href="/assets/fonts/bricolage-grotesque-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/shared.css">
+<script src="/season.js"></script>
+<script src="/transition.js"></script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "Article", "headline": "Lyrical: a private lyrics screen, built with AI", "description": "A case study on a private Spotify lyrics screen built with AI: checking a timing result that looked too good, cutting requests by more than half, and why it isn't a public app.", "datePublished": "2026-12-29", "dateModified": "2026-12-29", "inLanguage": "en-GB", "url": "https://jiomiguelong.uk/work/lyrical", "author": {"@type": "Person", "name": "Jio Miguel Ong", "url": "https://jiomiguelong.uk/"}, "image": "https://jiomiguelong.uk/og-image.png"}
+</script>
+<style>
+  .post-head { padding-block: calc(var(--nav-h) + 72px) 28px; }
+  .post-head h1 { font-size: clamp(36px, 5.5vw, 64px); max-width: 20ch; margin-bottom: 18px; }
+  .post-lede { max-width: var(--measure); font-size: var(--t-lg); line-height: 1.5; color: var(--ink-2); }
+  .post-back { display: inline-flex; align-items: center; margin-bottom: 26px; font-size: var(--t-sm); font-weight: 600; color: var(--lead-ink); }
+  .post-back:hover { text-decoration: underline; }
+  .post-body > * { max-width: var(--measure); }
+  .post-body p { font-size: var(--t-md); line-height: 1.75; color: var(--ink-2); }
+  .post-body p + p { margin-top: 18px; }
+  .post-body strong { color: var(--ink); font-weight: 600; }
+  .post-end { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line-2); display: flex; gap: 10px; flex-wrap: wrap; }
+  .post-body h2 { font-size: var(--t-xl); margin: 48px 0 14px; max-width: 30ch; scroll-margin-top: calc(var(--nav-h) + 32px); }
+  .post-body ul, .post-body ol { font-size: var(--t-md); line-height: 1.7; color: var(--ink-2); padding-left: 1.2em; margin: 14px 0 18px; }
+  .post-body ul { list-style: disc; }
+  .post-body li + li { margin-top: 8px; }
+  .outcomes {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 22px 28px;
+    margin: 0 0 40px; padding: 28px 30px; border-radius: var(--radius-card); max-width: var(--col);
+    background: var(--amber); color: #0D0B0A;
+  }
+  .outcome { display: block; font-size: var(--t-sm); line-height: 1.45; }
+  .post-body .outcome strong { display: block; margin-bottom: 6px; font-size: clamp(24px, 2.4vw, 30px); font-weight: 440; line-height: 1.1; letter-spacing: -.03em; white-space: nowrap; color: inherit; }
+  .options { width: 100%; max-width: var(--col); border-collapse: collapse; margin: 18px 0 8px; font-size: var(--t-sm); line-height: 1.55; }
+  .options th, .options td { text-align: left; vertical-align: top; padding: 12px 14px 12px 0; border-top: 1px solid var(--line); color: var(--ink-2); }
+  .options th { color: var(--ink); font-weight: 600; }
+  .post-body .options + p { margin-top: 20px; }
+  .options thead th { border-top: 0; font-size: var(--t-xs); color: var(--muted); }
+  @media (max-width: 820px) { .outcomes { padding: 22px 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; } .options th, .options td { padding-right: 8px; } }
+  /* Pictures of the app: four small ones in a grid, or one across the column */
+  .post-body .shots { max-width: var(--col); margin: 30px 0 34px; }
+  .shots-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .shots img { display: block; width: 100%; height: auto; border-radius: var(--radius-pill); }
+  .shots figcaption { margin-top: 12px; max-width: var(--measure); font-size: var(--t-sm); line-height: 1.5; color: var(--muted); }
+  .post-body blockquote { margin: 24px 0; padding-left: 1.2em; }
+  .post-body blockquote p { font-size: var(--t-lg); line-height: 1.45; color: var(--ink); }
+  @media (max-width: 560px) { .shots-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to main content</a>
+
+<nav class="nav" aria-label="Main">
+  <a href="/" class="nav-brand">Jio Miguel Ong</a>
+  <ul class="nav-menu" id="nav-menu">
+    <li><a href="/#about" class="nav-link">About</a></li>
+    <li><a href="/work" class="nav-link" aria-current="page">Work</a></li>
+    <li><a href="/writing" class="nav-link">Writing</a></li>
+    <li><a href="/experience" class="nav-link">Experience</a></li>
+    <li class="nav-group">
+      <button type="button" class="nav-link nav-more" aria-expanded="false" aria-controls="nav-creatives">Creatives<svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg></button>
+      <ul class="nav-sub" id="nav-creatives">
+        <li><a href="/photography" class="nav-link">Photography</a></li>
+        <li><a href="/bookshelf" class="nav-link">Bookshelf</a></li>
+        <li><a href="/listening" class="nav-link">Listening</a></li>
+      </ul>
+    </li>
+    <li><a href="/socials" class="nav-link nav-cta">Get in touch</a></li>
+  </ul>
+  <div class="nav-end">
+    <button class="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Menu">
+      <svg class="ico-open" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+      <svg class="ico-close" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l10 10M15 5 5 15"/></svg>
+    </button>
+  </div>
+</nav>
+
+<main id="main">
+  <header class="post-head shell">
+    <a href="/work#lyrical" class="post-back">← All case studies</a>
+    <h1 class="display">Lyrical: a private lyrics screen, built with AI</h1>
+    <p class="post-lede">Lyrical puts the words of whatever I'm playing on Spotify on a tablet, full screen and in time with the song. It's private, for me and my friends. I'm its product owner, and Claude wrote the code. These are four decisions I made on it and what each one cost.</p>
+  </header>
+
+  <div class="shell rail-layout">
+    <aside class="rail case-rail" aria-label="About this case study">
+      <dl class="case-facts">
+        <div><dt>Role</dt><dd>Product owner, personal project</dd></div>
+        <div><dt>Dates</dt><dd>Dec 2026</dd></div>
+        <div><dt>Field</dt><dd><span class="tag tag-amber">Product &amp; strategy</span></dd></div>
+        <div><dt>Reading time</dt><dd>5 min read</dd></div>
+        <div><dt>Status</dt><dd>Private, so there is no link to try it</dd></div>
+      </dl>
+      <div class="rail-title">On this page</div>
+      <nav class="rail-nav" aria-label="On this page">
+        <a href="#why" class="rail-link">A screen to sing along to</a>
+        <a href="#timing" class="rail-link">Checking the timing</a>
+        <a href="#requests" class="rail-link">Asking Spotify less</a>
+        <a href="#backlog" class="rail-link">Building the backlog</a>
+        <a href="#private" class="rail-link">Why it isn't public</a>
+        <a href="#ai" class="rail-link">What AI did</a>
+        <a href="#limits" class="rail-link">What I can't show</a>
+        <a href="#differently" class="rail-link">What I'd do differently</a>
+      </nav>
+    </aside>
+
+  <article class="post-body text-links">
+    <div class="outcomes" role="list" aria-label="At a glance">
+      <span class="outcome" role="listitem"><strong>On time</strong> the first line of the next song, which could come up to 1.3 seconds late</span>
+      <span class="outcome" role="listitem"><strong>~56%</strong> fewer requests to Spotify in an hour of music, by estimate</span>
+      <span class="outcome" role="listitem"><strong>89 styles</strong> to show the lyrics in, and 30 fonts</span>
+    </div>
+
+    <figure class="shots">
+      <div class="shots-grid">
+        <img src="/assets/work/lyrical-cover-960.webp" srcset="/assets/work/lyrical-cover-480.webp 480w, /assets/work/lyrical-cover-960.webp 960w" sizes="(max-width: 560px) 92vw, 376px" width="960" height="600" decoding="async" alt="The Cover style: a drawing of five paper lanterns beside four lines of lyrics, with the line being sung largest">
+        <img src="/assets/work/lyrical-karaoke-960.webp" srcset="/assets/work/lyrical-karaoke-480.webp 480w, /assets/work/lyrical-karaoke-960.webp 960w" sizes="(max-width: 560px) 92vw, 376px" width="960" height="600" decoding="async" alt="The Karaoke style: one line across a dark purple screen, with the first three words filled in as they are sung">
+        <img src="/assets/work/lyrical-wayfinding-960.webp" srcset="/assets/work/lyrical-wayfinding-480.webp 480w, /assets/work/lyrical-wayfinding-960.webp 960w" sizes="(max-width: 560px) 92vw, 376px" width="960" height="600" loading="lazy" decoding="async" alt="The Wayfinding style: the lyric set like road signs with arrows, and the playback controls open along the bottom">
+        <img src="/assets/work/lyrical-rebus-960.webp" srcset="/assets/work/lyrical-rebus-480.webp 480w, /assets/work/lyrical-rebus-960.webp 960w" sizes="(max-width: 560px) 92vw, 376px" width="960" height="600" loading="lazy" decoding="async" alt="The Rebus style: a speech bubble drawn between the words of the lyric, and the word being sung in a coloured box">
+      </div>
+      <figcaption>Four of the 89 styles: Cover, Karaoke, Wayfinding (with the controls showing) and Rebus. The song, the artist and the words are made up for this demo.</figcaption>
+    </figure>
+
+    <h2 id="why">A screen to sing along to</h2>
+    <p>Spotify already shows lyrics in time with the music, but I find its style bland and I wanted a different one. I keep a tablet on my desk, so the line being sung had to be large enough to read at a glance, and the screen had to be fun to look at. One of the briefs put it this way:</p>
+    <blockquote><p>As Miguel, glancing at a tablet on my desk, I want more playful ways to show lyrics, in the spirit of Chat, Flash, Solo and Outline, so that the screen is fun to look at when I am singing along.</p></blockquote>
+    <p>The first version went live at 14:30 on 10 December 2026, and by 20:37 that evening it had 30 styles. Building was fast. Getting the timing right, living within Spotify's limits and deciding what to leave out took longer.</p>
+
+    <h2 id="timing">Checking a result that looked too good</h2>
+    <p>On 11 December I asked for the tightest timing we could get. In a test on simulated Wi-Fi, the typical error fell from 172 milliseconds to between 2 and 7. I asked for an independent audit the same afternoon.</p>
+    <p>The audit reproduced the numbers and found the test was too kind. It assumed Spotify always reports the right position in the song, and Spotify's answers are sometimes out of date. With 10 to 15% of them out of date, the picture changed:</p>
+    <table class="options">
+      <thead><tr><th scope="col">Simulated, with out-of-date answers</th><th scope="col">Before the audit</th><th scope="col">After the fix</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Worst timing error</th><td>700 to 890 ms</td><td>21 to 86 ms</td></tr>
+        <tr><th scope="row">Times the lyrics jumped back, per 70 seconds</th><td>1 to 5</td><td>0</td></tr>
+      </tbody>
+    </table>
+    <p>On 26 December the timing was measured on 260 songs from my own playlists. That found something the simulations had missed. In 56 of the 241 songs with timed lyrics (23%), the singing starts straight away, and the first line could arrive up to 1.3 seconds late. It now arrives on time.</p>
+
+    <h2 id="requests">Asking Spotify less often</h2>
+    <p>Spotify limits how many requests an app can make, and I was reaching the limit within a single day of listening. Between 20 and 26 December Lyrical made 66,254 requests, and 98% of them were the same question, asked every two seconds: what's playing now?</p>
+    <p>My condition was that accuracy and performance shouldn't suffer.</p>
+    <table class="options">
+      <thead><tr><th scope="col">Option</th><th scope="col">What it had going for it</th><th scope="col">What was wrong with it</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Leave the checks as they were for skips</th><td>Nothing gets slower</td><td>Those checks were nearly all of the requests, so there was little to save</td></tr>
+        <tr><th scope="row">Slow down on busy days only</th><td>A quiet day stays exactly the same</td><td>It gets slower on the days I use it most</td></tr>
+        <tr><th scope="row">Save the same amount every day</th><td>Cuts more than half the requests, and behaves the same way every day</td><td>Some skips show later</td></tr>
+      </tbody>
+    </table>
+    <p>I chose the third. Lyrical asks every two seconds for the first 20 seconds of a song, which is when 55% of my skips happen, and every six seconds after that. By estimate that is about 810 requests an hour, down from 1,840.</p>
+    <p>The price is a delay in one case. If I skip, pause or seek on another device more than 20 seconds into a song, the tablet can take up to six seconds to notice. It used to take two. Spotify doesn't publish its limit, so a very long day of music could still reach it.</p>
+
+    <h2 id="backlog">Building the whole backlog</h2>
+    <p>On 19 December I asked for a complete list of features. It came to 48, each with an effort and a priority: 7 for now, 18 next and 23 later. Another 10 ideas were ruled out with reasons.</p>
+    <p>Then I asked for all 48. They went live in eight batches that evening and overnight, each tested before it was published. The priorities ended up setting the order and nothing else.</p>
+    <p>Styles went the same way. On 25 December I removed eight that had gone live the day before, and at least 15 new ones went live the same evening. A count of which styles I use only arrived with that backlog, when there were already 53 of them.</p>
+    <figure class="shots">
+      <img src="/assets/work/lyrical-style-panel-1520.webp" srcset="/assets/work/lyrical-style-panel-760.webp 760w, /assets/work/lyrical-style-panel-1520.webp 1520w" sizes="(max-width: 820px) 92vw, 760px" width="1520" height="950" loading="lazy" decoding="async" alt="Lyrical with the Style panel open beside the lyrics, showing previews of the six Classic styles and tabs for styles, fonts and size">
+      <figcaption>The Style panel, open at the six Classic styles. The song is the same made-up one.</figcaption>
+    </figure>
+
+    <h2 id="private">Why it isn't on the Play Store</h2>
+    <p>On 20 December I asked how Lyrical would do as a public app. The answer was that it isn't viable as it is, and any one of these is enough to stop it:</p>
+    <ul>
+      <li><strong>Users.</strong> <a href="https://developer.spotify.com/documentation/web-api/concepts/access-tiers" target="_blank" rel="noopener">Spotify's Personal access</a> covers the owner and up to five people added by hand. Going further needs a registered business and Spotify's approval.</li>
+      <li><strong>Policy.</strong> <a href="https://developer.spotify.com/policy" target="_blank" rel="noopener">Spotify's developer policy</a> doesn't allow products that combine Spotify with content from another service, and it names song lyrics.</li>
+      <li><strong>Licensing.</strong> The lyrics come from LRCLIB, a community database. A public app would need a paid licence for them.</li>
+    </ul>
+    <p>I prefer to keep Lyrical for me and my friends. Making it a commercial product would bring a lot of legal trouble with Spotify, and it would be competing with the lyrics Spotify already gives its own users.</p>
+
+    <h2 id="ai">What AI did, and what I did</h2>
+    <p>Claude wrote the code, built the tests, ran the audits and set out the options with their costs. I set the briefs, chose between the options and sent back what didn't work.</p>
+    <p>The controls are one example. On 12 December I said the first version covered the line being sung and gave every button the same weight. They became a bar along the bottom of the screen that never covers the lyrics.</p>
+    <p>Testing on a new device caught something I had missed. On 25 December, installing Lyrical on an emulated Android phone showed that connecting to Spotify failed on every new device, because the app was still asking for its old web address. It was fixed the same day.</p>
+
+    <h2 id="limits">What I can't show</h2>
+    <p>Lyrical is only for me and my friends, so I can't say whether anyone else would want it. The timing figures from 11 December come from simulations, and the saving in requests is an estimate based on my listening history. Many of the newest styles haven't been checked on the tablet itself.</p>
+
+    <h2 id="differently">What I'd do differently</h2>
+    <ul>
+      <li><strong>Read the platform's rules first.</strong> I looked at Spotify's policy ten days after the first version went live. It would have settled the question of a public app on day one.</li>
+      <li><strong>Count what gets used before adding more.</strong> Style number 31 should have waited until I knew which of the first 30 I went back to.</li>
+      <li><strong>Test with bad data from the start.</strong> The first timing test passed because it was fed perfect answers.</li>
+    </ul>
+    <p>Next case study: <a href="/work/this-website">Running this website as a product</a></p>
+
+    <div class="post-end">
+      <a href="/work" class="btn btn-ghost">All case studies</a>
+      <a href="mailto:jiomiguelong@outlook.com" class="btn btn-lead">Write to me about this</a>
+    </div>
+  </article>
+  </div>
+</main>
+
+<footer>
+  <nav class="shell foot-cols" aria-label="Footer">
+    <div class="fc-brand">
+      <a href="/" class="fc-mark"><img src="/assets/favicon.svg" alt="" width="34" height="34">Jio Miguel Ong</a>
+      <p>Product Owner in London, from Cebu. Product, strategy, organising and communications.</p>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Work</p>
+      <a href="/work">Case studies</a>
+      <a href="/writing">Writing</a>
+      <a href="/research">Research</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Background</p>
+      <a href="/experience">Experience</a>
+      <a href="/education">Education</a>
+      <a href="/timeline">Timeline</a>
+      <a href="/now">Now</a>
+      <a href="/uses">Uses</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Outside work</p>
+      <a href="/photography">Photography</a>
+      <a href="/bookshelf">Bookshelf</a>
+      <a href="/listening">Listening</a>
+      <a href="/year-in-music">Year in music</a>
+    </div>
+    <div class="fc-col">
+      <p class="fc-title">Get in touch</p>
+      <a href="mailto:jiomiguelong@outlook.com">Email</a>
+      <a href="https://www.linkedin.com/in/jiomiguelong" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="/socials">All channels</a>
+    </div>
+  </nav>
+  <div class="shell foot">
+    <span>© 2026 Jio Miguel Ong, London</span>
+    <span class="foot-links"><a href="/colophon">Colophon</a><a href="/privacy">Privacy</a><a href="#main">Back to top</a></span>
+  </div>
+</footer>
+
+<script src="/shared.js" defer></script>
+</body>
+</html>
