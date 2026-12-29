@@ -1,13 +1,13 @@
-/* Lyrical: four more Special styles (24 Dec 2026). A fifth, Star map, was taken out on 29 Dec (its code is at 7a12ec7).
+/* Lyrical: three more Special styles (24 Dec 2026). Two more, Star map and Static, were taken out on 29 Dec (their code is at
+   7a12ec7 and eafe0ee).
 
    - Source: a code editor. The line is a string being typed, the rest of it showing as grey autocomplete. Since 29 Dec the small
      pictures of its words are typed with it, and the last word that has one is selected, picture and all (closer to Rebus and
      Sleeve, as Miguel asked of every Special style).
-   - Static: big letters built from their own letters, which settle out of noise at the start of the line.
    - Mixed type: every word in another typeface, about one in three on a label.
    - Sleeve: Cover to look at, with a mix of Afterglow's and Rebus's movement.
 
-   The first three show the whole line from its first moment, so it can be read ahead, and mark each word as it is sung. Word times
+   Source and Mixed type show the whole line from its first moment, so it can be read ahead, and mark each word as it is sung. Word times
    are estimates in most lyrics, so nothing here depends on them being exact: a word marked early or late is still readable.
    With reduced motion, battery saver or untimed lyrics, each shows the finished line, still.
 
@@ -96,114 +96,6 @@
   /* A colour that changes at once at a moment of the line. Later changes only hold forwards, so they don't show early. */
   const turn = (e, from, to, at, origin, later) => timeline.add(e, [{ color: from }, { color: to }], { delay: at, duration: 1, ...(later ? { fill: 'forwards' } : {}) }, origin);
   const boxIn = (e, S) => { const r = e.getBoundingClientRect(); return { l: r.left - S.left, r: r.right - S.left, t: r.top - S.top, b: r.bottom - S.top, w: r.width }; };
-
-  /* ---------- Static ---------- */
-  const MONO = '"Space Mono", ui-monospace, Consolas, monospace';
-  const NOISE = '01/\\|<>+=*#%&?', FRAMES = 7;
-  function buildStatic(view) {
-    needFonts(['mono']);
-    const { cur, toks, most, fx } = begin(view, 'static');
-    const g = room(0.9, 0.84), wall = el('div', 'static-wall');
-    cur.append(wall);
-    const one = writeRow(wall, toks, 'static');
-    one.style.fontSize = '100px';
-    const f = lineFont(cur), ws = toks.map((t) => t.el.getBoundingClientRect().width / 100);
-    let up = 0, down = 0;
-    toks.forEach((t) => { t.shown = f.upper ? t.text.toUpperCase() : t.text; const m = ink(t.shown, f.family, f.weight); t.up = m.up; t.down = m.down; up = Math.max(up, m.up); down = Math.max(down, m.down); });
-    const base = ink('H', f.family, f.weight).base, lead = up + Math.max(down, 0.04) + 0.16;
-    let pick = null;
-    for (let k = 1; k <= Math.min(toks.length, 14); k++) {
-      const cuts = evenRows(ws, k, 0.3), z = Math.min(g.bw / Math.max(...cuts.map((c) => rowWidth(ws, c, 0.3))), g.bh / (k * lead - 0.16), g.H * 0.55 * currentScale * most);
-      if (!pick || z > pick.z) pick = { cuts, z };
-    }
-    const rows = breakRow(wall, one, toks, pick.cuts, 'static');
-    let z = pick.z;
-    rows.forEach((r) => { r.style.fontSize = z + 'px'; });
-    const wide = Math.max(...rows.map((r) => r.scrollWidth));
-    if (wide > g.bw + 0.5) { z *= g.bw / wide; rows.forEach((r) => { r.style.fontSize = z + 'px'; }); }
-    // A capital is a whole number of cells high, and so is the step from row to row, so no row of cells is half on a letter.
-    const capital = ink('H', f.family, f.weight).up;
-    let ch, step, tall;
-    for (let n = 0; n < 12; n++) {   // rounding up to whole cells can make the block taller than the room it has
-      const cap = capital * z;
-      ch = cap / Math.max(3, Math.round(cap / clampN(z * 0.103, 7.4, 18))); step = Math.ceil((lead * z) / ch - 0.35) * ch;
-      tall = step * (rows.length - 1) + (lead - 0.16) * z;
-      if (tall <= g.bottom - g.top) break;
-      z *= 0.98;
-    }
-    rows.forEach((r) => { r.style.fontSize = z + 'px'; });
-    // All but the shortest lines: letters this small lose their shape as bright cells on a dim letter, so the letter is whole.
-    if (capital * z < 180) { cur.style.setProperty('--st-solid', '100%'); cur.style.setProperty('--st-cell', '62%'); }
-    const first = g.mid - tall / 2 + up * z, y0 = first - Math.ceil(first / ch) * ch;   // y0: where the grid starts
-    rows.forEach((r, i) => { r.y = first + i * step; r.style.top = r.y - base * z + 'px'; });   // r.y: its baseline
-    if (cur.classList.contains('idle')) return;
-
-    /* The letters as cells: each word is drawn once out of sight, and every cell of the grid it covers takes the next letter
-       of its own spelling (or a lighter mark at the edges). */
-    const px = ch / 1.02, cw = px * cellWidth(), q = 4, S = stage.getBoundingClientRect();
-    const cols = Math.ceil(S.width / cw), all = [];
-    const layer = el('div', 'static-cells');
-    layer.setAttribute('aria-hidden', 'true');
-    layer.style.fontSize = px + 'px'; layer.style.lineHeight = ch + 'px';
-    cur.append(layer);
-    pick.cuts.forEach((c, ri) => toks.slice(...c).forEach((t) => {
-      const b = boxIn(t.el, S), k0 = Math.max(0, Math.floor((b.l - z * 0.1) / cw)), k1 = Math.min(cols, Math.ceil((b.r + z * 0.1) / cw));
-      const yb = (rows[ri].y - y0) / ch, r0 = Math.max(0, Math.floor(yb - (t.up * z) / ch + 0.3)), r1 = Math.ceil(yb + (t.down * z) / ch - 0.3);
-      const nc = Math.max(1, k1 - k0), nr = Math.max(1, r1 - r0);
-      cellPen.canvas.width = nc * q; cellPen.canvas.height = nr * q;
-      cellPen.setTransform(1, 0, 0, 1, 0, 0);
-      cellPen.font = `${f.weight} 100px ${f.family}`;
-      cellPen.direction = RTL.test(t.text) ? 'rtl' : 'ltr'; cellPen.textAlign = 'left';
-      const drawn = cellPen.measureText(t.shown).width || 1;
-      cellPen.setTransform((q / cw) * (b.w / drawn), 0, 0, (q / ch) * (z / 100), (b.l / cw - k0) * q, (yb - r0) * q);
-      cellPen.fillText(t.shown, 0, 0);
-      const data = cellPen.getImageData(0, 0, nc * q, nr * q).data, own = /^[\u0021-\u017F]+$/.test(t.shown) ? [...t.shown] : [...'#%&@8'];
-      const out = [], i = toks.indexOf(t);
-      for (let r = 0; r < nr; r++) {
-        let s = '', n = r * 3;
-        for (let k = 0; k < nc; k++) {
-          let a = 0;
-          for (let v = 0; v < q; v++) for (let u = 0; u < q; u++) a += data[((r * q + v) * nc * q + k * q + u) * 4 + 3];
-          a /= 255 * q * q;
-          const c1 = a > 0.5 ? own[n++ % own.length] : a > 0.3 ? ':' : a > 0.14 ? '.' : ' ';
-          s += c1;
-          if (c1 !== ' ' && fx) all.push({ k: k + k0, r: r + r0, c: c1, at: (i / toks.length) * 0.5 + (((k * 73 + r * 151 + i * 37) % 97) / 97) * 0.5 });
-        }
-        out.push(s.trimEnd());
-      }
-      t.cells = el('pre', '', out.join('\n'));
-      t.cells.style.left = k0 * cw + 'px'; t.cells.style.top = y0 + r0 * ch + 'px';
-      layer.append(t.cells);
-    }));
-    if (!fx) return;
-
-    // The noise: a few finished pictures shown one after another, each with more of the letters in place. First word first.
-    const T = Math.min(560, fx.dur * 0.3), box = el('div', 'static-noise'), nr = Math.ceil((S.height - y0) / ch);
-    box.setAttribute('aria-hidden', 'true');
-    box.style.fontSize = px + 'px'; box.style.lineHeight = ch + 'px'; box.style.top = y0 + 'px';
-    for (let n = 0; n < FRAMES; n++) {
-      const p = (n + 0.35) / FRAMES, set = Array.from({ length: nr }, () => []), loose = Array.from({ length: nr }, () => []);
-      for (const e of all) {
-        if (e.r >= nr) continue;
-        if (e.at <= p) set[e.r][e.k] = e.c;
-        else { const k = e.k + ((e.k * 7 + e.r * 13 + n * 5) % 9) - 4; if (k >= 0 && k < cols) loose[e.r][k] = NOISE[(e.k * 3 + e.r * 5 + n) % NOISE.length]; }
-      }
-      const write = (m) => m.map((r) => Array.from(r, (c) => c || ' ').join('')).join('\n'), frame = el('div');
-      frame.append(el('pre', 'loose', write(loose)), el('pre', '', write(set)));
-      box.append(frame);
-      timeline.add(frame, [{ visibility: 'visible' }, { visibility: 'visible' }], { delay: (n / FRAMES) * T, duration: T / FRAMES, fill: 'none' }, fx.start);
-    }
-    stage.append(box);
-    for (const e of [wall, layer]) timeline.add(e, [{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: T, fill: 'backwards' }, fx.start);
-    toks.forEach((t, i) => {
-      for (const e of [t.el, t.cells]) {
-        turn(e, 'var(--unlit)', 'var(--cur)', t.at, fx.start);
-        if (i + 1 < toks.length) turn(e, 'var(--cur)', 'var(--fg)', toks[i + 1].at, fx.start, true);
-      }
-    });
-  }
-  const cellPen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  const cellWidth = () => { pen.font = `700 100px ${MONO}`; return pen.measureText('M').width / 100; };   // a cell's width, in em
 
   /* ---------- Mixed type ---------- */
   /* The faces take turns, starting from a place set by the line's own words, so a chorus looks the same each time it comes
@@ -450,6 +342,7 @@
   Object.assign(window.spKit, { FACES, LABELS, LATIN, fileName });   // for share.js
   /* Source's lyric card: the quote, the picture and its word as they are typed, the last picture's word selected, and the number
      of each line in the margin (share.js draws the editor's bar behind it). */
+  const MONO = '"Space Mono", ui-monospace, Consolas, monospace';
   const quoted = (w) => (w.startsWith('"') ? ['"', w.slice(1)] : ['', w]);
   window.spKit.cards = { ...window.spKit.cards, source: {
     kind: 'code', scene: 'card', align: 'left', quote: true, lead: 1.4, maxEm: 0.085, prep: (lines) => window.spKit.fifth.cardPlan(lines),
@@ -475,7 +368,7 @@
     },
   } };
   Object.assign(window.spKit, { EASE, RTL, begin, chop, room, evenRows, rowWidth, ink, lineFont, writeRow, breakRow, turn, boxIn, needFonts });   // for special3.js and special4.js
-  Object.assign(LAYOUTS, { static: buildStatic, mixedtype: buildMixed, sleeve: buildSleeve });
+  Object.assign(LAYOUTS, { mixedtype: buildMixed, sleeve: buildSleeve });
   window.spKit.source = buildSource;   // special4.js switches it on: it needs special5.js's helpers, and a line may be drawn before that file arrives
   invalidate();   // in case a line was drawn before this file arrived
 })();

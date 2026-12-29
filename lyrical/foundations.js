@@ -349,6 +349,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 27, date: '29 December 2026, late', items: [
+    { title: 'Static is gone', text: 'A screen that was using it now opens in Ink. Song rules and presets that used it are ignored, and a style of your own made from it keeps its colours and font.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 26, date: '29 December 2026, late', items: [
     { title: 'Source types pictures too', text: 'The code editor now types a small picture in front of a word that has one, and selects the two together. The rest of the editor is as it was.', go: 'style', sec: 'grp-style-special' },
   ] },
@@ -406,7 +409,7 @@ const NEWS = [   // newest first; a new release takes the next v and opens the s
     { title: 'The time, in every style', text: 'Every style now shows the time, drawn the way that style draws its lyrics: split-flap digits on Flipboard, a date stamp on Stamp, the status bar in Source, the line on the receipt.', go: 'style', sec: '' },
   ] },
   { v: 8, date: '24 December 2026, afternoon', items: [
-    { title: 'Three more Special styles', text: 'Source types the lyrics in a code editor. Static builds the letters out of noise. Mixed type gives every word its own font.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Two more Special styles', text: 'Source types the lyrics in a code editor. Mixed type gives every word its own font.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 7, date: '24 December 2026', items: [
     { title: 'Special styles', text: 'Style has a new group, Special, with three moving styles. Afterglow blurs the words in two or three at a time, Late texts turns the song into a text conversation with map cards, and Rebus sets a picture beside the words that have one.', go: 'style', sec: 'grp-style-special' },

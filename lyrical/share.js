@@ -67,7 +67,6 @@
     chrome: { metal: true },
     mixtape: { kind: 'paper', align: 'left', maxEm: 0.09 },
     latetexts: { kind: 'bubbles', align: 'left', maxEm: 0.07, ink: '--on-cur' },
-    static: { kind: 'letters', maxEm: 0.2 },
     mixedtype: { kind: 'mixed', lead: 1.24, maxEm: 0.15 },
     // special4.js. room: space kept clear round the lines for what they are drawn on, in em [each side, above, below].
     lockscreen: { scene: 'lock', align: 'left', lead: 1.2, maxEm: 0.09, room: [0.6, 1.5, 0.95] },
@@ -578,7 +577,6 @@
             ry += B.rowH;
             return;
           }
-          if (L.kind === 'letters') { drawLetters(x, st, r.words, rowLeft, bl, p, asc, desc, cur); ry += B.rowH; return; }
           if (L.kind === 'marker') {
             x.fillStyle = st.v('--mark', '#FFE45C');
             const top = bl - asc * 0.98, hgt = (asc + desc) * 0.86;
@@ -659,27 +657,6 @@
     const m = st.faces.get(word) || MIXED_PLAIN, k = setFace(x, st, m, px), w = widthOf(x, m.face.upper ? word.toLocaleUpperCase() : word) + (m.label ? 0.24 * k : 0);
     setFont(x, st.font, px);
     return w;
-  }
-  /* Static: a row of letters with smaller letters on them, each word written with its own. */
-  function drawLetters(x, st, words, l, bl, p, asc, desc, cur) {
-    const str = words.join(' '), pad = Math.ceil(0.1 * p), c = document.createElement('canvas'), t = c.getContext('2d');
-    c.width = Math.ceil(widthOf(x, str)) + pad * 2; c.height = Math.ceil(asc + desc);
-    const mix = (part) => `color-mix(in oklab, ${cur} ${part}, ${st.v('--bg', '#000000')})`;
-    const small = p < 130;   // small letters: whole in the lyrics colour with their cells a shade back, as album colours have them
-    const solid = small ? '100%' : st.v('--st-solid', '42%'), cell = small ? '62%' : st.v('--st-cell', '100%');
-    const q = Math.max(12, p * 0.115);
-    t.font = `700 ${q}px "Space Mono", ui-monospace, monospace`; t.textBaseline = 'top'; t.fillStyle = mix(cell);
-    const cw = widthOf(t, 'M'), space = widthOf(x, ' ');
-    let wx = pad;
-    words.forEach((w) => {
-      const own = /^[\u0021-\u017F]+$/.test(w) ? [...w] : [...'#%&@8'], ww = widthOf(x, w);
-      for (let r = 0; r * q < c.height; r++) for (let k = 0, n = Math.ceil(ww / cw); k < n; k++) t.fillText(own[(r * 3 + k) % own.length], wx + k * cw, r * q);
-      wx += ww + space;
-    });
-    t.globalCompositeOperation = 'destination-in';
-    setFont(t, st.font, p); t.fillText(str, pad, asc);
-    x.fillStyle = mix(solid); x.fillText(str, l, bl);
-    x.drawImage(c, l - pad, bl - asc);
   }
 
   /* Stack: each lyric line in rows of a word or two, every row as wide as the card allows; rows alternate colours. */
@@ -968,12 +945,12 @@
   async function fontsReady(sp) {
     const st = readStyle();
     const wait = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
-    // Mixed type and Static use other fonts too (asked for by special2.js when it first draws the style).
-    const links = [...document.querySelectorAll('link[id^="font-"]')].filter((l) => !l.sheet && (l.id === 'font-' + shownFont() || ['mixed', 'code', 'letters'].includes(st.look.kind)));
+    // Mixed type and Source use other fonts too (asked for by special2.js when it first draws the style).
+    const links = [...document.querySelectorAll('link[id^="font-"]')].filter((l) => !l.sheet && (l.id === 'font-' + shownFont() || ['mixed', 'code'].includes(st.look.kind)));
     await Promise.all(links.map((l) => wait(new Promise((r) => { l.addEventListener('load', r, { once: true }); l.addEventListener('error', r, { once: true }); }))));
     const sample = (sp.lines.join(' ') || 'Aa') + (L_PREFIX[shownStyle()] || '');
     const extra = ['lock', 'cursor'].includes(st.look.scene) ? ['600 40px "Inter"'] : st.look.kind === 'mixed' ? window.spKit.FACES.filter((f) => f.css).map((f) => `${f.italic ? 'italic ' : ''}${f.w} 64px ${f.css}`)
-      : ['code', 'letters'].includes(st.look.kind) ? ['400 40px "Space Mono"', '700 40px "Space Mono"'] : [];
+      : st.look.kind === 'code' ? ['400 40px "Space Mono"', '700 40px "Space Mono"'] : [];
     await Promise.all([
       ...extra.map((f) => wait(document.fonts.load(f, sample + sample.toLocaleUpperCase()))),
       wait(document.fonts.load(`${st.font.weight} 64px ${st.font.family}`, st.upper ? sample.toLocaleUpperCase() : sample)),

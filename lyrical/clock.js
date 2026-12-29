@@ -35,7 +35,6 @@
   const CHANGE = {
     flipboard: [[{ transform: 'rotateX(-90deg)' }, { transform: 'rotateX(14deg)', offset: 0.72 }, { transform: 'none' }], { duration: 300 }],
     bounce: [[{ opacity: 0, transform: 'translateY(-1em)' }, { opacity: 1, transform: 'translateY(0.08em)', offset: 0.7 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }],
-    static: [[{ opacity: 0.35, transform: 'translate(0.16em, 0)' }, { opacity: 0.7, transform: 'translate(-0.1em, 0.05em)', offset: 0.34 }, { opacity: 0.5, transform: 'translate(0.05em, -0.04em)', offset: 0.67 }, { transform: 'none' }], { duration: 300, easing: 'step-end' }],
     punch: POP, sticker: POP, comic: POP, stickynotes: POP,
   };
   for (const k of ['led', 'teletext', 'terminal', 'typewriter', 'arcade', 'rewind', 'receipt', 'stamp', 'karaoke', 'echo', 'overprint', 'chrome', 'horizon']) CHANGE[k] = null;
@@ -233,10 +232,6 @@
   }
   /* ---------- Special ---------- */
   html:is([data-style="afterglow"], [data-style="rebus"]) #now { color: var(--clock); font-weight: 700; }
-  html[data-style="static"] #now {   /* letters made of cells, the minute in the lyrics colour */
-    color: var(--fg); font-size: calc(var(--px) * var(--font-fit) * 1.08); & .m { color: var(--cur); }
-    & .d { --cut: color-mix(in oklab, currentColor 48%, var(--bg)); -webkit-text-fill-color: transparent; background: repeating-linear-gradient(90deg, var(--cut) 0 1px, transparent 1px 4px), repeating-linear-gradient(0deg, var(--cut) 0 1px, transparent 1px 4px), currentColor; -webkit-background-clip: text; background-clip: text; }
-  }
   html[data-style="mixedtype"] #now {   /* every digit in another face, one on a label */
     color: var(--cur); & .t { display: flex; align-items: center; gap: 0.06em; } & b { display: flex; align-items: center; gap: 0.08em; } & .c { color: var(--fg); }
     & .h .d:first-child { color: var(--fg); }

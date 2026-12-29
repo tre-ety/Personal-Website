@@ -2940,7 +2940,7 @@ function clamped(el) {
    letters one cell at a time or types them out over time is left as it is. Settings > Backing vocals > Same size turns
    it off (some songs put sung words in brackets). Copies of a word (Karaoke's base and fill) keep separate track of
    brackets, so both copies shrink together. */
-const BV_SKIP = new Set(['typewriter', 'terminal', 'led', 'teletext', 'flipboard', 'source', 'static', 'mixedtype']);   // Mixed type sizes them itself
+const BV_SKIP = new Set(['typewriter', 'terminal', 'led', 'teletext', 'flipboard', 'source', 'mixedtype']);   // Mixed type sizes them itself
 let backingSmall = store.get('lyricsScreen.backing') !== 'same';
 function markBacking(layout) {
   if (!backingSmall || BV_SKIP.has(layout)) return;
@@ -3520,8 +3520,6 @@ const STYLES = {
               sample: ['', 'under a silver sky', ''] },
   source:   { name: 'Source', group: 'Special', font: 'mono', layout: 'source', tile: 'source',
               sample: ['city lights', 'Sing it back', 'silver sky'] },
-  static:   { name: 'Static', group: 'Special', font: 'archivoblack', layout: 'static', tile: 'static',
-              sample: ['', 'Sing', ''] },
   mixedtype: { name: 'Mixed type', group: 'Special', font: 'archivoblack', layout: 'mixedtype', tile: 'mixedtype' },
   sleeve:   { name: 'Sleeve', group: 'Special', font: 'inter', layout: 'sleeve', tile: 'sleeve' },
   lockscreen: { name: 'Lock screen', group: 'Special', font: 'inter', layout: 'lockscreen', tile: 'lockscreen',
@@ -3573,10 +3571,10 @@ const STYLES = {
               sample: ['', 'under the sky', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
-// Special styles taken out on Miguel's say (nine on 25 Dec 2026, four on 29 Dec). Only their names are kept, for past stats (wrapped.js) and for
+// Special styles taken out on Miguel's say (nine on 25 Dec 2026, five on 29 Dec). Only their names are kept, for past stats (wrapped.js) and for
 // what a device had saved in them (tidyLook, myStyles). Never use these ids again.
 const GONE_STYLES = { slab: 'Slab', carousel: 'Carousel', concertina: 'Concertina', extrude: 'Extrude', slice: 'Slice', stripes: 'Stripes', gravity: 'Gravity', confetti: 'Confetti',
-  coldwindow: 'Cold window', corner: 'Corner', wordsearch: 'Word search', blueprint: 'Blueprint', starmap: 'Star map' };
+  coldwindow: 'Cold window', corner: 'Corner', wordsearch: 'Word search', blueprint: 'Blueprint', starmap: 'Star map', static: 'Static' };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
 // `group` sets where the font appears in the chooser; the CSS for each key is under [data-font].
@@ -3866,7 +3864,6 @@ function coverVars(style, p) {
     // Source: the panes and the highlighted row a step away from the letters, so nothing loses contrast on them
     case 'source': { const away = (k) => `color-mix(in oklab, ${p.bg} ${k}%, ${p.dark ? '#000000' : '#FFFFFF'})`;
       return { ...base, ...text, '--surface': 'none', '--fn': p.acc2, '--row': away(74), '--pane': away(56), '--edge-line': `color-mix(in oklab, ${p.bg} 82%, ${p.fg})` }; }
-    case 'static': return { ...base, ...text, '--st-solid': '100%', '--st-cell': '74%' };   // whole letters in the lyrics colour, their cells a shade back
     case 'mixedtype': return { ...base, ...text, '--mt-a': p.fg, '--mt-a-ink': p.bg, '--mt-b': p.cur, '--mt-b-ink': p.bg };
     // The fourth set (special4.js)
     case 'lockscreen': return { ...base, ...near, '--cur': p.fg, '--unlit': p.dim, '--acc': p.cur, '--on-acc': p.bg, '--ls-a': p.glow, '--ls-b': 'transparent', '--ls-c': p.bg };
@@ -3979,7 +3976,6 @@ function albumVars(style, cc, from = root) {
     }
     case 'sleeve': return { ...text, '--ico': deeper() };
     case 'source': return { ...text, '--fn': p.alt };
-    case 'static': return { ...text, '--cur': hex(fitTo(cc.main, 6, behind, true)), '--st-solid': '100%', '--st-cell': '66%' };   // as in coverVars
     case 'mixedtype': { const b = solidBlock(cc.main, bg); return { ...text, '--mt-b': b.bg, '--mt-b-ink': b.ink }; }
     /* The fourth set (special4.js): the words stay near white and one thing in each carries the cover, as in the styles they
        take after: the app's icon, the wave, the arrow, the capsules, the brackets, the signs. */
