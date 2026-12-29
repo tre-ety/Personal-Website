@@ -3,12 +3,16 @@
 
    - Lock screen (Late texts): every line is a notification under a large clock; the last ones wait in a pile behind it.
    - Voice note (Late texts): the line as a voice message, its wave drawn from its letters and played as it is sung.
-   - Suggested (Source): a search box. The line is typed over its own grey completion; the next lines are the suggestions.
-   - Cursors (Rebus): the artist's cursor goes from word to word and selects each one, as in a shared drawing.
+   - Suggested (Source): a search box. The line is typed over its own grey completion; the next lines are the suggestions, each
+     with its picture. The box's own picture changes as the words that have one are typed.
+   - Cursors (Rebus): the artist's cursor brings each picture to its place in the sentence and selects it with its word.
    - Capsules (Rebus): the sentence opens up and a coloured capsule with a picture grows between the words.
-   - Autofocus (Afterglow): the line in two to four phrases at different distances; a camera focuses on each in turn.
-   - Gallery (Sleeve): the song's cover hung on a wall, the lyrics lettered beside it, with a label.
-   - Shop signs (Mixed type): every word another shop's sign at night, switched on as it is sung.
+   - Autofocus (Afterglow): the line in one to four phrases, a row each; a camera focuses on each in turn.
+   - Gallery (Sleeve): the song's cover hung on a wall, the lyrics beside it with small framed pictures among them.
+   - Shop signs (Mixed type): one lit sign a line, a picture and its word, switched on as it is sung.
+
+   Suggested, Cursors, Autofocus, Gallery and Shop signs were reworked on 29 Dec, after Miguel asked for every Special style to be
+   "similar to that of rebus, sleeve": medium letters of one font with small pictures among them. Their first form is at c59e2be.
 
    The ninth, Cold window, was taken out the same evening on Miguel's say. Its code is in the history, at 9d1c2fb.
 
@@ -18,15 +22,14 @@
    As in the other files: everything runs on the song clock, one animation per element and property where possible, nothing
    moves once the line is over, and with reduced motion, battery saver or untimed lyrics the finished line is shown, still.
 
-   Uses window.spKit (special.js, special2.js, special3.js) and lyrical.js's page globals. Names are in STYLES and colours for
+   Uses window.spKit (special.js, special2.js, special3.js, and special5.js, which is loaded before this file) and lyrical.js's page globals. Names are in STYLES and colours for
    covers in coverVars/albumVars (lyrical.js); looks, clocks and tiles in special4.css. */
 (() => {
   'use strict';
-  const { el, svgEl, track, clampN, moving, EASE, LATIN, JOINED, begin, room, evenRows, rowWidth, lineFont, turn, boxIn, needFonts, split, pictureFor, icon, pack, hash } = window.spKit;
+  const { el, svgEl, track, clampN, EASE, LATIN, JOINED, begin, room, turn, boxIn, split, pictureFor, icon, hash } = window.spKit;
+  const { pictures, longest, seedOf, sentence, cardPlan, cardWords, eachWord, follows, keep, clamped, hide } = window.spKit.fifth;
   const px = (v) => v.toFixed(1) + 'px';
-  const text = (lines, i) => (i >= 0 && i < lines.length ? lines[i].text : '');
-  const hide = (e) => { e.setAttribute('aria-hidden', 'true'); return e; };
-  const clamped = (t, ms) => Math.max(1, Math.min(ms, t.next - t.at));   // how long a word's own movement may take
+  const alone = (toks) => { const t = longest(toks); return t.back ? null : t; };   // the word that stands in for a picture in a line without one; nothing in a line of backing vocals only
   const drawing = (box, ...paths) => { const s = svgEl('svg', { viewBox: box, focusable: 'false' }); for (const p of paths) s.append(svgEl('path', typeof p === 'string' ? { d: p } : p)); return hide(s); };
 
   /* The words written into `host` as running text, each in a span of its own. */
@@ -47,10 +50,6 @@
       track(t.el, [{ at: t.at, transform: 'scale(1)', easing: EASE }, { at: up, transform: `scale(${k.toFixed(3)})` }, { at: end, transform: `scale(${k.toFixed(3)})`, easing: EASE }, { at: Math.max(end + 1, Math.min(fx.dur, end + 220)), transform: 'scale(1)' }], fx.start);
     });
   }
-  const longest = (toks) => toks.reduce((m, t) => (t.n > m.n ? t : m), toks[0]);
-  const last = new Map();   // per style: what the last drawing left on screen, for the change of line
-  const follows = (key, view) => { const w = last.get(key); return w && w.track === player.trackId && w.idx === view.idx - 1 && w.size === screenW() + 'x' + screenH() ? w : null; };
-  const keep = (key, view, more) => last.set(key, { track: player.trackId, idx: view.idx, size: screenW() + 'x' + screenH(), ...more });
 
   /* ---------- Lock screen ---------- */
   const artistName = () => player.item?.artists?.[0]?.name || player.item?.name || 'Lyrical';
@@ -199,10 +198,11 @@
   const AGAIN = { d: 'M4.200 9.500a8.200 8.200 0 1 1-.4 4.200M3.600 4.800v4.900h4.900M12 7.800v4.600l3.100 1.900', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
   const CROSS = { d: 'M6.500 6.500l11 11M17.500 6.500l-11 11', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round' };
   const ENTER = { d: 'M19 6v5.500a2 2 0 0 1-2 2H5.500M9.500 9.300L5.300 13.500l4.200 4.200', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+  const pictureOf = (line) => { const t = cardWords(line); pictures(t, line); return t.find((q) => q.pic)?.pic || null; };   // a whole line's picture: its first word that has one
   function buildSuggested(view) {
     const { cur, toks, text: line, rtl, fx } = begin(view, 'suggested'), { lines, idx } = view, W = screenW(), H = screenH(), tall = isPortrait();
     cur.remove();
-    const cap = Math.min(H * 0.092, W * (tall ? 0.082 : 0.06)) * currentScale * fontFit(), box = el('div', 'su'), field = el('div', 'su-field'), list = el('div', 'su-list');
+    const cap = Math.min(H * 0.086, W * (tall ? 0.078 : 0.056)) * currentScale * fontFit(), box = el('div', 'su'), field = el('div', 'su-field'), list = el('div', 'su-list');
     const top = Math.max(84, H * (tall ? 0.16 : 0.13));
     box.style.top = px(top); box.style.width = px(Math.min(W * (tall ? 0.92 : 0.8), H * 1.55));
     // The line, a letter at a time: grey until it is typed. Letters are for the eye; the line whole is beside them.
@@ -215,21 +215,28 @@
     });
     cur.append(vis, el('span', 'sr', line || '♪'));
     const side = (d, cls) => { const s = hide(el('span', cls)); s.append(drawing('0 0 24 24', d)); return s; };
-    field.append(side(GLASS, 'su-ico'), cur, side(CROSS, 'su-ico su-x'));
+    // The square at the start of the box: a magnifying glass until a word with a picture is typed, then that picture.
+    const tile = hide(el('span', 'su-t')), glass = side(GLASS, 'su-ico');
+    pictures(toks, line);
+    const shown = toks.filter((t) => t.pic);
+    tile.append(glass);
+    shown.forEach((t) => { t.obj = icon(t.pic.id, 'su-p'); tile.append(t.obj); });
+    field.append(tile, cur, side(CROSS, 'su-ico su-x'));
     box.append(field, list);
     stage.append(box);
     markBacking('suggested');
     field.style.fontSize = px(cap);
     fillFit(cur, cur.clientWidth, H * 0.42, cap, 15);
-    // The suggestions: the lines to come. One that was sung before carries a clock with an arrow, like a search made before.
-    const s = clampN(cap * 0.5, 16, 40), rowH = s * 2.05, room4 = H - Math.max(28, H * 0.04) - (list.getBoundingClientRect().top - stage.getBoundingClientRect().top) - s * 0.8, rows = [];
+    // The suggestions: the lines to come, each with its own picture. One without has a clock if it was sung before, like a search made before.
+    const s = clampN(cap * 0.52, 16, 40), rowH = s * 2.2, room4 = H - Math.max(28, H * 0.04) - (list.getBoundingClientRect().top - stage.getBoundingClientRect().top) - s * 0.8, rows = [];
     list.style.fontSize = px(s);
-    for (let i = idx + 1; i < lines.length && rows.length < 6 && (rows.length + 1) * rowH <= room4; i++) {
+    for (let i = idx + 1; i < lines.length && rows.length < 5 && (rows.length + 1) * rowH <= room4; i++) {
       if (!lines[i].text) continue;
-      const r = el('div', 'su-r'), said = lines.slice(0, Math.max(0, idx + 1)).some((l) => l.text === lines[i].text), l = lineEl(lines[i].text, 'context' + (rows.length ? ' far' : ''));
+      const r = el('div', 'su-r'), said = lines.slice(0, Math.max(0, idx + 1)).some((l) => l.text === lines[i].text), l = lineEl(lines[i].text, 'context' + (rows.length ? ' far' : '')), pic = pictureOf(lines[i].text), t = hide(el('span', 'su-t'));
       r.style.height = px(rowH);
       l.dir = 'auto';
-      r.append(side(said ? AGAIN : GLASS, 'su-ico'), l);
+      t.append(pic ? icon(pic.id, 'su-p') : side(said ? AGAIN : GLASS, 'su-ico'));
+      r.append(t, l);
       list.append(r);
       rows.push(r);
     }
@@ -237,7 +244,20 @@
     const was = fx && follows('suggested', view);
     keep('suggested', view, {});
     if (!line) return;
-    if (!fx) { for (const l of vis.querySelectorAll('.su-l')) l.style.color = 'var(--cur)'; return; }
+    if (!fx) {   // still: the line typed, and its last picture
+      for (const l of vis.querySelectorAll('.su-l')) l.style.color = 'var(--cur)';
+      if (shown.length) glass.style.opacity = 0;
+      shown.slice(0, -1).forEach((t) => { t.obj.style.opacity = 0; });
+      return;
+    }
+    // One picture gives way to the next as its word is typed.
+    [{ obj: glass, at: 0 }, ...shown].forEach((t, i, all) => {
+      const next = all[i + 1], f = [], T = i ? clamped(t, 300) : 1;
+      if (i) f.push({ at: t.at, opacity: 0, transform: 'scale(0.3)', easing: 'cubic-bezier(0.2, 1.4, 0.4, 1)' });
+      f.push({ at: t.at + (i ? T : 0), opacity: 1, transform: 'none' });
+      if (next) f.push({ at: Math.max(t.at + T, next.at), opacity: 1, transform: 'none', easing: EASE }, { at: Math.max(t.at + T, next.at) + 110, opacity: 0, transform: 'scale(0.5)' });
+      if (f.length > 1) track(t.obj, f, fx.start);
+    });
     const C = cur.getBoundingClientRect(), edge = (l, at) => { const r = l.getBoundingClientRect(); return { at, transform: `translate(${px((rtl ? r.left : r.right) - C.left)}, ${px(r.top - C.top + r.height / 2)})`, easing: 'step-end' }; };
     const first = toks[0].units[0].getBoundingClientRect(), steps = [{ at: 0, transform: `translate(${px((rtl ? first.right : first.left) - C.left - 2)}, ${px(first.top - C.top + first.height / 2)})`, easing: 'step-end' }];
     caret.append(el('i'));
@@ -264,65 +284,67 @@
 
   /* ---------- Cursors ---------- */
   const ARROW = 'M2 1.600L2 17.800L6.400 13.900L9.300 20.400L12.200 19.100L9.400 12.800L15.200 12.500Z';
-  function pointer(name, cls) {   // an arrow with its owner's name on a tag: one to its right and one to its left, for words near the right-hand edge
-    const c = hide(el('div', 'cu-c ' + cls));
+  function pointer(name) {   // an arrow with its owner's name on a tag: one to its right and one to its left, for words near the right-hand edge
+    const c = hide(el('div', 'cu-c'));
     c.append(drawing('0 0 17 22', ARROW), el('b', '', name), el('b', 'left', name));
     return c;
   }
   const allArtists = () => { const a = (player.item?.artists || []).map((x) => x.name), s = a.slice(0, 2).join(' & '); return !a.length ? 'Lyrics' : a.length > 1 && s.length <= 24 && a.length < 3 ? s : a[0] + (a.length > 1 ? ' +' + (a.length - 1) : ''); };
-  const tagSize = (g) => clampN(Math.min(g.H * 0.03, g.W * 0.042), 13, 30);
-  function buildCursors(view) {   // rows stand far enough apart for the arrow and its tag to pass between them, over no words
-    const { cur, toks, g, rows, z, fx, idle } = pack(view, 'cursors', { w: 0.84, h: 0.9, gap: 0.36, air: 0.3, cap: 0.185, at: (g) => ({ foot: tagSize(g) * 2 }) });
-    if (idle) return;
-    const S = stage.getBoundingClientRect(), boxes = toks.map((t) => boxIn(t.el, S)), padX = Math.max(5, z * 0.1), padY = Math.max(5, z * 0.11);
-    const tag = tagSize(g), names = [allArtists(), 'Backing'];
-    const frames = toks.map((t, i) => {   // the selection: a thin frame with a handle at each corner
-      const f = hide(el('i', 'cu-f' + (t.back ? ' two' : ''))), r = rows[t.row], b = boxes[i];
-      Object.assign(f.style, { left: px(b.l - padX), top: px(r.top - padY), width: px(b.w + padX * 2), height: px(r.bottom - r.top + padY * 2) });
-      return f;
+  const tagSize = (W, H) => clampN(Math.min(H * 0.026, W * 0.038), 13, 26);
+  /* The sentence stands on a drawing board with an empty place before some of its words. The artist's cursor carries each
+     picture to its place as the word is sung, then drags a selection round the two. A line without a picture has its longest
+     word selected. */
+  function buildCursors(view) {
+    const W = screenW(), H = screenH(), tag = tagSize(W, H);
+    let whole = null;
+    const { cur, toks, text: line, fx, em } = sentence(view, 'cursors', {
+      w: 0.74, size: [0.112, 0.098], foot: tag,
+      prepare: ({ cur: c, toks: all, text }) => { c.style.setProperty('--foot', px(tag * 1.7)); if (text && !pictures(all, text)) whole = alone(all); },   // --foot: room under each row for the arrow and its name
+      dress: (t) => { if (!t.pic) return null; const s = el('span', 'cu-s'); s.append(el('i', 'cu-d'), icon(t.pic.id, 'cu-p')); return s; },
     });
-    const spot = (i) => ({ x: Math.min(boxes[i].r + padX * 0.4, g.W - tag * 1.5), y: Math.min(rows[toks[i].row].bottom + padY * 0.7, g.H - tag * 2.2) });
-    const put = (p, k = 1) => `translate(${px(p.x)}, ${px(p.y)}) scale(${k})`;
-    const both = [toks.some((t) => !t.back), toks.some((t) => t.back)], hands = both.map((on, k) => (on ? pointer(names[k], k ? 'two' : '') : null));
-    cur.append(...frames);
-    hands.forEach((h) => { if (h) { h.style.fontSize = px(tag); h.style.setProperty('--tag', px(Math.min(tag * 14, g.W / 2 - tag * 1.6 - 8))); cur.append(h); } });   // under half the screen, so that it fits on one side or the other
-    const wide = hands.map((h) => (h ? h.offsetWidth : 0)), mine = (k) => toks.map((t, i) => [t, i]).filter(([t]) => !!t.back === !!k), leftAt = (i, k) => spot(i).x + wide[k] > g.W - 8;
-    if (!fx) {   // still: the longest word is selected
-      const i = toks.indexOf(longest(toks)), k = toks[i].back ? 1 : 0;
-      frames[i].style.opacity = 1;
-      hands.forEach((h, j) => { if (!h) return; if (j === k) { h.style.transform = put(spot(i)); h.children[leftAt(i, k) ? 1 : 2].remove(); } else h.style.visibility = 'hidden'; });
-      toks[i].el.style.color = `var(--c${k + 1})`;
+    if (!line) return;
+    const picks = toks.filter((t) => t.pic || t === whole), S = stage.getBoundingClientRect(), pad = em * 0.12;
+    if (!picks.length) { if (fx) toks.forEach((t) => turn(t.el, 'var(--unlit)', 'var(--fg)', t.at, fx.start)); return; }
+    picks.forEach((t) => {   // the selection: a thin frame with a handle at each corner
+      const host = t.obj ? t.obj.parentElement : t.el, r = boxIn(host, S);
+      t.f = hide(el('i', 'cu-f'));
+      t.r = r; t.c = t.obj ? boxIn(t.obj, S) : null;
+      host.classList.add('cu-g'); host.append(t.f);
+      t.spot = { x: Math.min(r.r + pad, W - tag * 1.5), y: Math.min(r.b + pad * 0.2, H - tag * 2.2) };
+    });
+    const put = (p, k = 1) => `translate(${px(p.x)}, ${px(p.y)}) scale(${k})`, ink = 'var(--c1)', h = pointer(allArtists()), [, right, left] = h.children;
+    h.style.fontSize = px(tag); h.style.setProperty('--tag', px(Math.min(tag * 14, W / 2 - tag * 1.6 - 8)));   // under half the screen, so that it fits on one side or the other
+    stage.append(h);
+    const wide = h.offsetWidth, end = picks[picks.length - 1];
+    picks.forEach((t) => { t.left = t.spot.x + wide > W - 8; });
+    if (!fx) {   // still: the pictures in their places and the last of them selected
+      toks.forEach((t) => { if (t.obj) t.obj.firstChild.remove(); });
+      end.f.style.opacity = 1; end.el.style.color = ink;
+      h.style.transform = put(end.spot); (end.left ? right : left).remove();
       return;
     }
-    const was = follows('cursors', view), rest = {};
-    hands.forEach((h, k) => {
-      if (!h) return;
-      const list = mine(k), path = [], moves = [], from = was?.rest[k] || { x: g.W * (k ? 0.12 : 0.86), y: g.H * 0.9 };
-      list.forEach(([t, i], n) => {   // a quick, slightly curved move that arrives as the word is sung, and a small press
-        const p = spot(i), T = clamped(t, 260), prev = n ? spot(list[n - 1][1]) : from, begun = n ? t.at : Math.max(0, t.at - 200);
-        const mid = { x: (prev.x + p.x) / 2, y: (prev.y + p.y) / 2 + (prev.y === p.y ? z * 0.12 : 0) };
-        const left = leftAt(i, k), before = n ? leftAt(list[n - 1][1], k) : left;
-        if (n && (list[n - 1][0].row !== t.row || left !== before)) moves.push({ a: begun, b: begun + T * 0.2, c: t.at + T * 0.8, d: t.at + T, before, left });   // the name is put away while it crosses other words or changes sides
-        path.push({ at: begun, transform: put(prev), easing: 'cubic-bezier(0.5, 0, 0.8, 0.6)' }, { at: begun + (t.at + T - begun) * 0.45, transform: put(mid), easing: 'cubic-bezier(0.2, 0.5, 0.3, 1)' }, { at: t.at + T * 0.9, transform: put(p, 0.9) }, { at: t.at + T, transform: put(p) });
-        rest[k] = p;
-      });
-      track(h, path, fx.start);
-      const come = list[0][0].at, first = leftAt(list[0][1], k), T0 = clamped(list[0][0], 260);
-      [h.children[1], h.children[2]].forEach((b, s) => {
-        const mineIs = (left) => (left === !!s ? 1 : 0);
-        if (!list.some(([, i]) => mineIs(leftAt(i, k)))) { b.remove(); return; }
-        track(b, [{ at: Math.max(0, come - 200), opacity: 0 }, { at: come + T0 * 0.7, opacity: 0 }, { at: come + T0, opacity: mineIs(first) }, ...moves.flatMap((m) => [{ at: m.a, opacity: mineIs(m.before) }, { at: m.b, opacity: 0 }, { at: m.c, opacity: 0 }, { at: m.d, opacity: mineIs(m.left) }])], fx.start);
-      });
+    const from = follows('cursors', view)?.rest || { x: W * 0.86, y: H * 0.9 }, path = [], tags = [[], []];
+    keep('cursors', view, { rest: end.spot });
+    toks.forEach((t) => { if (!t.f) turn(t.el, 'var(--unlit)', 'var(--fg)', t.at, fx.start); });
+    picks.forEach((t, n) => {
+      const prev = n ? picks[n - 1].spot : from, free = n ? picks[n - 1].done + 30 : 0, next = picks[n + 1];
+      const go = Math.min(fx.dur - 3, Math.max(free, t.at - 340)), land = Math.min(fx.dur - 2, Math.max(go + 120, t.at + 90)), done = t.done = land + Math.max(1, Math.min(190, (next ? next.at : fx.dur - 60) - land)), off = next ? Math.min(fx.dur, Math.max(done + 30, next.at - 340)) : null, ends = (at) => Math.min(fx.dur, at);
+      const hold = t.c ? { x: (t.c.l + t.c.r) / 2 + em * 0.2, y: (t.c.t + t.c.b) / 2 + em * 0.2 } : { x: t.r.l - pad, y: t.r.t };   // where the arrow holds a picture: a little below its middle
+      path.push({ at: go, transform: put(prev), easing: 'cubic-bezier(0.45, 0, 0.2, 1)' }, { at: land, transform: put(hold, 0.92), easing: 'cubic-bezier(0.3, 0, 0.2, 1)' }, { at: done, transform: put(t.spot) });
+      if (t.c) {
+        const p = t.obj.lastChild, dx = prev.x - hold.x, dy = prev.y - hold.y;
+        track(p, [{ at: go, opacity: 0, transform: `translate(${px(dx)}, ${px(dy)}) scale(1.16)`, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' }, { at: go + (land - go) * 0.3, opacity: 1 }, { at: land, opacity: 1, transform: 'translate(0px, 0px) scale(1.16)', easing: EASE }, { at: done, opacity: 1, transform: 'translate(0px, 0px) scale(1)' }], fx.start);
+        timeline.add(t.obj.firstChild, [{ opacity: 1 }, { opacity: 0 }], { delay: land, duration: Math.max(1, Math.min(90, fx.dur - land)) }, fx.start);
+      }
+      const f = [{ at: land, opacity: 0, transform: 'scale(0.4)', easing: 'cubic-bezier(0.3, 0, 0.2, 1)' }, { at: land + 1, opacity: 1 }, { at: done, opacity: 1, transform: 'none' }];
+      if (off !== null) f.push({ at: off, opacity: 1, transform: 'none' }, { at: ends(off + 90), opacity: 0, transform: 'none' });
+      track(t.f, f, fx.start);
+      turn(t.el, 'var(--unlit)', ink, t.at, fx.start);
+      if (off !== null) turn(t.el, ink, 'var(--fg)', off, fx.start, true);
+      tags.forEach((g, k) => { const on = t.left === !!k ? 1 : 0; g.push({ at: done, opacity: 0 }, { at: ends(done + 90), opacity: on }); if (off !== null) g.push({ at: off, opacity: on }, { at: ends(off + 90), opacity: 0 }); });   // the name is put away while the arrow crosses the words
     });
-    keep('cursors', view, { rest });
-    toks.forEach((t, i) => {
-      const T = clamped(t, 180), end = i + 1 < toks.length ? toks[i + 1].at : null, c = t.back ? 'var(--c2)' : 'var(--c1)';
-      const f = [{ at: t.at, opacity: 0, transform: 'scale(1.1)', easing: EASE }, { at: t.at + T, opacity: 1, transform: 'none' }];
-      if (end) f.push({ at: Math.max(t.at + T, end), opacity: 1, transform: 'none' }, { at: Math.max(t.at + T, end) + 90, opacity: 0, transform: 'none' });
-      track(frames[i], f, fx.start);
-      turn(t.el, 'var(--unlit)', c, t.at, fx.start);
-      if (end) turn(t.el, c, 'var(--fg)', end, fx.start, true);
-    });
+    track(h, path, fx.start);
+    tags.forEach((g, k) => { const b = k ? left : right; if (g.some((q) => q.opacity)) track(b, g, fx.start); else b.remove(); });
   }
 
   /* ---------- Capsules ---------- */
@@ -374,14 +396,19 @@
   }
 
   /* ---------- Autofocus ---------- */
-  const NEAR = [1, 0.7, 0.86, 0.62], ACROSS = [0.08, 0.92, 0.3, 0.8];   // how large each phrase is and where it stands, as a share of the free width
+  /* One to four phrases, a row each, all of one size. A camera has one of them sharp at a time; a picture comes up with its word. */
   function buildFocus4(view) {
-    const { cur, toks, text: line, rtl, fx } = begin(view, 'autofocus'), g = room(0.88, 0.8), tall = isPortrait();
-    const parts = line ? split(toks, { target: tall ? 9 : 13, max: tall ? 14 : 22, most: 4, runs: fx ? Math.min(tall ? 6 : 4, Math.max(1, Math.floor(toks[toks.length - 1].at / 420) + 1)) : 4 }) : [toks];   // untimed lyrics have no times to count from
-    const base = Math.min(g.H * 0.2, g.W * 0.17) * currentScale * fontFit() * (line ? 1 : 0.5);
+    const { cur, toks, text: line, fx } = begin(view, 'autofocus'), g = room(0.86, 0.78), tall = isPortrait();
+    const parts = line ? split(toks, { target: tall ? 12 : 18, max: tall ? 18 : 28, most: 4, runs: fx ? Math.min(tall ? 6 : 4, Math.max(1, Math.floor(toks[toks.length - 1].at / 420) + 1)) : 4 }) : [toks];   // untimed lyrics have no times to count from
+    if (line) pictures(toks, line);
     const list = parts.map((p, i) => {
       const e = el('div', 'af-p'), sharp = el('span', 'af-s');
-      p.forEach((t, k) => { if (k && !t.glue) sharp.append(' '); t.el = el('span', 's4-w', t.text); sharp.append(t.el); });
+      p.forEach((t, k) => {
+        if (k && !t.glue) sharp.append(' ');
+        t.el = el('span', 's4-w', t.text);
+        if (t.pic) { t.obj = hide(icon(t.pic.id, 'af-i')); sharp.append(t.obj); }
+        sharp.append(t.el);
+      });
       if (i) cur.append(' ');
       e.append(sharp);
       e.style.fontSize = '100px';
@@ -389,49 +416,45 @@
       return { e, sharp, p };
     });
     markBacking('autofocus');
-    const w = list.map((q) => q.e.getBoundingClientRect().width / 100), lead = 1.34, k = list.length;
-    const size = list.map((q, i) => Math.min(base * (k > 1 ? NEAR[i % 4] : 1), g.bw / w[i])), sum = size.reduce((s, z) => s + z * lead, 0), fit = Math.min(1, g.bh / sum);
-    let y = g.mid - (sum * fit) / 2;
-    const gapY = Math.min(g.H * 0.05, Math.max(0, (g.bh - sum * fit) / k) * 0.5);
-    y -= (gapY * (k - 1)) / 2;
-    list.forEach((q, i) => {
-      const z = size[i] * fit, free = g.W - g.bw * 1.0 + (g.bw - w[i] * z), a = k > 1 ? ACROSS[i % 4] : 0.5, l = (g.W - g.bw) / 2 + (g.bw - w[i] * z) * (rtl ? 1 - a : a);
-      Object.assign(q, { z, x: clampN(l, 0, free), y, h: z * lead, w: w[i] * z });
-      Object.assign(q.e.style, { fontSize: px(z), left: px(q.x), top: px(y), height: px(q.h) });
-      y += q.h + gapY;
-    });
+    const w = list.map((q) => q.e.getBoundingClientRect().width / 100), k = list.length, lead = 1.3, air = 0.34;
+    const z = Math.min(Math.min(g.H * 0.115, g.W * 0.1) * currentScale * fontFit() * (line ? 1 : 0.7), g.bw / (Math.max(...w) + 0.5), g.bh / (k * (lead + air) - air)), step = (lead + air) * z, y0 = g.mid - (step * k - air * z) / 2;
+    list.forEach((q, i) => Object.assign(q.e.style, { fontSize: px(z), left: px((g.W - w[i] * z) / 2), top: px(y0 + i * step), height: px(lead * z) }));
     if (!line) return;
     list.forEach((q) => {
-      // The phrase out of focus: its words again as their own shadow, drawn by CSS from data-t.
+      // The phrase out of focus: its words again as their own shadow, drawn by CSS from data-t, and its pictures blurred.
       q.soft = hide(el('span', 'af-o'));
-      q.p.forEach((t, i) => { if (i && !t.glue) q.soft.append(' '); const w = el('i', t.el.querySelector('.bv') ? 'bv' : ''); w.dataset.t = t.text; q.soft.append(w); });
+      q.p.forEach((t, i) => { if (i && !t.glue) q.soft.append(' '); if (t.pic) q.soft.append(icon(t.pic.id, 'af-i')); const s = el('i', t.el.querySelector('.bv') ? 'bv' : ''); s.dataset.t = t.text; q.soft.append(s); });
       q.b = hide(el('i', 'af-b'));
       q.e.append(q.soft, q.b);
     });
-    if (!fx) { list.forEach((q, i) => { if (i) q.b.style.visibility = 'hidden'; q.soft.style.visibility = 'hidden'; }); return; }
+    if (!fx) { list.forEach((q, i) => { if (i) q.b.style.visibility = 'hidden'; q.soft.style.visibility = 'hidden'; }); toks.forEach((t) => { if (t.obj) t.obj.style.color = 'var(--acc)'; }); return; }
     list.forEach((q, i) => {
       const at = q.p[0].at, next = i + 1 < k ? list[i + 1].p[0].at : null, T = Math.max(1, Math.min(300, (next ?? fx.dur) - at)), from = i ? at : 0, off = next !== null ? Math.max(from + T, next - 40) : null;
       // It hunts for a moment, as a lens does: sharp, a little past, sharp.
       const sharp = [{ at: from, opacity: 0 }, { at: from + T * 0.5, opacity: 0.95 }, { at: from + T * 0.72, opacity: 0.6 }, { at: from + T, opacity: 1 }];
       const soft = [{ at: from, opacity: 1 }, { at: from + T * 0.5, opacity: 0.1 }, { at: from + T * 0.72, opacity: 0.5 }, { at: from + T, opacity: 0 }];
-      const lens = [{ at: from, transform: 'scale(0.965)', easing: EASE }, { at: from + T, transform: 'none' }];
-      const marks = [{ at: from, opacity: 0, transform: 'scale(1.12, 1.24)', easing: EASE }, { at: from + T, opacity: 1, transform: 'none' }];
+      const marks = [{ at: from, opacity: 0, transform: 'scale(1.08, 1.24)', easing: EASE }, { at: from + T, opacity: 1, transform: 'none' }];
       if (off !== null) {
         const E = Math.max(1, Math.min(320, fx.dur - off));
         sharp.push({ at: off, opacity: 1 }, { at: off + E, opacity: 0.12 }); soft.push({ at: off, opacity: 0 }, { at: off + E, opacity: 0.9 });
-        lens.push({ at: off, transform: 'none', easing: EASE }, { at: off + E, transform: 'scale(0.965)' });
         marks.push({ at: off, opacity: 1, transform: 'none' }, { at: off + E * 0.4, opacity: 0, transform: 'none' });
         turn(q.soft, 'var(--unlit)', 'var(--ctx)', off, fx.start);
       }
-      track(q.sharp, sharp, fx.start); track(q.soft, soft, fx.start); track(q.e, lens, fx.start); track(q.b, marks, fx.start);
+      track(q.sharp, sharp, fx.start); track(q.soft, soft, fx.start); track(q.b, marks, fx.start);
       turn(q.b, 'var(--fg)', 'var(--acc)', from + T, fx.start);   // white while it looks, the accent once it has it
-      q.p.forEach((t) => turn(t.el, 'var(--unlit)', 'var(--cur)', t.at, fx.start));
+      q.p.forEach((t) => {
+        turn(t.el, 'var(--unlit)', 'var(--cur)', t.at, fx.start);
+        if (!t.obj) return;
+        turn(t.obj, 'var(--unlit)', 'var(--acc)', t.at, fx.start);
+        timeline.add(t.obj, [{ transform: 'none', easing: 'ease-out' }, { transform: 'scale(1.3)', offset: 0.35, easing: 'ease-in-out' }, { transform: 'none' }], { delay: t.at, duration: clamped(t, 340) }, fx.start);
+      });
     });
   }
 
   /* ---------- Gallery ---------- */
   /* Spotify's rules for a cover hold here as in Cover: whole, still, 4 to 8 px corners, nothing on it. The frame stands
-     round it, clear of its edges, and the light that follows the words stays on the wall beside it. */
+     round it, clear of its edges. Beside it the words, with small framed pictures among them. They hang crooked and in the dark;
+     as its word is sung, each swings straight and its light comes on. A line without a picture has its longest word framed. */
   function buildGallery(view) {
     const { cur, toks, text: line, fx } = begin(view, 'gallery'), { lines, idx } = view, W = screenW(), H = screenH(), tall = isPortrait();
     cur.remove();
@@ -449,88 +472,173 @@
     const label = hide(el('div', 'ga-label')), item = player.item, year = /^\d{4}/.exec(item?.album?.release_date || '')?.[0], said = lines.filter((l) => l.text).length, now = lines.slice(0, idx + 1).filter((l) => l.text).length;
     label.append(el('b', '', (item?.artists || []).map((a) => a.name).join(', ') || 'Unknown artist'), el('span', '', ''), el('small', '', `${now ? `Line ${now} of ${said}` : `${said} lines`}`));
     label.children[1].append(el('i', '', item?.name || ''), year ? ', ' + year : '');
-    const spot = hide(el('i', 'ga-spot'));
-    write(cur, toks, 'gallery');
-    wall.append(spot, cur, label);
+    const whole = line && !pictures(toks, line) ? alone(toks) : null;
+    toks.forEach((t, i) => {
+      if (i && !t.glue) cur.append(' ');
+      t.el = el('span', 's4-w', t.text);
+      if (t.pic) {
+        const group = el('span', 'ga-g'), lit = el('i', 'ga-on');
+        t.obj = hide(el('span', 'ga-p')); lit.append(icon(t.pic.id, 'ga-ico')); t.obj.append(icon(t.pic.id, 'ga-ico'), lit);
+        group.append(t.obj, t.el); cur.append(group);
+      } else {
+        if (t === whole) { t.el.classList.add('ga-in'); t.obj = hide(el('i', 'ga-bg')); t.el.prepend(t.obj); }
+        cur.append(t.el);
+      }
+    });
+    markBacking('gallery');
+    wall.append(cur, label);
     box.append(wall);
     stage.prepend(hide(el('div', 'ga-light')));
     stage.append(box);
     stage.firstChild.style.cssText = `--lx:${box.style.getPropertyValue('--lx') || '50%'};--ly:${box.style.getPropertyValue('--ly') || '40%'}`;
-    const cap = Math.min(H * (tall ? 0.085 : 0.125), W * (tall ? 0.115 : 0.07)) * currentScale * fontFit() * (line ? 1 : 0.6), lh = clampN(cap * 0.22, 13, 24);
+    const cap = Math.min(H * (tall ? 0.072 : 0.108), W * (tall ? 0.1 : 0.062)) * currentScale * fontFit() * (line ? 1 : 0.6), lh = clampN(cap * 0.22, 13, 24);
     label.style.fontSize = px(lh);
     fillFit(cur, cur.clientWidth, H - 76 - 28 - label.offsetHeight - lh * 2.4 - (tall ? side + H * 0.1 : 0), cap, 16);
-    if (!fx) { spot.style.visibility = 'hidden'; return; }
-    const B = wall.getBoundingClientRect(), at = toks.map((t) => { const r = t.el.getBoundingClientRect(); return { x: (r.left + r.right) / 2 - B.left, y: (r.top + r.bottom) / 2 - B.top }; }), em = parseFloat(getComputedStyle(cur).fontSize);
-    spot.style.fontSize = px(em);
-    const put = (p) => `translate(${px(p.x)}, ${px(p.y)})`, path = [];
-    toks.forEach((t, i) => { if (i) path.push({ at: t.at, transform: put(at[i - 1]), easing: 'cubic-bezier(0.3, 0, 0.2, 1)' }); path.push({ at: i ? t.at + clamped(t, 420) : 0, transform: put(at[i]) }); });
-    if (path.length < 2) path.push({ ...path[0], at: 1 });
-    track(spot, path, fx.start);
-    timeline.add(spot.firstChild || spot.appendChild(el('i')), [{ opacity: 0 }, { opacity: 1 }], { duration: fx.ms(400) }, fx.start);
+    if (!line) return;
+    if (!fx) { if (whole) whole.el.style.color = 'var(--card-ink)'; return; }
     timeline.add(cur, [{ opacity: 0 }, { opacity: 1 }], { duration: fx.ms(320), easing: 'ease-out' }, fx.start);
-    say(toks, fx, { pop: 1 });
+    toks.forEach((t, i) => {
+      if (t === whole) turn(t.el, 'var(--unlit)', 'var(--card-ink)', t.at, fx.start);
+      else { turn(t.el, 'var(--unlit)', 'var(--cur)', t.at, fx.start); if (i + 1 < toks.length) turn(t.el, 'var(--cur)', 'var(--fg)', toks[i + 1].at, fx.start, true); }
+      if (!t.obj) return;
+      if (t === whole) { timeline.add(t.obj, [{ opacity: 0, transform: 'scale(1.12, 1.3)' }, { opacity: 1, transform: 'none' }], { delay: t.at, duration: clamped(t, 260), easing: EASE }, fx.start); return; }
+      const T = Math.max(1, Math.min(1000, fx.dur - t.at)), way = hash(i, 5) > 0.5 ? 1 : -1, r = (d) => `rotate(${(d * way).toFixed(1)}deg)`;
+      timeline.add(t.obj, [{ transform: r(-6), easing: 'ease-in-out' }, { transform: r(7), offset: 0.26, easing: 'ease-in-out' }, { transform: r(-4), offset: 0.52, easing: 'ease-in-out' }, { transform: r(2), offset: 0.77, easing: 'ease-in-out' }, { transform: r(0) }], { delay: t.at, duration: T }, fx.start);
+      timeline.add(t.obj.lastChild, [{ opacity: 0 }, { opacity: 1 }], { delay: t.at, duration: clamped(t, 160) }, fx.start);
+    });
   }
 
   /* ---------- Shop signs ---------- */
-  /* Kinds of sign: a lightbox, a neon tube, letters with a light behind them, a painted plate under a lamp, and a board of
-     lamps. They take turns from a place set by the line's own words, so a chorus is the same street each time. */
-  const SIGNS = [
-    { k: 'box', k1: 0.86 }, { k: 'neon', css: '"Tilt Neon", "Bricolage Grotesque", sans-serif', w: 400, k1: 1.14 }, { k: 'halo', k1: 1 },
-    { k: 'plate', css: 'Oswald, "Arial Narrow", sans-serif', w: 600, k1: 0.96, upper: true }, { k: 'script', css: 'Pacifico, "Caveat", cursive', w: 400, k1: 1 }, { k: 'dots', css: 'Doto, "Space Mono", monospace', w: 900, k1: 1.02, upper: true },
-  ];
+  /* The street at night: one sign a line, a picture and its word, off until the word is sung. The longest word that has a
+     picture is the sign; in a line without one, the longest word alone. Kinds of sign and their colours take turns from a
+     place set by the line's own words, so a chorus is the same street each time. */
+  const signOf = (line) => { const n = seedOf(line); return { kind: ['box', 'neon'][n % 2], k: 1 + (n % 3) }; };
   function buildSigns(view) {
-    needFonts(['tiltneon', 'oswald', 'pacifico', 'doto']);
-    const { cur, toks, text: line, most, fx } = begin(view, 'shopsigns'), g = room(0.88, 0.84), seed = [...line].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 9973, 7), f = lineFont(cur);
-    const row = el('div', 'sh-r');
-    row.style.fontSize = '100px';
-    cur.append(row);
-    let was = -1;
-    toks.forEach((t, i) => {
-      let n = (seed + i * 5 + (hash(seed, i) > 0.5 ? 1 : 0)) % SIGNS.length;
-      if (!LATIN.test(t.text)) n = [0, 2][(seed + i) % 2];
-      if (n === was) n = LATIN.test(t.text) ? (n + 2) % SIGNS.length : n ? 0 : 2;
-      was = n;
-      const s = SIGNS[n], e = t.el = el('span', 'sh-w');
-      if (t.glue) e.classList.add('glue'); else if (i) row.append(' ');
-      e.dataset.sign = line ? s.k : 'none';
-      if (i % 2) e.dataset.odd = '';
-      t.off = el('span', 'sh-off', t.text); t.on = hide(el('span', 'sh-on'));
-      t.on.dataset.t = t.text;
-      e.append(t.off, t.on);
-      e.style.fontSize = ((s.k1 * (s.css ? 1 : fontFit())) * (t.n < 4 && toks.length > 1 ? 0.82 : 1) * (t.back ? 0.74 : 1)).toFixed(3) + 'em';
-      if (s.css) { e.style.fontFamily = s.css; e.style.fontWeight = s.w; e.style.letterSpacing = '0'; } else e.style.fontFamily = f.family;
-      if (s.upper) e.style.textTransform = 'uppercase';
-      row.append(e);
+    let one = null, s = null;
+    const { toks, text: line, fx } = sentence(view, 'shopsigns', {
+      w: 0.76, size: [0.115, 0.1],
+      prepare: ({ toks: all, text }) => {
+        if (!text) return;
+        pictures(all, text);
+        const own = all.filter((t) => t.pic);
+        one = own.length ? longest(own) : alone(all); s = signOf(text);
+        own.forEach((t) => { if (t !== one) t.pic = null; });
+      },
+      word: (t) => {
+        if (t !== one) return null;
+        const w = el('span', 's5-w sh-w'), fill = (cls) => { const e = el('span', cls); if (t.pic) e.append(hide(icon(t.pic.id, 'sh-ico'))); return e; };
+        w.dataset.sign = s.kind; w.style.setProperty('--c', `var(--s${s.k})`);
+        t.off = fill('sh-off'); t.off.append(t.text);
+        t.on = hide(fill('sh-on')); t.on.append(el('i')); t.on.lastChild.dataset.t = t.text;
+        w.append(t.off, t.on);
+        return w;
+      },
     });
-    const size = toks.map((t) => { const r = t.el.getBoundingClientRect(); return { w: r.width / 100, h: r.height / 100 }; }), ws = size.map((s) => s.w), G = 0.2;
-    let pick = null;
-    for (let k = 1; k <= Math.min(toks.length, 12); k++) {
-      const cuts = evenRows(ws, k, G), widths = cuts.map((c) => rowWidth(ws, c, G)), widest = Math.max(...widths), grow = widths.map((w) => Math.min(1.3, widest / w));
-      const high = cuts.reduce((s, c, i) => s + Math.max(...size.slice(...c).map((q) => q.h)) * grow[i] + 0.17, -0.17), z = Math.min(g.bw / widest, g.bh / high, g.H * 0.3 * currentScale * most);
-      if (!pick || z > pick.z) pick = { cuts, grow, z };
-    }
-    const rows = pick.cuts.map(([a, b], i) => { const r = el('div', 'sh-r'); toks.slice(a, b).forEach((t, j) => { if (j && !t.glue) r.append(' '); r.append(t.el); }); r.style.fontSize = px(pick.z * pick.grow[i]); return r; });
-    row.replaceWith(...rows.flatMap((r, i) => (i ? [' ', r] : [r])));
-    cur.style.gap = px(pick.z * 0.17);
-    const wide = Math.max(...rows.map((r) => r.scrollWidth));   // fonts drawn wider when small
-    if (wide > g.bw + 1) rows.forEach((r) => { r.style.fontSize = px(parseFloat(r.style.fontSize) * (g.bw / wide)); });
-    if (!fx) { if (line) toks.forEach((t) => { t.off.style.color = 'var(--lit)'; }); return; }
-    // A tube catches: on, a dip, on. One dip a word, and never the whole screen.
+    if (!line) return;
+    if (!fx) { if (one) one.off.style.color = 'var(--lit)'; return; }
     toks.forEach((t) => {
-      const T = clamped(t, 230);
-      timeline.add(t.on, [{ opacity: 0 }, { opacity: 0.9, offset: 0.16 }, { opacity: 0.35, offset: 0.4 }, { opacity: 1, offset: 0.72 }, { opacity: 1 }], { delay: t.at, duration: T }, fx.start);
-      turn(t.off, 'var(--unlit)', 'var(--lit)', t.at + T * 0.72, fx.start);   // the letters beneath, in case an edge of them shows
+      if (t !== one) { turn(t.el, 'var(--unlit)', 'var(--cur)', t.at, fx.start); return; }
+      // A tube catches: on, a dip, on. One dip, and never the whole screen.
+      const T = clamped(t, 260);
+      timeline.add(t.on, [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0.7, offset: 0.36 }, { opacity: 1, offset: 0.62 }, { opacity: 1 }], { delay: t.at, duration: T }, fx.start);
+      turn(t.off, 'var(--unlit)', 'var(--lit)', t.at + T * 0.62, fx.start);   // the letters beneath, in case an edge of them shows
       timeline.add(t.el, [{ transform: 'none' }, { transform: 'scale(1.045)', offset: 0.5 }, { transform: 'none' }], { delay: t.at, duration: Math.max(1, Math.min(360, T * 1.6, fx.dur - t.at)), easing: 'ease-out' }, fx.start);
     });
   }
 
-  window.spKit.fourth = { SIGNS, ARROW, GLASS: GLASS.d, PLAY, strokes };   // for the lyric cards (share.js)
+  /* ---------- Lyric cards (drawn by share.js, see special5.js) ---------- */
+  const wider = (some, whole) => (x, st, w, z) => { const c = st.plan.get(w); return x.measureText(w).width + (c ? (c.id ? some : whole) * z : 0); };
+  const picsOnly = (lines) => cardPlan(lines, false);
+  const lastPick = (o) => { let hit = null; eachWord(o, (q, r) => { if (o.st.plan.has(q.word)) hit = { q, r }; }); return hit || { q: o.end.words[o.end.words.length - 1], r: o.end }; };
+  const corners = (x, l, t, r, b, z) => { x.beginPath(); for (const [X, Y, i, j] of [[l, t, 1, 1], [r, t, -1, 1], [l, b, 1, -1], [r, b, -1, -1]]) { x.moveTo(X + i * z, Y); x.lineTo(X, Y); x.lineTo(X, Y + j * z); } x.stroke(); };
+  const cards = {
+    suggested: {
+      scene: 'card', align: 'left', lead: 1.24, maxEm: 0.09, room: [1.55, 0.45, 0.45], prep: picsOnly,
+      draw(o) {
+        const { x, st, p, v, cap, area, end, rows, fg } = o, wide = area.w, t = rows[0].top - 0.4 * p, h = o.bottom + 0.4 * p - t, mid = rows[0].bl - cap / 2, acc = v('--acc', '#B9A2FF'), z = 1.12 * p, pic = [...st.plan.values()].pop();
+        x.fillStyle = v('--field', '#1D1B27'); o.roundRect(x, area.l, t, wide, h, Math.min(0.72 * p, h / 2)); x.fill(); x.strokeStyle = o.mix(fg, 16, 'transparent'); x.lineWidth = 2; x.stroke();
+        x.fillStyle = o.mix(acc, 20, o.bg); o.roundRect(x, area.l + 0.26 * p, mid - z / 2, z, z, 0.3 * p); x.fill();
+        if (pic) o.picture(pic.id, area.l + 0.26 * p + z / 2, mid, 0.76 * p, acc); else o.path(GLASS.d, area.l + 0.26 * p + z / 2 - 0.35 * p, mid - 0.35 * p, 0.7 * p, 24, null, acc);
+        o.path(CROSS.d, area.l + wide - 0.95 * p, mid - 0.3 * p, 0.6 * p, 24, null, v('--ctx', fg));
+        o.say(); x.fillStyle = acc; x.fillRect(Math.min(end.l + end.w + 0.04 * p, area.l + wide - 0.2 * p), end.bl - cap * 1.18, Math.max(3, 0.05 * p), cap * 1.4);
+      },
+    },
+    cursors: {
+      scene: 'cursor', lead: 1.5, maxEm: 0.12, room: [0.2, 0.2, 0.7], prep: (lines) => cardPlan(lines), width: wider(1.06, 0),
+      draw(o) {   // the last picture and its word are selected
+        const { x, st, p, v, cap, W, fg } = o, c = v('--c1', '#FF8A5C'), { q, r } = lastPick(o), a = 0.1 * p, up = Math.max(cap / 2 + 0.24 * p, 0.56 * p), mid = r.bl - cap / 2, box = [q.l - a, mid - up, q.w + a * 2, up * 2], g = Math.max(12, 0.11 * p), z = Math.max(26, 0.26 * p);
+        x.fillStyle = o.mix(c, 9, 'transparent'); x.fillRect(...box); x.strokeStyle = c; x.lineWidth = Math.max(3, 0.03 * p); x.strokeRect(...box);
+        x.fillStyle = c; for (const X of [box[0], box[0] + box[2]]) for (const Y of [box[1], box[1] + box[3]]) x.fillRect(X - g / 2, Y - g / 2, g, g);
+        o.setFont(x, st.font, p);
+        eachWord(o, (w, row) => { const d = st.plan.get(w.word); if (d?.id) o.picture(d.id, w.l + 0.46 * p, row.bl - cap / 2, 0.86 * p, c); x.fillStyle = w === q ? c : fg; x.fillText(w.word, w.l + (d?.id ? 1.06 * p : 0), row.bl); });
+        o.UI(z, 650); const name = o.cut(o.spec.artist, W * 0.4), nw = o.widthOf(x, name) + z * 1.2, X = Math.min(box[0] + box[2] + 4, W - z * 1.6), Y = box[1] + box[3] + 6, flip = X + z * 1.1 + nw > W - 24;
+        x.save(); x.translate(X, Y); x.scale(z / 15, z / 15); const arrow = new Path2D(ARROW); x.strokeStyle = o.bg; x.lineWidth = 1.6; x.stroke(arrow); x.fillStyle = c; x.fill(arrow); x.restore();
+        const L = flip ? X - nw - z * 0.1 : X + z * 1.05; x.fillStyle = c; o.roundRect(x, L, Y + z * 0.55, nw, z * 1.6, z * 0.8); x.fill(); x.fillStyle = v('--c1-ink', '#1F0C05'); x.textBaseline = 'middle'; x.fillText(name, L + z * 0.6, Y + z * 1.38); x.textBaseline = 'alphabetic';
+      },
+    },
+    autofocus: {
+      scene: 'card', lead: 1.5, maxEm: 0.12, room: [0.4, 0.2, 0.2], prep: picsOnly, width: wider(1.04, 0),
+      draw(o) {   // the camera has the last row
+        const { x, st, p, v, cur, cap, desc, end } = o, acc = v('--acc', '#FFD84A'), a = 0.26 * p;
+        eachWord(o, (q, r) => { const c = st.plan.get(q.word); if (c) o.picture(c.id, q.l + 0.45 * p, r.bl - cap / 2, 0.86 * p, acc); x.fillStyle = cur; x.fillText(q.word, q.l + (c ? 1.04 * p : 0), r.bl); });
+        x.strokeStyle = acc; x.lineWidth = Math.max(4, 0.045 * p); corners(x, end.l - a, end.bl - cap - a, end.l + end.w + a, end.bl + Math.max(desc * 0.8, a), 0.3 * p);
+      },
+    },
+    gallery: {
+      scene: 'wall', align: 'left', lead: 1.3, maxEm: 0.13, prep: (lines) => cardPlan(lines), width: wider(1.14, 0.36),
+      draw(o) {
+        const { x, st, p, v, cap, desc, bg, fg } = o, card = v('--card', '#EFE7DA'), ink = v('--card-ink', '#2A221A');
+        eachWord(o, (q, r) => {
+          const c = st.plan.get(q.word), mid = r.bl - cap / 2;
+          if (c?.id) {
+            const z = 0.98 * p, t = mid - z / 2;
+            x.save(); x.shadowColor = 'rgba(0, 0, 0, 0.45)'; x.shadowBlur = 0.12 * p; x.shadowOffsetY = 0.05 * p; x.fillStyle = o.mix(bg, 62, '#000000'); x.fillRect(q.l, t, z, z); x.restore();
+            x.strokeStyle = o.mix(fg, 34, bg); x.lineWidth = Math.max(2, 0.025 * p); x.strokeRect(q.l, t, z, z);
+            x.fillStyle = card; x.fillRect(q.l + 0.09 * p, t + 0.09 * p, z - 0.18 * p, z - 0.18 * p); o.picture(c.id, q.l + z / 2, mid, 0.62 * p, ink);
+          } else if (c) { x.fillStyle = card; x.fillRect(q.l, r.bl - cap - 0.2 * p, q.w, cap + 0.2 * p + Math.max(desc * 0.9, 0.2 * p)); }
+          x.fillStyle = c && !c.id ? ink : fg; x.fillText(q.word, q.l + (c ? (c.id ? 1.14 : 0.18) * p : 0), r.bl);
+        });
+      },
+    },
+    shopsigns: {
+      scene: 'card', lead: 1.44, maxEm: 0.12,
+      prep: (lines) => {   // a sign a line
+        const m = new Map();
+        lines.forEach((line) => { const t = cardWords(line); if (!t.length) return; pictures(t, line); const own = t.filter((q) => q.pic), one = own.length ? longest(own) : alone(t); if (one && !m.has(one.text)) m.set(one.text, { id: one.pic?.id, ...signOf(line) }); });
+        return m;
+      },
+      width: wider(1.58, 0.6),
+      draw(o) {
+        const { x, st, p, v, cur, cap, bg } = o, tube = v('--tube', '#FFFFFF'), near = parseFloat(v('--glow-near', '38%')), far = parseFloat(v('--glow-far', '50%')), done = new Set();
+        eachWord(o, (q, r) => {
+          const c = st.plan.get(q.word), mid = r.bl - cap / 2, h = 1.2 * p, t = mid - h / 2;
+          if (!c) { x.fillStyle = cur; x.fillText(q.word, q.l, r.bl); return; }
+          const k = v('--s' + c.k, '#FFD36B'), ink = c.kind === 'box' ? v('--s-ink', '#14100A') : o.mix(k, 58, tube);
+          x.save(); x.shadowColor = o.mix(k, 42, 'transparent'); x.shadowBlur = 0.5 * p;
+          if (c.kind === 'box') { x.fillStyle = k; o.roundRect(x, q.l, t, q.w, h, 0.22 * p); x.fill(); }
+          else { x.fillStyle = o.mix(k, 9, bg); o.roundRect(x, q.l, t, q.w, h, 0.3 * p); x.fill(); x.strokeStyle = ink; x.lineWidth = 0.055 * p; x.stroke(); x.shadowColor = o.mix(k, near, 'transparent'); x.shadowBlur = 0.2 * p; }
+          if (c.kind === 'box') x.shadowColor = 'transparent';
+          if (c.id) o.picture(c.id, q.l + 0.74 * p, mid, 0.78 * p, ink);
+          x.fillStyle = ink; x.fillText(q.word, q.l + (c.id ? 1.28 : 0.3) * p, r.bl); x.restore();
+        });
+      },
+    },
+  };
+
+  window.spKit.fourth = { PLAY, strokes };   // for Voice note's lyric card (share.js)
+  window.spKit.cards = { ...window.spKit.cards, ...cards };
   Object.assign(LAYOUTS, {
     lockscreen: buildLock, voicenote: buildVoice, suggested: buildSuggested, cursors: buildCursors, capsules: buildCapsules,
     autofocus: buildFocus4, gallery: buildGallery, shopsigns: buildSigns,
   });
-  // The panel's tiles are made before this file runs: the pictures in Lock screen's, Capsules' and Suggested's previews.
-  const art = (kind, fn) => document.querySelectorAll(`[data-pick-style="${kind}"] .c`).forEach(fn);
-  art('capsules', (c) => { if (!c.querySelector('svg')) { const p = el('span', 'cp-c'); p.append(icon('cloud', 'cp-ico')); c.lastElementChild?.before(p, ' '); } });
+  // The panel's tiles are made before this file runs: the pictures in these styles' previews.
+  const art = (kind, fn) => document.querySelectorAll(`[data-pick-style="${kind}"] .c`).forEach((c) => { if (!c.querySelector('svg')) fn(c); });
+  const beforeLast = (c, ...things) => c.lastElementChild?.before(...things);
+  art('capsules', (c) => { const p = el('span', 'cp-c'); p.append(icon('cloud', 'cp-ico')); beforeLast(c, p, ' '); });
+  art('cursors', (c) => { const w = c.lastElementChild; w?.prepend(icon('music-notes', 'cu-p')); });
+  art('autofocus', (c) => { c.prepend(icon('lightbulb', 'af-i')); });
+  art('suggested', (c) => { c.prepend(icon('music-notes', 'su-p')); });
+  art('gallery', (c) => { const p = el('span', 'ga-p'), on = el('i', 'ga-on'); on.append(icon('music-notes', 'ga-ico')); p.append(on); c.prepend(p); });
+  art('shopsigns', (c) => { c.lastElementChild?.prepend(icon('cloud', 'sh-ico')); });
   invalidate();   // in case a line was drawn before this file arrived
 })();

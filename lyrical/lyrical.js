@@ -2940,7 +2940,7 @@ function clamped(el) {
    letters one cell at a time or types them out over time is left as it is. Settings > Backing vocals > Same size turns
    it off (some songs put sung words in brackets). Copies of a word (Karaoke's base and fill) keep separate track of
    brackets, so both copies shrink together. */
-const BV_SKIP = new Set(['typewriter', 'terminal', 'led', 'teletext', 'flipboard', 'source', 'static', 'mixedtype', 'shopsigns']);   // Mixed type and Shop signs size them themselves
+const BV_SKIP = new Set(['typewriter', 'terminal', 'led', 'teletext', 'flipboard', 'source', 'static', 'mixedtype']);   // Mixed type sizes them itself
 let backingSmall = store.get('lyricsScreen.backing') !== 'same';
 function markBacking(layout) {
   if (!backingSmall || BV_SKIP.has(layout)) return;
@@ -3537,7 +3537,8 @@ const STYLES = {
   autofocus: { name: 'Autofocus', group: 'Special', font: 'spacegrotesk', layout: 'autofocus', tile: 'autofocus',
               sample: ['and the city', 'lights go low', ''] },
   gallery:  { name: 'Gallery', group: 'Special', font: 'instrument', layout: 'gallery', tile: 'gallery' },
-  shopsigns: { name: 'Shop signs', group: 'Special', font: 'archivoblack', layout: 'shopsigns', tile: 'shopsigns' },
+  shopsigns: { name: 'Shop signs', group: 'Special', font: 'poppins', layout: 'shopsigns', tile: 'shopsigns',
+              sample: ['', 'under a silver sky', ''] },
   jackpot:  { name: 'Jackpot', group: 'Special', font: 'bricolage', layout: 'jackpot', tile: 'jackpot',
               sample: ['', 'under a silver sky', ''] },
   switches: { name: 'Switches', group: 'Special', font: 'inter', layout: 'switches', tile: 'switches',
@@ -3875,7 +3876,7 @@ function coverVars(style, p) {
     case 'capsules': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg };
     case 'autofocus': return { ...base, ...text, '--cur': p.fg, '--acc': p.cur };
     case 'gallery': return { ...base, ...text, '--cur': p.fg, '--card': p.fg, '--card-ink': p.bg, '--lamp': p.glow, '--surface': 'none' };
-    case 'shopsigns': return { ...base, ...text, '--surface': 'none', '--s1': p.cur, '--s2': p.acc2, '--s3': p.fg, '--s-ink': p.bg, '--plate': p.fg, '--plate-ink': p.bg, '--tube': p.dark ? '#FFFFFF' : '#000000', '--glow-near': p.dark ? '14%' : '8%', '--glow-far': p.dark ? '24%' : '10%' };
+    case 'shopsigns': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--s1': p.cur, '--s2': p.acc2, '--s3': p.fg, '--s-ink': p.bg, '--tube': p.dark ? '#FFFFFF' : '#000000', '--glow-near': p.dark ? '14%' : '8%', '--glow-far': p.dark ? '24%' : '10%' };
     // The fifth set (special5.js)
     case 'jackpot': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--reel': p.fg, '--win': p.cur, '--k-ink': p.bg };
     case 'switches': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg, '--off': p.bubble, '--knob': p.bg, '--knob-ink': p.fg, '--slide': p.fg };
@@ -3988,7 +3989,7 @@ function albumVars(style, cc, from = root) {
     case 'cursors': return { ...near, '--unlit': p.dim, '--c1': hex(fitTo(cc.main, 7, [INK], true)), '--c2': hex(fitTo(cc.alt || { ...cc.main, L: 0.92, C: cc.main.C * 0.4 }, 7, [INK], true)) };
     case 'capsules': case 'shopsigns': {
       const lit = (g) => hex(fitTo(g, 7, [INK], true)), [a, b, c] = [cc.main, cc.alt || { ...cc.main, L: 0.9, C: cc.main.C * 0.45 }, cc.third || cc.alt || { ...cc.main, L: 0.95, C: cc.main.C * 0.2 }];
-      if (style === 'shopsigns') return { ...near, '--unlit': p.dim, '--s1': lit(a), '--s2': lit(b), '--s3': lit(c), '--plate': hex(fitTo(cc.main, 5.2, [WHITE], false)) };
+      if (style === 'shopsigns') return { ...near, '--unlit': p.dim, '--s1': lit(a), '--s2': lit(b), '--s3': lit(c) };
       return { ...near, '--unlit': p.dim, '--k0': lit(a), '--k1': lit(b), '--k2': lit(c) };
     }
     case 'gallery': return { ...near, '--unlit': p.dim, '--cur': p.cur };
