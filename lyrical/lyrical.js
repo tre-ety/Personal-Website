@@ -3518,8 +3518,6 @@ const STYLES = {
               sample: ['and the city lights go low', 'Sing it back to me', ''] },
   rebus:    { name: 'Rebus', group: 'Special', font: 'inter', layout: 'rebus', tile: 'rebus',
               sample: ['', 'under a silver sky', ''] },
-  starmap:  { name: 'Star map', group: 'Special', font: 'spacegrotesk', layout: 'starmap', tile: 'starmap',
-              sample: ['', 'Sing it back', ''] },
   source:   { name: 'Source', group: 'Special', font: 'mono', layout: 'source', tile: 'source',
               sample: ['city lights', 'Sing it back', 'silver sky'] },
   static:   { name: 'Static', group: 'Special', font: 'archivoblack', layout: 'static', tile: 'static',
@@ -3574,10 +3572,10 @@ const STYLES = {
               sample: ['', 'under the sky', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
-// Special styles taken out on Miguel's say (nine on 25 Dec 2026, three on 29 Dec). Only their names are kept, for past stats (wrapped.js) and for
+// Special styles taken out on Miguel's say (nine on 25 Dec 2026, four on 29 Dec). Only their names are kept, for past stats (wrapped.js) and for
 // what a device had saved in them (tidyLook, myStyles). Never use these ids again.
 const GONE_STYLES = { slab: 'Slab', carousel: 'Carousel', concertina: 'Concertina', extrude: 'Extrude', slice: 'Slice', stripes: 'Stripes', gravity: 'Gravity', confetti: 'Confetti',
-  coldwindow: 'Cold window', corner: 'Corner', wordsearch: 'Word search', blueprint: 'Blueprint' };
+  coldwindow: 'Cold window', corner: 'Corner', wordsearch: 'Word search', blueprint: 'Blueprint', starmap: 'Star map' };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
 // `group` sets where the font appears in the chooser; the CSS for each key is under [data-font].
@@ -4252,7 +4250,7 @@ function decorateTile(art, kind) {
   } else if (kind === 'highlighter') {
     c.textContent = '';
     c.appendChild(span('m', text));
-  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'starmap' || kind === 'source' || kind === 'mixedtype' || kind === 'sleeve'
+  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'source' || kind === 'mixedtype' || kind === 'sleeve'
     || ['lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'jackpot', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'faceup', 'reactions', 'island', 'keycaps', 'cells', 'loupe', 'doodles', 'redstring', 'tickets'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });

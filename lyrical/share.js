@@ -67,7 +67,6 @@
     chrome: { metal: true },
     mixtape: { kind: 'paper', align: 'left', maxEm: 0.09 },
     latetexts: { kind: 'bubbles', align: 'left', maxEm: 0.07, ink: '--on-cur' },
-    starmap: { kind: 'stars', lead: 2.1, maxEm: 0.1 },
     source: { kind: 'code', align: 'left', quote: true, lead: 1.4, maxEm: 0.085 },
     static: { kind: 'letters', maxEm: 0.2 },
     mixedtype: { kind: 'mixed', lead: 1.24, maxEm: 0.15 },
@@ -590,20 +589,6 @@
           if (L.kind === 'code' && r.first) {   // Source: the line's number in the margin
             x.save(); x.fillStyle = st.v('--ctx-far', '#868C9D'); x.textAlign = 'right'; x.font = `400 ${0.6 * p}px "Space Mono", ui-monospace, monospace`; x.letterSpacing = '0px';
             x.fillText(String(r.para + 1), rowLeft - 0.5 * p, bl); x.restore();
-          }
-          if (L.kind === 'stars') {   // Star map: a star over each word, joined along the row; the last one is the lyric colour
-            const space = widthOf(x, ' '), last = r === B.rows[B.rows.length - 1], fg = st.v('--fg', cur);
-            let wx = rowLeft;
-            const pts = r.words.map((word) => { const ww = widthOf(x, word), o = { word, l: wx, c: wx + ww / 2, t: bl - (1.2 + [0.1, -0.12, 0.04, -0.06][wordNo % 4]) * p }; wx += ww + space; wordNo++; return o; });
-            x.save(); x.strokeStyle = st.v('--link', 'rgba(236, 238, 246, 0.5)'); x.lineWidth = Math.max(2, 0.03 * p); x.lineCap = 'round';
-            pts.slice(1).forEach((q, i) => { x.beginPath(); x.moveTo(pts[i].c, pts[i].t); x.lineTo(q.c, q.t); x.stroke(); }); x.restore();
-            pts.forEach((q, i) => {
-              const hot = last && i === pts.length - 1;
-              x.save(); x.translate(q.c, q.t); x.scale((hot ? 0.36 : 0.2) * p, (hot ? 0.36 : 0.2) * p); x.fillStyle = hot ? cur : fg; x.fill(new Path2D(window.spKit.STAR)); x.restore();
-              paintText(x, q.word, q.l, bl, hot ? cur : fg, sh);
-            });
-            ry += B.rowH;
-            return;
           }
           if (L.kind === 'marker') {
             x.fillStyle = st.v('--mark', '#FFE45C');

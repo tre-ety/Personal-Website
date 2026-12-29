@@ -1,12 +1,11 @@
-/* Lyrical: five more Special styles (24 Dec 2026).
+/* Lyrical: four more Special styles (24 Dec 2026). A fifth, Star map, was taken out on 29 Dec (its code is at 7a12ec7).
 
-   - Star map: each word is a star with its label. One star in the lyric colour travels from word to word, drawing the link.
    - Source: a code editor. The line is a string being typed, the rest of it showing as grey autocomplete.
    - Static: big letters built from their own letters, which settle out of noise at the start of the line.
    - Mixed type: every word in another typeface, about one in three on a label.
    - Sleeve: Cover to look at, with a mix of Afterglow's and Rebus's movement.
 
-   The first four show the whole line from its first moment, so it can be read ahead, and mark each word as it is sung. Word times
+   The first three show the whole line from its first moment, so it can be read ahead, and mark each word as it is sung. Word times
    are estimates in most lyrics, so nothing here depends on them being exact: a word marked early or late is still readable.
    With reduced motion, battery saver or untimed lyrics, each shows the finished line, still.
 
@@ -14,7 +13,7 @@
    colours and sizes in index.html. */
 (() => {
   'use strict';
-  const { el, svgEl, wordsOf, track, clampN, moving, JOINED, phraseFlow } = window.spKit;
+  const { el, wordsOf, track, clampN, moving, JOINED, phraseFlow } = window.spKit;
   const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
   const RTL = /^[^\p{L}]*[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
   const LATIN = /^[\u0020-\u017F\u2010-\u2027\u20AC\u2122]*$/;
@@ -275,94 +274,6 @@
     });
   }
 
-  /* ---------- Star map ---------- */
-  const STAR = 'M0-1C.09-.12.12-.09 1 0C.12.09.09.12 0 1C-.09.12-.12.09-1 0C-.12-.09-.09-.12 0-1Z';
-  const HEIGHTS = [-0.5, 0.45, -0.15, 0.5, -0.4, 0.3, -0.5];   // a fixed scatter, as shares of the free height
-  function star(cls) {
-    const s = el('i', cls), v = svgEl('svg', { viewBox: '-1 -1 2 2', focusable: 'false' });
-    v.append(svgEl('path', { d: STAR }));
-    s.append(v);
-    return s;
-  }
-  function buildStars(view) {
-    const { cur, toks, rtl, fx } = begin(view, 'starmap');
-    const g = room(0.94, 0.94), n = toks.length, words = el('div', 'starmap-words'), sky = el('div', 'starmap-sky');
-    sky.setAttribute('aria-hidden', 'true');
-    cur.append(sky, words);
-    toks.forEach((t, i) => { if (i) words.append(t.glue ? '\u200B' : ' '); t.el = el('b', '', t.text); words.append(t.el); });
-    words.style.fontSize = '100px';
-    markBacking('starmap');
-    const ws = toks.map((t) => t.el.getBoundingClientRect().width / 100), f = lineFont(cur);
-    toks.forEach((t) => { const m = ink(t.text, f.family, f.weight); t.up = m.up; t.down = m.down; t.base = m.base; });
-    const up = Math.max(0.7, ...toks.map((t) => t.up)), down = Math.max(0.2, ...toks.map((t) => t.down));
-    /* A row holds a star (0.55 em either side of its middle), a gap, and its word, which grows to 1.45 while it is sung. */
-    const HIGH = 0.6 + 0.62 + (up + down) * 1.45, AIR = 1.15, tall = isPortrait();
-    let pick = null;
-    for (let k = 1; k <= Math.min(n, 12); k++) {
-      const cuts = evenRows(ws, k, AIR), rh = g.bh / k;
-      const px = Math.min(g.bw / Math.max(...cuts.map((c) => rowWidth(ws, c, AIR) + AIR * 0.5)), (rh * 0.84) / HIGH, g.H * (n === 1 ? 0.2 : 0.105) * currentScale, g.W * 0.11 * currentScale);
-      if (!pick || px > pick.px * 1.02) pick = { cuts, px, rh };
-    }
-    const { cuts, px, rh } = pick, free = Math.max(0, rh - HIGH * px);
-    words.style.fontSize = px + 'px';
-    const S = g.W, at = [];
-    cuts.forEach((c, r) => {   // each word has a share of the row's width; its star stands in the middle of it
-      const [a, b] = c, spare = (g.bw - rowWidth(ws, c, 0) * px) / (b - a), y0 = g.mid - (rh * cuts.length) / 2 + rh * r + free / 2 + 0.6 * px;
-      let x = (g.W - g.bw) / 2;
-      for (let i = a; i < b; i++) {
-        const w = ws[i] * px + spare;
-        at[i] = { x: rtl ? S - x - w / 2 : x + w / 2, y: y0 + HEIGHTS[(i + r) % 7] * Math.min(free, g.H * 0.3), r };
-        x += w;
-      }
-    });
-    if (n === 1) at[0].y = g.mid - (HIGH * px) / 2 + 0.6 * px;
-    toks.forEach((t, i) => {
-      const { x, y, r } = at[i], w = ws[i] * px, half = w / 2;
-      // As large as 1.45 while it is sung, but clear of the words either side and of the screen's edges.
-      const near = [i - 1, i + 1].filter((k) => at[k] && at[k].r === r).map((k) => Math.abs(at[k].x - x) - (ws[k] * px) / 2 - px * 0.18);
-      t.grow = clampN(Math.min(...near.map((d) => d / half), (Math.min(x, S - x) - 8) / half), 1.08, n === 1 ? 1.2 : 1.45);
-      t.el.style.left = x + 'px';
-      t.el.style.top = y + px * (0.62 - (t.base - t.up)) + 'px';
-      t.el.style.transformOrigin = `50% ${((t.base - t.up) * px).toFixed(1)}px`;
-    });
-    // The sky: links first, then a star for each word, then the one that travels.
-    const line = (p, q) => {
-      const l = el('i', 'starmap-link'), dx = q.x - p.x, dy = q.y - p.y;
-      l.style.cssText = `left:${p.x}px;top:${p.y}px;width:${Math.hypot(dx, dy)}px;rotate:${Math.atan2(dy, dx)}rad`;
-      sky.append(l);
-      if (q.r > p.r) l.classList.add('back');   // from the end of a row to the start of the next
-      return l;
-    };
-    sky.style.fontSize = px + 'px';
-    const idle = cur.classList.contains('idle');
-    if (n === 1 && !idle) { line({ x: -10, y: at[0].y + px * 0.9 }, at[0]); line(at[0], { x: S + 10, y: at[0].y - px * 0.9 }); }   // one word: a link in from the last line and out to the next
-    const links = at.slice(1).map((q, i) => line(at[i], q));
-    const stars = at.map((p) => { const s = star('starmap-star'); s.style.left = p.x + 'px'; s.style.top = p.y + 'px'; sky.append(s); return s; });
-    if (!fx) return;
-    const go = star('starmap-star starmap-go');
-    go.append(el('i', 'starmap-ring'));
-    sky.append(go);
-    const path = [], put = (p, k) => `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) scale(${k})`;
-    toks.forEach((t, i) => {
-      const T = Math.max(1, Math.min(260, t.next - t.at)), p = at[i];
-      // the star: arrives at this word, larger as it lands
-      if (!i) path.push({ at: t.at, opacity: 0, transform: put({ x: p.x - px * 1.6 * (rtl ? -1 : 1), y: p.y - px }, 1.7), easing: EASE });
-      path.push({ at: t.at + T, opacity: 1, transform: put(p, 1) });
-      if (i + 1 < n) path.push({ at: toks[i + 1].at, opacity: 1, transform: put(p, 1), easing: EASE });
-      if (i) timeline.add(links[i - 1], [{ transform: 'scaleX(0)' }, { transform: 'none' }], { delay: t.at, duration: T, easing: EASE }, fx.start);
-      timeline.add(stars[i], [{ opacity: 0.55, transform: 'scale(0.42)' }, { opacity: 1, transform: 'none' }], { delay: t.at, duration: T, easing: EASE }, fx.start);
-      turn(t.el, 'var(--unlit)', 'var(--cur)', t.at, fx.start);
-      const big = [{ at: t.at, transform: 'scale(1)', easing: EASE }, { at: t.at + T, transform: `scale(${t.grow.toFixed(3)})` }];
-      if (i + 1 < n) {
-        const e = toks[i + 1].at;
-        big.push({ at: e, transform: `scale(${t.grow.toFixed(3)})`, easing: EASE }, { at: Math.max(e + 1, Math.min(fx.dur, e + 220)), transform: 'scale(1)' });
-        turn(t.el, 'var(--cur)', 'var(--fg)', e, fx.start, true);
-      }
-      track(t.el, big, fx.start);
-    });
-    track(go, path, fx.start);
-  }
-
   /* ---------- Source ---------- */
   function fileName() {   // the song's title as a file name
     const s = (player.item?.name || 'lyrics').replace(/\s*[([].*?[)\]]/g, '').normalize('NFC').toLowerCase().replace(/['\u2019]/g, '').replace(/[^\p{L}\p{N}\p{M}]+/gu, '-').replace(/^-+|-+$/g, '');
@@ -518,8 +429,8 @@
     }
   }
 
-  Object.assign(window.spKit, { FACES, LABELS, LATIN, STAR, fileName });   // for share.js
+  Object.assign(window.spKit, { FACES, LABELS, LATIN, fileName });   // for share.js
   Object.assign(window.spKit, { EASE, RTL, begin, chop, room, evenRows, rowWidth, ink, lineFont, writeRow, breakRow, turn, boxIn, needFonts });   // for special3.js and special4.js
-  Object.assign(LAYOUTS, { static: buildStatic, mixedtype: buildMixed, starmap: buildStars, source: buildSource, sleeve: buildSleeve });
+  Object.assign(LAYOUTS, { static: buildStatic, mixedtype: buildMixed, source: buildSource, sleeve: buildSleeve });
   invalidate();   // in case a line was drawn before this file arrived
 })();

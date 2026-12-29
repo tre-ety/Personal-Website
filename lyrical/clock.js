@@ -233,12 +233,6 @@
   }
   /* ---------- Special ---------- */
   html:is([data-style="afterglow"], [data-style="rebus"]) #now { color: var(--clock); font-weight: 700; }
-  html[data-style="starmap"] #now {   /* a star with its label, written as a star's place in the sky: 21h 47m. The link runs in from the edge */
-    color: var(--fg); & .nw { position: relative; padding-left: 1.1em; }
-    & .nw::before { content: ""; position: absolute; left: 0; top: 50%; width: 0.8em; height: 0.8em; margin-top: -0.4em; background: var(--cur); clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); }
-    & .nw::after { content: ""; position: absolute; right: calc(100% + 0.1em); top: 50%; width: var(--x); height: max(1px, 0.045em); margin-top: calc(max(1px, 0.045em) / -2); background: var(--link); }
-    & .c { font-size: 0; } & .c::after, & .m::after { font-size: calc(var(--px) * var(--font-fit) * 0.52); vertical-align: 0.5em; margin-inline: 0.08em 0.3em; color: var(--cur); } & .c::after { content: "h"; } & .m::after { content: "m"; margin-inline-end: 0; }
-  }
   html[data-style="static"] #now {   /* letters made of cells, the minute in the lyrics colour */
     color: var(--fg); font-size: calc(var(--px) * var(--font-fit) * 1.08); & .m { color: var(--cur); }
     & .d { --cut: color-mix(in oklab, currentColor 48%, var(--bg)); -webkit-text-fill-color: transparent; background: repeating-linear-gradient(90deg, var(--cut) 0 1px, transparent 1px 4px), repeating-linear-gradient(0deg, var(--cut) 0 1px, transparent 1px 4px), currentColor; -webkit-background-clip: text; background-clip: text; }

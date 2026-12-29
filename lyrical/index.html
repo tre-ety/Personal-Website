@@ -377,10 +377,6 @@
   }
 
   /* special2.js (24 Dec). --unlit: words still to come (5:1 or more, so the line can be read ahead). */
-  [data-style="starmap"] {
-    --bg: #000000; --fg: #ECEEF6; --cur: #A9C6FF; --unlit: #8A8B96; --ctx: rgba(236, 238, 246, 0.6); --ctx-far: rgba(236, 238, 246, 0.5);
-    --link: color-mix(in oklab, var(--fg) 52%, var(--bg));
-  }
   [data-style="source"] {
     /* a dark editor: the string in peach (9:1 on the highlighted row), calls in blue */
     --bg: #14161D; --fg: #E4E7EF; --cur: #FFB684; --unlit: #8B91A3; --ctx: #A2A8B8; --ctx-far: #868C9D;
@@ -966,9 +962,9 @@
   /* Backing vocals, words in round brackets (19 Dec, backlog L4): smaller than the lead line */
   #stage .bv { font-size: 0.78em; }
   /* ---------- Special layouts: special2.js (24 Dec) ---------- */
-  #stage:is([data-layout="static"], [data-layout="mixedtype"], [data-layout="starmap"], [data-layout="source"]) { display: block; padding: 0; overflow: hidden; }
-  #stage .line.current:is(.static, .starmap) { position: absolute; inset: 0; width: auto; max-width: none; font-size: 100px; transition: none; }
-  #stage .line.current:is(.static, .starmap, .mixedtype).idle { color: var(--ctx); }
+  #stage:is([data-layout="static"], [data-layout="mixedtype"], [data-layout="source"]) { display: block; padding: 0; overflow: hidden; }
+  #stage .line.current.static { position: absolute; inset: 0; width: auto; max-width: none; font-size: 100px; transition: none; }
+  #stage .line.current:is(.static, .mixedtype).idle { color: var(--ctx); }
 
   /* Static: a dim solid letter behind its cells keeps long lines readable, where a cell is as wide as a stroke */
   .static-r { position: absolute; left: 50%; translate: -50% 0; width: max-content; display: flex; column-gap: 0.3em; line-height: 1; white-space: pre; }
@@ -991,17 +987,6 @@
   .mixedtype-w[data-label] { padding: 0 0.12em; margin-block: 0.08em; color: var(--mt-a-ink); }
   .mixedtype-w[data-label="2"] { color: var(--mt-b-ink); }
   .mixedtype-w[data-label="2"] > i { background: var(--mt-b); }
-
-  /* Star map: links, stars and labels, placed by JavaScript */
-  .starmap-words b, .starmap-star, .starmap-link { position: absolute; font-weight: inherit; }
-  .starmap-words b { translate: -50% 0; line-height: 1; white-space: pre; color: var(--fg); -webkit-text-stroke: 0.16em var(--bg); paint-order: stroke fill; }   /* the edge in the background's colour keeps a link from running into the letters */
-  .starmap.idle .starmap-words b { color: var(--ctx); }
-  .starmap-link { height: max(1px, 0.045em); margin-top: calc(max(1px, 0.045em) / -2); background: var(--link); transform-origin: 0 50%; }
-  .starmap-link.back { background: color-mix(in oklab, var(--link) 60%, var(--bg)); }
-  .starmap-star { width: 0.62em; height: 0.62em; margin: -0.31em; fill: var(--fg); }
-  .starmap-star svg { display: block; width: 100%; height: 100%; }
-  .starmap-go { left: 0; top: 0; width: 1.1em; height: 1.1em; margin: -0.55em; fill: var(--cur); }
-  .starmap-ring { position: absolute; inset: -0.06em; border: max(1.5px, 0.065em) solid var(--cur); border-radius: 50%; }
 
   /* Source: a code editor. --so is its text size, set by JavaScript */
   .source-ed { position: absolute; inset: 0; display: flex; flex-direction: column; font-family: "Space Mono", ui-monospace, Consolas, monospace; font-size: var(--so); color: var(--ctx); }
@@ -1712,17 +1697,8 @@
   .tile-art[data-layout="latetexts"] .n { display: none; }
   .tile-art[data-layout="font"][data-style="latetexts"] .c { background: var(--bubble); padding: 2px 9px; border-radius: 10px; }
 
-  /* special2.js: stars over their words, the grey rest of the typed line, letters made of letters, the mix of faces */
-  .tile-art:is([data-layout="starmap"], [data-layout="static"], [data-layout="mixedtype"]) :is(.p, .n) { display: none; }
-  .tile-art[data-layout="starmap"] { --surface: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cpath d='M30 32 80 50 130 28' fill='none' stroke='%23fff' stroke-opacity='.55' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
-  .tile-art[data-layout="starmap"] .c { position: absolute; inset: 0; max-width: none; overflow: visible; font-size: calc(14px * var(--font-fit)); color: var(--fg); }
-  .tile-art[data-layout="starmap"] .w { position: absolute; left: 18.75%; top: 32%; translate: -50% 0; padding-top: 8px; }
-  .tile-art[data-layout="starmap"] .w:nth-child(2) { left: 50%; top: 50%; }
-  .tile-art[data-layout="starmap"] .w:nth-child(3) { left: 81.25%; top: 28%; color: var(--cur); font-size: 1.25em; }
-  .tile-art[data-layout="starmap"] .w::before {
-    content: ""; position: absolute; left: 50%; top: -6px; width: 12px; height: 12px; margin-left: -6px; background: currentColor;
-    clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
-  }
+  /* special2.js: the grey rest of the typed line, letters made of letters, the mix of faces */
+  .tile-art:is([data-layout="static"], [data-layout="mixedtype"]) :is(.p, .n) { display: none; }
   .tile-art[data-layout="source"] { align-items: stretch; text-align: left; padding: 0; gap: 3px; }
   .tile-art[data-layout="source"] > span { padding: 3px 6px 3px 24px; position: relative; font-size: calc(11px * var(--font-fit)); }
   .tile-art[data-layout="source"] > .c { background: var(--row); font-size: calc(15px * var(--font-fit)); padding-block: 5px; }
@@ -2307,23 +2283,23 @@
 
 <script src="/lyrical/timing.js?v=2"></script>
 <script src="/lyrical/limit.js?v=2"></script>
-<script src="/lyrical/lyrical.js?v=58"></script>
+<script src="/lyrical/lyrical.js?v=59"></script>
 <script src="/lyrical/info.js?v=1"></script>
 <script src="/lyrical/filipino.js?v=1"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
 <script src="/lyrical/special.js?v=10"></script>
-<script src="/lyrical/special2.js?v=7"></script>
+<script src="/lyrical/special2.js?v=8"></script>
 <script src="/lyrical/special3.js?v=4"></script>
 <script src="/lyrical/special4.js?v=2"></script>
 <script src="/lyrical/special5.js?v=3"></script>
 <script src="/lyrical/special6.js?v=1"></script>
 <script src="/lyrical/medley.js?v=2"></script>
-<script src="/lyrical/clock.js?v=7"></script>
-<script src="/lyrical/foundations.js?v=27"></script>
+<script src="/lyrical/clock.js?v=8"></script>
+<script src="/lyrical/foundations.js?v=28"></script>
 <script src="/lyrical/translate.js?v=7"></script>
 <script src="/lyrical/specks.js?v=3"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=18"></script>
+<script src="/lyrical/share.js?v=19"></script>
 <script src="/lyrical/playback.js?v=9"></script>
 <script src="/lyrical/explore.js?v=8"></script>
 <script src="/lyrical/tap.js?v=1"></script>
