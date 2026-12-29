@@ -280,6 +280,7 @@ async function diagReport() {
       }
     }
   } catch { /* no storage */ }
+  const ua = await navigator.userAgentData?.getHighEntropyValues(['fullVersionList', 'platformVersion', 'model']).catch(() => null);
   const tok = store.json(KEY.tokens);
   const granted = (tok?.scope || '').split(' ').filter(Boolean);
   const trips = clock.samples.map((x) => Math.round(x.w * 2)).sort((a, b) => a - b);
@@ -293,7 +294,9 @@ async function diagReport() {
     'Offline copy: ' + cache + (navigator.serviceWorker?.controller ? ' (in use)' : ' (not in use)'),
     'Opened: ' + clockText(loadedAt) + (installedFullscreen() ? ', from the home screen' : ', in the browser') + (TV ? ', TV view' : ''),
     'Device: ' + navigator.userAgent,
-    'Screen: ' + innerWidth + ' x ' + innerHeight + ' at ' + devicePixelRatio + 'x; ' + (navigator.onLine ? 'online' : 'offline'),
+    'Browser: ' + (ua ? (ua.fullVersionList || []).filter((b) => !/not/i.test(b.brand)).map((b) => b.brand + ' ' + b.version).join(', ') + '; ' + ua.platform + ' ' + ua.platformVersion + (ua.model ? '; ' + ua.model : '') : 'no details given'),
+    'Screen: ' + innerWidth + ' x ' + innerHeight + ' of ' + screen.width + ' x ' + screen.height + ' at ' + devicePixelRatio + 'x; ' + (navigator.onLine ? 'online' : 'offline'),
+    'Window: strip ' + barGap() + ' px' + (document.fullscreenElement ? ', full screen' : '') + '; ' + gapLog.join(', '),
     '',
     'Spotify: ' + (tok ? 'signed in' : 'signed out') + (tok ? '; controls ' + (hasControlScopes() ? 'on' : 'off (needs Reconnect)') : '') + (granted.length ? '; permissions: ' + granted.join(', ') : ''),
     'Spotify answers: ' + (trips.length ? 'round trip ' + trips[Math.floor(trips.length / 2)] + ' ms (fastest ' + trips[0] + ', slowest ' + trips[trips.length - 1] + ', last ' + trips.length + ')' : 'none timed yet') +

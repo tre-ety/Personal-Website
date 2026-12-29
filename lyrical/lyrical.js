@@ -3275,8 +3275,8 @@ let fsTimer = null;
 function refreshFsButton() {
   const btn = $('btnFs');
   const fs = !!document.fullscreenElement;
-  // Opened from the home-screen icon it is already full screen, so the button has nothing to do.
-  btn.hidden = installedFullscreen() && !fs;
+  // Opened from the home-screen icon it is already full screen, so the button has nothing to do (nor when closing the strip below made it so).
+  btn.hidden = installedFullscreen() && (!fs || gapFull);
   document.documentElement.classList.toggle('is-fs', fs);
   btn.setAttribute('aria-label', fs ? 'Exit full screen' : 'Enter full screen');
   btn.title = fs ? 'Exit full screen' : 'Full screen';
@@ -3288,30 +3288,45 @@ function refreshFsButton() {
 document.addEventListener('fullscreenchange', refreshFsButton);
 
 /* Opened from the home-screen icon, Chrome on Android (seen in 160) hides the status bar but can leave its space as an
-   empty black strip along one edge. The strip is outside the page, so no style can colour it in. Changing viewport-fit and
-   putting it back makes Chrome lay the window out again, and the strip goes. It needs no tap and shows nothing.
+   empty strip along one edge. The strip is outside the page, so no style can colour it in. Two ways past it:
+   1. Changing viewport-fit and putting it back makes Chrome lay the window out again. No tap needed, nothing shown.
+   2. If that didn't help (Miguel's tablet, 29 Dec), the first tap asks for the same full screen as the button in the
+      browser, which does fill his screen. Chrome only allows it after a tap. Tablets only: on a phone the strip belongs
+      to the camera hole, and full screen doesn't remove that one.
    Only for a gap the size of a system bar: a keyboard or a split screen takes far more. */
-const BAR_GAP_MAX = 100, GAP_WAITS = [50, 700, 1500];   // three tries at most, then leave it (a camera hole's strip stays)
-let gapTry = 0, gapTimer = null;
+const BAR_GAP_MAX = 100, GAP_WAITS = [50, 700, 1500];   // three tries at most
+const gapLog = [];   // for Settings > Diagnostics
+let gapTry = 0, gapTimer = null, gapFull = false, gapFullUseless = false;
+const gapNote = (what) => { gapLog.push(what + ' ' + innerWidth + 'x' + innerHeight); if (gapLog.length > 12) gapLog.shift(); };
 function barGap() {
   if (!installedFullscreen() || document.fullscreenElement || document.hidden) return 0;
-  const w = screen.width - innerWidth, h = screen.height - innerHeight;
-  return w >= 0 && h >= 0 && Math.max(w, h) <= BAR_GAP_MAX ? Math.max(w, h) : 0;
+  const w = screen.width - innerWidth, h = screen.height - innerHeight, gap = Math.max(w, h);
+  return Math.min(w, h) > -3 && gap > 1 && gap <= BAR_GAP_MAX ? gap : 0;   // a pixel or two either way is rounding
 }
 function closeBarGap() {
   clearTimeout(gapTimer);
   if (gapTry >= GAP_WAITS.length) return;
   gapTimer = setTimeout(() => {
-    if (barGap() < 2) { gapTry = 0; return; }   // none, or the app is hidden (1 px is rounding)
-    gapTry++;
+    if (!barGap()) { gapTry = 0; return; }   // none, or the app is hidden
+    gapTry++; gapNote('try ' + gapTry);
     const meta = document.querySelector('meta[name="viewport"]'), was = meta.content;
     meta.content = was.replace('viewport-fit=cover', 'viewport-fit=auto');
     setTimeout(() => { meta.content = was; closeBarGap(); }, 100);
   }, GAP_WAITS[gapTry]);
 }
-window.addEventListener('resize', closeBarGap);
+gapNote('start');
+window.addEventListener('resize', () => { gapNote('resize'); closeBarGap(); });
 document.addEventListener('visibilitychange', closeBarGap);
 closeBarGap();
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { gapFull = false; closeBarGap(); } });
+document.addEventListener('pointerup', () => {
+  if (gapTry < GAP_WAITS.length || gapFullUseless || !barGap() || Math.min(screen.width, screen.height) < 600) return;
+  const was = innerWidth * innerHeight;
+  gapNote('tap'); gapFull = true;
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    .then(() => setTimeout(() => { gapNote('full'); if (innerWidth * innerHeight <= was) { gapFullUseless = true; document.exitFullscreen().catch(() => {}); } }, 1500))
+    .catch((e) => { gapFull = false; gapNote('refused (' + e.message + ')'); });
+}, true);
 $('btnFs').addEventListener('click', (e) => { e.stopPropagation(); toggleFullscreen(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearTimeout(pollTimer); }
