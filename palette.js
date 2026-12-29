@@ -16,7 +16,7 @@
     ['/experience', 'Experience', 'Jobs, roles, career, cv, resume, car planet uk, cirql, varaha, st john ambulance, citizens uk, telco, osint, hospitality, five guys, volunteering, st luke\'s, skills, sql, languages, english, tagalog, cebuano, spanish'],
     ['/education', 'Education', 'Queen Mary, QMUL, degree, politics, university, school, Ateneo, San Jose-Recoletos, PSPO, scrum, certifications, certificates, mayerfeld, project management'],
     ['/photography', 'Photography', 'Creatives, photos, pictures, gallery, wildlife, nikon, camera, lens'],
-    ['/socials', 'Get in touch', 'Contact, email, socials, channels, LinkedIn, Instagram, Facebook, X, Twitter, find me online'],
+    ['/socials', 'Get in touch', 'Contact, email, socials, channels, LinkedIn, Instagram, Facebook, find me online'],
     ['/now', 'Now', 'What I am up to, current, this month'],
     ['/listening', 'Listening', 'Creatives, music, Spotify, now playing'],
     ['/year-in-music', 'Year in music', 'Music, Spotify, top artists, wrapped'],
