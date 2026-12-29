@@ -3286,6 +3286,32 @@ function refreshFsButton() {
   if (fs) fsTimer = setTimeout(() => btn.classList.add('faded'), 3000);
 }
 document.addEventListener('fullscreenchange', refreshFsButton);
+
+/* Opened from the home-screen icon, Chrome on Android (seen in 160) hides the status bar but can leave its space as an
+   empty black strip along one edge. The strip is outside the page, so no style can colour it in. Changing viewport-fit and
+   putting it back makes Chrome lay the window out again, and the strip goes. It needs no tap and shows nothing.
+   Only for a gap the size of a system bar: a keyboard or a split screen takes far more. */
+const BAR_GAP_MAX = 100, GAP_WAITS = [50, 700, 1500];   // three tries at most, then leave it (a camera hole's strip stays)
+let gapTry = 0, gapTimer = null;
+function barGap() {
+  if (!installedFullscreen() || document.fullscreenElement || document.hidden) return 0;
+  const w = screen.width - innerWidth, h = screen.height - innerHeight;
+  return w >= 0 && h >= 0 && Math.max(w, h) <= BAR_GAP_MAX ? Math.max(w, h) : 0;
+}
+function closeBarGap() {
+  clearTimeout(gapTimer);
+  if (gapTry >= GAP_WAITS.length) return;
+  gapTimer = setTimeout(() => {
+    if (barGap() < 2) { gapTry = 0; return; }   // none, or the app is hidden (1 px is rounding)
+    gapTry++;
+    const meta = document.querySelector('meta[name="viewport"]'), was = meta.content;
+    meta.content = was.replace('viewport-fit=cover', 'viewport-fit=auto');
+    setTimeout(() => { meta.content = was; closeBarGap(); }, 100);
+  }, GAP_WAITS[gapTry]);
+}
+window.addEventListener('resize', closeBarGap);
+document.addEventListener('visibilitychange', closeBarGap);
+closeBarGap();
 $('btnFs').addEventListener('click', (e) => { e.stopPropagation(); toggleFullscreen(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearTimeout(pollTimer); }
