@@ -24,7 +24,7 @@
   const clamped = (t, ms) => Math.max(1, Math.min(ms, t.next - t.at));   // how long a word's own movement may take
   const seedOf = (line) => [...line].reduce((s, c) => (s * 31 + c.codePointAt(0)) % 9973, 7);   // a chorus looks the same each time
   const SMALL = new Set("a an the of in on at to for from with by and but or if as so is it it's i i'm i'll i've my your his her its our their we you he she they me that this than when was were be am are do does did not no us all just there here what how can will would could".split(' '));
-  const weak = (t) => SMALL.has(t.text.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ''));
+  const weak = (t) => SMALL.has(t.text.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '')) || (Filipino.here() && Filipino.small(t.text));
   const longest = (toks) => { const own = toks.filter((t) => !t.back && !weak(t)); return (own.length ? own : toks).reduce((m, t) => (t.n > m.n ? t : m)); };
   const last = new Map();   // per style: what the last drawing left on screen, for the change of line
   const follows = (key, view) => { const w = last.get(key); return w && w.track === player.trackId && w.idx === view.idx - 1 && w.size === screenW() + 'x' + screenH() ? w : null; };

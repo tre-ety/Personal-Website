@@ -479,9 +479,10 @@ const keepPlace = (item, old, fresh) => (trackOffset(item.id) ? inPlaceOf(old, f
    from LRCLIB, so only its word times are looked for. */
 const CHECK_AGAIN_MS = 14 * 86400000;
 const CHECKS_SINCE = Date.UTC(2026, 11, 26, 1, 30);
+const WORDS_SINCE = Date.UTC(2026, 11, 29, 21);   // and a copy without word times saved before this: more versions count as the same song since
 const checkedAgain = new Set();
 function checkAgain(item, { record, at }, fetched = false) {
-  const due = fetched ? record?.syncedLyrics && !record.ws : at < CHECKS_SINCE || (!record?.ws && Date.now() - at > CHECK_AGAIN_MS);
+  const due = fetched ? record?.syncedLyrics && !record.ws : at < CHECKS_SINCE || (!record?.ws && (Date.now() - at > CHECK_AGAIN_MS || at < WORDS_SINCE));
   if (!due || record?.instrumental || checkedAgain.has(item.id) || navigator.onLine === false) return;
   checkedAgain.add(item.id);
   (async () => {
@@ -1097,11 +1098,15 @@ const timeline = {
 };
 // Timed effects only for synced lyrics, with motion allowed, once the first line has started.
 const animated = (view) => view.synced && !noMotion() && !behindDialog() && view.idx >= 0 && !!view.lines[view.idx].text;
-/* How long a line's effect may take: until the next line, at most 8 s (4 s for the last line). */
+/* When a line's last word has been sung (song ms, a moment to spare), or 0 where the lyrics have no word times. */
+const lineSung = ({ ws, we }) => (ws?.length ? Math.max(ws[ws.length - 1] + 600, (we ?? 0) + 200) : 0);
+/* How long a line's effect may take: until the next line, at most 8 s (4 s for the last line), or until its last word is
+   sung where the lyrics have word times: slow ballads hold a line for 16 s, and their later words all came at once at 8 s
+   (29 Dec 2026). */
 function lineWindow(lines, idx) {
   const start = lines[idx].t;
-  const nextT = idx + 1 < lines.length ? lines[idx + 1].t : null;
-  const end = nextT === null ? start + 4000 : Math.min(nextT, start + 8000);
+  const nextT = idx + 1 < lines.length ? lines[idx + 1].t : Infinity;
+  const end = Math.min(nextT, Math.max(start + (nextT === Infinity ? 4000 : 8000), lineSung(lines[idx])));
   return { start, dur: Math.max(end - start, 1) };
 }
 /* Shrink until the text fits both the height and its own width (long words in inline blocks). */
@@ -1208,8 +1213,22 @@ function buildDuo(view) {
   enter(cur);
 }
 
-/* Reveal text one character at a time; returns the character spans. */
-function typeOut(el, text, origin, duration) {
+/* When each character is typed, in ms from the line's start: with real word times, each word as it is sung (its letters at
+   most `each` ms apart); else at an even speed over `duration`. */
+function typeTimes(view, text, duration, each) {
+  const chars = [...text], words = text.split(/\s+/).filter(Boolean), real = realWords(view, words.length);
+  const step = duration / Math.max(chars.length, 1);
+  if (!real) return chars.map((_, i) => step * i);
+  let k = -1, at = 0, gap = 0, space = true;
+  return chars.map((c) => {
+    if (/\s/.test(c)) space = true;
+    else if (space) { space = false; k++; at = real[k][0]; gap = Math.min(each, (real[k][1] * 0.8) / [...words[k]].length); }
+    else at += gap;
+    return at;
+  });
+}
+/* Reveal text one character at a time, each at its own time (typeTimes); returns the character spans. */
+function typeOut(el, text, origin, times) {
   el.textContent = '';
   const chars = [...text];
   const spans = chars.map((ch) => {
@@ -1218,11 +1237,10 @@ function typeOut(el, text, origin, duration) {
     el.appendChild(s);
     return s;
   });
-  const step = duration / Math.max(chars.length, 1);
-  spans.forEach((s, i) => timeline.add(s, [{ opacity: 0 }, { opacity: 1 }], { delay: step * i, duration: 1 }, origin));
+  spans.forEach((s, i) => timeline.add(s, [{ opacity: 0 }, { opacity: 1 }], { delay: times[i], duration: 1 }, origin));
   return spans;
 }
-/* Typing speed: about 45 ms a character, finishing within 55% of the line's time. */
+/* Typing speed: about 45 ms a character, finishing within 55% of the line's time (or word by word, see typeTimes). */
 const typingTime = (chars, dur) => Math.max(250, Math.min(chars * 45, dur * 0.55));
 
 /* Terminal: earlier lines scroll up; the current line types out with a block cursor. */
@@ -1250,19 +1268,22 @@ function buildTerminal(view) {
   const box = cur.getBoundingClientRect();
   const at = (r, right) => ({ x: (right ? r.right : r.left) - box.left, y: r.top - box.top, h: r.height });
   let spans = [];
-  let T = 0, origin = 0;
+  let T = 0, origin = 0, times = [];
   if (animated(view)) {
     const w = lineWindow(lines, idx);
     origin = w.start;
     T = typingTime([...text].length, w.dur);
-    spans = typeOut(txt, text, origin, T);
+    times = typeTimes(view, text, T, 45);
+    spans = typeOut(txt, text, origin, times);
+    T = times[times.length - 1] + T / times.length;
   }
   const promptRect = at(prompt.getBoundingClientRect(), true);
   cursor.style.height = promptRect.h * 0.82 + 'px';
   const place = (p) => `translate(${p.x + 2}px, ${p.y + p.h * 0.09}px)`;
   if (spans.length) {
     const pts = [promptRect, ...spans.map((s) => at(s.getBoundingClientRect(), true))];
-    const frames = pts.map((p, i) => ({ transform: place(p), offset: i / (pts.length - 1), easing: 'steps(1, end)' }));
+    const frames = pts.map((p, i) => ({ transform: place(p), offset: i ? Math.min(1, times[i - 1] / T) : 0, easing: 'steps(1, end)' }));
+    frames.push({ transform: place(pts[pts.length - 1]), offset: 1 });   // and stays after the last character
     timeline.add(cursor, frames, { duration: T }, origin);
   } else {
     // Not typing: the cursor waits after the last character.
@@ -1318,7 +1339,8 @@ function buildTypewriter(view) {
   fitHeight(cur, pageH);
   if (animated(view) && lines[idx].text) {
     const w = lineWindow(lines, idx);
-    typeOut(cur, lines[idx].text, w.start, Math.max(250, Math.min([...lines[idx].text].length * 55, w.dur * 0.6)));
+    const text = lines[idx].text, all = Math.max(250, Math.min([...text].length * 55, w.dur * 0.6));
+    typeOut(cur, text, w.start, typeTimes(view, text, all, 55));
   }
 }
 
@@ -2296,12 +2318,17 @@ function buildWavy(view) {
   const anim = Math.min(300, Math.max(1, fx.dur * 0.3));
   const spread = Math.max(0, Math.min(1000, fx.dur * 0.6) - anim);
   const step = letters.length > 1 ? spread / (letters.length - 1) : 0;
+  // With real word times the wave goes through each word as it is sung; else through the whole line at one speed.
+  const real = realWords(view, vis.children.length), times = real && [...vis.children].flatMap((w, k) => {
+    const n = w.children.length, gap = Math.min(45, (real[k][1] * 0.8) / n);
+    return Array.from({ length: n }, (_, i) => Math.min(real[k][0] + i * gap, Math.max(0, fx.dur - anim)));
+  });
   letters.forEach((l, i) => timeline.add(l, [
     { transform: 'translateY(0)' },
     { transform: 'translateY(-0.26em)', offset: 0.42, easing: 'cubic-bezier(0.3, 0, 0.6, 1)' },
     { transform: 'translateY(0.04em)', offset: 0.78 },
     { transform: 'translateY(0)' },
-  ], { delay: step * i, duration: anim, easing: 'ease-out' }, fx.start));
+  ], { delay: times ? times[i] : step * i, duration: anim, easing: 'ease-out' }, fx.start));
 }
 
 /* Stamp: the line pressed on in a rubber-stamp frame, a few degrees off straight (changing by line), and

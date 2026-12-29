@@ -274,7 +274,8 @@ document.addEventListener('lyrical:chooser', usedRefresh);
 /* ---------- L2: countdown in long instrumental breaks ---------- */
 const BREAK_BLANK_MS = 10000;   // the intro or a blank line: a gap at least this long gets the countdown at once
 const BREAK_HELD_MS = 15000;    // a sung line followed by a gap this long ...
-const BREAK_HOLD_MS = 6000;     // ... gets it once the line has been up this long
+const BREAK_HOLD_MS = 6000;     // ... gets it once the line has been up this long, and, where the lyrics have word times, once
+const BREAK_LEFT_MS = 6000;     // its last word is sung and at least this long is left (29 Dec: slow ballads got it in the middle of a line)
 const brk = { key: '', fgKey: '', text: '', next: '' };
 function breakState() {
   const L = player.lyrics;
@@ -287,8 +288,8 @@ function breakState() {
   const from = idx >= 0 ? lines[idx].t : 0;
   const text = idx >= 0 ? (lines[idx].text || '').trim() : '';
   const blank = idx < 0 || !text || text === '♪';
-  const gap = next.t - from, left = next.t - pos;
-  const show = left > 0 && (blank ? gap >= BREAK_BLANK_MS : gap >= BREAK_HELD_MS && pos - from >= BREAK_HOLD_MS);
+  const gap = next.t - from, left = next.t - pos, held = blank ? 0 : Math.max(from + BREAK_HOLD_MS, lineSung(lines[idx]) + 500);
+  const show = left > 0 && (blank ? gap >= BREAK_BLANK_MS : gap >= BREAK_HELD_MS && pos >= held && next.t - held >= BREAK_LEFT_MS);
   if (!show) return null;
   // The line to come: the next one with words in it.
   let preview = '';
@@ -348,6 +349,10 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 22, date: '29 December 2026', items: [
+    { title: 'Filipino songs, put right', text: 'Words in slow lines now light up when they’re sung, however long the line lasts. Google Translate gets every contraction written out, so ’king and ’kin come back as “my” and “me”. In the Special styles, words such as puso, buwan and ulan have their pictures, and phrases break where a singer would.' },
+    { title: 'Translations follow the singing', text: 'In every language, each part of the translation lights up as that part of the line is sung. In the Special styles the bar behind it is gone.', go: 'settings', sec: 'trTitle' },
+  ] },
   { v: 21, date: '27 December 2026', items: [
     { title: 'See when Spotify is back', text: 'Spotify stops answering for a while when Lyrical has asked it too much. Settings now counts down to when it’s back, and the lyrics screen says so too.', go: 'settings', sec: 'limitTitle' },
   ] },

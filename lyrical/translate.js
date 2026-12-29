@@ -20,14 +20,17 @@
 //   Cyrillic, Arabic, Devanagari, Greek, Thai, ...). The Up next panel shows the same under every line.
 // - Colours: the strip sits on the style's own background (--bg) with the style's text colour (--fg) when that reads
 //   at 4.5:1, otherwise ink or paper, whichever reads better. Bricolage Grotesque, never the lyric font.
+//   Since 29 Dec its phrases light up as they are sung (trPhrases), and in the Special styles it has no bar of its own:
+//   the style's background carries on under it.
+// - Filipino: contractions are written out before they are sent, and the language is named (filipino.js, 29 Dec).
 'use strict';
 
 const TR_MODES = ['off', 'en', 'rom', 'both'];
 const TR_KEY = 'lyricsScreen.translate';
 const TR_CACHE_KEY = 'lyricsScreen.translations';
 const TR_CACHE_MAX = 60;
-const TR_SINGLE = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&dt=t&dt=rm&tl=';
-const TR_LINES = 'https://translate.googleapis.com/translate_a/t?client=gtx&sl=auto&tl=';   // one answer per line
+const TR_SINGLE = 'https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&dt=rm&sl=';
+const TR_LINES = 'https://translate.googleapis.com/translate_a/t?client=gtx&sl=';   // one answer per line
 /* The language to translate into (19 Dec, backlog L5): English unless picked under Settings > Translation. The "en"
    mode and the [translation, romanised] pairs keep their names; they hold the chosen language. Songs are kept per
    language (the cache key is the song id, plus "|" and the language when it is not English). */
@@ -59,6 +62,9 @@ function trToName(code = tr.to) {
 
 /* ---------- Fetching ---------- */
 const trNorm = (s) => (s || '').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// "Ah-ha, ah" and "pa-ra-ra": sounds, not words. Google turns them into others, and that one line gave a whole English song a strip.
+const TR_SOUND = /^(?:a+h*|o+h*|h+[ao]+h*|u+h+|e+h+|y+e+a+h*|h*m+|w+h*o+a*h*|la|na|da|ra|pa|ri|ta|du|doo|hey|ay|rap)$/;
+const trOnlySounds = (line) => line.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean).every((w) => TR_SOUND.test(w));
 const trHasLyrics = () => !!player.trackId && (player.lyrics.kind === 'synced' || player.lyrics.kind === 'plain');
 // The song's distinct lines that have letters in them (not "♪" or "...").
 const trTexts = () => [...new Set(player.lyrics.lines.map((l) => (l.text || '').trim()).filter((t) => /\p{L}/u.test(t)))];
@@ -74,9 +80,11 @@ async function trPost(url, params) {
 /* One request for a group of lines: English and romanised text of each. Google splits its answer into sentences; a
    source sentence that ends with a line break closes a line. The romanised text comes as one string, split at the
    line breaks. If either count does not match the lines, that part is not trusted: English is then asked again line
-   by line (translate_a/t takes one q per line and answers in the same order), and romanised forms are left out. */
-async function trChunk(lines) {
-  const data = await trPost(TR_SINGLE + encodeURIComponent(tr.to), { q: lines.join('\r\n') });
+   by line (translate_a/t takes one q per line and answers in the same order), and romanised forms are left out.
+   A Filipino song is sent as Filipino, its contractions written out (filipino.js, 29 Dec): Google took "'king" (my) for a name. */
+async function trChunk(lines, fil) {
+  const asked = fil ? lines.map(Filipino.plain) : lines, langs = (fil ? 'tl' : 'auto') + '&tl=' + encodeURIComponent(tr.to);
+  const data = await trPost(TR_SINGLE + langs, { q: asked.join('\r\n') });
   const out = []; let src = '', dst = '', rom = '';
   for (const s of Array.isArray(data?.[0]) ? data[0] : []) {
     if (!Array.isArray(s)) continue;
@@ -87,7 +95,7 @@ async function trChunk(lines) {
   if (src || dst) out.push(dst.trim());
   let english = out;
   if (out.length !== lines.length) {
-    const each = await trPost(TR_LINES + encodeURIComponent(tr.to), lines.map((q) => ['q', q]));
+    const each = await trPost(TR_LINES + langs, asked.map((q) => ['q', q]));
     english = lines.map((_, i) => (Array.isArray(each?.[i]) ? each[i][0] : each?.[i]) || '');
   }
   const roms = rom ? rom.trim().split(/\s*(?:\r\n?|\n)\s*/) : [];
@@ -96,7 +104,7 @@ async function trChunk(lines) {
     pairs: lines.map((line, i) => [String(english[i] || '').trim(), roms.length === lines.length ? roms[i].trim() : '']),
   };
 }
-async function trFetch(lines) {
+async function trFetch(lines, fil) {
   const chunks = [[]]; let size = 0;
   for (const l of lines) {
     if (size + l.length > TR_CHUNK && chunks[chunks.length - 1].length) { chunks.push([]); size = 0; }
@@ -104,11 +112,11 @@ async function trFetch(lines) {
   }
   const result = { lang: '', lines: {} };
   for (const chunk of chunks) {
-    const { lang, pairs } = await trChunk(chunk);
+    const { lang, pairs } = await trChunk(chunk, fil);
     result.lang = result.lang || lang;
     chunk.forEach((line, i) => {
       let [en, rom] = pairs[i];
-      if (!en || trNorm(en) === trNorm(line)) en = '';   // already in that language (or untranslatable): nothing to add
+      if (!en || trOnlySounds(line) || trNorm(en) === trNorm(line) || (fil && trNorm(en) === trNorm(Filipino.plain(line)))) en = '';   // already in that language (or untranslatable): nothing to add
       if (!rom || !TR_OTHER_SCRIPT.test(line) || trNorm(rom) === trNorm(line)) rom = '';
       result.lines[line] = [en, rom];
     });
@@ -132,14 +140,15 @@ function trKick() {
     tr.tries = 0; tr.retryAt = 0; tr.state = tr.entry ? 'ready' : 'idle';
   }
   if (tr.doneFor === player.lyrics || tr.inflight === id) return;
-  const missing = trTexts().filter((t) => !tr.entry || !(t in tr.entry.lines));
+  const fil = Filipino.here(), old = fil && !tr.entry?.fil;   // Filipino songs saved before 29 Dec are asked for again
+  const missing = trTexts().filter((t) => old || !tr.entry || !(t in tr.entry.lines));
   if (!missing.length) { tr.doneFor = player.lyrics; tr.state = 'ready'; return; }
   if (Date.now() < tr.retryAt || tr.tries > TR_RETRY_MS.length || navigator.onLine === false) return;
   tr.inflight = id; tr.state = 'loading';
-  trFetch(missing).then((got) => {
+  trFetch(missing, fil).then((got) => {
     const entry = trMem.get(id) || { lang: '', lines: {} };
     Object.assign(entry.lines, got.lines);
-    entry.lang = entry.lang || got.lang; entry.at = Date.now();
+    entry.lang = entry.lang || got.lang; entry.at = Date.now(); if (fil) entry.fil = 1;
     trRemember(id, entry);
     if (tr.track === id) { tr.entry = entry; tr.state = 'ready'; tr.tries = 0; }
   }).catch(() => {
@@ -200,12 +209,17 @@ function trMark() {
 function trColour(bar) {
   const cs = getComputedStyle(root);
   const bg = cs.getPropertyValue('--bg').trim(), fg = cs.getPropertyValue('--fg').trim();
-  const key = bg + '|' + fg;
+  const open = bar.classList.contains('open'), key = bg + '|' + fg + '|' + open;
   if (key === tr.fgKey) return;
   tr.fgKey = key;
-  const b = rgbOf(bg);
-  const pick = fg && contrast(rgbOf(fg), b) >= 4.5 ? fg : contrast(INK, b) >= contrast(WHITE, b) ? 'var(--site-ink)' : 'var(--site-bg)';
-  bar.style.setProperty('--tr-fg', pick);
+  const b = rgbOf(bg), own = fg && contrast(rgbOf(fg), b) >= 4.5, dark = contrast(INK, b) >= contrast(WHITE, b);
+  bar.style.setProperty('--tr-fg', own ? fg : dark ? 'var(--site-ink)' : 'var(--site-bg)');
+  // The words not sung yet: half way to the background, or as near to it as still reads at 5:1. In the Special styles
+  // what shows behind them can be lighter than --bg (Lock screen's glow, the dots of Cursors), so there they stay brighter.
+  const f = own ? rgbOf(fg) : dark ? INK : WHITE, mix = (a) => f.map((v, i) => Math.round(v * a + b[i] * (1 - a)));
+  let a = 0.5;
+  while (a < 1 && contrast(mix(a), b) < (open ? 7.4 : 5)) a += 0.05;
+  bar.style.setProperty('--tr-dim', a < 1 ? `rgb(${mix(a).join(' ')})` : 'var(--tr-fg)');
   tr.shown = '';
 }
 // Shrink the text until it fits the strip (very long lines only; the strip's height never changes within a song).
@@ -217,17 +231,53 @@ function trFit(bar) {
   let size = parseFloat(getComputedStyle(inner).fontSize), guard = 0;
   while (inner.offsetHeight > room + 1 && size > 13 && guard++ < 30) { size *= 0.92; inner.style.fontSize = size + 'px'; }
 }
+/* The translation follows the singing (29 Dec, Miguel: "how they show up on special styles or dynamic lyrical styles"): it
+   stands there whole, and each of its phrases lights up as that part of the line is sung. The two languages put their
+   words in another order, so it goes by the phrase, not the word: part by part where both have as many commas and stops,
+   else by how far the line has got. */
+const trTimes = { ...timeline, items: [] };   // its own animations: the lyrics clear theirs whenever they are drawn again
+const trParts = (words) => {
+  const out = [[]];
+  words.forEach((w, i) => { out[out.length - 1].push(i); if (i < words.length - 1 && /[,.;:!?\u2026)]["'\u201D\u2019]*$/.test(w)) out.push([]); });
+  return out;
+};
+function trPhrases(text, view) {   // [phrase, ms from the line's start]
+  const sung = view.lines[view.idx].text.split(/\s+/).filter(Boolean), times = wordTimings(view, sung), words = text.split(/\s+/).filter(Boolean);
+  let from = trParts(sung), to = trParts(words);
+  if (from.length !== to.length) { from = [sung.map((_, i) => i)]; to = [words.map((_, i) => i)]; }
+  return to.flatMap((part, k) => {
+    const last = times[from[k][from[k].length - 1]], start = times[from[k][0]][0], long = last[0] + last[1] - start;
+    const toks = part.map((i) => ({ text: words[i], wide: words[i].length }));
+    const runs = window.spKit ? window.spKit.split(toks, { target: 15, max: 26, most: 4, runs: 6, fil: false }) : [toks];
+    const all = toks.reduce((n, t) => n + t.wide, 0);
+    let done = 0;
+    return runs.map((run) => { const at = start + (done / all) * long; done += run.reduce((n, t) => n + t.wide, 0); return [run.map((t) => t.text).join(' '), at]; });
+  });
+}
+function trWrite(el, text, view) {
+  el.textContent = text; el.hidden = !text;   // always as text, never HTML
+  if (!text || !animated(view) || view.reading) return;
+  const { start, dur } = lineWindow(view.lines, view.idx), phrases = trPhrases(text, view);
+  if (phrases.length < 2) return;
+  el.replaceChildren(...phrases.flatMap(([words, at], i) => {
+    const s = document.createElement('span');
+    s.textContent = words;
+    trTimes.add(s, [{ color: 'var(--tr-dim)' }, { color: 'var(--tr-fg)' }], { delay: Math.min(at, Math.max(0, dur - 200)), duration: Math.min(180, dur) }, start);
+    return i ? [' ', s] : [s];
+  }));
+}
 function trShowLine(bar) {
   const view = currentView();
   const text = view.idx >= 0 ? (view.lines[view.idx].text || '') : '';
-  const key = [player.trackId, tr.mode, text, tr.barKey, tr.fgKey, tr.entry?.at].join('|');
+  const key = [player.trackId, tr.mode, text, view.idx, animated(view) && !view.reading, tr.barKey, tr.fgKey, tr.entry?.at].join('|');
   if (key === tr.shown) return;
   tr.shown = key;
+  trTimes.clear();
   const [rom, en] = trCaption(text);
   const romEl = bar.querySelector('.tr-rom'), enEl = bar.querySelector('.tr-en');
-  romEl.textContent = rom; romEl.hidden = !rom;   // always as text, never HTML
+  trWrite(romEl, rom, view); trWrite(enEl, en, view);
   romEl.lang = (tr.entry?.lang || 'und').split('-')[0] + '-Latn';
-  enEl.textContent = en; enEl.hidden = !en; enEl.lang = tr.to;
+  enEl.lang = tr.to;
   trFit(bar);
 }
 /* Up next: the same lines under every lyric in the list (refreshSongPanel rebuilds the list on a new song). */
@@ -269,7 +319,11 @@ function trTick() {
     const h = (show ? bar.offsetHeight : 0) + 'px';
     if (root.style.getPropertyValue('--tr-h') !== h) { root.style.setProperty('--tr-h', h); syncShape(); invalidate(); }
   }
-  if (show) { trColour(bar); trShowLine(bar); }
+  if (show) {
+    const open = STYLES[shownStyle()]?.group === 'Special';
+    if (bar.classList.contains('open') !== open) bar.classList.toggle('open', open);
+    trColour(bar); trShowLine(bar); trTimes.sync();
+  } else if (trTimes.items.length) { trTimes.clear(); tr.shown = ''; }
   if (songOpen()) trDecorateSong();
   const hintKey = [tr.mode, player.trackId, player.lyrics.kind, tr.state, tr.tries, tr.entry?.at].join('|');
   if (hintKey !== tr.hintKey) { tr.hintKey = hintKey; trMark(); }
@@ -313,6 +367,7 @@ const TR_CSS = `
     text-align: center; cursor: none;
   }
   #trBar[hidden], html.in-setup #trBar { display: none; }
+  #trBar.open { background: none; border-top-color: transparent; }   /* the Special styles' own background carries on under it */
   #trBar[data-rows="3"] { --tr-rows: 3; }
   html.show-cursor #trBar { cursor: default; }
   #trBar .tr-in { font-size: var(--tr-size); line-height: 1.3; max-width: 62em; }

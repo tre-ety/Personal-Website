@@ -14,6 +14,7 @@ const sungLines = (lines) => lines.filter((l) => l.text);
 
 /* ---------- 1. Word times from another version ---------- */
 const SAME_LENGTH_S = 1.5;     // further from the song's own length than this, it may be another recording
+const LONGER_S = 6;            // ... but up to this it may only have a longer ending: taken when nearly every line has its pair
 const SAME_WORDS = 0.93;       // share of words two versions must have in common
 const SAME_PLACE_MS = 1000;    // their lines may start this far apart on average ...
 const SAME_SPREAD_MS = 250;    // ... but by about the same amount all through the song
@@ -32,13 +33,23 @@ function pairLines(a, b) {
   });
   return out;
 }
+// How much two lists share, from 0 to 1, in any order.
+function shareOf(a, b) {
+  const left = new Map();
+  for (const w of a) left.set(w, (left.get(w) || 0) + 1);
+  let same = 0;
+  for (const w of b) { const n = left.get(w); if (n) { same++; left.set(w, n - 1); } }
+  return a.length + b.length ? (2 * same) / (a.length + b.length) : 0;
+}
 function sharedWords(a, b) {
   const words = (lines) => lines.flatMap((l) => l.text.split(/\s+/)).map(timingNorm).filter(Boolean);
-  const wa = words(a), wb = words(b), left = new Map();
-  for (const w of wa) left.set(w, (left.get(w) || 0) + 1);
-  let same = 0;
-  for (const w of wb) { const n = left.get(w); if (n) { same++; left.set(w, n - 1); } }
-  return wa.length + wb.length ? (2 * same) / (wa.length + wb.length) : 0;
+  return shareOf(words(a), words(b));
+}
+/* The same without the spaces, three letters at a time: Filipino is written "sa'yo", "sa 'yo" and "sayo" for the same words,
+   which kept versions of one recording apart (29 Dec 2026). */
+function sharedLetters(a, b) {
+  const threes = (lines) => { const t = lines.map((l) => timingNorm(l.text)).join(''); return Array.from({ length: Math.max(0, t.length - 2) }, (_, i) => t.slice(i, i + 3)); };
+  return shareOf(threes(a), threes(b));
 }
 /* An LRC file with every time (lines and words) moved by ms. */
 function moveLrc(lrc, ms) {
@@ -62,16 +73,17 @@ function withWordTimes(record, rows, durationMs) {
   if (!record?.syncedLyrics || record.ws) return null;
   const ours = sungLines(parseLrc(record.syncedLyrics)), tried = new Set(), off = (r) => Math.abs((Number(r.duration) || 0) - durationMs / 1000);
   if (ours.length < 5) return null;
-  const others = (rows || []).filter((r) => r?.hasWordSync && typeof r.lyricsfile === 'string' && off(r) <= SAME_LENGTH_S).sort((a, b) => off(a) - off(b));
+  const others = (rows || []).filter((r) => r?.hasWordSync && typeof r.lyricsfile === 'string' && off(r) <= LONGER_S).sort((a, b) => off(a) - off(b));
   for (const r of others) {
     const id = r.lyricsfile.slice(r.lyricsfile.indexOf('\nlines:'));
     if (tried.has(id)) continue;   // versions of a song mostly share one file of word times
     tried.add(id);
     const lrc = lyricsfileLrc(r.lyricsfile);
     const lines = lrc ? sungLines(parseLrc(lrc)) : [];
-    if (lines.filter((l) => l.ws).length < lines.length * 0.8 || sharedWords(ours, lines) < SAME_WORDS) continue;
+    if (lines.filter((l) => l.ws).length < lines.length * 0.8 || Math.max(sharedWords(ours, lines), sharedLetters(ours, lines)) < SAME_WORDS) continue;
     const place = placeOf(ours, lines);
     if (!place || Math.abs(place.by) > SAME_PLACE_MS || place.spread > SAME_SPREAD_MS) continue;
+    if (off(r) > SAME_LENGTH_S && (place.pairs < Math.min(ours.length, lines.length) * 0.9 || Math.abs(place.by) > SAME_SPREAD_MS)) continue;
     return { ...record, syncedLyrics: lrc, ws: 1 };
   }
   return null;
@@ -110,6 +122,11 @@ function songPace(lines) {
   }
   return paces.get(lines);
 }
+/* The longest these words take to sing, for a short line before a long break. By the syllable: a limit of 700 ms a word, as
+   the Special styles had until 29 Dec 2026, hurried Filipino's long words along (middle error 453 ms, now 371 on 9,900
+   words; English 365, now 348). */
+const SLOWEST_SYLLABLE_MS = 650;
+const longestSung = (words) => SLOWEST_SYLLABLE_MS * words.reduce((n, w) => n + Math.max(1, syllables(w)), 0);
 /* Each word's start and length in ms from the line's start, within `most`. dur: the line's time on screen. */
 function wordEstimate(words, dur, most, lines) {
   const shares = words.map(wordShare), total = shares.reduce((a, b) => a + b, 0) || 1, pace = lines ? songPace(lines) : 0;

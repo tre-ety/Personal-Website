@@ -33,7 +33,9 @@
   }
   const bare = (w) => w.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '').replace(/in'$/, 'ing');
   function pictureFor(word, all) {
-    const w = bare(word), p = PICTURE.get(w) || PICTURE.get(w.replace(/'s$/, ''));
+    const own = Filipino.here() ? Filipino.picture(word) : undefined;   // null: looks like an English word and is not one ("'king")
+    if (own === null) return null;
+    const w = own || bare(word), p = PICTURE.get(w) || PICTURE.get(w.replace(/'s$/, ''));
     return p && (all || !p.extra) ? p : null;
   }
   function icon(id, cls = 'sp-ico') {   // in a span, because Chrome moves an <svg> on the main thread and a span on the GPU
@@ -61,14 +63,14 @@
     return out;
   }
   /* The words of line i: { text, at, next (ms from the line's start), glue (no space before), back (in brackets), n, wide }.
-     They start over the first 85% of the line, but no slower than 700 ms a word, so a short line before a long break is
-     not dragged out; or at their own times, where the lyrics have them. */
+     They start over the first 85% of the line, but no slower than a slow singer's syllables (longestSung), so a short line
+     before a long break is not dragged out; or at their own times, where the lyrics have them. */
   function wordsOf(view, i) {
     const v = i === view.idx ? view : { ...view, idx: i };
     const words = (view.lines[i]?.text || '').split(/\s+/).filter(Boolean);
     if (!words.length) return [];
     const { dur } = lineWindow(view.lines, i);
-    const D = Math.max(1, Math.min(dur * 0.85, words.length * 700));
+    const D = Math.max(1, Math.min(dur * 0.85, longestSung(words)));
     const at = wordStarts(words, D, v).map((t) => clampN(t, 0, Math.max(0, dur - 80)));
     const out = [];
     let open = false;
@@ -91,8 +93,9 @@
   /* When the next line starts, from line i's start; null after the last line. */
   const untilNext = (lines, i) => (i + 1 < lines.length ? Math.max(1, lines[i + 1].t - lines[i].t) : null);
   /* Split words into runs of about `target` letters, at most `max` letters and `most` words where that is possible, and at
-     most `runs` of them (fast lines). Breaks after a comma are liked, and after "the", "my" or "and" avoided. */
-  function split(toks, { target, max, most, runs }) {
+     most `runs` of them (fast lines). Breaks after a comma are liked, and after "the", "my" or "and" avoided (in Filipino also
+     before the small words that follow theirs: "puso ko", my heart). */
+  function split(toks, { target, max, most, runs, fil = Filipino.here() }) {
     const n = toks.length;
     if (n < 2) return n ? [toks] : [];
     const cost = (a, b) => {
@@ -101,7 +104,7 @@
       let c = (b - a === 1 && len < 8 ? 2 : 0) + ((len - target) / target) ** 2 * 6 + (len > max ? 30 + (len - max) ** 2 : 0) + Math.max(0, b - a - most) * 9;
       if (b < n) {
         const last = seg[seg.length - 1].text;
-        if (/[,.;:!?\u2026)]$/.test(last)) c -= 4; else if (WEAK.has(bare(last))) c += 3;
+        if (/[,.;:!?\u2026)]$/.test(last)) c -= 4; else if (WEAK.has(bare(last)) || (fil && (Filipino.leads(last) || Filipino.trails(toks[b].text)))) c += 3;
       }
       return c;
     };
@@ -399,7 +402,7 @@
   }
   function keyWord(words) {   // the word to select: a thing with a picture, then any with a picture, then the longest
     const worth = (t) => (t.pic ? (t.pic.extra ? 4 : 7) : 0) + t.n;
-    const fit = words.filter((t) => !t.back && t.n > 2 && t.n < 14 && !WEAK.has(bare(t.text)) && /\p{L}/u.test(t.text) && t.room !== false);
+    const fit = words.filter((t) => !t.back && t.n > 2 && t.n < 14 && !WEAK.has(bare(t.text)) && !(Filipino.here() && Filipino.small(t.text)) && /\p{L}/u.test(t.text) && t.room !== false);
     return fit.sort((a, b) => worth(b) - worth(a))[0] || null;
   }
   /* How far a row is shifted while only its first words show, so what shows is centred. Measured before anything moves. */
@@ -621,26 +624,27 @@
     timeline.add(bubble, [{ opacity: 0, transform: 'scale(0.86)' }, { opacity: 1, transform: 'none' }], { duration: fx.ms(280), easing: 'cubic-bezier(0.2, 1.3, 0.4, 1)' }, fx.start);
 
     // Words: up from small and low to a little too large, held while sung, down to size as the next one comes.
-    const D = Math.min(fx.dur * 0.85, now.words.length * 700), at = wordStarts(now.words, D, view).map((t) => clampN(t, 0, Math.max(0, fx.dur - 120)));
+    const D = Math.min(fx.dur * 0.85, longestSung(now.words)), at = wordStarts(now.words, D, view).map((t) => clampN(t, 0, Math.max(0, fx.dur - 120)));
+    const wide = bubble.offsetWidth - px * 0.6, big = now.spans.map((w) => clampN(wide / Math.max(1, w.offsetWidth), 1, 1.1).toFixed(3));   // no word swells past its bubble
     now.spans.forEach((w, k) => {
       const a = at[k], b = Math.max(a + 1, k + 1 < at.length ? at[k + 1] : Math.min(fx.dur - Math.min(220, (fx.dur - a) * 0.4), Math.max(D, a + 420)));
       const end = Math.min(fx.dur, b + 220), T = Math.max(1, end - a), up = Math.min(170, (b - a) * 0.6);
       timeline.add(w, [
         { opacity: 0, transform: 'translate(0.1em, 0.42em) scale(0.55)', easing: 'cubic-bezier(0.2, 0.8, 0.3, 1.15)' },
-        { opacity: 1, transform: 'translateY(-0.04em) scale(1.1)', offset: clampN(up / T, 0, 1) },
-        { opacity: 1, transform: 'translateY(-0.04em) scale(1.1)', offset: clampN(Math.max(b - a, up) / T, 0, 1), easing: 'ease-out' },
+        { opacity: 1, transform: `translateY(-0.04em) scale(${big[k]})`, offset: clampN(up / T, 0, 1) },
+        { opacity: 1, transform: `translateY(-0.04em) scale(${big[k]})`, offset: clampN(Math.max(b - a, up) / T, 0, 1), easing: 'ease-out' },
         { opacity: 1, transform: 'none' },
       ], { delay: a, duration: T }, fx.start);
       timeline.add(w, BLUR, { delay: a, duration: Math.max(1, up * 0.8) }, fx.start);
     });
     // A thin line runs outwards from the bubble on the line's longest word.
-    const big = now.words.reduce((m, w, k) => (graphemes(w).length > graphemes(now.words[m]).length ? k : m), 0);
-    if (graphemes(now.words[big]).length > 3) {
+    const longest = now.words.reduce((m, w, k) => (graphemes(w).length > graphemes(now.words[m]).length ? k : m), 0);
+    if (graphemes(now.words[longest]).length > 3) {
       const ring = el('span', 'tx-ring'), w = bubble.offsetWidth, h = bubble.offsetHeight, grow = px * 0.9;
       ring.setAttribute('aria-hidden', 'true');
       bubble.append(ring);
       timeline.add(ring, [{ opacity: 0, transform: 'none' }, { opacity: 0.85, transform: 'none', offset: 0.05 }, { opacity: 0, transform: `scale(${((w + grow) / w).toFixed(3)}, ${((h + grow) / h).toFixed(3)})` }],
-        { delay: Math.min(at[big] + 60, Math.max(0, fx.dur - 700)), duration: fx.ms(640), easing: 'ease-out' }, fx.start);
+        { delay: Math.min(at[longest] + 60, Math.max(0, fx.dur - 700)), duration: fx.ms(640), easing: 'ease-out' }, fx.start);
     }
     if (now.card) {   // the map settles, the pin drops with a ripple, then where it is
       timeline.add(now.pan, [{ transform: 'scale(1.22)', opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: fx.ms(900), easing: EASE }, fx.start);
