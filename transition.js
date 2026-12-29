@@ -1,38 +1,43 @@
-/* Black-hole page transition (13 Dec 2026). A jump from the top bar or the Ctrl+K palette opens a black hole at
-   the spot you clicked. The page breaks into confetti specks, top first (the homepage's shape and size: short round
-   dashes, 2 px by 3 to 10 px, in the page's own colours), and they spiral into the hole with a swirl of brand-colour
-   specks; then the same specks come back out in reverse order (the last one in is the first one out, so the bottom
-   lands first), taking the new page's colours as they fly, and land as the new page (Miguel: "split into particle
-   blocks tiny and get sucked", "rebuilt with the same particles in reverse order", "as long as needed as long as the
-   animation is smooth", "the particles have to be the same confetti shape and size as seen on the homepage"). The
-   swirl's colours are read from shared.css, so they follow the design.
+/* Page transitions, one per page (29 Dec 2026; they replaced the black hole of 13 Dec, because
+   one transition everywhere grows old; Miguel asked for several). A jump from the top bar or the Ctrl+K palette brings the next page in its
+   own way, so the change of page says where you are going:
+
+     gust      About, and any page without one   a gust of the homepage's confetti clears the old page
+     board     Work and the case studies         the page slides across like a ticket on a board
+     lines     Writing, the posts, Research      the new page is written on, line by line
+     years     Experience, Education, Timeline   down a timeline, past the years, to the new page
+     shutter   Photography                       a camera shutter closes on one page and opens on the next
+     leaf      Bookshelf                         the old page turns like the leaf of a book
+     record    Listening, Year in music          a record rolls across and leaves the new page behind it
+     plane     Get in touch                      the old page folds into a paper plane and is sent
 
    - Cross-document View Transitions (Chrome and Edge 126+, Safari 18.2+, Firefox 162+). Anywhere else, and for
      every other way of moving (footer, links in the text, back and forward, reload), the page loads as before.
    - Reduced motion and the homepage's Pause motion both switch it off. A jump that took more than 1.5 seconds to
      load skips it, so a slow connection never waits for an animation as well.
-   - How: each page is drawn once, roughly, into a small canvas (backgrounds, borders, pictures and text), one pixel
-     per particle. The old page's drawing is handed to the new page in sessionStorage; the new page draws itself the
-     same way, and the particles fly on the GPU (WebGL points; the motion is worked out in the shader, so the page's
-     own thread only ticks a clock). The real pages are wiped away and back by a soft-edged mask in step with the
-     particles, so the swap from page to particles never shows. No WebGL: the same wipes, without particles.
-   - The new page is whole at twice the time the hole takes to fill (1.5 to 1.9 s after it is ready, depending on
-     how far the farthest particles have to fly); nothing takes clicks meanwhile. The particles keep time with the
-     page wipe's own animation clock, so the two never drift apart, even on a slow machine.
-   - Loaded in <head> without defer on every page with the top bar: the arriving page has to read the click
-     point before its first frame. The fixed parts are in shared.css (search "page transition").
-   - Lyrical (/lyrical/) is left out: it does not opt in, and a jump there is never recorded.
+   - Each takes 0.7 to 0.85 s. The browser moves its own pictures of the two pages, and whatever else a move needs
+     (blades, a record, specks) is drawn once and then only moved, so nothing is worked out frame by frame.
+   - The top bar stays still and on top. A click while a move plays ends it and still counts.
+   - The styles are written here, for the one move that is about to play; shared.css only opts in and names the bar.
+     Colours are the tokens of shared.css, so they follow the design and the season.
+   - To add one: a function in MOVES and a line in ROUTES. To send a page to another: change its line in ROUTES.
+   - Loaded in <head> without defer on every page with the top bar: the arriving page has to be ready before its
+     first frame. Lyrical (/lyrical/) is left out: it does not opt in, and a jump there is never recorded.
+   - The "bh" in the storage keys is from the black hole; other scripts read them, so they keep their names.
    This file also holds the first-visit intro (the jm mark lines up confetti like a magnet, then lets it go): see
-   the second part, after the transition. */
+   the second part, after the transitions. */
 (function () {
   'use strict';
-  var KEY = 'bh-jump', STILL = 'bh-still', GRAIN = 'bh-grain', MAX_WAIT = 1500;
-  /* ms. The old page is wiped from the top down over WIPE, and each particle lifts off as the wipe passes it (up to
-     JIT later) and takes FLY plus FLY_FAR per pixel of distance (at most FLY_MAX) to reach the hole. The middle
-     ("mid") is when the last particle is all but in (90% of its flight, when it has all but faded), plus PAUSE;
-     everything after it is the same film run backwards, with the new page's colours, so the new page is whole at
-     2 x mid. BAND is the soft edge of the wipe, in px. The specks gather until mid and burst for BURST. */
-  var WIPE = 300, JIT = 60, FLY = 300, FLY_FAR = 0.25, FLY_MAX = 560, PAUSE = 30, BAND = 90, BURST = 820;
+  var KEY = 'bh-jump', STILL = 'bh-still', MAX_WAIT = 1500;
+  var ROUTES = [
+    [/^\/work(\/|$)/, 'board'],
+    [/^\/(writing(\/|$)|research$)/, 'lines'],
+    [/^\/(experience|education|timeline)$/, 'years'],
+    [/^\/photography$/, 'shutter'],
+    [/^\/bookshelf$/, 'leaf'],
+    [/^\/(listening|year-in-music)$/, 'record'],
+    [/^\/socials$/, 'plane']
+  ];
   var doc = document.documentElement, ss;
   try { ss = window.sessionStorage; ss.getItem(KEY); } catch (e) { return; }
   if (!window.matchMedia || !window.URL) return;
@@ -44,10 +49,6 @@
     return u.origin !== location.origin ? null : u.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '');
   }
   function read() { try { return JSON.parse(ss.getItem(KEY) || 'null'); } catch (e) { return null; } }
-
-  /* One speck for every S x S pixels of the page: 5 px on a laptop, 6 or 7 on a big monitor, 4 on a phone, so the
-     homepage-sized specks (3 to 10 px) overlap enough to carry the page's shapes. */
-  function cell() { return Math.max(4, Math.min(7, Math.ceil(Math.sqrt(window.innerWidth * window.innerHeight / 48000)))); }
 
   /* ---------- Leaving a page ---------- */
 
@@ -63,12 +64,12 @@
     return ss.getItem(STILL) === '1';
   }
 
-  /* Notes where a jump started, for the next page to read. palette.js calls this as window.siteJump. */
-  function jump(href, x, y) {
+  /* Notes that a jump started, for the next page to read. palette.js calls this as window.siteJump. */
+  function jump(href) {
     try {
       var to = path(href);
       if (to === null || to === path(location.href) || /^\/lyric/.test(to)) { ss.removeItem(KEY); return; }
-      ss.setItem(KEY, JSON.stringify({ to: to, x: Math.round(x), y: Math.round(y), t: Date.now(), still: still() }));
+      ss.setItem(KEY, JSON.stringify({ to: to, t: Date.now(), still: still() }));
     } catch (e) {}
   }
   window.siteJump = jump;
@@ -80,19 +81,15 @@
     var a = el.closest('a[href]');
     if (!a || !a.closest('.nav') || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey ||
         (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
-    var x = e.clientX, y = e.clientY;
-    if (!e.detail) { var r = a.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }   /* Enter on a focused link */
-    jump(a.href, x, y);
+    jump(a.href);
   });
 
   /* The last moment on the old page: anything but a fresh top-bar or palette jump to this exact page skips the
-     transition (a normal load). For a jump, the top bar is named so it stays still, and the page as it looks now is
-     drawn into particles for the next page to fly. */
+     transition (a normal load). For a jump, the top bar is named so it stays still. */
   window.addEventListener('pageswap', function (e) {
     var vt = e.viewTransition, act = e.activation;
     if (!vt) return;
     var j = read();
-    try { ss.removeItem(GRAIN); } catch (err) {}
     if (!j || j.still || reduce.matches || !act || !act.entry || path(act.entry.url) !== j.to ||
         (act.navigationType !== 'push' && act.navigationType !== 'replace') || Date.now() - j.t > MAX_WAIT) {
       try { ss.removeItem(KEY); } catch (err) {}
@@ -104,150 +101,23 @@
     if (menu) { tg.setAttribute('aria-expanded', 'false'); menu.classList.remove('is-open'); }
     var more = document.querySelector('.nav-more[aria-expanded="true"]');   /* and the open "Creatives" list */
     if (more) more.setAttribute('aria-expanded', 'false');
-    doc.classList.add('bh-out');
-    try {
-      var g = grain(cell());
-      if (g) { g.to = j.to; ss.setItem(GRAIN, JSON.stringify(g)); }
-    } catch (err) {}
+    doc.classList.add('mv-out');
   });
   window.addEventListener('pageshow', function (e) {   /* back from the cache: the page is whole again */
-    if (e.persisted) doc.classList.remove('bh-out');
+    if (e.persisted) doc.classList.remove('mv-out');
   });
-
-  /* ---------- The page as particles ---------- */
-
-  /* Draws what is on screen (not the top bar, which stays put) into a canvas two pixels per particle, then averages
-     each 2 x 2 into one particle: { S, cols, rows, pal: [[r, g, b, a], ...], g: one character per particle, char
-     code 32 for none, else 33 plus its colour's place in pal }. Rough on purpose: backgrounds, borders, pictures from this site
-     and text in its own font; no shadows or gradients. Cross-site pictures are left out (they would lock the canvas). */
-  var SKIP = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|LINK|META|TITLE|IFRAME|VIDEO|AUDIO|OBJECT|EMBED|svg)$/;
-  function grain(S, noPics) {
-    var W = window.innerWidth, H = window.innerHeight, cols = Math.ceil(W / S), rows = Math.ceil(H / S);
-    var cv = document.createElement('canvas');
-    cv.width = cols * 2; cv.height = rows * 2;
-    var g = cv.getContext('2d', { willReadFrequently: true });
-    if (!g || !document.body) return null;
-    g.setTransform(2 / S, 0, 0, 2 / S, 0, 0);
-    g.textBaseline = 'middle';
-    var nav = document.querySelector('.nav'), navBottom = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
-    var rng = document.createRange(), canRound = typeof g.roundRect === 'function', spacing = 'letterSpacing' in g;
-
-    function onScreen(r) { return r.bottom > 0 && r.top < H && r.right > 0 && r.left < W; }
-    function none(c) { return !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c); }
-    function mine(u) {
-      if (/^(data|blob):/.test(u)) return true;
-      try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; }
-    }
-    function box(el, cs, r) {
-      var bg = cs.backgroundColor;
-      if (el !== document.body && !none(bg)) {
-        g.fillStyle = bg;
-        var rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
-        if (rad > 1 && canRound) { g.beginPath(); g.roundRect(r.left, r.top, r.width, r.height, rad); g.fill(); }
-        else g.fillRect(r.left, r.top, r.width, r.height);
-      }
-      var t = parseFloat(cs.borderTopWidth) || 0, b = parseFloat(cs.borderBottomWidth) || 0,
-          l = parseFloat(cs.borderLeftWidth) || 0, rr = parseFloat(cs.borderRightWidth) || 0;
-      if (t && !none(cs.borderTopColor)) { g.fillStyle = cs.borderTopColor; g.fillRect(r.left, r.top, r.width, t); }
-      if (b && !none(cs.borderBottomColor)) { g.fillStyle = cs.borderBottomColor; g.fillRect(r.left, r.bottom - b, r.width, b); }
-      if (l && !none(cs.borderLeftColor)) { g.fillStyle = cs.borderLeftColor; g.fillRect(r.left, r.top, l, r.height); }
-      if (rr && !none(cs.borderRightColor)) { g.fillStyle = cs.borderRightColor; g.fillRect(r.right - rr, r.top, rr, r.height); }
-      if (noPics) return;
-      var pic = el.tagName === 'IMG' ? el.complete && el.naturalWidth && (el.crossOrigin != null || mine(el.currentSrc || el.src))
-              : el.tagName === 'CANVAS' && el.width && el.height;
-      if (!pic) return;
-      var iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height, sx = 0, sy = 0, sw = iw, sh = ih;
-      if (cs.objectFit === 'cover') {
-        var k = Math.max(r.width / iw, r.height / ih);
-        sw = r.width / k; sh = r.height / k; sx = (iw - sw) / 2; sy = (ih - sh) / 2;
-      }
-      try { g.drawImage(el, sx, sy, sw, sh, r.left, r.top, r.width, r.height); } catch (e) {}
-    }
-    function write(t, q, tt) {
-      if (tt === 'uppercase') t = t.toUpperCase(); else if (tt === 'lowercase') t = t.toLowerCase();
-      g.fillText(t, q.left, q.top + q.height / 2);
-    }
-    function words(node, cs) {
-      var s = node.nodeValue;
-      if (!/\S/.test(s) || none(cs.color)) return;
-      rng.selectNodeContents(node);
-      var lines = rng.getClientRects();
-      if (!lines.length || !onScreen(rng.getBoundingClientRect())) return;
-      g.fillStyle = cs.color;
-      g.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
-      if (spacing) g.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
-      var tt = cs.textTransform, m, re = /\S+/g;
-      if (lines.length === 1) {   /* one line: in one go */
-        var a = s.search(/\S/), z = s.replace(/\s+$/, '').length;
-        rng.setStart(node, a); rng.setEnd(node, z);
-        write(s.slice(a, z), rng.getBoundingClientRect(), tt);
-        return;
-      }
-      while ((m = re.exec(s))) {   /* wrapped text: word by word, where each one landed */
-        rng.setStart(node, m.index); rng.setEnd(node, m.index + m[0].length);
-        var q = rng.getBoundingClientRect();
-        if (q.top >= H) break;
-        if (q.bottom > 0) write(m[0], q, tt);
-      }
-    }
-    (function paint(el, op) {
-      var cs = getComputedStyle(el);
-      if (cs.display === 'none') return;
-      op *= parseFloat(cs.opacity);
-      if (!(op > 0.03)) return;
-      var r = el.getBoundingClientRect(), shown = cs.visibility !== 'hidden', on = r.width > 0 && r.height > 0 && onScreen(r);
-      if (on && shown) { g.globalAlpha = op; box(el, cs, r); }
-      /* a block wholly off screen: its contents are too (near enough) */
-      if (!on && r.height > 0 && (r.top >= H || r.bottom <= 0) && cs.position !== 'fixed' && cs.position !== 'absolute') return;
-      for (var n = el.firstChild; n; n = n.nextSibling) {
-        if (n.nodeType === 1) {
-          if (n !== nav && !SKIP.test(n.tagName) && !(n.classList && (n.classList.contains('bh-confetti') || n.classList.contains('bh-intro-layer')))) paint(n, op);
-        } else if (n.nodeType === 3 && shown) { g.globalAlpha = op; words(n, cs); }
-      }
-    })(document.body, 1);
-
-    var d;
-    try { d = g.getImageData(0, 0, cols * 2, rows * 2).data; }
-    catch (e) { return noPics ? null : grain(S, true); }   /* a picture locked the canvas: again without pictures */
-    var pal = [], seen = {}, codes = new Array(cols * rows), w2 = cols * 2, skip = Math.ceil(navBottom / S);
-    for (var j = 0; j < rows; j++) {
-      for (var i = 0; i < cols; i++) {
-        var A = 0, R = 0, G = 0, B = 0, code = 0;
-        for (var dy = 0; dy < 2; dy++) {
-          for (var dx = 0; dx < 2; dx++) {
-            var o = ((j * 2 + dy) * w2 + i * 2 + dx) * 4, a = d[o + 3];
-            A += a; R += d[o] * a; G += d[o + 1] * a; B += d[o + 2] * a;
-          }
-        }
-        if (A > 40 && j >= skip) {   /* at least 4% covered, and not under the top bar */
-          var key = ((R / A) >> 4) << 11 | ((G / A) >> 4) << 7 | ((B / A) >> 4) << 3 | Math.min(7, Math.round(A / 1020 * 7));
-          if (!(key in seen)) { seen[key] = pal.length; pal.push([((key >> 11) & 15) * 17, ((key >> 7) & 15) * 17, ((key >> 3) & 15) * 17, Math.max(1, key & 7) / 7]); }
-          code = seen[key] + 1;
-        }
-        codes[j * cols + i] = code + 32;   /* printable, so the note stays short in sessionStorage */
-      }
-    }
-    var str = '';
-    for (var c = 0; c < codes.length; c += 8192) str += String.fromCharCode.apply(null, codes.slice(c, c + 8192));
-    return { S: S, cols: cols, rows: rows, pal: pal, g: str };
-  }
 
   /* ---------- Arriving on a page ---------- */
 
-  var j = read(), x = 0, y = 0;
+  var j = read();
   try { ss.removeItem(KEY); } catch (e) {}   /* a note is good for one page load only */
   var go = !!j && j.to === path(location.href) && !j.still && !reduce.matches && Date.now() - j.t < MAX_WAIT;
-  if (go) {
-    var w = window.innerWidth, h = window.innerHeight;
-    x = Math.max(0, Math.min(w, j.x)); y = Math.max(0, Math.min(h, j.y));
-    doc.style.setProperty('--bh-x', x + 'px');
-    doc.style.setProperty('--bh-y', y + 'px');
-    doc.classList.add('bh');
-  }
+  if (go) doc.classList.add('mv');
+
   function tidy() {
-    doc.classList.remove('bh');
-    ['--bh-x', '--bh-y'].forEach(function (p) { doc.style.removeProperty(p); });
-    if (!doc.getAttribute('style')) doc.removeAttribute('style');
+    if (!doc.classList.contains('mv')) return;
+    doc.classList.remove('mv');
+    document.dispatchEvent(new Event('mv-end'));   /* season.js: the street trees can grow now */
   }
 
   window.addEventListener('pagereveal', function (e) {
@@ -255,253 +125,228 @@
     if (!vt) { if (go) { go = false; tidy(); } return; }
     if (!go) { vt.skipTransition(); return; }   /* only top-bar and palette jumps animate */
     go = false;
-    var old = null, neu = null, S = cell();
-    try { old = JSON.parse(ss.getItem(GRAIN) || 'null'); ss.removeItem(GRAIN); } catch (err) {}
-    if (!old || old.to !== path(location.href) || old.S !== S || old.cols !== Math.ceil(window.innerWidth / S) ||
-        old.rows !== Math.ceil(window.innerHeight / S)) old = null;
-    try { neu = grain(S); } catch (err) {}
-    var fx = show(old, neu);
-    /* the real pages: the old one wiped away from the top as its particles lift off, the new one uncovered from the
-       bottom up as they land (the same wipe backwards) */
-    var style = document.createElement('style');
-    style.textContent =
-      'html.bh::view-transition-old(root){animation:bh-wipe ' + WIPE + 'ms linear both}' +
-      'html.bh::view-transition-new(root){animation:bh-wipe ' + WIPE + 'ms linear ' + (2 * fx.mid - WIPE) + 'ms both reverse}';
-    document.head.appendChild(style);
-    function done() {   /* the new page is whole: the particles' layer goes too (its clock went with the transition) */
-      fx.stop();
-      if (style.parentNode) style.parentNode.removeChild(style);
+    var style, layer, part = location.hash && document.getElementById(location.hash.slice(1));
+    if (part) part.scrollIntoView();   /* About is part-way down the homepage: start there, not with a long scroll */
+    try {
+      var nav = document.querySelector('.nav'), here = path(location.href), name = 'gust';
+      ROUTES.some(function (r) { if (r[0].test(here)) { name = r[1]; return true; } });
+      var m = MOVES[name](window.innerWidth, window.innerHeight, nav ? nav.offsetHeight : 0);
+      style = document.createElement('style');
+      style.textContent = BASE + m.css;
+      document.head.appendChild(style);
+      if (m.layer) {   /* what the move needs besides the two pages, in one layer above them (under the top bar) */
+        layer = document.createElement('div');
+        layer.className = 'mv-layer'; layer.setAttribute('aria-hidden', 'true');
+        layer.innerHTML = m.layer;
+        document.body.appendChild(layer);
+        if (m.draw) m.draw(layer);
+      }
+    } catch (err) { vt.skipTransition(); }
+    /* While it plays, the browser gives every click to the page as a whole. So a click ends the move at once and then
+       goes to whatever is under it: nobody waits for an animation. */
+    function press(ev) {
+      if (ev.target !== doc) return;
+      vt.skipTransition();
+      vt.finished.then(function () {
+        var el = document.elementFromPoint(ev.clientX, ev.clientY), hit = el && el.closest('a[href],button,summary,input');
+        if (!hit || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+        hit.focus(); hit.click();
+      });
+    }
+    doc.addEventListener('click', press);
+    function done() {
+      doc.removeEventListener('click', press);
+      if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
+      if (style && style.parentNode) style.parentNode.removeChild(style);
       tidy();
     }
-    /* the particles run on the new page wipe's clock (it runs from 0 to the end, delay included), so they stay in
-       step with the real pages whatever the frame rate; without it, on a clock started now */
-    vt.ready.then(function () {
-      var clock = null;
-      try {
-        clock = document.getAnimations().filter(function (a) {
-          return a.effect && a.effect.pseudoElement === '::view-transition-new(root)' && a.animationName === 'bh-wipe';
-        })[0] || null;
-      } catch (err) {}
-      fx.sync(clock);
-    }, fx.stop);   /* skipped or failed: nothing to show */
     vt.finished.then(done, done);
   });
 
-  /* The particles (WebGL) and the specks (a 2D canvas on top), in one layer named "bh-confetti" in CSS so the
-     transition shows it live, above both pages. It removes itself when the new page is whole. */
-  function show(old, neu) {
-    var body = document.body, none = { sync: function () {}, stop: function () {} };
-    if (!body || !window.requestAnimationFrame) return none;
-    var W = window.innerWidth, H = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var layer = document.createElement('div');
-    layer.className = 'bh-confetti'; layer.setAttribute('aria-hidden', 'true');
-    var gcv = document.createElement('canvas'), cv = document.createElement('canvas');
-    gcv.width = cv.width = Math.round(W * dpr); gcv.height = cv.height = Math.round(H * dpr);
-    layer.appendChild(gcv); layer.appendChild(cv);
-    body.appendChild(layer);
-    var flock = particles(gcv, old, neu, W, H);
-    var mid = flock ? flock.mid : WIPE + 160, END = 2 * mid;   /* no particles: just the wipes, out and back */
-    var specks = confetti(cv, W, H, dpr, mid);
+  /* ---------- The moves ---------- */
 
-    var t0 = null, clock = null, over = false;
-    function stop() {
-      if (over) return;
-      over = true;
-      if (flock) flock.free();
-      if (layer.parentNode) layer.parentNode.removeChild(layer);
-    }
-    setTimeout(stop, END + 1500);   /* a hidden tab pauses animation frames: never leave the layer behind */
-    function frame() {
-      if (over) return;
-      var t = clock ? +clock.currentTime || 0 : t0 === null ? 0 : performance.now() - t0;   /* 0 until the animations begin */
-      if (t >= END) { stop(); return; }
-      if (flock) flock.draw(t);
-      if (specks) specks(t);
-      requestAnimationFrame(frame);
-    }
-    frame();
-    return {
-      mid: mid, stop: stop,
-      sync: function (c) { if (t0 === null) { t0 = performance.now(); clock = c || null; } }
-    };
+  /* The browser's own cross-fade is switched off: both pages are solid, the new one on top, until a move says so */
+  var OLD = 'html.mv::view-transition-old(root)', NEW = 'html.mv::view-transition-new(root)';
+  var BASE =
+    'html.mv::view-transition{background:var(--bg)}' +
+    OLD + ',' + NEW + '{animation:none;mix-blend-mode:normal}' +
+    'html.mv::view-transition-group(site-nav){z-index:2}' +
+    'html.mv::view-transition-group(mv-layer),html.mv::view-transition-new(mv-layer){animation:none}' +
+    '.mv-layer{position:fixed;top:0;left:0;width:100vw;height:100vh;overflow:hidden;pointer-events:none;z-index:2147483000;view-transition-name:mv-layer}' +
+    '.mv-layer *{position:absolute;display:block}';
+
+  /* frames('x', [[0, 'opacity:0'], [100, 'opacity:1']]) is @keyframes x */
+  function frames(name, stops) {
+    return '@keyframes ' + name + '{' + stops.map(function (s) { return +s[0].toFixed(2) + '%{' + s[1] + '}'; }).join('') + '}';
   }
-
-  /* One confetti speck per particle, the homepage's shape and size: a dash 2 px wide with round ends, 3 to 10 px
-     long, lying at a random angle while it sits, turning to point along its path and stretching by half once it
-     moves (as the homepage's specks do in the ring). Each is drawn as a small quad round the dash (instanced, so
-     the GPU only colours the pixels near it). Per speck: where it sits, its old and new colour, when it lifts off,
-     how long it flies, how far it turns, its length and resting angle. The vertex shader places it at time t: at
-     home until it lifts off (fading in as the wipe uncovers it), then spiralling into the hole, gathering speed and
-     fading at the end; after mid the same path backwards, its colour turning into the new page's, until it sits at
-     home and fades as the new page is uncovered under it. */
-  var VS =
-    'attribute vec2 corner;attribute vec2 p;attribute vec4 c0;attribute vec4 c1;attribute vec3 m;attribute vec2 k;' +
-    'uniform float t,mid,band,wipe,h;uniform vec2 hole,view;varying vec4 col;varying vec2 lc;varying float hl;' +
-    'vec2 place(float tt,out float u){' +
-    ' u=clamp((tt-m.x)/m.y,0.0,1.0);float e=1.0-cos(u*1.5707963);' +
-    ' vec2 d=p-hole;float a=atan(d.y,d.x)+m.z*e;' +
-    ' return u>0.0?hole+length(d)*(1.0-e)*vec2(cos(a),sin(a)):p;}' +
-    'void main(){' +
-    ' float back=step(mid,t);float tt=mix(t,2.0*mid-t,back);' +
-    ' float u,u2;vec2 q=place(tt,u);vec2 q2=place(tt+6.0,u2);' +
-    ' float f=smoothstep(0.0,0.3,u);vec2 dir=q2-q;float dl=length(dir);' +
-    ' vec2 hd=vec2(cos(k.y),sin(k.y));if(dl>0.001)hd=normalize(mix(hd,dir/dl,f)+vec2(1e-5,0.0));' +
-    ' float hk=0.5*k.x*(1.0+0.5*f);vec2 ex=vec2(hk+1.5,1.5);' +
-    ' lc=corner*ex;hl=hk;' +
-    ' vec2 pos=q+hd*lc.x+vec2(-hd.y,hd.x)*lc.y;' +
-    ' vec4 c=mix(c0,c1,back*(1.0-u));' +
-    ' float fr=-0.5*band+(h+band)*clamp(tt/wipe,0.0,1.0);float v=clamp((p.y-fr)/band+0.5,0.0,1.0);' +
-    ' float al=c.a*(u>0.0?1.0-smoothstep(0.75,1.0,u):min(1.0,2.0*(1.0-v)));' +
-    ' col=vec4(c.rgb*al,al);' +
-    ' gl_Position=vec4(pos.x/view.x*2.0-1.0,1.0-pos.y/view.y*2.0,0.0,1.0);' +
-    '}';
-  /* round-ended dash of radius 1 px round a core 2 x hl long, its edge softened over one device pixel */
-  var FS =
-    'precision mediump float;uniform float dpr;varying vec4 col;varying vec2 lc;varying float hl;' +
-    'void main(){float d=length(vec2(max(abs(lc.x)-hl,0.0),lc.y));' +
-    'gl_FragColor=col*clamp((1.0-d)*dpr+0.5,0.0,1.0);}';
-
-  function particles(cv, old, neu, W, H) {
-    if (!old && !neu) return null;
-    var S = (old || neu).S, cols = (old || neu).cols, rows = (old || neu).rows;
-    var gl = null;
-    try { gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); } catch (e) {}
-    if (!gl) return null;
-    var inst = gl.getExtension('ANGLE_instanced_arrays');
-    if (!inst) return null;
-    function sh(type, src) {
-      var s = gl.createShader(type);
-      gl.shaderSource(s, src); gl.compileShader(s);
-      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
-    }
-    var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
-    if (!vs || !fs) return null;
-    var prog = gl.createProgram();
-    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-
-    function colour(gr, k) {   /* [r, g, b, a] 0 to 1, or null */
-      var c = gr ? gr.g.charCodeAt(k) - 32 : 0;
-      if (!(c > 0)) return null;
-      var v = gr.pal[c - 1];
-      return [v[0] / 255, v[1] / 255, v[2] / 255, v[3]];
-    }
-    var F = 15, data = new Float32Array(cols * rows * F), n = 0, last = 0;
-    for (var k = 0; k < cols * rows; k++) {
-      var a = colour(old, k), b = colour(neu, k);
-      if (!a && !b) continue;
-      if (!a) a = [b[0], b[1], b[2], 0];   /* only on the new page: comes out of the hole without having gone in */
-      if (!b) b = [a[0], a[1], a[2], 0];   /* only on the old page: goes in, and fades on the way back */
-      var px = (k % cols + 0.5) * S, py = (Math.floor(k / cols) + 0.5) * S;
-      var dist = Math.sqrt((px - x) * (px - x) + (py - y) * (py - y));
-      var lift = WIPE * (py + BAND / 2) / (H + BAND) + Math.random() * JIT;
-      var fly = Math.min(FLY_MAX, FLY + FLY_FAR * dist + Math.random() * 60);
-      var o = n * F;
-      data[o] = px; data[o + 1] = py;
-      data[o + 2] = a[0]; data[o + 3] = a[1]; data[o + 4] = a[2]; data[o + 5] = a[3];
-      data[o + 6] = b[0]; data[o + 7] = b[1]; data[o + 8] = b[2]; data[o + 9] = b[3];
-      data[o + 10] = lift; data[o + 11] = fly; data[o + 12] = 1.5 + Math.random() * 1.1;
-      data[o + 13] = 3 + Math.random() * 7; data[o + 14] = Math.random() * 6.2832;   /* the homepage's length and angle */
-      n++;
-      last = Math.max(last, lift + 0.9 * fly);
-    }
-    if (!n) return null;
-    var mid = Math.round(Math.max(WIPE + 120, last + PAUSE));
-    gl.useProgram(prog);
-    var quad = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    var cl = gl.getAttribLocation(prog, 'corner');
-    gl.enableVertexAttribArray(cl);
-    gl.vertexAttribPointer(cl, 2, gl.FLOAT, false, 0, 0);
-    var buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, n * F), gl.STATIC_DRAW);
-    [['p', 2, 0], ['c0', 4, 2], ['c1', 4, 6], ['m', 3, 10], ['k', 2, 13]].forEach(function (at) {
-      var loc = gl.getAttribLocation(prog, at[0]);
-      gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, at[1], gl.FLOAT, false, F * 4, at[2] * 4);
-      inst.vertexAttribDivisorANGLE(loc, 1);
-    });
-    function u(name) { return gl.getUniformLocation(prog, name); }
-    gl.uniform1f(u('mid'), mid); gl.uniform1f(u('dpr'), cv.width / W);
-    gl.uniform1f(u('band'), BAND); gl.uniform1f(u('wipe'), WIPE); gl.uniform1f(u('h'), H);
-    gl.uniform2f(u('hole'), x, y); gl.uniform2f(u('view'), W, H);
-    var ut = u('t');
-    gl.viewport(0, 0, cv.width, cv.height);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.clearColor(0, 0, 0, 0);
-    return {
-      mid: mid,
-      draw: function (t) { gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(ut, t); inst.drawArraysInstancedANGLE(gl.TRIANGLE_STRIP, 0, 4, n); },
-      free: function () { var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); }
-    };
+  /* frames worked out from a function of time (0 to 1), for what no single curve describes */
+  function film(name, n, at) {
+    for (var s = [], i = 0; i <= n; i++) s.push([100 * i / n, at(i / n)]);
+    return frames(name, s);
   }
+  function clamp(v) { return Math.max(0, Math.min(1, v)); }
+  function smooth(p) { p = clamp(p); return p * p * (3 - 2 * p); }
+  function px(v) { return Math.round(v * 10) / 10 + 'px'; }
 
-  /* The specks: a swirl of the homepage's dashes gathers into the hole until mid, then the pop throws them clear as
-     the particles come back out. No dot marks the hole (Miguel, 13 Dec: "Remove the black circle"). */
-  function confetti(cv, W, H, dpr, mid) {
-    var ctx = cv.getContext && cv.getContext('2d');
-    if (!ctx) return null;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'round'; ctx.lineWidth = 2;
-    var css = getComputedStyle(doc);
-    function tok(name, fallback) { return css.getPropertyValue(name).trim() || fallback; }
-    var BRAND = [tok('--teal', '#1E555C'), tok('--plum', '#D4636E'), tok('--amber', '#EDB183')], INK = tok('--ink', '#0D0B0A');
-    var R0 = Math.max(90, Math.min(180, Math.min(W, H) * 0.24));         /* the ring, as on the homepage (110 to 200) */
-    var FAR = Math.max(260, Math.min(760, Math.sqrt(W * W + H * H) * 0.42));   /* how far the burst throws */
-    var n = Math.max(40, Math.min(110, Math.round(W * H / 11000))), specks = [];
-    for (var i = 0; i < n; i++) {
-      var a0 = Math.random() * 6.2832, swirl = 1.6 + Math.random() * 1.2;
-      specks.push({
-        a0: a0, r0: R0 * (0.55 + Math.random() * 0.95), swirl: swirl, rEnd: 5 + Math.random() * 9,
-        out: a0 + swirl + 0.35 + (Math.random() - 0.5) * 0.6,            /* leaves roughly where it settled, still turning */
-        d: FAR * (0.3 + Math.random() * 0.7), len: 3 + Math.random() * 7,
-        c: Math.random() < 0.78 ? BRAND[i % 3] : INK, o: 0.7 + Math.random() * 0.3
-      });
-    }
-    function near(px, py) {   /* specks within 40 px of the hole fade away, so they never ring it */
-      var d = Math.sqrt((px - x) * (px - x) + (py - y) * (py - y)), k = Math.max(0, Math.min(1, (d - 12) / 28));
-      return k * k * (3 - 2 * k);
-    }
-    function line(px, py, hx, hy, len) {
-      ctx.beginPath(); ctx.moveTo(px - hx * len / 2, py - hy * len / 2); ctx.lineTo(px + hx * len / 2, py + hy * len / 2); ctx.stroke();
-    }
-    return function (t) {
-      ctx.clearRect(0, 0, W, H);
-      var k, s, p, e, b, ang, r, px, py, hx, hy, hl;
-      if (t < mid) {
-        /* in: each speck spirals down towards the hole, pointing round it; ease-in-out, so the swirl gathers rather
-           than snapping, and they fade as they close in, so they never settle into a visible ring */
-        p = t / mid; e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(2 - 2 * p, 3) / 2;
-        var gone = p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4;
-        gone = gone * gone * (3 - 2 * gone);
-        for (k = 0; k < n; k++) {
-          s = specks[k]; ang = s.a0 + s.swirl * e; r = s.r0 * (1 - e) + s.rEnd;
-          px = x + Math.cos(ang) * r; py = y + Math.sin(ang) * r;
-          ctx.globalAlpha = s.o * Math.min(1, t / 160) * gone * near(px, py);
-          ctx.strokeStyle = s.c;
-          line(px, py, -Math.sin(ang), Math.cos(ang), s.len * (1 + e * 0.5));
-        }
-      } else if (t < mid + BURST) {
-        /* out: the pop throws them clear from round the hole (ease-out), turning from round it to outwards,
-           drifting up a little like the homepage specks; they fade in as they leave and fade out at the end */
-        var q = (t - mid) / BURST, fade = q < 0.4 ? Math.min(1, q / 0.15) : 1 - (q - 0.4) / 0.6;
-        e = 1 - Math.pow(1 - q, 3); b = Math.min(1, q / 0.6);
-        fade = fade * fade * (3 - 2 * fade);
-        for (k = 0; k < n; k++) {
-          s = specks[k]; ang = s.a0 + s.swirl;
-          px = x + Math.cos(ang) * s.rEnd + Math.cos(s.out) * s.d * e;
-          py = y + Math.sin(ang) * s.rEnd + Math.sin(s.out) * s.d * e - 24 * q;
-          hx = -Math.sin(ang) * (1 - b) + Math.cos(s.out) * b; hy = Math.cos(ang) * (1 - b) + Math.sin(s.out) * b;
-          hl = Math.sqrt(hx * hx + hy * hy) || 1;
-          ctx.globalAlpha = s.o * fade * near(px, py);
-          ctx.strokeStyle = s.c;
-          line(px, py, hx / hl, hy / hl, s.len * (1.5 - 0.6 * q));
-        }
+  /* Each gets the window's width and height and the height of the top bar, and gives back its styles, and the markup
+     of its layer if it has one. */
+  var MOVES = {
+
+    /* A gust of the homepage's specks (its size and shape: round dashes, 2 px by 3 to 10 px) blows across. The old
+       page goes with it, behind a soft edge that travels under the thick of the specks. */
+    gust: function (W, H) {
+      var T = 820, SOFT = 70, L = Math.round(Math.max(520, W * 0.8)), A = -SOFT / 2, B = W + L / 2;
+      function front(t) { return A + (B - A) * (0.35 * t + 0.65 * smooth(t)); }   /* where the thick of it is */
+      function sheet(name, lead, extra) {
+        return film(name, 20, function (t) { return 'transform:translate3d(' + px(front(t) - L / 2 + lead + extra * t) + ',0,0)'; });
       }
-      ctx.globalAlpha = 1;
-    };
-  }
+      return {
+        css: film('mv-gust', 20, function (t) { var p = clamp((front(t) + SOFT / 2) / (W + SOFT)) * 100; return '-webkit-mask-position:' + (100 - p).toFixed(2) + '% 0;mask-position:' + (100 - p).toFixed(2) + '% 0'; }) +
+          sheet('mv-gust-a', 0, 0) + sheet('mv-gust-b', -L * 0.35, W * 0.35) +
+          OLD + '{z-index:1;animation:mv-gust ' + T + 'ms linear both;' + ['-webkit-', ''].map(function (v) {
+            return v + 'mask-image:linear-gradient(to right,transparent calc(50% - ' + SOFT / 2 + 'px),#000 calc(50% + ' + SOFT / 2 + 'px));' +
+              v + 'mask-size:calc(200% + ' + SOFT + 'px) 100%;' + v + 'mask-repeat:no-repeat';
+          }).join(';') + '}' +
+          '.mv-layer canvas{top:0;left:0;width:' + L + 'px;height:100%;will-change:transform;animation:mv-gust-a ' + T + 'ms linear both}' +
+          '.mv-layer canvas+canvas{animation-name:mv-gust-b}',
+        layer: '<canvas></canvas><canvas></canvas>',
+        draw: function (layer) {
+          var css = getComputedStyle(doc), dpr = Math.min(window.devicePixelRatio || 1, 2);
+          var C = ['--teal', '--teal', '--plum', '--amber', '--ink'].map(function (n) { return css.getPropertyValue(n).trim() || '#0D0B0A'; });
+          [].forEach.call(layer.children, function (cv, k) {
+            cv.width = L * dpr; cv.height = H * dpr;
+            var g = cv.getContext('2d'), n = Math.min(4200, Math.round(L * H / (k ? 1500 : 240)));
+            if (!g) return;
+            g.scale(dpr, dpr); g.lineCap = 'round'; g.lineWidth = 2;
+            for (var i = 0; i < n; i++) {
+              var r = Math.random, x = L / 2 + (r() + r() + r() - 1.5) * (k || i % 2 ? L / 3 : 95), y = r() * H;   /* half of them right over the edge */
+              var a = Math.sin(x / 90 + y / 140 + k) * 0.5 + (r() - 0.5) * 0.5, len = (3 + r() * 7) * 0.75;
+              g.globalAlpha = 0.55 + r() * 0.45; g.strokeStyle = C[i % 5];
+              g.beginPath(); g.moveTo(x - Math.cos(a) * len, y - Math.sin(a) * len); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke();
+            }
+          });
+        }
+      };
+    },
+
+    /* A ticket moves one column on: the page draws back into a card, slides off to the left with the next one behind
+       it, and that one fills the screen. */
+    board: function (W, H, top) {
+      var T = 780, S = 0.8, GO = 'cubic-bezier(.6,0,.2,1)';
+      function card(x, s, r) { return 'transform:translate3d(' + x + 'vw,0,0) scale(' + s + ');clip-path:inset(' + top + 'px 0 0 0 round ' + r + 'px)'; }
+      return {
+        css: frames('mv-board-old', [[0, card(0, 1, 0) + ';animation-timing-function:cubic-bezier(.3,0,.3,1)'], [30, card(0, S, 18) + ';animation-timing-function:' + GO], [76, card(-92, S, 18)], [100, card(-92, S, 18)]]) +
+          frames('mv-board-new', [[0, card(92, S, 18)], [30, card(92, S, 18) + ';animation-timing-function:' + GO], [76, card(0, S, 18) + ';animation-timing-function:cubic-bezier(.3,0,.2,1)'], [100, card(0, 1, 0)]]) +
+          'html.mv::view-transition{background:var(--lead-deep)}' +
+          OLD + ',' + NEW + '{transform-origin:50% ' + px(top + (H - top) / 2) + ';animation:mv-board-old ' + T + 'ms linear both}' +
+          NEW + '{animation-name:mv-board-new}'
+      };
+    },
+
+    /* The page is written: a highlighter runs along each line, from the top, and the new page is there in its wake. */
+    lines: function (W, H, top) {
+      var n = Math.max(6, Math.min(16, Math.round((H - top) / 62))), h = (H - top) / n, pen = Math.max(170, W * 0.42);
+      var RUN = 420, STEP = Math.round(360 / (n - 1)), T = STEP * (n - 1) + RUN;
+      function at(ms) { return -pen + (W + pen) * smooth(ms / RUN); }   /* the back of the pen, on one line */
+      for (var bars = '', i = 0; i < n; i++) bars += '<i style="top:' + px(top + i * h) + ';height:' + px(h + 0.5) + ';animation-delay:' + i * STEP + 'ms"></i>';
+      return {
+        css: film('mv-lines', Math.round(T / 25), function (t) {
+          for (var p = ['0 0'], k = 0; k < n; k++) {
+            var x = px(Math.max(0, at(t * T - k * STEP) + pen - 45));   /* the seam stays under the stroke */
+            p.push(x + ' ' + px(k ? top + k * h : 0), x + ' ' + px(top + (k + 1) * h));
+          }
+          return 'clip-path:polygon(' + p.join(',') + ',0 ' + px(H) + ')';
+        }) +
+          film('mv-pen', 16, function (t) { return 'transform:translate3d(' + px(at(t * RUN)) + ',0,0)'; }) +
+          NEW + '{animation:mv-lines ' + T + 'ms linear both}' +
+          '.mv-layer i{left:0;width:' + px(pen) + ';background:var(--lead-light);border-right:5px solid var(--ink);will-change:transform;animation:mv-pen ' + RUN + 'ms linear both}',
+        layer: bars
+      };
+    },
+
+    /* Straight down a timeline: the old page leaves upwards, the years go by, and the new page comes up from below. The
+       line runs where the page draws its own (Experience: timeline-draw.css, Timeline: .tl-list), so one leads to the other. */
+    years: function (W, H, top) {
+      var own = document.querySelector('[data-tl-draw] .group, .tl-list'), slim = W <= 820;
+      var x = own ? own.getBoundingClientRect().left + (slim ? 5 : own.classList.contains('tl-list') ? 171 : 180) : slim ? 25 : W * 0.28;
+      var gap = Math.max(28, W * 0.04), T = 850, G = Math.round((H - top) * 1.15), far = H - top + G, now = new Date().getFullYear(), rows = '';
+      for (var i = 0; i < 4; i++) rows += '<b style="top:' + (12.5 + i * 25) + '%">' + (now - 6 + i * 2) + '</b>';
+      return {
+        css: 'html.mv::view-transition{background:var(--lead-deep)}' +
+          frames('mv-years-old', [[0, 'transform:none'], [100, 'transform:translate3d(0,' + -far + 'px,0)']]) +
+          frames('mv-years-new', [[0, 'transform:translate3d(0,' + far + 'px,0)'], [100, 'transform:none']]) +
+          OLD + ',' + NEW + ',.mv-layer div{animation:mv-years-old ' + T + 'ms cubic-bezier(.7,0,.16,1) both}' +
+          NEW + '{clip-path:inset(' + top + 'px 0 0 0);animation-name:mv-years-new}' +
+          '.mv-layer div{top:' + H + 'px;left:0;width:100%;height:' + G + 'px;background:var(--lead-deep);color:var(--lead-light)}' +
+          '.mv-layer div::before{content:"";position:absolute;top:0;bottom:0;left:' + px(x - 1) + ';width:2px;background:currentColor}' +
+          '.mv-layer b{left:' + px(x + gap) + ';transform:translateY(-50%);font-size:' + px(Math.min(H * 0.2, W * 0.22)) + ';font-weight:420;letter-spacing:-.04em;line-height:1}' +
+          '.mv-layer b::before{content:"";position:absolute;top:calc(50% - 8px);left:' + px(-gap - 8) + ';width:16px;height:16px;border-radius:50%;background:var(--lead-deep);border:2px solid currentColor}',
+        layer: '<div>' + rows + '</div>'
+      };
+    },
+
+    /* Eight blades close over the page and open on the next one, still turning the same way. */
+    shutter: function (W, H, top) {
+      var T = 760, N = 8, cy = top + (H - top) / 2, R = Math.ceil(Math.sqrt(W * W / 4 + cy * cy)) + 4, blades = '';
+      for (var i = 0; i < N; i++) blades += '<i style="--a:' + i * 360 / N + 'deg"></i>';
+      function blade(turn, r) { return 'transform:rotate(calc(var(--a) + ' + turn + 'deg)) translate3d(0,' + -r + 'px,0)'; }
+      return {
+        css: frames('mv-shut', [[0, blade(0, R) + ';animation-timing-function:cubic-bezier(.5,0,.7,.6)'], [44, blade(62, 0)], [49, blade(65, 0) + ';animation-timing-function:cubic-bezier(.35,.25,.6,1)'], [100, blade(130, R)]]) +
+          frames('mv-shut-new', [[0, 'opacity:0'], [46.9, 'opacity:0'], [47, 'opacity:1'], [100, 'opacity:1']]) +
+          NEW + '{animation:mv-shut-new ' + T + 'ms linear both}' +
+          '.mv-layer i{left:calc(50% - ' + 1.5 * R + 'px);top:' + px(cy - 1.7 * R) + ';width:' + 3 * R + 'px;height:' + 1.7 * R + 'px;transform-origin:50% 100%;will-change:transform;' +
+          'background:linear-gradient(to top,#2B2725,#0D0B0A ' + px(R * 0.5) + ');border-bottom:1px solid #6B6560;animation:mv-shut ' + T + 'ms linear both}',
+        layer: blades
+      };
+    },
+
+    /* The old page is the leaf of a book: it turns over its left edge, and the next page comes out of its shadow. */
+    leaf: function (W, H, top) {
+      var T = 800;
+      return {
+        css: frames('mv-leaf-old', [[0, 'transform:perspective(' + W * 2 + 'px) rotateY(0deg);filter:brightness(1)'], [100, 'transform:perspective(' + W * 2 + 'px) rotateY(-91deg);filter:brightness(.72)']]) +
+          frames('mv-leaf-new', [[0, 'filter:brightness(.6)'], [100, 'filter:brightness(1)']]) +
+          OLD + '{z-index:1;clip-path:inset(' + top + 'px 0 0 0);transform-origin:0 ' + px(top + (H - top) / 2) + ';animation:mv-leaf-old ' + T + 'ms cubic-bezier(.4,.12,.4,1) both}' +
+          NEW + '{animation:mv-leaf-new ' + T + 'ms cubic-bezier(.4,0,.4,1) both}'
+      };
+    },
+
+    /* A record as tall as the page rolls across, left to right. The new page is behind it. */
+    record: function (W, H, top) {
+      var T = 850, D = Math.ceil((H - top) * 1.08), cy = top + (H - top) / 2, EASE = 'cubic-bezier(.45,.05,.4,1)', lab = Math.round(D * 0.34);
+      return {
+        css: frames('mv-roll', [[0, 'transform:translate3d(' + -D + 'px,0,0)'], [100, 'transform:translate3d(' + W + 'px,0,0)']]) +
+          frames('mv-spin', [[0, 'transform:rotate(-40deg)'], [100, 'transform:rotate(' + Math.round((W + D) / (D / 2) * 57.3 - 40) + 'deg)']]) +
+          frames('mv-roll-new', [[0, 'clip-path:inset(0 ' + (W + D / 2) + 'px 0 0)'], [100, 'clip-path:inset(0 ' + -D / 2 + 'px 0 0)']]) +
+          NEW + ',.mv-layer div,.mv-layer span{animation:mv-roll-new ' + T + 'ms ' + EASE + ' both}' +
+          '.mv-layer div{top:' + px(cy - D / 2) + ';left:0;width:' + D + 'px;height:' + D + 'px;border-radius:50%;will-change:transform;animation-name:mv-roll;' +
+          'background:radial-gradient(circle,transparent 69%,#0D0B0A 69.5%),repeating-radial-gradient(circle,#0D0B0A 0 5px,#292523 6px 7px)}' +
+          '.mv-layer div::after{content:"";position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;' +
+          'background:conic-gradient(from 20deg,transparent 0 6%,rgba(255,255,255,.16) 11%,transparent 17% 56%,rgba(255,255,255,.12) 61%,transparent 67%)}' +
+          '.mv-layer span{top:calc(50% - ' + lab / 2 + 'px);left:calc(50% - ' + lab / 2 + 'px);width:' + lab + 'px;height:' + lab + 'px;border-radius:50%;animation-name:mv-spin;' +
+          'background:radial-gradient(circle,#0D0B0A 4.5%,var(--amber) 5.5%);color:#0D0B0A;font-size:' + px(lab * 0.13) + ';font-weight:600;letter-spacing:-.02em;line-height:1;text-align:center;padding-top:' + px(lab * 0.2) + '}',
+        layer: '<div><span>On repeat</span></div>'
+      };
+    },
+
+    /* The two right-hand corners fold in, as you start a paper plane, the page turns to plain paper, and it is sent. */
+    plane: function (W, H, top) {
+      var T = 850, cy = top + (H - top) / 2, hh = Math.min((H - top) * 0.42, W * 0.3), S = Math.max(0.24, Math.min(0.5, 300 / W)), IN = 'cubic-bezier(.5,0,.25,1)', OUT = 'cubic-bezier(.45,.02,.85,.65)';
+      function shape(pts) { return 'clip-path:polygon(' + pts.map(function (p) { return px(p[0]) + ' ' + px(p[1]); }).join(',') + ')'; }
+      var flat = shape([[0, top], [W, top], [W, H], [0, H], [0, cy]]), folded = shape([[0, cy - hh], [W, cy], [W, cy], [0, cy + hh], [W * 0.2, cy]]);
+      var there = 'transform:translate3d(-4vw,3vh,0) rotate(-14deg) scale(' + S + ')', gone = 'transform:translate3d(78vw,-72vh,0) rotate(-34deg) scale(' + S * 0.8 + ')';
+      return {
+        css: frames('mv-plane', [[0, 'transform:none;' + flat + ';animation-timing-function:' + IN], [44, there + ';' + folded + ';animation-timing-function:' + OUT], [100, gone + ';' + folded]]) +
+          frames('mv-fold', [[0, 'transform:none;opacity:0;animation-timing-function:' + IN], [44, there + ';opacity:.94;animation-timing-function:' + OUT], [100, gone + ';opacity:.94']]) +
+          frames('mv-plane-new', [[0, 'filter:brightness(.82)'], [60, 'filter:brightness(1)'], [100, 'filter:brightness(1)']]) +
+          OLD + '{z-index:1}' + OLD + ',.mv-layer i{transform-origin:50% ' + px(cy) + ';animation:mv-plane ' + T + 'ms linear both}' +
+          NEW + '{animation:mv-plane-new ' + T + 'ms ease-out both}' +
+          '.mv-layer i{top:0;left:0;width:100%;height:100%;background:var(--bg);' + shape([[0, cy - hh], [W, cy], [W * 0.2, cy]]) + ';animation-name:mv-fold}' +
+          '.mv-layer i+i{background:#C9C2B6;' + shape([[W * 0.2, cy], [W, cy], [0, cy + hh]]) + '}',
+        layer: '<i></i><i></i>'
+      };
+    }
+  };
 })();
 
 /* First-visit intro: Magnet (23 Dec 2026; it replaced the ink curtain of 13 Dec). Miguel picked it from five options,
@@ -523,7 +368,7 @@
    the text. Elsewhere the openers are solid plates with nothing to slide a layer under, so it is drawn above the page
    with every element cut out of it, which looks the same. Both use the cut-out below (gather, refresh, cut): words,
    pictures, cards, buttons, rules, the top bar and the trees, so no speck shows between letters or branches either.
-   It must stay unlike the black hole above: no hole, no page turned to particles, nothing pulled in.
+   It must stay unlike the page transitions above, whose gust is the only other confetti that moves in from outside.
 
    - When: the first page of a visit (one per tab, sessionStorage "bh-intro"), and only when the visitor came from
      outside the site: a search result, another site, a typed or bookmarked address. Any page counts (a blog post or

@@ -473,7 +473,6 @@
         lay(p, still() ? 1 : 1 - Math.pow(1 - t, 1.6));
       }
       if (p.at >= p.strokes.length && !p.fell && !still()) {
-        if (doc.classList.contains('bh')) { busy = true; return; }   /* the black hole is still rebuilding the page */
         p.fell = true; flurry(p);
       }
       if (still()) p.air = [];   /* Pause motion, pressed part-way through the fall */
@@ -489,9 +488,7 @@
     if (p.open) return;
     p.open = true;
     if (!prepare(p)) return;
-    /* a page arrived at through the black hole is rebuilt from its own picture, so the trees are already grown in it */
-    if (still() || doc.classList.contains('bh')) { lay(p, 1); show(p); }
-    if (still()) p.fell = true; else wake();
+    if (still()) { lay(p, 1); show(p); p.fell = true; } else wake();
   }
 
   /* ---------- Brushing a tree ---------- */

@@ -72,15 +72,14 @@
   var paper = getComputedStyle(doc).getPropertyValue('--bg').trim(), bar = document.querySelector('meta[name="theme-color"]');
   if (paper && bar) bar.setAttribute('content', paper);
 
-  /* The street trees are decoration, so they wait until the page itself has loaded. The one exception is a page
-     arrived at through the black hole (transition.js), which is rebuilt from its own picture and needs them in it. */
+  /* The street trees are decoration, so they wait until the page itself has loaded, and until it has finished coming in
+     (transition.js), so that they never slow the change of page. */
   function trees() {
+    if (doc.classList.contains('mv')) { document.addEventListener('mv-end', trees, { once: true }); return; }
     var s = document.createElement('script');
-    s.src = '/assets/fx/street.js?v=4';
+    s.src = '/assets/fx/street.js?v=5';
     s.async = true;
     document.head.appendChild(s);
   }
-  var jump = false;
-  try { jump = !!window.sessionStorage.getItem('bh-jump'); } catch (e) {}
-  if (jump) trees(); else window.addEventListener('load', trees);
+  window.addEventListener('load', trees);
 })();
