@@ -395,32 +395,8 @@
     --mt-a: #FFFFFF; --mt-a-ink: #141216; --mt-b: #FF9CC7; --mt-b-ink: #141216;
   }
 
-  /* special3.js (24 Dec) */
-  [data-style="corner"] {
-    /* two walls of one building, the right one in shade; both are painted behind the whole screen */
-    --bg: #0F3D33; --fg: #FBF4E3; --cur: #FFC56B; --unlit: #93B5AB; --case: uppercase; --ctx: rgba(251, 244, 227, 0.68); --ctx-far: rgba(251, 244, 227, 0.58);
-    --wall-a: #0F3D33; --wall-b: #0A2B24; --mortar: color-mix(in oklab, var(--fg) 20%, transparent);
-    --surface: linear-gradient(90deg, var(--wall-a) calc((100vw - var(--panel-right, 0px)) / 2), var(--wall-b) 0);   /* the corner stays in the middle of the lyrics beside a panel */
-  }
-  [data-style="wordsearch"] {
-    /* a puzzle page: ink on newsprint white, ringed in blue pen (6:1); --fill: the letters that spell nothing */
-    --bg: #F7F7F4; --fg: #0D0B0A; --cur: #1F4FD8; --unlit: #5E5E66; --case: uppercase; --ctx: rgba(13, 11, 10, 0.7); --ctx-far: rgba(13, 11, 10, 0.62); --fs-fg: #0D0B0A;
-    --fill: color-mix(in oklab, var(--fg) 27%, var(--bg));
-  }
-  [data-style="blueprint"] {
-    --bg: #12386F; --fg: #F2F7FF; --cur: #FFE07A; --unlit: #A9C2E6; --ctx: rgba(242, 247, 255, 0.74); --ctx-far: rgba(242, 247, 255, 0.64);
-    --rule: color-mix(in oklab, var(--fg) 38%, transparent); --sq: 24px;
-    --sheet: linear-gradient(color-mix(in oklab, var(--fg) 13%, transparent) 1px, transparent 1px) 0 0 / calc(var(--sq) * 5) calc(var(--sq) * 5), linear-gradient(90deg, color-mix(in oklab, var(--fg) 13%, transparent) 1px, transparent 1px) 0 0 / calc(var(--sq) * 5) calc(var(--sq) * 5),
-             linear-gradient(color-mix(in oklab, var(--fg) 6%, transparent) 1px, transparent 1px) 0 0 / var(--sq) var(--sq), linear-gradient(90deg, color-mix(in oklab, var(--fg) 6%, transparent) 1px, transparent 1px) 0 0 / var(--sq) var(--sq);
-    --surface: var(--sheet);
-  }
-
   /* Medley (25 Dec, medley.js): each line wears another style's rules above; these are only for its card, its fonts and a message */
   [data-style="medley"] { --bg: #000000; --fg: #FFFFFF; --cur: #FFFFFF; --ctx: rgba(255, 255, 255, 0.6); --ctx-far: rgba(255, 255, 255, 0.5); }
-  /* and no line of it jumps from a dark screen to a white one: Word search at night, pale ink on slate (13:1), ringed in light blue */
-  [data-mix][data-style="wordsearch"] {
-    --bg: #171A21; --fg: #F2F3F6; --cur: #8FB4FF; --unlit: #9A9EAB; --ctx: rgba(242, 243, 246, 0.66); --ctx-far: rgba(242, 243, 246, 0.56); --fs-fg: #FBFBFA;
-  }
 
   /* ---------- Fonts ---------- */
   [data-font] {
@@ -1051,44 +1027,11 @@
   .source-caret { position: absolute; left: 0; top: 0; width: max(2px, 0.07em); height: 1.1em; margin-top: -0.55em; }
   .source-caret i { display: block; height: 100%; background: var(--fg); }
 
-  /* ---------- Special layouts: special3.js (24 Dec) ---------- */
-  #stage:is([data-layout="corner"], [data-layout="wordsearch"], [data-layout="blueprint"]) { display: block; padding: 0; overflow: hidden; }
-  #stage .line.current:is(.corner, .wordsearch, .blueprint) { position: absolute; inset: 0; width: auto; max-width: none; font-size: 100px; transition: none; color: var(--fg); }
-  #stage .line.current:is(.corner, .wordsearch, .blueprint).idle { color: var(--ctx); }
+  /* ---------- Special layouts: words in rows of one size, placed by special3.js (Cursors and Metro) ---------- */
   .x3-wall { position: absolute; inset: 0; }
   .x3-r { position: absolute; left: 50%; translate: -50% 0; width: max-content; display: flex; column-gap: var(--gap); line-height: 1; white-space: pre; }
   .x3-w { position: relative; flex: none; }
   .x3-w.glue { margin-inline-start: calc(-1 * var(--gap)); }
-  .x3-w i[data-t] { position: absolute; left: 0; top: 0; font-style: normal; pointer-events: none; }
-  .x3-w i[data-t]::before { content: attr(data-t); }
-  [dir="rtl"] .x3-w i[data-t] { left: auto; right: 0; }
-
-  .bp-plan, .ws-rings { position: absolute; inset: 0; }
-
-  /* Corner: both walls are planes hung from one upright line in the middle of the screen */
-  .corner .x3-wall { transform-style: preserve-3d; }
-  .corner .x3-r { translate: none; transform-origin: 0 0; }
-  .cn-wall { position: absolute; top: 0; height: max(1px, 0.2cqh); background: var(--mortar); }
-
-  /* Word search: --s is a cell, --fs a letter */
-  .ws-fill { position: absolute; inset: 0; width: 100%; height: 100%; font-size: var(--fs); fill: var(--fill); text-anchor: middle; letter-spacing: 0; }
-  .ws-fill rect { fill: none; stroke: var(--fg); stroke-width: max(2px, 0.045em); }
-  .ws-w { position: absolute; font-size: var(--fs); line-height: var(--s); height: var(--s); white-space: pre; text-align: center; letter-spacing: 0; }
-  .ws-w span { display: inline-block; width: var(--s); text-align: center; }
-  .wordsearch.idle .ws-w { color: var(--ctx); }
-  .ws-rings i { position: absolute; box-sizing: border-box; border: max(2px, calc(var(--s) * 0.05)) solid var(--cur); border-radius: 99em; }
-
-  /* Blueprint: letters outlined in white on the sheet, their colour wiped in as they are sung */
-  .blueprint:not(.idle) .x3-w { color: var(--bg); -webkit-text-stroke: max(3px, 0.05em) var(--unlit); paint-order: stroke fill; stroke-linejoin: round; }
-  .blueprint .bp-fill { color: var(--fg); -webkit-text-stroke: 0; }
-  .bp-plan { font-family: "Space Mono", ui-monospace, Consolas, monospace; font-weight: 400; letter-spacing: 0; line-height: 1; color: var(--fg); }
-  .bp-rule { position: absolute; left: 0; right: 0; height: 1px; background: repeating-linear-gradient(90deg, var(--rule) 0 14px, transparent 14px 18px, var(--rule) 18px 21px, transparent 21px 25px); }
-  .bp-dim { position: absolute; height: 1.2em; display: grid; place-items: center; font-style: normal; border-inline: 1.5px solid currentColor; background:
-    linear-gradient(currentColor, currentColor) 50% 50% / 100% 1.5px no-repeat; }
-  .bp-dim::before, .bp-dim::after { content: ""; position: absolute; top: 50%; width: 0.62em; height: 0.56em; translate: 0 -50%; background: currentColor; }
-  .bp-dim::before { left: 0; clip-path: polygon(0 50%, 100% 0, 100% 100%); }
-  .bp-dim::after { right: 0; clip-path: polygon(100% 50%, 0 0, 0 100%); }
-  .bp-dim b { font-weight: 400; padding: 0 0.4em; background: var(--bg); }
 
   .sr {
     position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden;
@@ -1796,21 +1739,6 @@
   .tile-art[data-layout="mixedtype"] .w:nth-child(4) { font-size: 0.8em; }
   .tile-art[data-layout="mixedtype"] .w:nth-child(5) { font: 700 1em/1 "Roboto Slab", serif; background: var(--mt-a); color: var(--mt-a-ink); padding: 0 4px; }
 
-  /* special3.js: the corner, the grid, the drawing */
-  .tile-art:is([data-layout="corner"], [data-layout="blueprint"]) :is(.p, .n) { display: none; }
-  .tile-art[data-layout="corner"] { --surface: linear-gradient(90deg, var(--wall-a) 50%, var(--wall-b) 0); }
-  .tile-art[data-layout="corner"] .c { position: absolute; inset: 0; overflow: visible; font-size: calc(62px * var(--font-fit)); perspective: 150px; color: var(--fg); }
-  .tile-art[data-layout="corner"] .w { position: absolute; top: 50%; margin-top: -0.58em; right: calc(50% + 4px); transform-origin: calc(100% + 4px) 50%; transform: rotateY(-42deg); }
-  .tile-art[data-layout="corner"] .w:last-child { right: auto; left: calc(50% + 4px); transform-origin: -4px 50%; transform: rotateY(42deg); color: var(--cur); }
-  .tile-art[data-layout="wordsearch"] { gap: 3px; }
-  .tile-art[data-layout="wordsearch"] :is(.p, .c, .n) { overflow: visible; font-size: 14px; line-height: 20px; letter-spacing: 0; font-weight: 700; color: var(--fill); -webkit-text-fill-color: var(--fill); }
-  .tile-art[data-layout="wordsearch"] .k { display: inline-block; width: 18px; text-align: center; }
-  .tile-art[data-layout="wordsearch"] .m { display: inline-block; border-radius: 99px; color: var(--fg); -webkit-text-fill-color: var(--fg); box-shadow: 0 0 0 2px var(--cur); }
-  .tile-art[data-layout="blueprint"] { --surface: linear-gradient(color-mix(in oklab, var(--fg) 14%, transparent) 1px, transparent 1px) 0 -1px / 10px 10px, linear-gradient(90deg, color-mix(in oklab, var(--fg) 14%, transparent) 1px, transparent 1px) -1px 0 / 10px 10px; }
-  .tile-art[data-layout="blueprint"] .c { position: relative; overflow: visible; padding-bottom: 13px; font-size: calc(24px * var(--font-fit)); color: var(--fg); }
-  .tile-art[data-layout="blueprint"] .w:last-child { color: var(--bg); -webkit-text-stroke: 2px var(--unlit); paint-order: stroke fill; }
-  .tile-art[data-layout="blueprint"] .c::after { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 9px; border-inline: 1.5px solid var(--fg); background: linear-gradient(var(--fg), var(--fg)) 0 50% / 100% 1px no-repeat; }
-
   /* Medley: a band each for three of the styles it goes through */
   .tile-art[data-layout="medley"] { padding: 0; }
   .tile-art[data-layout="medley"] :is(.p, .n) { display: none; }
@@ -2379,23 +2307,23 @@
 
 <script src="/lyrical/timing.js?v=2"></script>
 <script src="/lyrical/limit.js?v=2"></script>
-<script src="/lyrical/lyrical.js?v=57"></script>
+<script src="/lyrical/lyrical.js?v=58"></script>
 <script src="/lyrical/info.js?v=1"></script>
 <script src="/lyrical/filipino.js?v=1"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
 <script src="/lyrical/special.js?v=10"></script>
 <script src="/lyrical/special2.js?v=7"></script>
-<script src="/lyrical/special3.js?v=3"></script>
+<script src="/lyrical/special3.js?v=4"></script>
 <script src="/lyrical/special4.js?v=2"></script>
 <script src="/lyrical/special5.js?v=3"></script>
 <script src="/lyrical/special6.js?v=1"></script>
-<script src="/lyrical/medley.js?v=1"></script>
-<script src="/lyrical/clock.js?v=6"></script>
-<script src="/lyrical/foundations.js?v=26"></script>
+<script src="/lyrical/medley.js?v=2"></script>
+<script src="/lyrical/clock.js?v=7"></script>
+<script src="/lyrical/foundations.js?v=27"></script>
 <script src="/lyrical/translate.js?v=7"></script>
 <script src="/lyrical/specks.js?v=3"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=17"></script>
+<script src="/lyrical/share.js?v=18"></script>
 <script src="/lyrical/playback.js?v=9"></script>
 <script src="/lyrical/explore.js?v=8"></script>
 <script src="/lyrical/tap.js?v=1"></script>

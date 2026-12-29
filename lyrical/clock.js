@@ -26,7 +26,6 @@
     arcade: { pre: () => 'Time' },
     comic: { pre: () => 'Meanwhile', gap: ', ' },                                  // the narrator's box
     latetexts: { pre: () => 'Today', gap: ' ' }, voicenote: { pre: () => 'Today', gap: ' ' },
-    blueprint: { pre: () => 'Time' },
     source: { pre: '// ' },                                                        // a comment; with lyrics on, it is in the editor's status bar
   };
   /* What a digit does when it changes, once a minute at most per digit. Styles not named: a short rise, as #spClock. Stamped,
@@ -39,7 +38,7 @@
     static: [[{ opacity: 0.35, transform: 'translate(0.16em, 0)' }, { opacity: 0.7, transform: 'translate(-0.1em, 0.05em)', offset: 0.34 }, { opacity: 0.5, transform: 'translate(0.05em, -0.04em)', offset: 0.67 }, { transform: 'none' }], { duration: 300, easing: 'step-end' }],
     punch: POP, sticker: POP, comic: POP, stickynotes: POP,
   };
-  for (const k of ['wordsearch', 'led', 'teletext', 'terminal', 'typewriter', 'arcade', 'rewind', 'receipt', 'stamp', 'karaoke', 'echo', 'overprint', 'chrome', 'horizon']) CHANGE[k] = null;
+  for (const k of ['led', 'teletext', 'terminal', 'typewriter', 'arcade', 'rewind', 'receipt', 'stamp', 'karaoke', 'echo', 'overprint', 'chrome', 'horizon']) CHANGE[k] = null;
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const now = el('aside'); now.id = 'now';   // a landmark of its own, since it is outside the lyrics
@@ -224,7 +223,6 @@
   html.has-art:is([data-style="highlighter"], [data-style="slant"], [data-style="chat"]) #now { --cur: var(--art-bg); --ctx: var(--art-bg); --mark: var(--art-fg); --band: var(--art-fg); --bubble: var(--art-fg); }   /* the band in that screen's ink, the digits cut out of it */
   html.has-art[data-style="flipboard"] #now { --cell: var(--art-fg); --cur: var(--art-bg); }
   html.has-art[data-style="mixedtype"] #now { --mt-b: var(--art-fg); --mt-b-ink: var(--art-bg); }
-  html.has-art:is([data-style="corner"], [data-style="blueprint"]) #now { --unlit: var(--art-fg); --wall-a: var(--art-bg); }
   html[data-style="overprint"] #now {
     color: var(--cur); & .t { isolation: isolate; } & .t::before { content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1; color: var(--ink2); transform: translate(0.07em, 0.05em); }
   }
@@ -251,20 +249,6 @@
     & .h .d:last-child { font: 400 1.12em/1 Anton, "Bebas Neue", Impact, sans-serif; letter-spacing: 0; }
     & .m .d:first-child { font-family: "Roboto Slab", Georgia, serif; font-weight: 700; letter-spacing: 0; background: var(--mt-b); color: var(--mt-b-ink); padding: 0.06em 0.16em 0.1em; }
     & .m .d:last-child { font: 700 1.36em/1 Caveat, "Comic Sans MS", cursive; letter-spacing: 0; color: var(--fg); }
-  }
-  /* special3.js */
-  html[data-style="corner"] #now {   /* a street sign screwed to the left-hand wall */
-    color: var(--wall-a); font-size: calc(var(--px) * var(--font-fit) * 0.82);
-    & .nw { background: var(--fg); padding: 0.24em 0.5em 0.2em; border-radius: 3px; box-shadow: inset 0 0 0 2px var(--fg), inset 0 0 0 max(3px, 0.12em) var(--wall-a); transform: perspective(6em) rotateY(-14deg); transform-origin: 100% 50%; }
-  }
-  html[data-style="wordsearch"] #now {   /* four letters of the grid with a ring round them */
-    color: var(--fg); font-size: calc(var(--px) * var(--font-fit) * 0.78); letter-spacing: 0;
-    & .t { border: max(2px, 0.07em) solid var(--cur); border-radius: 9em; padding: 0.12em 0.34em 0.14em; } & .d { width: 0.94em; text-align: center; } & .c { color: var(--cur); }
-  }
-  html[data-style="blueprint"] #now {   /* the drawing's title block */
-    color: var(--fg); font-size: calc(var(--px) * var(--font-fit) * 0.74);
-    & .nw { display: flex; align-items: stretch; border: 1.5px solid var(--unlit); background: var(--bg); } & .pre { display: grid; place-items: center; padding: 0 0.7em; font: 400 max(11px, 0.42em)/1 "Space Mono", ui-monospace, monospace; letter-spacing: 0.04em; border-right: 1.5px solid var(--unlit); color: var(--unlit); }
-    & .t { padding: 0.24em 0.42em; }
   }
 
   /* The clocks inside a layout */

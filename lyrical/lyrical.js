@@ -3526,12 +3526,6 @@ const STYLES = {
               sample: ['', 'Sing', ''] },
   mixedtype: { name: 'Mixed type', group: 'Special', font: 'archivoblack', layout: 'mixedtype', tile: 'mixedtype' },
   sleeve:   { name: 'Sleeve', group: 'Special', font: 'inter', layout: 'sleeve', tile: 'sleeve' },
-  corner:   { name: 'Corner', group: 'Special', font: 'bebas', layout: 'corner', tile: 'corner',
-              sample: ['', 'Sing it', ''] },
-  wordsearch: { name: 'Word search', group: 'Special', font: 'atkinson', layout: 'wordsearch', tile: 'wordsearch',
-              sample: ['KTRWNHD', 'XSINGBV', 'PLMDZCF'] },
-  blueprint: { name: 'Blueprint', group: 'Special', font: 'poppins', layout: 'blueprint', tile: 'blueprint',
-              sample: ['', 'Sing it back', ''] },
   lockscreen: { name: 'Lock screen', group: 'Special', font: 'inter', layout: 'lockscreen', tile: 'lockscreen',
               sample: ['', 'Sing it back to me', ''] },
   voicenote: { name: 'Voice note', group: 'Special', font: 'inter', layout: 'voicenote', tile: 'voicenote',
@@ -3580,10 +3574,10 @@ const STYLES = {
               sample: ['', 'under the sky', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
-// Eight Special styles taken out on 25 Dec 2026 (Miguel). Only their names are kept, for past stats (wrapped.js) and for
+// Special styles taken out on Miguel's say (nine on 25 Dec 2026, three on 29 Dec). Only their names are kept, for past stats (wrapped.js) and for
 // what a device had saved in them (tidyLook, myStyles). Never use these ids again.
 const GONE_STYLES = { slab: 'Slab', carousel: 'Carousel', concertina: 'Concertina', extrude: 'Extrude', slice: 'Slice', stripes: 'Stripes', gravity: 'Gravity', confetti: 'Confetti',
-  coldwindow: 'Cold window' };
+  coldwindow: 'Cold window', corner: 'Corner', wordsearch: 'Word search', blueprint: 'Blueprint' };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
 // `group` sets where the font appears in the chooser; the CSS for each key is under [data-font].
@@ -3875,9 +3869,6 @@ function coverVars(style, p) {
       return { ...base, ...text, '--surface': 'none', '--fn': p.acc2, '--row': away(74), '--pane': away(56), '--edge-line': `color-mix(in oklab, ${p.bg} 82%, ${p.fg})` }; }
     case 'static': return { ...base, ...text, '--st-solid': '100%', '--st-cell': '74%' };   // whole letters in the lyrics colour, their cells a shade back
     case 'mixedtype': return { ...base, ...text, '--mt-a': p.fg, '--mt-a-ink': p.bg, '--mt-b': p.cur, '--mt-b-ink': p.bg };
-    case 'corner': { const shade = `color-mix(in oklab, ${p.bg} 76%, ${p.dark ? '#000000' : '#FFFFFF'})`;
-      return { ...base, ...text, '--surface': `linear-gradient(90deg, ${p.bg} calc((100vw - var(--panel-right, 0px)) / 2), ${shade} 0)`, '--wall-a': p.bg, '--wall-b': shade }; }
-    case 'blueprint': return { ...base, ...text, '--surface': 'var(--sheet)' };
     // The fourth set (special4.js)
     case 'lockscreen': return { ...base, ...near, '--cur': p.fg, '--unlit': p.dim, '--acc': p.cur, '--on-acc': p.bg, '--ls-a': p.glow, '--ls-b': 'transparent', '--ls-c': p.bg };
     case 'voicenote': return { ...base, '--surface': 'none', '--cur': p.fg, '--ctx': p.fg, '--ctx-far': p.ctxFar, '--unlit': p.dim, '--bubble': p.bubble, '--bubble-cur': p.bubble, '--on-cur': p.fg, '--wave': p.cur };
@@ -3915,7 +3906,7 @@ function solidBlock(g, bg) {
   return contrast(WHITE, c) >= 4.6 ? { bg: hex(c), ink: '#FFFFFF' } : { bg: hex(fitTo({ ...g, L }, 5.5, [INK], true)), ink: INK_HEX };
 }
 /* Colours painted over a style's background that lyrics can sit on, so the text is fitted against them too. */
-const SURFACES = { aurora: ['#1E555C', '#762638', '#16464E'], karaoke: ['#2E1A35'], typewriter: ['#E2D8C0'], notebook: ['#B7C6E4'], haze: ['#3B2D58', '#1D4650'], rewind: ['#151A36', '#2A2E4A'], chrome: ['#191E38'], source: ['#1F222C'], corner: ['#0A2B24'] };   // Source: the highlighted row. Rewind: the top of its picture and its scanline glow
+const SURFACES = { aurora: ['#1E555C', '#762638', '#16464E'], karaoke: ['#2E1A35'], typewriter: ['#E2D8C0'], notebook: ['#B7C6E4'], haze: ['#3B2D58', '#1D4650'], rewind: ['#151A36', '#2A2E4A'], chrome: ['#191E38'], source: ['#1F222C'] };   // Source: the highlighted row. Rewind: the top of its picture and its scanline glow
 const INK_HEX = '#0D0B0A';
 const rgbOf = (v) => {   // any CSS colour to [r, g, b]
   const x = document.createElement('canvas').getContext('2d');
@@ -4262,7 +4253,6 @@ function decorateTile(art, kind) {
     c.textContent = '';
     c.appendChild(span('m', text));
   } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'starmap' || kind === 'source' || kind === 'mixedtype' || kind === 'sleeve'
-    || kind === 'corner' || kind === 'blueprint'
     || ['lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'jackpot', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'faceup', 'reactions', 'island', 'keycaps', 'cells', 'loupe', 'doodles', 'redstring', 'tickets'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
@@ -4272,11 +4262,6 @@ function decorateTile(art, kind) {
       const p = art.querySelector('.p'), words = p.textContent.split(' ').slice(-3);
       p.replaceChildren(words.slice(0, -1).join(' ') + ' ', span('m', words[words.length - 1]));
     }
-  } else if (kind === 'wordsearch') {   // three rows of a grid, the middle one with its word ringed
-    art.querySelectorAll('.p, .c, .n').forEach((e) => e.replaceChildren(...[...e.textContent].map((ch) => span('k', ch))));
-    const word = span('m', '');
-    c.children[1].before(word);
-    word.append(...[...c.children].slice(2, 6));
   } else if (kind === 'marbles') {
     c.textContent = '';
     text.split(/(o)/).forEach((x) => c.append(x === 'o' ? span('o', x) : x));

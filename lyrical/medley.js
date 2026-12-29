@@ -8,8 +8,7 @@
    - A line that comes back (a chorus) comes back in the style it had.
    - A style stays at least HOLD ms: lines sung faster than that share one, so that a quick verse can still be read.
    - Nothing changes style while the lyrics are dragged to read ahead or behind an open dialog.
-   How a style is put on: `worn`, shownStyle() and shownFont() in lyrical.js. All the grounds are dark (Word search has a dark one
-   here, in index.html), so a change of style is never a flash of light: keep that so when a Special style is added. */
+   How a style is put on: `worn`, shownStyle() and shownFont() in lyrical.js. All the grounds are dark, so a change of style is never a flash of light: keep that so when a Special style is added. */
 (() => {
   'use strict';
   const HOLD = 1800;

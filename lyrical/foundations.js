@@ -349,6 +349,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 23, date: '29 December 2026, night', items: [
+    { title: 'Corner, Word search and Blueprint are gone', text: 'A screen that was using one now opens in Ink. Song rules and presets that used one are ignored, and a style of your own made from one keeps its colours and font.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 22, date: '29 December 2026', items: [
     { title: 'Filipino songs, put right', text: 'Words in slow lines now light up when they’re sung, however long the line lasts. Google Translate gets every contraction written out, so ’king and ’kin come back as “my” and “me”. In the Special styles, words such as puso, buwan and ulan have their pictures, and phrases break where a singer would.' },
     { title: 'Translations follow the singing', text: 'In every language, each part of the translation lights up as that part of the line is sung. In the Special styles the bar behind it is gone.', go: 'settings', sec: 'trTitle' },
@@ -386,9 +389,6 @@ const NEWS = [   // newest first; a new release takes the next v and opens the s
   { v: 12, date: '25 December 2026', items: [
     { title: 'Sleeve moves like Afterglow', text: 'Beside the cover, the words blur in two or three at a time. Each finished phrase rises, shrinks and fades as the next one starts.', go: 'style', sec: 'grp-style-special' },
     { title: 'Eight Special styles are gone', text: 'Slab, Carousel, Concertina, Extrude, Slice, Stripes, Gravity and Confetti have been taken out. A screen that was using one now opens in Ink. Song rules and presets that used one are ignored, and a style of your own made from one keeps its colours and font.' },
-  ] },
-  { v: 11, date: '24 December 2026, afternoon', items: [
-    { title: 'More Special styles', text: 'Corner bends the line round a wall, Word search rings the words in a grid, and Blueprint draws them to scale.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 10, date: '24 December 2026, afternoon', items: [
     { title: 'Sleeve, a Special style', text: 'Like Cover, it puts the song’s cover beside the lyrics. The lyrics in this one move.', go: 'style', sec: 'grp-style-special' },

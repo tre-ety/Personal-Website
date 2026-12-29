@@ -71,9 +71,6 @@
     source: { kind: 'code', align: 'left', quote: true, lead: 1.4, maxEm: 0.085 },
     static: { kind: 'letters', maxEm: 0.2 },
     mixedtype: { kind: 'mixed', lead: 1.24, maxEm: 0.15 },
-    corner: { hand: 'walls', lead: 1.16, maxEm: 0.17 },
-    wordsearch: { kind: 'cells', search: true, maxEm: 0.075 },
-    blueprint: { hand: 'plan', lead: 1.3, maxEm: 0.14 },
     // special4.js. room: space kept clear round the lines for what they are drawn on, in em [each side, above, below].
     lockscreen: { scene: 'lock', align: 'left', lead: 1.2, maxEm: 0.09, room: [0.6, 1.5, 0.95] },
     voicenote: { scene: 'voice', align: 'left', lead: 1.2, maxEm: 0.09, room: [0.6, 1.9, 0.5] },
@@ -465,10 +462,8 @@
       x.save(); x.shadowColor = 'rgba(0, 0, 0, 0.4)'; x.shadowBlur = 0.4 * p; x.shadowOffsetY = 0.12 * p;
       x.fillStyle = st.v('--paper', '#FBFBF7'); roundRect(x, l, t, w, h, 6); x.fill(); x.restore();
       drawRows(x, st, B, bx, by, cur, sh, W);
-    } else if (L.search) drawSearch(x, st, B, area, cur);
-    else if (L.kind === 'cells') drawCells(x, st, B, area, cur);
+    } else if (L.kind === 'cells') drawCells(x, st, B, area, cur);
     else if (L.kind === 'stack') drawStack(x, st, B, area, sh);
-    else if (L.hand) drawHand(x, st, B, by, cur, W, H);
     else if (L.scene) drawScene(x, st, B, bx, by, cur, W, H, area, spec);
     else if (L.kind === 'block') drawRows(x, st, B, bx, by, blockOnScreen().fg, sh, W);
     else if (L.kind === 'notebook') {
@@ -754,88 +749,6 @@
       paintText(x, s, area.l + (area.w - widthOf(x, s)) / 2, y + (rh - (asc + desc)) / 2 + asc, colours[i % 2], shadows(st.v('--cur-shadow'), r.px));
       y += rh;
     });
-  }
-
-  /* ---------- Corner and Blueprint (24 Dec, special3.js) ---------- */
-  /* Rows as they look once sung, each of the two with its own hand. A row has its words, its left edge, width and baseline. */
-  function drawHand(x, st, B, by, cur, W, H) {
-    const p = B.px, hand = st.look.hand, fg = st.v('--fg', cur), bg = st.v('--bg', '#000000');
-    setFont(x, st.font, p);
-    const { asc, desc } = metrics(x), cap = x.measureText('H').actualBoundingBoxAscent, space = widthOf(x, ' ');
-    let y = by;
-    const rows = B.rows.map((r, i) => {
-      if (i && r.para !== B.rows[i - 1].para) y += B.paraGap;
-      const o = { text: r.words.join(' '), l: (W - r.w) / 2, w: r.w, top: y, bl: y + (B.rowH - (asc + desc)) / 2 + asc, last: i === B.rows.length - 1 };
-      let l = o.l;
-      o.words = r.words.map((word) => { const w = widthOf(x, word), q = { word, l, w }; l += w + space; return q; });
-      y += B.rowH;
-      return o;
-    });
-    const say = (text, l, bl, c) => { x.fillStyle = c; x.fillText(text, l, bl); };
-    const perWord = (fn) => rows.forEach((r) => r.words.forEach((q, i) => fn(q, r, r.last && i === r.words.length - 1 ? cur : fg)));   // the last word is still being sung
-    x.save();
-    if (hand === 'walls') {
-      x.fillStyle = st.v('--wall-a', bg); x.fillRect(0, 0, W / 2, H); x.fillStyle = st.v('--wall-b', bg); x.fillRect(W / 2, 0, W / 2, H);
-      if (!rows.length) { x.restore(); return; }   // the bare card a clip starts from (clip.js)
-      const eye = (rows[0].bl - cap + rows[rows.length - 1].bl) / 2, away = 0.42 / W;   // what is d px from the corner is 1 / (1 + d * away) as large
-      x.strokeStyle = st.v('--mortar', fg); x.lineWidth = Math.max(2, W * 0.002);
-      const lines = rows.slice(1).map((r, i) => (rows[i].bl + r.bl - cap) / 2), top = (lines[0] ?? rows[0].bl - cap - (B.rowH - cap) / 2 + B.rowH) - B.rowH, foot = (lines[lines.length - 1] ?? top) + B.rowH;
-      for (let i = 0; i < 40; i++) lines.push(top - i * B.rowH, foot + i * B.rowH);
-      for (const Y of lines) { const far = eye + (Y - eye) / (1 + W * away); x.beginPath(); x.moveTo(0, far); x.lineTo(W / 2, Y); x.lineTo(W, far); x.stroke(); }
-      rows.forEach((r) => {   // about half of each row's words on either wall, drawn a slice at a time so they shrink into the distance
-        let cut = 1, best = Infinity;
-        for (let i = 1; i <= r.words.length; i++) { const l = r.words.slice(0, i).reduce((n, q) => n + q.w + space, -space), d = Math.abs(l - r.w / 2); if (d < best) { best = d; cut = i; } }
-        if (r.words.length === 1) cut = 0;
-        for (const [ws, dir] of [[r.words.slice(0, cut), -1], [r.words.slice(cut), 1]]) {
-          if (!ws.length) continue;
-          const w = ws.reduce((n, q) => n + q.w + space, -space), c = document.createElement('canvas'), t = c.getContext('2d'), h = Math.ceil(asc + desc), start = 0.2 * p;
-          c.width = Math.ceil(w) + 4; c.height = h; setFont(t, st.font, p);
-          let l = 2;
-          for (const q of ws) { t.fillStyle = r.last && q === r.words[r.words.length - 1] ? cur : fg; t.fillText(q.word, l, asc); l += q.w + space; }
-          const flat = 0.84, put = (d) => (d * flat) / (1 + d * away), room = W * 0.46, squeeze = Math.min(1, room / put(start + w));
-          for (let d = 0; d < c.width; d += 2) {   // d: from the corner outwards
-            const a = start + d, k = 1 / (1 + a * away), X = put(a) * squeeze, X2 = put(a + 2) * squeeze;
-            x.drawImage(c, dir > 0 ? d : c.width - d - 2, 0, 2, h, W / 2 + (dir > 0 ? X : -X2), eye + (r.bl - asc - eye) * k, X2 - X + 0.7, h * k);
-          }
-        }
-      });
-    } else if (hand === 'plan') {
-      const sq = W / 40;
-      x.fillStyle = `color-mix(in oklab, ${fg} 9%, transparent)`;
-      for (let i = 1; i * sq < Math.max(W, H); i++) { const t = i % 5 ? 1 : 2.5; if (i * sq < W) x.fillRect(i * sq, 0, t, H); if (i * sq < H) x.fillRect(0, i * sq, W, t); }
-      if (!rows.length) { x.restore(); return; }
-      x.strokeStyle = st.v('--rule', fg); x.lineWidth = 1.5; x.setLineDash([22, 6, 5, 6]);
-      rows.forEach((r) => { for (const Y of [r.bl - cap, r.bl]) { x.beginPath(); x.moveTo(0, Y); x.lineTo(W, Y); x.stroke(); } });
-      x.setLineDash([]);
-      x.strokeStyle = st.v('--unlit', fg); x.lineWidth = Math.max(3, 0.05 * p); x.lineJoin = 'round';
-      rows.forEach((r) => x.strokeText(r.text, r.l, r.bl));
-      perWord((q, r, c) => say(q.word, q.l, r.bl, c));
-      const r = rows[rows.length - 1], z = Math.max(22, W * 0.022), Y = r.bl + desc * 0.7 + z * 0.9, a = z * 0.5;   // the last row's width, as drawn
-      x.fillStyle = x.strokeStyle = fg; x.lineWidth = 2;
-      x.beginPath(); x.moveTo(r.l, Y); x.lineTo(r.l + r.w, Y); for (const X of [r.l, r.l + r.w]) { x.moveTo(X, Y - z * 0.6); x.lineTo(X, Y + z * 0.6); } x.stroke();
-      for (const [X, d] of [[r.l, 1], [r.l + r.w, -1]]) { x.beginPath(); x.moveTo(X, Y); x.lineTo(X + d * a * 1.3, Y - a * 0.6); x.lineTo(X + d * a * 1.3, Y + a * 0.6); x.closePath(); x.fill(); }
-      x.font = `400 ${z}px "Space Mono", ui-monospace, monospace`; x.letterSpacing = '0px';
-      const n = String(Math.round(r.w)), w = widthOf(x, n) + z;
-      x.fillStyle = bg; x.fillRect(W / 2 - w / 2, Y - z * 0.6, w, z * 1.2); say(n, W / 2 - w / 2 + z / 2, Y + z * 0.34, fg);
-    }
-    x.restore();
-  }
-  /* Word search: the lines run through a grid of consonants as large as the card, every word ringed. */
-  function drawSearch(x, st, B, area, cur) {
-    const { px, rows } = B.cells, s = Math.min(px * 1.64, area.w / B.cells.cols, area.h / rows.length), cols = Math.floor(area.w / s), high = Math.floor(area.h / s), l = area.l + (area.w - cols * s) / 2, t = area.t + (area.h - high * s) / 2;
-    const fg = st.v('--fg', '#0D0B0A'), fill = st.v('--fill', '#B9B9BE'), spell = 'BCDFGHJKLMNPRSTVWZKXQ', first = Math.floor((high - rows.length) / 2), extra = rows.length > 1 && high >= rows.length * 2 ? 2 : 1;
-    setFont(x, { ...st.font, tracking: 0 }, s * 0.6);
-    x.textAlign = 'center';
-    const cap = x.measureText('H').actualBoundingBoxAscent, lit = [], from = extra === 2 ? Math.floor((high - rows.length * 2 + 1) / 2) : first;
-    rows.forEach((row, i) => { const g = [...graphemes(row)], start = Math.floor((cols - g.length) * [0.5, 0.2, 0.8, 0.35][i % 4]); g.forEach((c, k) => { if (c.trim()) (lit[from + i * extra] ||= [])[start + k] = c; }); });
-    for (let r = 0; r < high; r++) for (let c = 0; c < cols; c++) {
-      const own = lit[r]?.[c], n = Math.sin(r * 127.1 + c * 311.7) * 43758.5453;
-      x.fillStyle = own ? fg : fill;
-      x.fillText(own || spell[Math.floor((n - Math.floor(n)) * spell.length)], l + (c + 0.5) * s, t + (r + 0.5) * s + cap / 2);
-      if (own && !lit[r][c - 1]) { let k = c; while (lit[r][k]) k++; x.strokeStyle = cur; x.lineWidth = Math.max(3, s * 0.05); roundRect(x, l + (c + 0.05) * s, t + (r + 0.08) * s, (k - c - 0.1) * s, s * 0.84, s * 0.42); x.stroke(); }
-    }
-    x.textAlign = 'left';
-    x.strokeStyle = fg; x.lineWidth = Math.max(3, s * 0.045); x.strokeRect(l - s * 0.12, t - s * 0.12, cols * s + s * 0.24, high * s + s * 0.24);
   }
 
   /* ---------- The fourth set (special4.js) ---------- */
@@ -1130,11 +1043,11 @@
     const wait = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
     if (st.look.scene === 'signs') window.spKit.needFonts(['tiltneon', 'oswald', 'pacifico', 'doto']);
     // Mixed type and Static use other fonts too (asked for by special2.js when it first draws the style).
-    const links = [...document.querySelectorAll('link[id^="font-"]')].filter((l) => !l.sheet && (l.id === 'font-' + shownFont() || (['mixed', 'code', 'letters'].includes(st.look.kind) || st.look.hand === 'plan' || st.look.scene === 'signs')));
+    const links = [...document.querySelectorAll('link[id^="font-"]')].filter((l) => !l.sheet && (l.id === 'font-' + shownFont() || (['mixed', 'code', 'letters'].includes(st.look.kind) || st.look.scene === 'signs')));
     await Promise.all(links.map((l) => wait(new Promise((r) => { l.addEventListener('load', r, { once: true }); l.addEventListener('error', r, { once: true }); }))));
     const sample = (sp.lines.join(' ') || 'Aa') + (L_PREFIX[shownStyle()] || '');
     const extra = st.look.scene === 'signs' ? window.spKit.fourth.SIGNS.filter((s) => s.css).map((s) => `${s.w} 64px ${s.css}`) : ['lock', 'cursor'].includes(st.look.scene) ? ['600 40px "Inter"'] : st.look.kind === 'mixed' ? window.spKit.FACES.filter((f) => f.css).map((f) => `${f.italic ? 'italic ' : ''}${f.w} 64px ${f.css}`)
-      : ['code', 'letters'].includes(st.look.kind) || st.look.hand === 'plan' ? ['400 40px "Space Mono"', '700 40px "Space Mono"'] : [];
+      : ['code', 'letters'].includes(st.look.kind) ? ['400 40px "Space Mono"', '700 40px "Space Mono"'] : [];
     await Promise.all([
       ...extra.map((f) => wait(document.fonts.load(f, sample + sample.toLocaleUpperCase()))),
       wait(document.fonts.load(`${st.font.weight} 64px ${st.font.family}`, st.upper ? sample.toLocaleUpperCase() : sample)),
