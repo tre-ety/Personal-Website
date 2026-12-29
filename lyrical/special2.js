@@ -1,6 +1,8 @@
 /* Lyrical: four more Special styles (24 Dec 2026). A fifth, Star map, was taken out on 29 Dec (its code is at 7a12ec7).
 
-   - Source: a code editor. The line is a string being typed, the rest of it showing as grey autocomplete.
+   - Source: a code editor. The line is a string being typed, the rest of it showing as grey autocomplete. Since 29 Dec the small
+     pictures of its words are typed with it, and the last word that has one is selected, picture and all (closer to Rebus and
+     Sleeve, as Miguel asked of every Special style).
    - Static: big letters built from their own letters, which settle out of noise at the start of the line.
    - Mixed type: every word in another typeface, about one in three on a label.
    - Sleeve: Cover to look at, with a mix of Afterglow's and Rebus's movement.
@@ -280,7 +282,7 @@
     return ([...(s || 'lyrics')].slice(0, 26).join('').replace(/-+$/, '')) + '.js';
   }
   function buildSource(view) {
-    const { cur, toks, text, rtl, fx } = begin(view, 'source');
+    const { cur, toks, text, rtl, fx } = begin(view, 'source'), { pictures, longest } = window.spKit.fifth;   // special5.js, loaded after this file
     const { lines, idx } = view, W = screenW(), H = screenH(), tall = isPortrait();
     const ed = el('div', 'source-ed'), top = el('div', 'source-top'), body = el('div', 'source-body'), foot = el('div', 'source-foot');
     top.setAttribute('aria-hidden', 'true'); foot.setAttribute('aria-hidden', 'true');
@@ -301,10 +303,14 @@
     vis.setAttribute('aria-hidden', 'true');
     cur.append(vis, el('span', 'sr', text || '♪'));
     const open = mark('"', 'source-l'), close = mark('"', 'source-l');   // inside the first and last words, so a quote is never left on a row of its own
+    // What gets selected: the words with a picture or, in a line without one, its longest word (unless all of it is backing vocals).
+    const some = pictures(toks, text), alone = text && !some ? longest(toks) : null, picks = toks.filter((t) => t.pic || (t === alone && !t.back));
     toks.forEach((t, i) => {
       if (i && !t.glue) vis.append(' ');
-      const w = el('span', 'source-w');
-      t.units = (JOINED.test(t.text) ? [t.text] : graphemes(t.text)).map((c) => { const l = el('span', 'source-l', c); w.append(l); return l; });
+      const w = el('span', 'source-w'), pick = picks.includes(t), k = pick ? el('span', 'source-k') : w;
+      if (pick) { t.sel = el('i', 'source-sel'); k.append(t.sel); w.append(k); }
+      t.units = (JOINED.test(t.text) ? [t.text] : graphemes(t.text)).map((c) => { const l = el('span', 'source-l', c); k.append(l); return l; });
+      if (t.pic) { t.ico = window.spKit.icon(t.pic.id, 'source-p'); t.units[0].before(t.ico); t.units.unshift(t.ico); }   // typed like a letter, before the first one
       if (!i) w.prepend(open);
       if (i + 1 === toks.length) w.append(close);
       vis.append(w);
@@ -333,6 +339,7 @@
     if (!text || !fx) {
       strip.textContent = text ? String(count + 2) : '1';
       if (text) for (const l of cur.querySelectorAll('.source-l')) l.style.color = 'var(--cur)';
+      picks.forEach((t, i) => { if (t.ico) t.ico.style.color = 'var(--fn)'; if (i + 1 < picks.length) t.sel.remove(); });
       return;
     }
     strip.textContent = Array.from({ length: count + 2 }, (_, i) => i + 1).join('\n');
@@ -343,18 +350,29 @@
     caret.setAttribute('aria-hidden', 'true');
     caret.append(el('i'));
     cur.append(caret);
-    const edge = (l) => { const r = l.getBoundingClientRect(); return `translate(${((rtl ? r.left : r.right) - C.left).toFixed(1)}px, ${(r.top - C.top + r.height / 2).toFixed(1)}px)`; };
+    const edge = (l) => { const r = l.getBoundingClientRect(), y = (l.matches('.source-p') ? l.nextElementSibling : l).getBoundingClientRect(); return `translate(${((rtl ? r.left : r.right) - C.left).toFixed(1)}px, ${(y.top - C.top + y.height / 2).toFixed(1)}px)`; };
+    for (const t of picks) { const r = t.sel.getBoundingClientRect(); t.grow = t.units.map((l) => { const q = l.getBoundingClientRect(); return clampN((rtl ? r.right - q.left : q.right - r.left) / Math.max(1, r.width), 0, 1); }); }   // how much of it is selected after each letter
     const steps = [{ at: 0, transform: edge(open), easing: 'step-end' }], cols = [{ at: 0, transform: `translateY(${-lh}px)`, easing: 'step-end' }];
     let col = 2;
     const typed = (l, at) => {
-      turn(l, 'var(--unlit)', 'var(--cur)', at, fx.start);
+      turn(l, 'var(--unlit)', l.matches('.source-p') ? 'var(--fn)' : 'var(--cur)', at, fx.start);
       steps.push({ at, transform: edge(l), easing: 'step-end' });
       cols.push({ at, transform: `translateY(${-lh * (col - 1)}px)`, easing: 'step-end' });
     };
     toks.forEach((t, i) => {
       if (i && !t.glue) col++;
       const T = Math.min(240, t.units.length * 34, (t.next - t.at) * 0.9);
-      t.units.forEach((l, k) => { col++; typed(l, Math.min(fx.dur, t.at + (T * k) / t.units.length)); });
+      const at = t.units.map((l, k) => Math.min(fx.dur, t.at + (T * k) / t.units.length));
+      t.units.forEach((l, k) => { col++; typed(l, at[k]); });
+      if (t.sel) {   // the selection follows the caret, and goes when the next word with a picture is typed
+        const next = picks[picks.indexOf(t) + 1], f = [{ at: 0, transform: 'scaleX(0)', easing: 'step-end' }, ...at.map((a, k) => ({ at: a, transform: `scaleX(${k + 1 < at.length ? t.grow[k].toFixed(3) : 1})`, easing: 'step-end' }))];
+        f.push(next ? { at: Math.max(at[at.length - 1] + 1, Math.min(fx.dur, next.at)), transform: 'scaleX(0)' } : { at: at[at.length - 1] + 1, transform: 'scaleX(1)' });
+        track(t.sel, f, fx.start);
+      }
+      if (t.ico) {
+        const pop = Math.max(1, Math.min(320, t.next - t.at, fx.dur - at[0]));
+        timeline.add(t.ico.firstChild, [{ transform: 'scale(0.6)' }, { transform: 'scale(1.22)', offset: 0.45 }, { transform: 'none' }], { delay: at[0], duration: pop, easing: 'ease-out', fill: 'forwards' }, fx.start);
+      }
       if (i + 1 === toks.length) turn(close, 'var(--unlit)', 'var(--cur)', Math.min(fx.dur, t.at + T), fx.start);
     });
     const last = steps[steps.length - 1];
@@ -430,7 +448,34 @@
   }
 
   Object.assign(window.spKit, { FACES, LABELS, LATIN, fileName });   // for share.js
+  /* Source's lyric card: the quote, the picture and its word as they are typed, the last picture's word selected, and the number
+     of each line in the margin (share.js draws the editor's bar behind it). */
+  const quoted = (w) => (w.startsWith('"') ? ['"', w.slice(1)] : ['', w]);
+  window.spKit.cards = { ...window.spKit.cards, source: {
+    kind: 'code', scene: 'card', align: 'left', quote: true, lead: 1.4, maxEm: 0.085, prep: (lines) => window.spKit.fifth.cardPlan(lines),
+    width: (x, st, w, z) => x.measureText(w + ' ').width - 0.24 * z + (st.plan.get(w)?.id ? 1.22 * z : 0),   // cards put 0.24em between words with a width of their own; here a space is as wide as a letter
+    draw(o) {
+      const { x, st, p, v, cur, cap, rows, B } = o, fn = v('--fn', '#8FB8FF');
+      let pick = null;
+      window.spKit.fifth.eachWord(o, (q, r) => { if (st.plan.has(q.word)) pick = { q, r }; });
+      if (pick) {
+        const [mark, word] = quoted(pick.q.word), l = pick.q.l + x.measureText(mark).width, body = word.replace(/"$/, ''), w = x.measureText(body).width + (st.plan.get(pick.q.word).id ? 1.22 * p : 0);
+        const t = pick.r.bl - cap / 2 - 0.62 * p;
+        x.save(); o.roundRect(x, l - 0.06 * p, t, w + 0.12 * p, 1.24 * p, 0.1 * p); x.clip(); x.fillStyle = v('--pane', '#0E1015'); x.fillRect(l - p, t, w + 2 * p, 1.24 * p); x.fillStyle = fn; x.fillRect(l - p, t + 1.165 * p, w + 2 * p, 0.075 * p); x.restore();
+      }
+      window.spKit.fifth.eachWord(o, (q, r) => {
+        const [mark, word] = quoted(q.word), c = st.plan.get(q.word), m = x.measureText(mark).width;
+        x.fillStyle = cur; if (mark) x.fillText(mark, q.l, r.bl);
+        if (c?.id) o.picture(c.id, q.l + m + 0.56 * p, r.bl - cap / 2, 0.98 * p, fn);
+        x.fillStyle = cur; x.fillText(word, q.l + m + (c?.id ? 1.22 * p : 0), r.bl);
+      });
+      x.fillStyle = v('--ctx-far', '#868C9D'); x.textAlign = 'right'; x.font = `400 ${0.6 * p}px ${MONO}`; x.letterSpacing = '0px';
+      rows.forEach((r, i) => { if (B.rows[i].first) x.fillText(String(B.rows[i].para + 1), r.l - 0.5 * p, r.bl); });
+      x.textAlign = 'left';
+    },
+  } };
   Object.assign(window.spKit, { EASE, RTL, begin, chop, room, evenRows, rowWidth, ink, lineFont, writeRow, breakRow, turn, boxIn, needFonts });   // for special3.js and special4.js
-  Object.assign(LAYOUTS, { static: buildStatic, mixedtype: buildMixed, source: buildSource, sleeve: buildSleeve });
+  Object.assign(LAYOUTS, { static: buildStatic, mixedtype: buildMixed, sleeve: buildSleeve });
+  window.spKit.source = buildSource;   // special4.js switches it on: it needs special5.js's helpers, and a line may be drawn before that file arrives
   invalidate();   // in case a line was drawn before this file arrived
 })();

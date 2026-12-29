@@ -629,12 +629,13 @@
   window.spKit.cards = { ...window.spKit.cards, ...cards };
   Object.assign(LAYOUTS, {
     lockscreen: buildLock, voicenote: buildVoice, suggested: buildSuggested, cursors: buildCursors, capsules: buildCapsules,
-    autofocus: buildFocus4, gallery: buildGallery, shopsigns: buildSigns,
+    autofocus: buildFocus4, gallery: buildGallery, shopsigns: buildSigns, source: window.spKit.source,
   });
   // The panel's tiles are made before this file runs: the pictures in these styles' previews.
   const art = (kind, fn) => document.querySelectorAll(`[data-pick-style="${kind}"] .c`).forEach((c) => { if (!c.querySelector('svg')) fn(c); });
   const beforeLast = (c, ...things) => c.lastElementChild?.before(...things);
   art('capsules', (c) => { const p = el('span', 'cp-c'); p.append(icon('cloud', 'cp-ico')); beforeLast(c, p, ' '); });
+  art('source', (c) => { c.querySelector('.w')?.prepend(icon('music-notes', 'source-p')); });   // special2.js's
   art('cursors', (c) => { const w = c.lastElementChild; w?.prepend(icon('music-notes', 'cu-p')); });
   art('autofocus', (c) => { c.prepend(icon('lightbulb', 'af-i')); });
   art('suggested', (c) => { c.prepend(icon('music-notes', 'su-p')); });

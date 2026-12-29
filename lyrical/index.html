@@ -1008,6 +1008,11 @@
   #stage .source-r .line.context { -webkit-line-clamp: none; line-clamp: none; width: auto; max-width: none; flex: 0 1 auto; min-width: 0; display: block; font-size: 1em; font-family: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
   #stage .source-r .line.current { position: relative; flex: 1; min-width: 0; line-height: max(1.15, var(--line-leading), var(--marks-need, 0)); transition: none; }
   .source-w { display: inline-block; }
+  .source-k { position: relative; isolation: isolate; display: inline-block; }   /* a word with its picture, and the selection behind both */
+  .source-sel { position: absolute; z-index: -1; inset: 0 -0.06em; border-radius: 0.1em; background: var(--pane); box-shadow: inset 0 -0.075em 0 var(--fn); transform-origin: 0 50%; }   /* a step further from the letters than the row, so they read better on it, whatever the cover */
+  [dir="rtl"] .source-sel { transform-origin: 100% 50%; }
+  .source-p { display: inline-block; width: 2ch; height: 1em; vertical-align: -0.16em; color: var(--unlit); }
+  .source-p svg { display: block; width: 1em; height: 1em; margin: 0 auto 0 0.08em; fill: currentColor; }
   .source-l { color: var(--unlit); }
   .source-caret { position: absolute; left: 0; top: 0; width: max(2px, 0.07em); height: 1.1em; margin-top: -0.55em; }
   .source-caret i { display: block; height: 100%; background: var(--fg); }
@@ -1706,6 +1711,7 @@
   .tile-art[data-layout="source"] > .c::before { content: "8"; }
   .tile-art[data-layout="source"] > .n::before { content: "9"; }
   .tile-art[data-layout="source"] .w:first-child::before { content: open-quote; quotes: '"' '"'; }
+  .tile-art[data-layout="source"] .source-p { color: var(--fn); }
   .tile-art[data-layout="source"] .w:last-child { color: var(--unlit); border-left: 2px solid var(--fg); margin-left: -2px; }
   .tile-art[data-layout="static"] .c { font-size: calc(50px * var(--font-fit)); overflow: visible; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='6'%3E%3Ctext y='5' font-family='monospace' font-weight='700' font-size='6' textLength='20' fill='%237CF0B4'%3ESINGSI%3C/text%3E%3C/svg%3E") 0 0 / 20px 6px, color-mix(in oklab, var(--cur) 34%, var(--bg)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
   .tile-art[data-layout="mixedtype"] .c { font-size: calc(21px * var(--font-fit)); white-space: normal; overflow: visible; line-height: 1.12; color: var(--fg); max-width: 120px; }
@@ -2288,18 +2294,18 @@
 <script src="/lyrical/filipino.js?v=1"></script>
 <script src="/lyrical/word-icons.js?v=1"></script>
 <script src="/lyrical/special.js?v=10"></script>
-<script src="/lyrical/special2.js?v=8"></script>
+<script src="/lyrical/special2.js?v=9"></script>
 <script src="/lyrical/special3.js?v=4"></script>
 <script src="/lyrical/special5.js?v=3"></script>
-<script src="/lyrical/special4.js?v=3"></script>
+<script src="/lyrical/special4.js?v=4"></script>
 <script src="/lyrical/special6.js?v=1"></script>
 <script src="/lyrical/medley.js?v=2"></script>
 <script src="/lyrical/clock.js?v=8"></script>
-<script src="/lyrical/foundations.js?v=29"></script>
+<script src="/lyrical/foundations.js?v=30"></script>
 <script src="/lyrical/translate.js?v=7"></script>
 <script src="/lyrical/specks.js?v=3"></script>
 <script src="/lyrical/stats.js?v=1"></script>
-<script src="/lyrical/share.js?v=20"></script>
+<script src="/lyrical/share.js?v=21"></script>
 <script src="/lyrical/playback.js?v=9"></script>
 <script src="/lyrical/explore.js?v=8"></script>
 <script src="/lyrical/tap.js?v=1"></script>

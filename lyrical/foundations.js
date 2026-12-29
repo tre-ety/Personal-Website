@@ -349,6 +349,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 26, date: '29 December 2026, late', items: [
+    { title: 'Source types pictures too', text: 'The code editor now types a small picture in front of a word that has one, and selects the two together. The rest of the editor is as it was.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 25, date: '29 December 2026, late', items: [
     { title: 'Five Special styles, reworked', text: 'Cursors, Autofocus, Suggested, Gallery and Shop signs now have smaller letters and small pictures among the words, like Rebus and Sleeve. Cursors carries each picture to its place. Gallery hangs it on the wall in a frame. Shop signs lights one sign a line.', go: 'style', sec: 'grp-style-special' },
   ] },

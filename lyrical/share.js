@@ -67,7 +67,6 @@
     chrome: { metal: true },
     mixtape: { kind: 'paper', align: 'left', maxEm: 0.09 },
     latetexts: { kind: 'bubbles', align: 'left', maxEm: 0.07, ink: '--on-cur' },
-    source: { kind: 'code', align: 'left', quote: true, lead: 1.4, maxEm: 0.085 },
     static: { kind: 'letters', maxEm: 0.2 },
     mixedtype: { kind: 'mixed', lead: 1.24, maxEm: 0.15 },
     // special4.js. room: space kept clear round the lines for what they are drawn on, in em [each side, above, below].
@@ -580,10 +579,6 @@
             return;
           }
           if (L.kind === 'letters') { drawLetters(x, st, r.words, rowLeft, bl, p, asc, desc, cur); ry += B.rowH; return; }
-          if (L.kind === 'code' && r.first) {   // Source: the line's number in the margin
-            x.save(); x.fillStyle = st.v('--ctx-far', '#868C9D'); x.textAlign = 'right'; x.font = `400 ${0.6 * p}px "Space Mono", ui-monospace, monospace`; x.letterSpacing = '0px';
-            x.fillText(String(r.para + 1), rowLeft - 0.5 * p, bl); x.restore();
-          }
           if (L.kind === 'marker') {
             x.fillStyle = st.v('--mark', '#FFE45C');
             const top = bl - asc * 0.98, hgt = (asc + desc) * 0.86;
