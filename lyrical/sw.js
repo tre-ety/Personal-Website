@@ -2,14 +2,16 @@
 // offline so the installed app opens instantly; Spotify and LRCLIB requests always go to the network.
 // Also the page's own font (18 Dec, optimisation audit): it lives outside /lyrical/, so offline the lyrics and controls
 // used to open in a fallback font.
-const CACHE = 'lyrical-shell-v49';
+const CACHE = 'lyrical-shell-v50';
 const FONT = '/assets/fonts/bricolage-grotesque-latin.woff2';
 const SHELL = ['/lyrical/', '/lyrical/timing.js?v=1', '/lyrical/limit.js?v=2', '/lyrical/lyrical.js?v=56', '/lyrical/info.js?v=1', '/lyrical/word-icons.js?v=1', '/lyrical/special.js?v=9', '/lyrical/special2.js?v=7', '/lyrical/special3.js?v=3', '/lyrical/special4.js?v=2', '/lyrical/special5.js?v=2', '/lyrical/special6.js?v=1', '/lyrical/special4.css?v=2', '/lyrical/special5.css?v=1', '/lyrical/special6.css?v=1', '/lyrical/medley.js?v=1', '/lyrical/clock.js?v=6', '/lyrical/foundations.js?v=25', '/lyrical/translate.js?v=6', '/lyrical/specks.js?v=3', '/lyrical/stats.js?v=1', '/lyrical/share.js?v=17', '/lyrical/playback.js?v=9', '/lyrical/explore.js?v=8', '/lyrical/tap.js?v=1', '/lyrical/looks.js?v=6', '/lyrical/library.js?v=7', '/lyrical/edit.js?v=3', '/lyrical/mystyles.js?v=4', '/lyrical/pip.js?v=3', '/lyrical/wrapped.js?v=4', '/lyrical/clip.js?v=2', '/lyrical/sync.js?v=4', '/lyrical/account.js?v=2', '/lyrical/handover.js?v=3', '/lyrical/qr.js?v=1', '/lyrical/site-tokens.css', '/lyrical/manifest.webmanifest', '/lyrical/icon-192.png', FONT];
 // On weak Wi-Fi, wait this long for the network before opening the copy saved last time.
 const NETWORK_WAIT_MS = 4000;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // The page itself is checked with the site: the browser's own copy can be up to 10 minutes old and name older scripts.
+  const files = SHELL.map((u) => (u === '/lyrical/' ? new Request(u, { cache: 'no-cache' }) : u));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(files)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -29,7 +31,9 @@ self.addEventListener('fetch', (event) => {
   const keep = !['code', 'error', 'state', 'share_text', 'share_url', 'share_title', 'go'].some((k) => url.searchParams.has(k));
   // Network first, so updates pushed to the site appear straight away; the saved copy if the network fails
   // or is slower than NETWORK_WAIT_MS (the network answer still refreshes the saved copy when it arrives).
-  const network = fetch(event.request).then((res) => {
+  // The page is always checked with the site (29 Dec): GitHub Pages lets the browser reuse it for 10 minutes, so a fix pushed
+  // in that time didn't show on reopening the app. Unchanged, the answer is a few hundred bytes.
+  const network = fetch(event.request, event.request.mode === 'navigate' ? { cache: 'no-cache' } : undefined).then((res) => {
     if (res.ok && keep) {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(event.request, copy));
