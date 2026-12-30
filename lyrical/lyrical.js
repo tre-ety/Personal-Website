@@ -2945,7 +2945,7 @@ let backingSmall = store.get('lyricsScreen.backing') !== 'same';
 function markBacking(layout) {
   if (!backingSmall || BV_SKIP.has(layout)) return;
   for (const line of stage.querySelectorAll('.line')) {
-    if (!line.textContent.includes('(') || line.querySelector('.bv')) continue;
+    if (!line.textContent.includes('(') || line.classList.contains('opening') || line.querySelector('.bv')) continue;   // opening: a song's title (special4.js)
     const inside = new Map();   // per kind of text holder: whether the last bracket seen was an opening one
     const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => (n.parentElement.closest('.sr') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
@@ -3883,9 +3883,9 @@ function coverVars(style, p) {
     case 'suggested': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--acc': p.cur, '--field': `color-mix(in oklab, ${p.bg} 74%, ${p.dark ? '#000000' : '#FFFFFF'})` };
     case 'cursors': return { ...base, ...text, '--surface': 'var(--grid)', '--c1': p.cur, '--c1-ink': p.bg, '--c2': p.acc2, '--c2-ink': p.bg };
     case 'capsules': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg };
-    case 'autofocus': return { ...base, ...text, '--cur': p.fg, '--acc': p.cur };
+    case 'autofocus': return { ...base, ...text, '--cur': p.fg, '--acc': p.cur, '--b0': p.dark ? p.cur : '#FFFFFF', '--b1': p.dark ? p.acc2 : '#FFFFFF', '--b2': p.dark ? p.fg : '#FFFFFF', '--b3': p.dark ? p.cur : '#FFFFFF' };   // the lights behind: on a pale cover, paler still
     case 'gallery': return { ...base, ...text, '--cur': p.fg, '--card': p.fg, '--card-ink': p.bg, '--lamp': p.glow, '--surface': 'none' };
-    case 'shopsigns': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--s1': p.cur, '--s2': p.acc2, '--s3': p.fg, '--s-ink': p.bg, '--tube': p.dark ? '#FFFFFF' : '#000000', '--glow-near': p.dark ? '14%' : '8%', '--glow-far': p.dark ? '24%' : '10%' };
+    case 'shopsigns': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--s1': p.cur, '--s2': p.acc2, '--s3': p.fg, '--s-ink': p.bg, '--tube': p.dark ? '#FFFFFF' : '#000000', '--glow-near': p.dark ? '14%' : '8%', '--glow-far': p.dark ? '24%' : '10%', '--lit-near': p.dark ? '12%' : '8%', '--lit-far': p.dark ? '4%' : '3%', '--lit-floor': p.dark ? '8%' : '4%' };
     // The fifth set (special5.js)
     case 'jackpot': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--reel': p.fg, '--win': p.cur, '--k-ink': p.bg };
     case 'switches': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg, '--off': p.bubble, '--knob': p.bg, '--knob-ink': p.fg, '--slide': p.fg };
@@ -3998,13 +3998,17 @@ function albumVars(style, cc, from = root) {
     case 'mixedtype': { const b = solidBlock(cc.main, bg); return { ...text, '--mt-b': b.bg, '--mt-b-ink': b.ink }; }
     /* The fourth set (special4.js): the words stay near white and one thing in each carries the cover, as in the styles they
        take after: the app's icon, the wave, the arrow, the capsules, the brackets, the signs. */
-    case 'lockscreen': case 'suggested': case 'autofocus': return { ...near, '--cur': p.fg, '--unlit': p.dim, '--acc': hex(fitTo(cc.main, 6, behind, true)) };
+    case 'autofocus': {   // the city's lights too, as the signs below
+      const lit = (g) => hex(fitTo(g, 5, behind, true)), a = lit(cc.main);
+      return { ...near, '--cur': p.fg, '--unlit': p.dim, '--acc': hex(fitTo(cc.main, 6, behind, true)), '--b0': a, '--b1': lit(cc.alt || { ...cc.main, L: 0.9, C: cc.main.C * 0.45 }), '--b2': lit({ ...cc.main, L: 0.86, C: cc.main.C * 0.75 }), '--b3': lit(cc.third || cc.main) };
+    }
+    case 'lockscreen': case 'suggested': return { ...near, '--cur': p.fg, '--unlit': p.dim, '--acc': hex(fitTo(cc.main, 6, behind, true)) };
     case 'voicenote': { const onCur = own('--on-cur');   // the bubble on the right in the cover's colour, the wave in its lighter one
       const b = fitTo(cc.main, 6, [onCur], false); return { '--bubble-cur': hex(b), '--wave': hex(fitTo(cc.alt || cc.main, 4.5, [b, own('--bubble')], true)) }; }
     case 'cursors': return { ...near, '--unlit': p.dim, '--c1': hex(fitTo(cc.main, 7, [INK], true)), '--c2': hex(fitTo(cc.alt || { ...cc.main, L: 0.92, C: cc.main.C * 0.4 }, 7, [INK], true)) };
     case 'capsules': case 'shopsigns': {
       const lit = (g) => hex(fitTo(g, 7, [INK], true)), [a, b, c] = [cc.main, cc.alt || { ...cc.main, L: 0.9, C: cc.main.C * 0.45 }, cc.third || cc.alt || { ...cc.main, L: 0.95, C: cc.main.C * 0.2 }];
-      if (style === 'shopsigns') return { ...near, '--unlit': p.dim, '--s1': lit(a), '--s2': lit(b), '--s3': lit(c) };
+      if (style === 'shopsigns') return { ...near, '--unlit': `color-mix(in oklab, ${p.dim} 84%, ${p.fg})`, '--s1': lit(a), '--s2': lit(b), '--s3': lit(c) };
       return { ...near, '--unlit': p.dim, '--k0': lit(a), '--k1': lit(b), '--k2': lit(c) };
     }
     case 'gallery': return { ...near, '--unlit': p.dim, '--cur': p.cur };

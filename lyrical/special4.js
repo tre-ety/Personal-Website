@@ -7,12 +7,14 @@
      with its picture. The box's own picture changes as the words that have one are typed.
    - Cursors (Rebus): the artist's cursor brings each picture to its place in the sentence and selects it with its word.
    - Capsules (Rebus): the sentence opens up and a coloured capsule with a picture grows between the words.
-   - Autofocus (Afterglow): the line in one to four phrases, a row each; a camera focuses on each in turn.
+   - Autofocus (Afterglow): the line in one to four phrases, a row each; a camera focuses on each in turn, with the lights
+     of a city out of focus behind it.
    - Gallery (Sleeve): the song's cover hung on a wall, the lyrics beside it with small framed pictures among them.
    - Shop signs (Mixed type): one lit sign a line, a picture and its word, switched on as it is sung.
 
    Suggested, Cursors, Autofocus, Gallery and Shop signs were reworked on 29 Dec, after Miguel asked for every Special style to be
    "similar to that of rebus, sleeve": medium letters of one font with small pictures among them. Their first form is at c59e2be.
+   Autofocus and Shop signs were made more like film on 30 Dec ("can we make them more cinematic?"): see "Like film" below.
 
    The ninth, Cold window, was taken out the same evening on Miguel's say. Its code is in the history, at 9d1c2fb.
 
@@ -26,10 +28,10 @@
    covers in coverVars/albumVars (lyrical.js); looks, clocks and tiles in special4.css. */
 (() => {
   'use strict';
-  const { el, svgEl, track, clampN, EASE, LATIN, JOINED, begin, room, turn, boxIn, split, pictureFor, icon, hash } = window.spKit;
-  const { pictures, longest, seedOf, sentence, cardPlan, cardWords, eachWord, follows, keep, clamped, hide } = window.spKit.fifth;
+  const { el, svgEl, track, clampN, EASE, LATIN, JOINED, begin, room, evenRows, rowWidth, turn, boxIn, split, pictureFor, icon, hash } = window.spKit;
+  const { pictures, weak, longest, seedOf, sentence, cardPlan, cardWords, eachWord, follows, keep, clamped, hide } = window.spKit.fifth;
   const px = (v) => v.toFixed(1) + 'px';
-  const alone = (toks) => { const t = longest(toks); return t.back ? null : t; };   // the word that stands in for a picture in a line without one; nothing in a line of backing vocals only
+  const alone = (toks) => { const t = longest(toks); return t.back ? null : t; };   // the word that stands in for a picture in a line without one (Cursors, Gallery); nothing in a line of backing vocals only
   const drawing = (box, ...paths) => { const s = svgEl('svg', { viewBox: box, focusable: 'false' }); for (const p of paths) s.append(svgEl('path', typeof p === 'string' ? { d: p } : p)); return hide(s); };
 
   /* The words written into `host` as running text, each in a span of its own. */
@@ -49,6 +51,74 @@
       const up = t.at + clamped(t, 160), end = Math.max(up, Math.min(t.next, fx.dur - 1));
       track(t.el, [{ at: t.at, transform: 'scale(1)', easing: EASE }, { at: up, transform: `scale(${k.toFixed(3)})` }, { at: end, transform: `scale(${k.toFixed(3)})`, easing: EASE }, { at: Math.max(end + 1, Math.min(fx.dur, end + 220)), transform: 'scale(1)' }], fx.start);
     });
+  }
+
+  /* ---------- Like film (30 Dec 2026) ----------
+     Miguel: "can we make them more cinematic?", then "Cinematic Autofocus and Shop signs". Three things do most of it: a light
+     behind the words, short lines as close-ups, and an opening shot. All of them stand still. A slow camera move, a wet street
+     and film grain were tried and left out: they took two to five times the work and dropped frames without a graphics chip.
+     For other styles too: window.spKit.fourth. */
+
+  /* The opening shot: the song's title and artists before the first line and in a break, instead of a lone note. Null in a gap
+     too short to read them in, and where the song has no name (a file of one's own). */
+  const OPEN_MS = 4000;
+  function opening(view) {
+    const { lines, idx } = view, text = idx >= 0 ? (lines[idx].text || '').trim() : '', name = player.item?.name?.trim();
+    if (!view.synced || view.reading || (text && text !== '♪') || !name) return null;
+    const start = idx >= 0 ? lines[idx].t : 0, dur = (lines[idx + 1]?.t ?? player.durationMs) - start;
+    if (!(dur >= OPEN_MS)) return null;
+    const by = (player.item.artists || []).map((a) => a.name).filter(Boolean), low = by.map((a) => a.toLowerCase());
+    const title = name
+      .replace(/\s*[([](?:feat\.?|ft\.?|with)\s([^)\]]*)[)\]]/gi, (all, who) => (low.some((a) => who.toLowerCase().includes(a)) ? '' : all))   // they are named below
+      .replace(/\s+-\s+[^-]*\b(?:remaster(?:ed)?|version|edit|mono|stereo)\b[^-]*$/i, '').trim() || name;
+    return { title, by: by.length > 3 ? by.slice(0, 2).join(', ') + ' and others' : by.join(', '), fx: noMotion() || behindDialog() ? null : { start, dur, ms: (want) => Math.min(want, dur) } };
+  }
+  /* A title in as few rows as give it its largest size: up to three (five on a phone held upright), as even as they can be. `host` has the lettering; `side`:
+     what stands beside the widest row, in em. */
+  function titleRows(host, title, { cap, bw, bh, lead, side }) {
+    const words = title.split(/\s+/), probe = el('span', 's4-w');
+    host.style.fontSize = '100px'; host.append(probe);
+    const wide = (s) => { probe.textContent = s; return probe.getBoundingClientRect().width / 100; };
+    const ws = words.map(wide), gap = words.length > 1 ? wide(words[0] + ' ' + words[1]) - ws[0] - ws[1] : 0;
+    let best = null;
+    for (let k = 1; k <= Math.min(isPortrait() ? 5 : 3, words.length); k++) {
+      const cut = evenRows(ws, k, gap), w = Math.max(...cut.map((c) => rowWidth(ws, c, gap))), z = Math.min(cap, bw / (w + side), bh / (k * lead));
+      if (!best || z > best.z * 1.08) best = { z, w, rows: cut.map(([a, b]) => words.slice(a, b).join(' ')) };
+    }
+    probe.remove();
+    host.style.fontSize = px(best.z);
+    return best;
+  }
+  /* The light behind the words, drawn once a line; the line before's fades out under it. Not after a jump. */
+  function lightBehind(key, view, light, fx) {
+    const was = fx && follows(key, view)?.light;
+    stage.prepend(hide(light));
+    if (was) { stage.prepend(was); timeline.add(was, [{ opacity: 1 }, { opacity: 0 }], { duration: fx.ms(420) }, fx.start); }
+    keep(key, view, { light });
+    return !!was;
+  }
+  /* The word to mark in a line without a picture: one that says something. Not a filler ("never", "tell", "yeah"), and the later
+     of two much the same, as the end of a line is what a singer holds. Null when the line has none. */
+  const EMPTY = new Set(("oh ooh ooo oooh uh uhh um huh hm hmm mm mmm ah ahh aah eh ey ayy ay hey yeah yea yeh yuh yes yep nah nope la na da doo ba bah woah whoa wo ha haha okay ok alright brr brrr duh la-la " +
+    "never ever always still even only really very too much many more most less such maybe again away back out up down off over under into onto through around about after before until till while since because cause 'cause cos though although yet then now right well else every each any some other another both own same one ones enough first last along anyway anyways whatever nevertheless almost quite " +
+    "everything everybody everyone everywhere anything anybody anyone anywhere something somebody someone somewhere nothing nobody none thing things stuff way kind sort lot bit " +
+    "tell told say says said saying talk ask know knew known knows think thought guess mean means want wants wanted wanna need needs needed gonna gotta gotten get gets got getting give gives gave given giving take takes took taken taking make makes made making put puts keep keeps kept let lets let's go goes going gone went come comes came coming do does doing done did didn't don't doesn't have has had having haven't hasn't hadn't been being was wasn't were weren't isn't aren't ain't won't wouldn't can't cannot couldn't should shouldn't may might must try tried trying seem seems look looks see saw seen show use used like likes liked feel feels felt " +
+    "him ya y'all bout 'bout tryna lil lil' hol hol' till 'til gon gon' ima i'ma imma " +
+    "where who whom whose why which those these them theirs mine yours hers ours myself yourself himself herself itself ourselves themselves i'd you'd he'd she'd we'd they'd you'll he'll she'll we'll they'll you're we're they're you've we've they've he's she's that's there's here's what's who's where's how's how'd why'd without within between").split(' '));
+  const LATE = new Set('over away again back down out up off through around together'.split(' '));   // fillers, unless a line ends on one: "it's not over"
+  const RUDE = /^(?:mother)?(?:f+u+c+k|shit|bullshit|bitch|hoes?$|pussy|dick|cunt|n[i]gg)/;   // sung, but not put up in lights
+  const bareWord = (s) => s.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/^[^\p{L}']+|[^\p{L}']+$/gu, '').replace(/in'$/, 'ing');
+  function matters(toks) {
+    let best = null, most = 0;
+    const end = toks.filter((t) => !t.back).pop();
+    toks.forEach((t, i) => {
+      const w = bareWord(t.text);
+      if (t === end && !best && LATE.has(w)) { best = t; return; }
+      if (t.back || t.glue || weak(t) || w.split('-').every((p) => EMPTY.has(p) || EMPTY.has(p.replace(/^'|'$/g, ''))) || RUDE.test(w) || /^(?:(.)\1+|o+h+|a+h+|u+h+|h*m+|e+y+|y+e+a+h+)$/.test(w) || !/\p{L}/u.test(w)) return;
+      const score = Math.min(t.n, 8) + (3 * (i + 1)) / toks.length;
+      if (score >= most) { best = t; most = score; }
+    });
+    return best;
   }
 
   /* ---------- Lock screen ---------- */
@@ -396,8 +466,55 @@
   }
 
   /* ---------- Autofocus ---------- */
-  /* One to four phrases, a row each, all of one size. A camera has one of them sharp at a time; a picture comes up with its word. */
+  /* It hunts for a moment, as a lens does: sharp, a little past, sharp. */
+  const hunt = (at, T) => ({
+    sharp: [{ at, opacity: 0 }, { at: at + T * 0.5, opacity: 0.95 }, { at: at + T * 0.72, opacity: 0.6 }, { at: at + T, opacity: 1 }],
+    soft: [{ at, opacity: 1 }, { at: at + T * 0.5, opacity: 0.1 }, { at: at + T * 0.72, opacity: 0.5 }, { at: at + T, opacity: 0 }],
+    marks: [{ at, opacity: 0, transform: 'scale(1.08, 1.24)', easing: EASE }, { at: at + T, opacity: 1, transform: 'none' }],
+  });
+  /* Nine discs, clear of the words and of the time, so no letter loses contrast on them. Placed by the line's own words: a
+     chorus has the same ones each time. */
+  function discs(seed, W, H, clear, wide) {
+    const u = Math.min(H, W * 1.1), out = [];
+    for (let k = 0; out.length < 9 && k < 240; k++) {
+      const at = (n) => hash(seed, k * 4 + n), r = u * (0.08 + at(0) * (wide ? 0.34 : 0.24)) / 2, x = at(1) * W, y = at(2) * H;
+      if (clear.some((b) => Math.hypot(Math.max(b.l - x, 0, x - b.r), Math.max(b.t - y, 0, y - b.b)) < r * 1.04)) continue;
+      const o = 0.16 + at(3) * 0.26;
+      out.push({ x, y, r, c: '--b' + (out.length % 4), in: 33 * o, rim: 53 * o });   // a lens draws a point of light as a disc, a little brighter at its rim
+    }
+    return out;
+  }
+  function cityLights(seed, words, wide) {   // one layer, painted once
+    const S = stage.getBoundingClientRect(), light = el('i', 's4-back'), clear = [...words, $('now')?.lastElementChild].filter(Boolean).map((e) => boxIn(e, S));
+    light.style.background = discs(seed, screenW(), screenH(), clear, wide).map(({ x, y, r, c, in: a, rim }) => {
+      const mix = (n) => `color-mix(in oklab, var(${c}) ${n.toFixed(1)}%, transparent)`;
+      return `radial-gradient(closest-side, ${mix(a)} 78%, ${mix(rim)} 90%, transparent) ${px(x - r)} ${px(y - r)} / ${px(r * 2)} ${px(r * 2)} no-repeat`;
+    }).join(', ');
+    return light;
+  }
+  function openFocus(view, { title, by, fx }) {
+    const { cur } = begin(view, 'autofocus'), g = room(0.86, 0.62), lead = 1.16;
+    cur.classList.remove('idle'); cur.classList.add('opening');
+    const e = el('div', 'af-p af-title'), sharp = el('span', 'af-s'), soft = hide(el('span', 'af-o')), marks = hide(el('i', 'af-b')), who = el('div', 'af-by', by);
+    e.append(sharp); cur.append(e, who);
+    const { rows } = titleRows(e, title, { cap: Math.min(g.H * 0.19, g.W * 0.2) * currentScale * fontFit(), bw: g.bw, bh: g.bh, lead, side: 0.7 });
+    rows.forEach((r, i) => { const o = el('i'); o.dataset.t = r; soft.append(o); if (i) sharp.append(' '); sharp.append(el('span', 'af-r', r)); });
+    e.append(soft, marks);
+    who.style.maxWidth = px(g.bw);
+    const h = e.offsetHeight, gap = Math.max(18, h * 0.16 / rows.length + g.H * 0.02), all = h + (by ? gap + who.offsetHeight : 0);
+    e.style.top = px(g.mid - all / 2); who.style.top = px(g.mid - all / 2 + h + gap);
+    lightBehind('autofocus', view, cityLights(seedOf(title), by ? [e, who] : [e], true), fx);
+    if (!fx) { soft.style.visibility = 'hidden'; return; }
+    const T = fx.ms(1100), k = hunt(0, T);
+    track(sharp, k.sharp, fx.start); track(soft, k.soft, fx.start); track(marks, k.marks, fx.start);
+    turn(marks, 'var(--fg)', 'var(--acc)', T, fx.start);
+    timeline.add(who, [{ opacity: 0 }, { opacity: 1 }], { delay: T * 0.8, duration: 500 }, fx.start);
+  }
+  /* One to four phrases, a row each, all of one size: as large as they fit, so a short line is a close-up. A camera has one of
+     them sharp at a time; a picture comes up with its word. Behind them the lights of a city, far out of focus. */
   function buildFocus4(view) {
+    const shot = opening(view);
+    if (shot) { openFocus(view, shot); return; }
     const { cur, toks, text: line, fx } = begin(view, 'autofocus'), g = room(0.86, 0.78), tall = isPortrait();
     const parts = line ? split(toks, { target: tall ? 12 : 18, max: tall ? 18 : 28, most: 4, runs: fx ? Math.min(tall ? 6 : 4, Math.max(1, Math.floor(toks[toks.length - 1].at / 420) + 1)) : 4 }) : [toks];   // untimed lyrics have no times to count from
     if (line) pictures(toks, line);
@@ -416,9 +533,15 @@
       return { e, sharp, p };
     });
     markBacking('autofocus');
-    const w = list.map((q) => q.e.getBoundingClientRect().width / 100), k = list.length, lead = 1.3, air = 0.34;
-    const z = Math.min(Math.min(g.H * 0.115, g.W * 0.1) * currentScale * fontFit() * (line ? 1 : 0.7), g.bw / (Math.max(...w) + 0.5), g.bh / (k * (lead + air) - air)), step = (lead + air) * z, y0 = g.mid - (step * k - air * z) / 2;
+    let w = list.map((q) => q.e.getBoundingClientRect().width / 100);
+    const k = list.length, lead = 1.3, air = 0.34;
+    let z = Math.min(Math.min(g.H * 0.115, g.W * 0.1) * currentScale * fontFit() * (line ? 2.1 : 0.7), g.bw / (Math.max(...w) + 0.5), g.bh / (k * (lead + air) - air));
+    list.forEach((q) => { q.e.style.fontSize = px(z); });
+    w = list.map((q) => q.e.getBoundingClientRect().width / z);   // again at its own size: some fonts are wider when they are small
+    z = Math.min(z, g.bw / (Math.max(...w) + 0.5));
+    const step = (lead + air) * z, y0 = g.mid - (step * k - air * z) / 2;
     list.forEach((q, i) => Object.assign(q.e.style, { fontSize: px(z), left: px((g.W - w[i] * z) / 2), top: px(y0 + i * step), height: px(lead * z) }));
+    lightBehind('autofocus', view, cityLights(seedOf(line || '♪'), list.map((q) => q.e), !line), fx);
     if (!line) return;
     list.forEach((q) => {
       // The phrase out of focus: its words again as their own shadow, drawn by CSS from data-t, and its pictures blurred.
@@ -430,10 +553,7 @@
     if (!fx) { list.forEach((q, i) => { if (i) q.b.style.visibility = 'hidden'; q.soft.style.visibility = 'hidden'; }); toks.forEach((t) => { if (t.obj) t.obj.style.color = 'var(--acc)'; }); return; }
     list.forEach((q, i) => {
       const at = q.p[0].at, next = i + 1 < k ? list[i + 1].p[0].at : null, T = Math.max(1, Math.min(300, (next ?? fx.dur) - at)), from = i ? at : 0, off = next !== null ? Math.max(from + T, next - 40) : null;
-      // It hunts for a moment, as a lens does: sharp, a little past, sharp.
-      const sharp = [{ at: from, opacity: 0 }, { at: from + T * 0.5, opacity: 0.95 }, { at: from + T * 0.72, opacity: 0.6 }, { at: from + T, opacity: 1 }];
-      const soft = [{ at: from, opacity: 1 }, { at: from + T * 0.5, opacity: 0.1 }, { at: from + T * 0.72, opacity: 0.5 }, { at: from + T, opacity: 0 }];
-      const marks = [{ at: from, opacity: 0, transform: 'scale(1.08, 1.24)', easing: EASE }, { at: from + T, opacity: 1, transform: 'none' }];
+      const { sharp, soft, marks } = hunt(from, T);
       if (off !== null) {
         const E = Math.max(1, Math.min(320, fx.dur - off));
         sharp.push({ at: off, opacity: 1 }, { at: off + E, opacity: 0.12 }); soft.push({ at: off, opacity: 0 }, { at: off + E, opacity: 0.9 });
@@ -509,19 +629,56 @@
   }
 
   /* ---------- Shop signs ---------- */
-  /* The street at night: one sign a line, a picture and its word, off until the word is sung. The longest word that has a
-     picture is the sign; in a line without one, the longest word alone. Kinds of sign and their colours take turns from a
-     place set by the line's own words, so a chorus is the same street each time. */
+  /* The street at night: one sign a line, a picture and its word, off until the word is sung; then it lights the dark round
+     it and the ground below. The longest word that has a picture is the sign; in a line without one, a word that says something,
+     and in a line of small words nothing. Kinds of sign and their colours take turns from a place set by the line's own words,
+     so a chorus is the same street each time. */
   const signOf = (line) => { const n = seedOf(line); return { kind: ['box', 'neon'][n % 2], k: 1 + (n % 3) }; };
+  /* What a sign throws on the dark behind the words. Drawn after they are laid out, so it takes no room among them. */
+  function signLight(sign, c) {
+    const r = boxIn(sign, stage.getBoundingClientRect()), z = parseFloat(getComputedStyle(sign).fontSize), light = el('i', 's4-back sh-light');
+    for (const [k, v] of Object.entries({ '--c': c, '--x': px((r.l + r.r) / 2), '--y': px((r.t + r.b) / 2), '--rx': px(r.w / 2 + 3.6 * z), '--ry': px((r.b - r.t) / 2 + 2.9 * z) })) light.style.setProperty(k, v);
+    return light;
+  }
+  /* A tube catches: on, a dip, on. One dip, and never the whole screen. */
+  function strike(sign, light, at, T, fx) {
+    const on = [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0.7, offset: 0.36 }, { opacity: 1, offset: 0.62 }, { opacity: 1 }];
+    timeline.add(sign.on, on, { delay: at, duration: T }, fx.start);
+    timeline.add(light, on, { delay: at, duration: T }, fx.start);
+    turn(sign.off, 'var(--unlit)', 'var(--lit)', at + T * 0.62, fx.start);   // the letters beneath, in case an edge of them shows
+  }
+  /* The same rows, written larger: a short line is a close-up. A little above the middle, over its light on the ground. */
+  function closeUp(cur, g, { most, w, h }) {
+    const r = cur.getBoundingClientRect(), tall = g.bottom - g.top, k = clampN(Math.min((g.W * w) / r.width, (tall * h) / r.height), Math.min(1, (tall * 0.96) / r.height), most), high = r.height * k;
+    cur.style.maxWidth = px(parseFloat(cur.style.maxWidth) * k + 2);
+    cur.style.fontSize = px(parseFloat(cur.style.fontSize) * k);
+    cur.style.top = px(g.top + Math.max(high / 2 + Math.min((tall - high) / 2, tall * 0.03), tall * 0.42));
+  }
+  function openSigns(view, { title, by, fx }) {
+    const { cur } = begin(view, 'shopsigns'), g = room(0.84, 0.56), lead = 1.16, sign = el('span', 'sh-w sh-title'), off = el('span', 'sh-off'), on = hide(el('span', 'sh-on')), who = el('div', 'sh-by', by), c = 'var(--s1)';
+    cur.classList.remove('idle'); cur.classList.add('opening');
+    sign.dataset.sign = 'neon'; sign.style.setProperty('--c', c);
+    sign.append(off, on); cur.append(sign, who);
+    const { rows } = titleRows(off, title, { cap: Math.min(g.H * 0.18, g.W * 0.2) * currentScale * fontFit(), bw: g.bw, bh: g.bh, lead, side: 0.8 });
+    sign.style.fontSize = off.style.fontSize; off.style.fontSize = '';
+    rows.forEach((r, i) => { const o = el('i'); o.dataset.t = r; on.append(o); if (i) off.append(' '); off.append(el('span', 'sh-r', r)); });
+    cur.style.maxWidth = 'none'; who.style.maxWidth = px(g.bw);
+    cur.style.top = px(g.top + (g.bottom - g.top) * 0.46);
+    const light = signLight(sign, c);
+    lightBehind('shopsigns', view, light, fx);
+    if (fx) strike({ on, off }, light, 260, fx.ms(620), fx); else off.style.color = 'var(--lit)';
+  }
   function buildSigns(view) {
+    const shot = opening(view);
+    if (shot) { openSigns(view, shot); return; }
     let one = null, s = null;
-    const { toks, text: line, fx } = sentence(view, 'shopsigns', {
+    const { cur, g, toks, text: line, fx } = sentence(view, 'shopsigns', {
       w: 0.76, size: [0.115, 0.1],
       prepare: ({ toks: all, text }) => {
         if (!text) return;
         pictures(all, text);
         const own = all.filter((t) => t.pic);
-        one = own.length ? longest(own) : alone(all); s = signOf(text);
+        one = own.length ? longest(own) : matters(all); s = signOf(text);
         own.forEach((t) => { if (t !== one) t.pic = null; });
       },
       word: (t) => {
@@ -535,13 +692,14 @@
       },
     });
     if (!line) return;
+    closeUp(cur, g, { most: 2, w: 0.8, h: 0.56 });
+    const light = one ? signLight(one.el, `var(--s${s.k})`) : el('i', 's4-back');
+    lightBehind('shopsigns', view, light, fx);
     if (!fx) { if (one) one.off.style.color = 'var(--lit)'; return; }
     toks.forEach((t) => {
       if (t !== one) { turn(t.el, 'var(--unlit)', 'var(--cur)', t.at, fx.start); return; }
-      // A tube catches: on, a dip, on. One dip, and never the whole screen.
       const T = clamped(t, 260);
-      timeline.add(t.on, [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0.7, offset: 0.36 }, { opacity: 1, offset: 0.62 }, { opacity: 1 }], { delay: t.at, duration: T }, fx.start);
-      turn(t.off, 'var(--unlit)', 'var(--lit)', t.at + T * 0.62, fx.start);   // the letters beneath, in case an edge of them shows
+      strike(t, light, t.at, T, fx);
       timeline.add(t.el, [{ transform: 'none' }, { transform: 'scale(1.045)', offset: 0.5 }, { transform: 'none' }], { delay: t.at, duration: Math.max(1, Math.min(360, T * 1.6, fx.dur - t.at)), easing: 'ease-out' }, fx.start);
     });
   }
@@ -578,6 +736,13 @@
     },
     autofocus: {
       scene: 'card', lead: 1.5, maxEm: 0.12, room: [0.4, 0.2, 0.2], prep: picsOnly, width: wider(1.04, 0),
+      ground({ x, W, H, v, mix, radial }) {   // the lights, round the words and clear of the credit: [across, down, size, strength, colour]
+        const u = Math.min(W, H);
+        for (const [X, Y, r, o, c] of [[0.09, 0.06, 0.13, 0.3, 0], [0.19, 0.12, 0.055, 0.42, 1], [0.8, 0.03, 0.17, 0.34, 1], [0.94, 0.13, 0.08, 0.26, 2], [0.985, 0.4, 0.05, 0.3, 0], [0.015, 0.56, 0.045, 0.34, 3], [0.95, 0.87, 0.16, 0.36, 0], [0.85, 0.965, 0.075, 0.3, 3]]) {
+          const k = v('--b' + c, '#FFC24A'), at = (n) => mix(k, n * o, 'transparent');
+          radial(x, W, H, X, Y, (r * u) / W, (r * u) / H, [[0, at(33)], [0.78, at(33)], [0.9, at(53)], [1, at(0)]]);
+        }
+      },
       draw(o) {   // the camera has the last row
         const { x, st, p, v, cur, cap, desc, end } = o, acc = v('--acc', '#FFD84A'), a = 0.26 * p;
         eachWord(o, (q, r) => { const c = st.plan.get(q.word); if (c) o.picture(c.id, q.l + 0.45 * p, r.bl - cap / 2, 0.86 * p, acc); x.fillStyle = cur; x.fillText(q.word, q.l + (c ? 1.04 * p : 0), r.bl); });
@@ -602,9 +767,11 @@
     },
     shopsigns: {
       scene: 'card', lead: 1.44, maxEm: 0.12,
+      ground({ x, W, H, v, mix, radial }) { const c = v('--s1', '#FFD36B'), n = parseFloat(v('--lit-floor', '10%')); radial(x, W, H, 0.5, 1, 0.8, 0.42, [[0, mix(c, n * 1.4, 'transparent')], [1, mix(c, 0, 'transparent')]]); },   // the street in their light
       prep: (lines) => {   // a sign a line
         const m = new Map();
-        lines.forEach((line) => { const t = cardWords(line); if (!t.length) return; pictures(t, line); const own = t.filter((q) => q.pic), one = own.length ? longest(own) : alone(t); if (one && !m.has(one.text)) m.set(one.text, { id: one.pic?.id, ...signOf(line) }); });
+        lines.forEach((line) => { const t = cardWords(line); if (!t.length) return; pictures(t, line); const own = t.filter((q) => q.pic), one = own.length ? longest(own) : matters(t); if (one && !m.has(one.text)) m.set(one.text, { id: one.pic?.id, ...signOf(line) }); });
+        if (!m.size) { const t = lines.flatMap(cardWords).filter((q) => !q.back); if (t.length) m.set(longest(t).text, signOf(lines[0])); }   // a card has at least one
         return m;
       },
       width: wider(1.58, 0.6),
@@ -625,7 +792,7 @@
     },
   };
 
-  window.spKit.fourth = { PLAY, strokes };   // for Voice note's lyric card (share.js)
+  window.spKit.fourth = { PLAY, strokes, opening, titleRows, lightBehind, matters };   // the first two for Voice note's lyric card (share.js)
   window.spKit.cards = { ...window.spKit.cards, ...cards };
   Object.assign(LAYOUTS, {
     lockscreen: buildLock, voicenote: buildVoice, suggested: buildSuggested, cursors: buildCursors, capsules: buildCapsules,

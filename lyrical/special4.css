@@ -29,14 +29,15 @@
 [data-style="autofocus"] {
   --bg: #08090B; --fg: #F1F2F4; --cur: #F1F2F4; --unlit: #868A93; --ctx: rgba(241, 242, 244, 0.6); --ctx-far: rgba(241, 242, 244, 0.5);
   --acc: #FFD84A;
+  --b0: #FFC24A; --b1: #FF7A5C; --b2: #FFE9C2; --b3: #7FA6FF;   /* the lights behind: street lamps, tail lights, a window, a sign */
 }
 [data-style="gallery"] {
   --bg: #17120E; --fg: #F7EFE3; --cur: #F7EFE3; --unlit: #93877A; --ctx: rgba(247, 239, 227, 0.64); --ctx-far: rgba(247, 239, 227, 0.54);
   --card: #EFE7DA; --card-ink: #2A221A; --lamp: #4A3A2A;
 }
 [data-style="shopsigns"] {
-  --bg: #07080C; --fg: #F6F4FA; --cur: #F6F4FA; --unlit: #82828E; --ctx: rgba(246, 244, 250, 0.62); --ctx-far: rgba(246, 244, 250, 0.52);
-  --s1: #FFD36B; --s2: #FF7FB0; --s3: #7FE3E0; --s-ink: #14100A; --tube: #FFFFFF; --glow-near: 38%; --glow-far: 50%;   /* --tube: what a lit tube's colour is mixed with; the glow stays weak enough at the letters' edges for 4.5:1 */
+  --bg: #07080C; --fg: #F6F4FA; --cur: #F6F4FA; --unlit: #8E8E9A; --ctx: rgba(246, 244, 250, 0.62); --ctx-far: rgba(246, 244, 250, 0.52);
+  --s1: #FFD36B; --s2: #FF7FB0; --s3: #7FE3E0; --s-ink: #14100A; --tube: #FFFFFF; --glow-near: 38%; --glow-far: 50%; --lit-near: 18%; --lit-far: 6%; --lit-floor: 10%;   /* --lit: the light it throws behind the words, weak enough for the words still to come; --tube: what a lit tube's colour is mixed with; the glow stays weak enough at the letters' edges for 4.5:1 */
 }
 
 /* ---------- Shared ---------- */
@@ -44,6 +45,10 @@
 #stage .line.current:is(.lockscreen, .voicenote, .suggested, .cursors, .capsules, .autofocus, .gallery, .shopsigns) { transition: none; color: var(--fg); }
 #stage .line.current:is(.lockscreen, .voicenote, .suggested, .cursors, .capsules, .autofocus, .gallery, .shopsigns).idle { color: var(--ctx); }
 #stage .line.current.autofocus { position: absolute; inset: 0; width: auto; max-width: none; font-size: 100px; }
+/* Like film: the light behind the words, and the song's title before the first line and in a break */
+.s4-back { position: absolute; inset: 0; pointer-events: none; }
+#stage .line.current.opening:is(.autofocus, .shopsigns) { color: var(--cur); text-wrap: nowrap; }
+.af-by, .sh-by { font-size: clamp(16px, min(4.2cqh, 5cqw), 46px); line-height: 1.3; letter-spacing: 0; text-wrap: balance; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 #stage .line.current:is(.capsules, .cursors, .shopsigns) { position: absolute; left: 50%; translate: -50% -50%; width: max-content; }
 :is(.cu-p, .af-i, .su-p, .ga-ico, .sh-ico) { display: block; fill: currentColor; } :is(.cu-p, .af-i, .su-p, .ga-ico, .sh-ico) svg { display: block; width: 100%; height: 100%; }
 .s4-w { display: inline-block; white-space: pre; }
@@ -144,8 +149,11 @@ html[data-font="inter"] #stage .line:is(.lockscreen, .voicenote, .suggested) { f
 .af-p { position: absolute; width: max-content; line-height: 1.3; white-space: nowrap; }
 .af-i { display: inline-block; width: 0.88em; height: 0.88em; margin-inline-end: 0.16em; vertical-align: -0.1em; color: var(--unlit); }
 .af-o { position: absolute; left: 0; top: 0; color: var(--unlit); }
-.af-o .af-i { color: inherit; filter: blur(0.075em); }
-.af-o i:not(.af-i) { font-style: normal; white-space: pre; } .af-o i:not(.af-i)::before { content: attr(data-t); -webkit-text-fill-color: transparent; text-shadow: 0 0 0.08em currentColor, 0 0 0.13em currentColor; }
+.af-o .af-i { color: inherit; filter: blur(0.1em); }
+.af-o i:not(.af-i) { font-style: normal; white-space: pre; } .af-o i:not(.af-i)::before { content: attr(data-t); -webkit-text-fill-color: transparent; text-shadow: 0 0 0.1em currentColor, 0 0 0.19em currentColor; }
+.af-title { left: 50%; translate: -50% 0; line-height: 1.16; text-align: center; letter-spacing: -0.02em; }
+.af-title .af-r, .af-title .af-o i:not(.af-i) { display: block; } .af-title .af-o { right: 0; } .af-title .af-b { inset: -0.12em -0.32em; }
+.af-by { position: absolute; left: 50%; translate: -50% 0; width: max-content; color: var(--acc); font-weight: 500; }
 .af-b {   /* a viewfinder's four corners */
   --l: clamp(12px, 0.3em, 44px); --t: max(2px, 0.035em);
   position: absolute; inset: -0.06em -0.32em; color: var(--acc);
@@ -183,6 +191,14 @@ html.screen-portrait .ga-wall { flex: none; }
 .sh-off { color: var(--unlit); background: color-mix(in oklab, var(--fg) 7%, var(--bg)); box-shadow: inset 0 0 0 max(1.5px, 0.03em) color-mix(in oklab, var(--fg) 26%, var(--bg)); }
 .sh-on { position: absolute; inset: 0; } .sh-on i[data-t] { font-style: normal; } .sh-on i[data-t]::before { content: attr(data-t); }
 .sh-ico { flex: none; width: 0.8em; height: 0.8em; }
+.sh-light {   /* round the sign, and on the ground below it */
+  background: radial-gradient(var(--rx) var(--ry) at var(--x) var(--y), color-mix(in oklab, var(--c) var(--lit-near), transparent), color-mix(in oklab, var(--c) var(--lit-far), transparent) 56%, transparent),
+    radial-gradient(70% 34% at var(--x) 100%, color-mix(in oklab, var(--c) var(--lit-floor), transparent), transparent);
+}
+#stage .line.shopsigns.opening { text-align: center; line-height: 1.16; }
+.sh-title { display: inline-block; white-space: nowrap; line-height: 1.16; margin: 0; } .sh-title :is(.sh-off, .sh-on) { display: block; padding: 0.08em 0.4em 0.12em; }
+.sh-title :is(.sh-r, .sh-on i) { display: block; }
+.sh-by { margin: 1.5em auto 0; font-weight: 600; color: var(--fg); }
 /* a lightbox. --lit: the colour of what is written on the sign once it is on */
 .sh-w[data-sign="box"] { --lit: var(--s-ink); }
 .sh-w[data-sign="box"] .sh-on { color: var(--lit); background: var(--c); box-shadow: 0 0 0.55em color-mix(in oklab, var(--c) 42%, transparent); }
