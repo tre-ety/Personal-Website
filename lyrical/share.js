@@ -181,6 +181,18 @@
   }
 
   /* ---------- Backgrounds ---------- */
+  /* A colour with nothing of it left, for the end of a fade. Never fade to plain 'transparent' or rgba(0, 0, 0, 0): a canvas
+     goes there through grey, which showed as a smudge on pale covers. */
+  const clears = new Map(); let dab = null;
+  function clear(c) {
+    if (!clears.has(c)) {
+      dab ||= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+      dab.fillStyle = '#000'; dab.fillStyle = c; dab.fillRect(0, 0, 1, 1);
+      const [r, g, b] = dab.getImageData(0, 0, 1, 1).data; if (clears.size > 200) clears.clear();
+      clears.set(c, `rgba(${r}, ${g}, ${b}, 0)`);
+    }
+    return clears.get(c);
+  }
   function radial(x, W, H, cx, cy, rx, ry, stops) {
     x.save();
     x.translate(cx * W, cy * H); x.scale(rx * W, ry * H);
@@ -286,7 +298,7 @@
     const over = typeof albumSet === 'object' && albumSet ? albumSet['--surface'] : undefined;
     if (over !== undefined) {
       const glow = typeof myOn === 'function' && myOn() ? null : album.palette?.full?.glow;   // a style of your own is flat
-      if (/radial-gradient/.test(over) && glow) radial(x, W, H, 0.18, 0.12, 0.95, 0.85, [[0, glow], [0.72, 'rgba(0, 0, 0, 0)']]);
+      if (/radial-gradient/.test(over) && glow) radial(x, W, H, 0.18, 0.12, 0.95, 0.85, [[0, glow], [0.72, clear(glow)]]);
       return;
     }
     SURFACES[shownStyle()]?.(x, W, H);
@@ -724,7 +736,7 @@
   }
   function drawScene(x, st, B, bx, by, cur, W, H, area, spec) {
     const p = B.px, scene = st.look.scene, v = st.v, fg = v('--fg', cur), bg = v('--bg', '#000000'), kit = window.spKit.fourth, own = scene === 'capsules' ? capsuleWidth : st.look.width || null;
-    const mix = (a, n, b) => `color-mix(in oklab, ${a} ${n}%, ${b})`, UI = (z, w = 600) => { x.font = `${w} ${z}px "Inter", ${FOOT_FONT}`; x.letterSpacing = '0px'; x.fontStretch = 'normal'; };
+    const mix = (a, n, b) => (!n && b === 'transparent' ? clear(a) : `color-mix(in oklab, ${a} ${n}%, ${b})`), UI = (z, w = 600) => { x.font = `${w} ${z}px "Inter", ${FOOT_FONT}`; x.letterSpacing = '0px'; x.fontStretch = 'normal'; };
     const path = (d, l, t, z, box, fill, stroke) => { x.save(); x.translate(l, t); x.scale(z / box, z / box); const q = new Path2D(d); if (fill) { x.fillStyle = fill; x.fill(q); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = box * 0.09; x.lineCap = x.lineJoin = 'round'; x.stroke(q); } x.restore(); };
     const picture = (id, cx, cy, z, c) => path(WORD_ICONS[id][3], cx - z / 2, cy - z / 2, z, 256, c);
     const cut = (s, maxW) => { let t = s; while (t.length > 1 && widthOf(x, t) > maxW) t = t.slice(0, -2).trimEnd() + '…'; return t; };
