@@ -28,6 +28,8 @@
     ['/privacy', 'Privacy', 'Data, cookies, tracking, analytics, what the site collects and how to opt out']
   ];
   var CASES = [
+    ['/work/ai-assistant-testing', 'Testing an AI assistant before launch', 'Car Planet UK, deep case study, chatbot, claude, adversarial test, QA, staff test, findings, product owner'],
+    ['/work/demo-videos', 'Demo videos that check their own script', 'car planet, deep case study, claude skill, narrated video, release communication, comparison, ai workflow'],
     ['/work#cirql', 'Growing CIRQL, from research to roadmap', 'Product, growth, app, startup'],
     ['/work/cirql-user-push', "Moving CIRQL's user push from April to August", 'CIRQL, deep case study, product, roadmap, decision, trade-off, competitor analysis, startup, growth'],
     ['/work/cirql-events-growth', 'Growing CIRQL from 50 to around 112 events a week', 'CIRQL, deep case study, growth, live streams, organisers, supply, two-sided, QR codes'],
@@ -38,6 +40,7 @@
     ['/work#varaha', 'Coal market intelligence for an Indian infrastructure firm', 'Varaha Infra, India, energy, research, strategy'],
     ['/work/varaha-expansion', 'Judging where an infrastructure firm could expand in India', 'Varaha Infra, deep case study, Madhya Pradesh, Gujarat, build or buy, expansion, strategy'],
     ['/work/lyrical', 'Lyrical: a private lyrics screen, built with AI', 'personal project, deep case study, product, Spotify, music, claude, timing, trade-off, backlog'],
+    ['/work/ten-mobile-games', 'Making the games that mobile adverts only pretend to be', 'personal project, deep case study, mobile games, slop, android, claude, difficulty, dark patterns, product owner'],
     ['/work#this-website', 'This website, run as a product', 'personal project, product, site, privacy, analytics'],
     ['/work/this-website', 'Running this website as a product', 'deep case study, visit counter, cookies, privacy, effects, decision, trade-off'],
     ['/work/built-with-ai', 'How I built this website with AI', 'deep case study, claude, mcp, skills, agents, figma, replit, microsoft 365, workflow, what went wrong']
