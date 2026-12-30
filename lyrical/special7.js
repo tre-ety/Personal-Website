@@ -1,12 +1,13 @@
 /* Lyrical: six more Special styles (30 Dec 2026, Miguel: "design", after five had gone: as many as were taken out, plus one).
 
-   The same idea as Rebus and Sleeve: one clean sentence on a dark, quiet ground, with small pictures of its words among them
-   that do something as they are sung.
+   The same idea as Rebus and Sleeve: one clean sentence on a dark, quiet ground. In each, a word turns into its picture while
+   it is sung. The first four are scenes ("can we make them more cinematic?"): a place behind the words with a light and a slow
+   camera of its own.
 
-   - Singles (Sleeve): a word's picture is on a small record sleeve. The record slides out of it and turns.
-   - Sing-along (Rebus): the ball of old sing-along films hops from word to word, and the pictures jump as it lands.
-   - Map pins (Rebus): a street map at night. A pin with the picture drops in front of its word.
-   - Stories (Late texts): pictures in story rings that light up, and the story's bars filling at the top of the screen.
+   - Singles: a big record like a planet at the foot of the screen, with the sun behind it. A word turns into a small one.
+   - Sing-along: a cinema. The ball of old sing-along films is the light, and knocks a word into its picture.
+   - Map pins: a flight over a city at night, the words set as directions are. A pin drops in place of a word.
+   - Stories: words on plates and the story's bars. A word turns into a story ring, and its picture fills the screen behind.
    - Envelopes: typed and set like an address. An envelope opens in place of a word, with its picture on a card.
    - Lanterns: a string of paper lanterns across the top. A word's lantern is lit in its place, then rises to the string.
 
@@ -287,17 +288,18 @@
     return Object.assign(o, { rings, pin });
   }
   /* The map: one square of streets, over and over. Blocks of [left, top, width, height, a park?]; between them are the streets. */
+  let maps = 0;   // the panel's tile has a map too, and each needs its own names
   const FLY = 0.044, BLOCK = 480;   // px a ms along the streets, and how often they repeat
   const BLOCKS = [[12, 12, 92, 70], [114, 12, 114, 70], [12, 92, 92, 136], [114, 92, 52, 136], [176, 92, 52, 60], [176, 162, 52, 66], [252, 12, 150, 94], [412, 12, 56, 94], [252, 116, 70, 112], [332, 116, 136, 112, 1], [12, 252, 130, 96], [152, 252, 76, 96], [12, 358, 60, 110], [82, 358, 146, 50], [82, 418, 146, 50], [252, 252, 100, 60], [362, 252, 106, 60], [252, 322, 100, 146], [362, 322, 106, 68], [362, 400, 106, 68]];
   function streetMap(w) {
-    const s = svgEl('svg', { focusable: 'false', class: 'mp-streets' }), defs = svgEl('defs', {}), tile = svgEl('pattern', { id: 'mp-city', x: ((w / 2) % BLOCK) - BLOCK, width: BLOCK, height: BLOCK, patternUnits: 'userSpaceOnUse' });
-    const glow = svgEl('linearGradient', { id: 'mp-glow' }), road = w / 2 + 240;
+    const n = ++maps, s = svgEl('svg', { focusable: 'false', class: 'mp-streets' }), defs = svgEl('defs', {}), tile = svgEl('pattern', { id: 'mp-city' + n, x: ((w / 2) % BLOCK) - BLOCK, width: BLOCK, height: BLOCK, patternUnits: 'userSpaceOnUse' });
+    const glow = svgEl('linearGradient', { id: 'mp-glow' + n }), road = w / 2 + 240;
     for (const [o, a] of [[0, 0], [0.3, 0.08], [0.5, 0.3], [0.7, 0.08], [1, 0]]) glow.append(svgEl('stop', { offset: o, 'stop-color': 'var(--k0)', 'stop-opacity': a }));
     for (const [x, y, width, height, park] of BLOCKS) tile.append(svgEl('rect', { x, y, width, height, rx: 5, class: park ? 'park' : 'block' }));
     for (let i = 0; i < 6; i++) for (const x of [232, 248]) tile.append(svgEl('circle', { cx: x, cy: 40 + i * 80, r: 2.6, class: 'lamp' }));
     for (let i = 0; i < 6; i++) for (const y of [232, 248]) tile.append(svgEl('circle', { cx: 40 + i * 80, cy: y, r: 2.6, class: 'lamp' }));
     defs.append(tile, glow);
-    s.append(defs, svgEl('rect', { width: '100%', height: '100%', fill: 'url(#mp-city)' }), svgEl('rect', { x: road - 70, width: 140, height: '100%', fill: 'url(#mp-glow)' }), svgEl('rect', { x: road - 8, width: 16, height: '100%', class: 'way' }));
+    s.append(defs, svgEl('rect', { width: '100%', height: '100%', fill: `url(#mp-city${n})` }), svgEl('rect', { x: road - 70, width: 140, height: '100%', fill: `url(#mp-glow${n})` }), svgEl('rect', { x: road - 8, width: 16, height: '100%', class: 'way' }));
     return s;
   }
   function buildMapPins(view) {
@@ -677,7 +679,7 @@
     const t = c.parentNode, add = (cls, ...kids) => { const e = el('span', cls); e.append(...kids); c.before(e); return e; };
     w.classList.add('s7-star');
     if (kind === 'singles') add('sg-sun', el('i', 'sg-disc'));
-    if (kind === 'singalong') { w.append(el('i', 'sa-hop')); const s = el('span', 'sa-seats'), row = el('span', 'sa-row'); for (let i = 0; i < 12; i++) row.append(el('i', hash(i, 11) < 0.42 ? 'full' : '')); s.append(row); t.append(s); }
+    if (kind === 'singalong') { w.append(el('i', 'sa-hop')); const s = el('span', 'sa-seats'), row = el('span', 'sa-row'); for (let i = 0; i < 15; i++) row.append(el('i', hash(i, 11) < 0.42 ? 'full' : '')); s.append(row); t.append(s); }
     if (kind === 'mappins') { const way = el('span', 'mp-side'); way.append(el('i', 'mp-stop'), el('i', 'mp-way'), mapPin(null)); add('mp-tilt', streetMap(1200)); c.prepend(way); }
     if (kind === 'stories') { const plate = el('span', 'sy-plate'); plate.append(...c.childNodes); c.append(plate); add('sy-back', icon('cloud', 'sy-huge')); }
     if (!c.querySelector('svg')) c.append(hide(svgEl('svg', { width: 0, height: 0 })));   // done
