@@ -349,6 +349,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 32, date: '30 December 2026', items: [
+    { title: 'Autofocus and Shop signs, more like film', text: 'Autofocus has the lights of a city out of focus behind the words. In Shop signs, the lit sign lights the street round it. In both, short lines fill the screen, and the song\u2019s title comes up before the first line and in breaks of four seconds or more. Shop signs now lights a word that says something, or none.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 31, date: '30 December 2026', items: [
     { title: 'Four Special styles like films', text: 'Singles has a record as big as a planet with the sun behind it. Sing-along is a cinema, lit by the ball. Map pins flies over a city at night. In Stories, a word\u2019s picture fills the screen behind the lines. Each has a slow camera, a wider view for choruses and its own lettering.', go: 'style', sec: 'grp-style-special' },
   ] },
