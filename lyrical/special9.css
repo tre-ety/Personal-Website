@@ -42,8 +42,9 @@ html[data-font="inter"] #stage .line:is(.checklist, .timeline, .poll, .picker, .
 .s9-ring { position: relative; display: block; --w: 7%; } .s9-ring i { position: absolute; display: block; box-sizing: border-box; }
 .s9-ring .rail { inset: 0; border-radius: 50%; border: var(--t) solid var(--rail); }
 .s9-ring .w { top: 0; width: 50%; height: 100%; overflow: hidden; } .s9-ring .w.one { left: 50%; } .s9-ring .w.two { left: 0; }
-.s9-ring .a { top: 0; width: 200%; height: 100%; border-radius: 50%; border: var(--t) solid var(--k0); } .s9-ring .one .a { left: -100%; clip-path: inset(0 0 0 50%); } .s9-ring .two .a { left: 0; clip-path: inset(0 50% 0 0); }
-.s9-ring :is(.tip, .root) { inset: 0; } .s9-ring :is(.tip, .root)::before { content: ""; position: absolute; left: 50%; top: 0; width: var(--t); height: var(--t); margin-left: calc(var(--t) / -2); border-radius: 50%; background: var(--k0); }
+.s9-ring .a { inset: 0; border: var(--t) solid var(--k0); }   /* half a ring each, turning on its straight side: nothing to clip but the half it is in */
+.s9-ring .one .a { border-left: 0; border-radius: 0 100% 100% 0 / 0 50% 50% 0; transform-origin: 0 50%; } .s9-ring .two .a { border-right: 0; border-radius: 100% 0 0 100% / 50% 0 0 50%; transform-origin: 100% 50%; }
+.s9-ring :is(.tip, .root) { left: calc(50% - var(--t) / 2); top: 0; width: var(--t); height: 50%; transform-origin: 50% 100%; } .s9-ring :is(.tip, .root)::before { content: ""; display: block; height: var(--t); border-radius: 50%; background: var(--k0); }
 .s9-ring.none :is(.w, .tip, .root) { display: none; }
 
 /* ---------- Checklist ---------- */

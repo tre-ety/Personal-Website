@@ -145,6 +145,8 @@
     foot.append(label('', songName()), rail, label('', left > 1 ? `${left} lines left` : left ? '1 line left' : 'Last line'));
     // Whole rows only: the page is as many rows high as there is room for, and starts so that the line is near its middle.
     let size1 = f, lh, fit;
+    const probe = el('i'); probe.style.cssText = 'position:absolute;font-size:100px;line-height:normal'; probe.textContent = 'x'; sheet.append(probe);
+    sheet.style.lineHeight = Math.max(1.52, probe.offsetHeight / 100); probe.remove();   // a font with long tails gets taller rows, so none is cut off at the page's edge
     for (let i = 0; i < 9; i++, size1 *= 0.9) {   // a very long line is set smaller, until the page holds all of it
       sheet.style.fontSize = px(size1); lh = parseFloat(getComputedStyle(sheet).lineHeight); fit = Math.max(3, Math.floor((g.bottom - g.top - bar * 3.4) / lh));
       const r = cur.getBoundingClientRect(); if (Math.round(r.height / lh + 0.2) <= fit) break;

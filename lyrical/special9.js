@@ -109,7 +109,7 @@
     const arc = (c) => { const w = el('i', 'w ' + c), a = el('i', 'a'); w.append(a); return Object.assign(w, { a }); }, r = deco('span', 's9-ring ' + cls, el('i', 'rail')), one = arc('one'), two = arc('two'), tip = el('i', 'tip');
     r.append(one, two, el('i', 'root'), tip);
     r.play = (fx) => {
-      const D = fx.dur, R = (d) => `rotate(${d}deg)`, [a, b] = down ? [0, 180] : [-180, 0];
+      const D = fx.dur, R = (d) => `rotate(${d}deg)`, [a, b] = down ? [0, 181] : [-181, 0];   // a degree past the edge, so that the half out of sight leaves no hairline
       track(one.a, [{ at: 0, transform: R(a) }, { at: D / 2, transform: R(b) }], fx.start);
       track(two.a, [{ at: D / 2, transform: R(a) }, { at: D, transform: R(b) }], fx.start);
       track(tip, [{ at: 0, transform: R(0) }, { at: D, transform: R(360) }], fx.start);
