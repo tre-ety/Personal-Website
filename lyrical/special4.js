@@ -353,7 +353,7 @@
     /* Up to three words with a picture get a capsule before them, not next to each other; a line without one has its longest
        word written in a capsule instead. */
     let n = 0, near = -9;
-    if (line && LATIN.test(line)) toks.forEach((t, i) => { const p = i - near > 2 && n < 3 && !t.back ? pictureFor(t.text, true) : null; if (p && !(p.id === 'user' && toks.length > 3)) { t.pic = p; near = i; n++; } });
+    if (line && LATIN.test(line)) toks.forEach((t, i) => { const p = i - near > 2 && n < 3 && !t.back ? pictureFor(t.text, true) : null; if (p) { t.pic = p; near = i; n++; } });
     toks.forEach((t, i) => {
       if (i && !t.glue) cur.append(' ');
       if (t.pic) { t.cap = hide(el('span', 'cp-c')); t.cap.append(icon(t.pic.id, 'cp-ico')); }

@@ -30,14 +30,13 @@
   const follows = (key, view) => { const w = last.get(key); return w && w.track === player.trackId && w.idx === view.idx - 1 && w.size === screenW() + 'x' + screenH() ? w : null; };
   const keep = (key, view, more) => last.set(key, { track: player.trackId, idx: view.idx, size: screenW() + 'x' + screenH(), ...more });
 
-  /* The words that get their picture: never two next to each other, about one word in four, spread over the line; and "you"
-     only in a very short one. */
+  /* The words that get their picture: never two next to each other, about one word in four, spread over the line. */
   function pictures(toks, line, most = clampN(Math.round(toks.length / 4), 2, 5)) {
     if (!line || !LATIN.test(line)) return 0;
     let able = [], near = -9;
     toks.forEach((t, i) => {
       const p = i - near > 1 && !t.back ? pictureFor(t.text, true) : null;
-      if (p && !(p.id === 'user' && toks.length > 3)) { able.push([t, p]); near = i; }
+      if (p) { able.push([t, p]); near = i; }
     });
     if (able.length > most) able = Array.from({ length: most }, (_, k) => able[Math.round((k * (able.length - 1)) / (most - 1))]);
     able.forEach(([t, p]) => { t.pic = p; });

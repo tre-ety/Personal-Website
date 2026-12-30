@@ -349,6 +349,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 29, date: '30 December 2026', items: [
+    { title: 'Clearer pictures', text: 'In the Special styles, only words a picture can show now get one. Lost, find, leave, hold, baby, say and you have none. Kiss, cry, run, walk, wind and storm have their own, and diamonds, waves and snow are drawn better.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 28, date: '30 December 2026', items: [
     { title: 'Six new Special styles', text: 'Singles pulls a small record out of its sleeve. Sing-along bounces a ball from word to word. Map pins drops a pin at each picture. Stories lights a ring round it. Envelopes opens a letter with the picture in it. Lanterns lights a paper lantern. Medley uses all six too.', go: 'style', sec: 'grp-style-special' },
   ] },

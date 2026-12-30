@@ -35,7 +35,7 @@
   function pictureFor(word, all) {
     const own = Filipino.here() ? Filipino.picture(word) : undefined;   // null: looks like an English word and is not one ("'king")
     if (own === null) return null;
-    const w = own || bare(word), p = PICTURE.get(w) || PICTURE.get(w.replace(/'s$/, ''));
+    const w = own || bare(word), p = PICTURE.get(w) || PICTURE.get(w.replace(/'s$/, '')) || PICTURE.get(w.replace(/in$/, 'ing'));   // "dancin", as some lyrics have it
     return p && (all || !p.extra) ? p : null;
   }
   function icon(id, cls = 'sp-ico') {   // in a span, because Chrome moves an <svg> on the main thread and a span on the GPU
@@ -396,10 +396,7 @@
 
   /* ---------- Rebus ---------- */
   // Also Sleeve's, by way of phraseFlow: the pictures, the word to select, the sliding rows and the selection's sweep.
-  function allPictures(toks) {
-    let you = -9;   // "you" is in nearly every line: at most one little person in six words
-    toks.forEach((t, i) => { t.pic = pictureFor(t.text, true); if (t.pic?.id === 'user') { if (i - you < 6) t.pic = null; else you = i; } });
-  }
+  function allPictures(toks) { toks.forEach((t) => { t.pic = pictureFor(t.text, true); }); }
   function keyWord(words) {   // the word to select: a thing with a picture, then any with a picture, then the longest
     const worth = (t) => (t.pic ? (t.pic.extra ? 4 : 7) : 0) + t.n;
     const fit = words.filter((t) => !t.back && t.n > 2 && t.n < 14 && !WEAK.has(bare(t.text)) && !(Filipino.here() && Filipino.small(t.text)) && /\p{L}/u.test(t.text) && t.room !== false);

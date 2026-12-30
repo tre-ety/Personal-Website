@@ -708,7 +708,7 @@
     const m = new Map(), { pictureFor, LATIN } = window.spKit; let k = 0;
     for (const line of lines) {
       const ws = line.split(/\s+/).filter(Boolean); let n = 0, near = -9;
-      if (LATIN.test(line)) ws.forEach((w, i) => { const p = i - near > 2 && n < 3 ? pictureFor(w, true) : null; if (p && !(p.id === 'user' && ws.length > 3)) { if (!m.has(w)) m.set(w, { id: p.id, k: k++ % 3 }); near = i; n++; } });
+      if (LATIN.test(line)) ws.forEach((w, i) => { const p = i - near > 2 && n < 3 ? pictureFor(w, true) : null; if (p) { if (!m.has(w)) m.set(w, { id: p.id, k: k++ % 3 }); near = i; n++; } });
       const long = ws.reduce((a, w) => (w.length > a.length ? w : a), '');
       if (!n && !m.has(long)) m.set(long, { k: k++ % 3 });
     }
