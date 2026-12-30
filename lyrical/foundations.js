@@ -349,6 +349,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 28, date: '30 December 2026', items: [
+    { title: 'Six new Special styles', text: 'Singles pulls a small record out of its sleeve. Sing-along bounces a ball from word to word. Map pins drops a pin at each picture. Stories lights a ring round it. Envelopes opens a letter with the picture in it. Lanterns lights a paper lantern. Medley uses all six too.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 27, date: '29 December 2026, late', items: [
     { title: 'Static is gone', text: 'A screen that was using it now opens in Ink. Song rules and presets that used it are ignored, and a style of your own made from it keeps its colours and font.', go: 'style', sec: 'grp-style-special' },
   ] },

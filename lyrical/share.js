@@ -743,6 +743,7 @@
     // What stands behind the block, on a clip's first frame too (the card before its lines).
     if (scene === 'cursor') { x.fillStyle = dots(40, [[20, 20, 1.6, mix(fg, 18, 'transparent')]]); x.fillRect(0, 0, W, H); }
     else if (scene === 'wall') { const lamp = v('--lamp', '#5A4530'); radial(x, W, H, 0.3, 0.42, 0.8, 0.6, [[0, mix(lamp, 78, 'transparent')], [0.72, mix(lamp, 0.4, 'transparent')]]); }
+    st.look.ground?.({ x, W, H, v, mix, fg, bg });   // the same for a style file's own
     if (!end) return;
     const wide = area.w;
     x.save();

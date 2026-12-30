@@ -3569,6 +3569,18 @@ const STYLES = {
               sample: ['', 'under a silver sky', ''] },
   tickets: { name: 'Tickets', group: 'Special', font: 'bricolage', layout: 'tickets', tile: 'tickets',
               sample: ['', 'under the sky', ''] },
+  singles: { name: 'Singles', group: 'Special', font: 'inter', layout: 'singles', tile: 'singles',
+              sample: ['', 'under the sky', ''] },
+  singalong: { name: 'Sing-along', group: 'Special', font: 'poppins', layout: 'singalong', tile: 'singalong',
+              sample: ['', 'under the sky', ''] },
+  mappins: { name: 'Map pins', group: 'Special', font: 'inter', layout: 'mappins', tile: 'mappins',
+              sample: ['', 'under a silver sky', ''] },
+  stories: { name: 'Stories', group: 'Special', font: 'inter', layout: 'stories', tile: 'stories',
+              sample: ['', 'under the sky', ''] },
+  envelopes: { name: 'Envelopes', group: 'Special', font: 'atkinson', layout: 'envelopes', tile: 'envelopes',
+              sample: ['', 'under the sky', ''] },
+  lanterns: { name: 'Lanterns', group: 'Special', font: 'poppins', layout: 'lanterns', tile: 'lanterns',
+              sample: ['', 'under the sky', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
 // Special styles taken out on Miguel's say (nine on 25 Dec 2026, five on 29 Dec). Only their names are kept, for past stats (wrapped.js) and for
@@ -3891,6 +3903,13 @@ function coverVars(style, p) {
     case 'loupe': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--glass': p.bg, '--rim': p.fg, '--hand': p.fg, '--lens': p.cur, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur };
     case 'redstring': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--paper': p.fg, '--k0': p.bg, '--k1': p.bg, '--k2': p.bg, '--k-ink': p.fg, '--on-paper': p.bg, '--string': p.cur, '--pin': p.cur };
     case 'tickets': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--off': p.bubble, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg };
+    // The seventh set (special7.js)
+    case 'singles': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg, '--disc': p.bubble, '--shine': `color-mix(in oklab, ${p.bubble} 62%, ${p.fg})` };
+    case 'singalong': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg };
+    case 'mappins': return { ...base, ...text, '--surface': 'var(--streets)', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--street': `color-mix(in oklab, ${p.bg} 96%, ${p.fg})`, '--road': `color-mix(in oklab, ${p.bg} 93%, ${p.fg})` };
+    case 'stories': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg, '--face': p.bubble, '--ring': `color-mix(in oklab, ${p.bg} 70%, ${p.fg})` };
+    case 'envelopes': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--card': p.fg };
+    case 'lanterns': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--trim': p.fg };
     default: return { ...base, ...text };
   }
 }
@@ -3993,7 +4012,8 @@ function albumVars(style, cc, from = root) {
     case 'jackpot': return { ...near, '--unlit': p.dim, '--win': hex(fitTo(cc.main, 7, [INK], true)) };
     case 'wayfinding': { const sign = fitTo(cc.main, 8, [INK], true); return { ...near, '--unlit': p.dim, '--sign': hex(sign), '--on-dim': hex(fadeTo(INK, 4.6, [sign])) }; }
     case 'switches': case 'marbles': case 'richtext': case 'metro':
-    case 'peek': case 'reactions': case 'island': case 'keycaps': case 'cells': case 'loupe': case 'doodles': case 'redstring': case 'tickets': {   // and the sixth (special6.js)
+    case 'peek': case 'reactions': case 'island': case 'keycaps': case 'cells': case 'loupe': case 'doodles': case 'redstring': case 'tickets':   // and the sixth (special6.js)
+    case 'singles': case 'singalong': case 'mappins': case 'stories': case 'envelopes': case 'lanterns': {   // and the seventh (special7.js)
       const lit = (g) => hex(fitTo(g, 7, [INK], true)), a = cc.main, b = cc.alt || { ...cc.main, L: 0.9, C: cc.main.C * 0.45 }, c = cc.third || cc.alt || { ...cc.main, L: 0.95, C: cc.main.C * 0.2 };
       const more = { keycaps: { '--lamp': lit(a) }, cells: { '--sel': lit(a) }, loupe: { '--lens': lit(a) }, redstring: { '--string': hex(fitTo(a, 4.5, behind, true)), '--pin': lit(a) } }[style];
       return { ...near, '--unlit': p.dim, '--k0': lit(a), '--k1': lit(b), '--k2': lit(c), ...more };
@@ -4248,7 +4268,7 @@ function decorateTile(art, kind) {
     c.textContent = '';
     c.appendChild(span('m', text));
   } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'source' || kind === 'mixedtype' || kind === 'sleeve'
-    || ['lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'jackpot', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'faceup', 'reactions', 'island', 'keycaps', 'cells', 'loupe', 'doodles', 'redstring', 'tickets'].includes(kind)) {
+    || ['lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'jackpot', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'faceup', 'reactions', 'island', 'keycaps', 'cells', 'loupe', 'doodles', 'redstring', 'tickets', 'singles', 'singalong', 'mappins', 'stories', 'envelopes', 'lanterns'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
