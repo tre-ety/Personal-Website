@@ -100,7 +100,7 @@
   $('screen').append(now);
   renderHooks.push(() => {
     if (style !== shownStyle()) tick();
-    const own = $('spClock'), hide = !!own && !own.hidden && (shownStyle() === 'afterglow' || shownStyle() === 'rebus');
+    const own = $('spClock'), hide = !!own && !own.hidden && window.spKit.bigClock.has(shownStyle());
     if (now.hidden !== hide) now.hidden = hide;
   });
   document.addEventListener('visibilitychange', tick);

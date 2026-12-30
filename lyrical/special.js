@@ -163,12 +163,12 @@
   /* A word landing: letter by letter, each from low, blurred and unseen to sharp (about a quarter of a second) and then
      slowly up into place, so a long word droops to the right and straightens. `rest` is how bright it stays. */
   function landWord(t, fx, end, rest = 1, exit = null, haze = false) {   // exit: ms at which each letter starts to drop out, and how long that takes
-    const { step, landed } = landing(t);
+    const { step, landed } = landing(t), low = (k) => `translateY(${+(k * (t.dip ?? 1)).toFixed(3)}em)`;
     t.units.forEach((u, i) => {
       const delay = Math.min(t.at + i * step, end - 60), T = clampN(end - delay, 60, 860), soft = 'cubic-bezier(0.3, 0.6, 0.4, 1)';
       const f = [
-        { at: delay, opacity: 0, transform: 'translateY(0.26em)', easing: soft },
-        { at: delay + T * 0.3, opacity: 1, transform: 'translateY(0.11em)', easing: 'cubic-bezier(0.25, 0.7, 0.3, 1)' },
+        { at: delay, opacity: 0, transform: low(0.26), easing: soft },
+        { at: delay + T * 0.3, opacity: 1, transform: low(0.11), easing: 'cubic-bezier(0.25, 0.7, 0.3, 1)' },
         { at: delay + T, opacity: rest, transform: 'translateY(0)' },
       ];
       if (exit) {
@@ -426,9 +426,17 @@
     timeline.add(sel.mask, [{ transform: `translateX(${w}px)` }, { transform: 'none' }], { delay: at, duration: ms, easing: 'cubic-bezier(0.4, 0, 0.4, 1)' }, fx.start);
     timeline.add(sel.inner, [{ transform: `translateX(${-w}px)` }, { transform: 'none' }], { delay: at, duration: ms, easing: 'cubic-bezier(0.4, 0, 0.4, 1)' }, fx.start);
   }
-  function buildRebus(view) {
-    if (!moving(view)) { still(view, 'rebus', true, (words) => { const t = words.length > 1 && keyWord(words); if (t) select(t); }); return; }
-    const box = stageBox(view, 'rebus'), { lines, idx } = view, g = room();
+  function buildRebus(view) { rebusFlow(view, 'rebus'); }
+  /* The movement itself, also of the fourteen styles in Rebus's look (special8.js). kin: what one of those does with it, or
+     nothing for Rebus. dress(t, key): changes a written word (t.ico is its picture's box) into what the style has there; key:
+     it is the word Rebus would select. play({ words, key, screens, fx, dur }): moves that, once the words have their times
+     (t.at, t.landed, t.out: when they leave). t.land: a word's own way in. t.dip: how far below its place it starts (1 as in Rebus). */
+  function rebusFlow(view, name, kin) {
+    if (!moving(view)) {
+      still(view, name, true, (words) => { const t = words.length > (kin ? 0 : 1) && keyWord(words); if (!kin) { if (t) select(t); return; } words.forEach((w) => kin.dress(w, w === t)); kin.screen?.({ el: words[0].word.parentNode }); });
+      return;
+    }
+    const box = stageBox(view, name), { lines, idx } = view, g = room();
     const fx = { start: lines[idx].t }, dur = lineWindow(lines, idx).dur, gone = untilNext(lines, idx);
     if (!text(view)) {
       const p = el('div', 'sp-s', '♪'); p.style.fontSize = g.base + 'px'; p.style.top = (g.top + g.bottom) / 2 + 'px';
@@ -442,14 +450,22 @@
     const rows = split(toks, { target: tall ? 13 : 19, max: tall ? 18 : 27, most: tall ? 4 : 6, runs: Math.max(1, Math.floor(toks[toks.length - 1].at / 380) + 1) });
     const screens = [];
     for (let i = 0; i < rows.length; i += 2) screens.push({ rows: rows.slice(i, i + 2) });
+    screens.forEach((s, k) => {   // when each goes, and which words then stay long enough to be selected
+      s.words = s.rows.flat(); s.next = k + 1 < screens.length ? screens[k + 1].rows[0][0].at : gone;
+      const end = s.next ?? dur;
+      s.out = s.next === null ? 0 : Math.min(210, (end - s.words[s.words.length - 1].at) * 0.3); s.end = end - s.out;
+      s.words.forEach((t) => { t.landed = landing(t).landed; t.out = s.end; t.off = Math.min(90, s.out); t.room = s.end - t.landed > 420; });
+    });
+    const t = toks.length > (kin ? 0 : 1) && keyWord(toks);
     for (const s of screens) {
       s.el = el('div', 'sp-s');
-      s.lines = s.rows.map((r) => { const d = el('div', 'sp-r'), inner = el('span', 'sp-ri'); d.dir = inner.dir = 'auto'; writeWords(inner, r); d.append(inner); s.el.append(d); return inner; });
+      s.lines = s.rows.map((r) => { const d = el('div', 'sp-r'), inner = el('span', 'sp-ri'); d.dir = inner.dir = 'auto'; writeWords(inner, r); if (kin) r.forEach((w) => kin.dress(w, w === t)); d.append(inner); s.el.append(d); return inner; });
+      kin?.screen?.(s);
       box.append(s.el);
       s.el.style.top = clampN((g.top + g.bottom) / 2, g.H * 0.4, g.H * 0.6) + 'px';
       s.el.style.fontSize = g.base + 'px';
     }
-    markBacking('rebus');   // before measuring: words in brackets are smaller
+    markBacking(name);   // before measuring: words in brackets are smaller
     const over = Math.max(...screens.flatMap((s) => s.lines.map((r) => r.offsetWidth / r.parentElement.clientWidth)));
     const high = Math.max(...screens.map((s) => s.el.offsetHeight / (g.bottom - g.top)));
     if (Math.max(over, high) > 1) {
@@ -457,17 +473,12 @@
       for (const s of screens) { s.el.style.fontSize = px + 'px'; if (px * over > g.base) s.el.classList.add('wrap'); }   // one very long word
     }
     for (const s of screens) s.shift = s.lines.map((r, i) => (s.el.classList.contains('wrap') ? null : shifts(r, s.rows[i])));
-    screens.forEach((s, k) => {
-      const next = k + 1 < screens.length ? screens[k + 1].rows[0][0].at : gone;
-      const words = s.rows.flat(), last = words[words.length - 1].at, end = next ?? dur;
-      const out = next === null ? 0 : Math.min(210, (end - last) * 0.3);
-      const exit = out ? scatter(end - out, out) : null;   // at the end
-      words.forEach((t) => landWord(t, fx, Math.max(t.at + 60, Math.min(end - out, dur)), 1, exit));
-      s.rows.forEach((row, i) => { if (s.shift[i]) glide(s.lines[i], row, s.shift[i], end, fx); });
-      words.forEach((t) => { t.room = end - out - t.landed > 420; });
-      s.end = end - out;
+    screens.forEach((s) => {
+      const exit = s.out ? scatter(s.end, s.out) : null;   // at the end
+      s.words.forEach((w) => (w.land || landWord)(w, fx, Math.max(w.at + 60, Math.min(s.end, dur)), 1, exit));
+      s.rows.forEach((row, i) => { if (s.shift[i]) glide(s.lines[i], row, s.shift[i], s.next ?? dur, fx); });
     });
-    const t = toks.length > 1 && keyWord(toks);
+    if (kin) { kin.play({ words: toks, key: t || null, screens, fx, dur, gone }); return; }
     if (!t) return;
     const s = screens.find((q) => q.rows.flat().includes(t)), sel = select(t);
     sweep(sel, t, fx);
@@ -660,8 +671,9 @@
   clock.box.id = 'spClock'; clock.box.hidden = true;
   clock.box.append(clock.date, clock.time);
   $('backdrop').append(clock.box);
+  const bigClock = new Set(['afterglow', 'rebus']);   // the styles with this clock; special8.js adds its own. Read by clock.js too
   function tick() {
-    if (shownStyle() !== 'afterglow' && shownStyle() !== 'rebus') return;
+    if (!bigClock.has(shownStyle())) return;
     const hide = screenH() < 400 || root.classList.contains('has-art');
     if (clock.box.hidden !== hide) { clock.box.hidden = hide; if (stage.childElementCount) invalidate(); }
     const d = new Date();
@@ -682,7 +694,7 @@
   document.querySelectorAll('[data-pick-style="rebus"] .c').forEach((c) => { if (!c.querySelector('svg')) c.lastElementChild?.before(icon('cloud')); });
   document.querySelectorAll('[data-pick-style="sleeve"] .c').forEach((c) => { if (!c.querySelector('svg')) c.firstElementChild?.before(icon('music-notes')); });
 
-  window.spKit = { el, svgEl, wordsOf, track, clampN, moving, JOINED, split, pictureFor, icon, phraseFlow };   // for special2.js and special4.js
+  window.spKit = { el, svgEl, wordsOf, track, clampN, moving, JOINED, split, pictureFor, icon, phraseFlow, rebusFlow, writeWords, landing, select, sweepMs, allPictures, keyWord, bigClock, tick };   // for special2.js and special4.js
 
   Object.assign(LAYOUTS, { afterglow: buildAfterglow, latetexts: buildTexts, rebus: buildRebus });
   tick();

@@ -3569,24 +3569,45 @@ const STYLES = {
               sample: ['', 'under a silver sky', ''] },
   tickets: { name: 'Tickets', group: 'Special', font: 'bricolage', layout: 'tickets', tile: 'tickets',
               sample: ['', 'under the sky', ''] },
-  singles: { name: 'Singles', group: 'Special', font: 'fraunces', layout: 'singles', tile: 'singles',
-              sample: ['', 'under the sky', ''] },
-  singalong: { name: 'Sing-along', group: 'Special', font: 'righteous', layout: 'singalong', tile: 'singalong',
-              sample: ['', 'under the sky', ''] },
   mappins: { name: 'Map pins', group: 'Special', font: 'oswald', layout: 'mappins', tile: 'mappins',
               sample: ['', 'under a silver sky', ''] },
-  stories: { name: 'Stories', group: 'Special', font: 'poppins', layout: 'stories', tile: 'stories',
-              sample: ['', 'under the sky', ''] },
   envelopes: { name: 'Envelopes', group: 'Special', font: 'specialelite', layout: 'envelopes', tile: 'envelopes',
               sample: ['', 'under the sky', ''] },
-  lanterns: { name: 'Lanterns', group: 'Special', font: 'fredoka', layout: 'lanterns', tile: 'lanterns',
+  score: { name: 'Score', group: 'Special', font: 'atkinson', layout: 'score', tile: 'score',
+              sample: ['', 'under the sky', ''] },
+  tuner: { name: 'Tuner', group: 'Special', font: 'spacegrotesk', layout: 'tuner', tile: 'tuner',
+              sample: ['', 'under the sky', ''] },
+  glide: { name: 'Glide', group: 'Special', font: 'inter', layout: 'glide', tile: 'glide',
+              sample: ['', 'under the sky', ''] },
+  stainedglass: { name: 'Stained glass', group: 'Special', font: 'poppins', layout: 'stainedglass', tile: 'stainedglass',
+              sample: ['', 'under the sky', ''] },
+  stitches: { name: 'Stitches', group: 'Special', font: 'fredoka', layout: 'stitches', tile: 'stitches',
+              sample: ['', 'under the sky', ''] },
+  beads: { name: 'Beads', group: 'Special', font: 'fredoka', layout: 'beads', tile: 'beads',
+              sample: ['', 'under the sky', ''] },
+  shelves: { name: 'Shelves', group: 'Special', font: 'atkinson', layout: 'shelves', tile: 'shelves',
+              sample: ['', 'under the sky', ''] },
+  neighbours: { name: 'Neighbours', group: 'Special', font: 'poppins', layout: 'neighbours', tile: 'neighbours',
+              sample: ['', 'under the sky', ''] },
+  jigsaw: { name: 'Jigsaw', group: 'Special', font: 'poppins', layout: 'jigsaw', tile: 'jigsaw',
+              sample: ['', 'under the sky', ''] },
+  popup: { name: 'Pop-up', group: 'Special', font: 'atkinson', layout: 'popup', tile: 'popup',
+              sample: ['', 'under the sky', ''] },
+  claw: { name: 'Claw machine', group: 'Special', font: 'spacegrotesk', layout: 'claw', tile: 'claw',
+              sample: ['', 'under the sky', ''] },
+  scratchcard: { name: 'Scratch card', group: 'Special', font: 'spacegrotesk', layout: 'scratchcard', tile: 'scratchcard',
+              sample: ['', 'under the sky', ''] },
+  snowglobe: { name: 'Snow globe', group: 'Special', font: 'inter', layout: 'snowglobe', tile: 'snowglobe',
+              sample: ['', 'under the sky', ''] },
+  lift: { name: 'Lift', group: 'Special', font: 'inter', layout: 'lift', tile: 'lift',
               sample: ['', 'under the sky', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
-// Special styles taken out on Miguel's say (nine on 25 Dec 2026, five on 29 Dec). Only their names are kept, for past stats (wrapped.js) and for
+// Special styles taken out on Miguel's say (nine on 25 Dec 2026, five on 29 Dec, four on 30 Dec). Only their names are kept, for past stats (wrapped.js) and for
 // what a device had saved in them (tidyLook, myStyles). Never use these ids again.
 const GONE_STYLES = { slab: 'Slab', carousel: 'Carousel', concertina: 'Concertina', extrude: 'Extrude', slice: 'Slice', stripes: 'Stripes', gravity: 'Gravity', confetti: 'Confetti',
-  coldwindow: 'Cold window', corner: 'Corner', wordsearch: 'Word search', blueprint: 'Blueprint', starmap: 'Star map', static: 'Static' };
+  coldwindow: 'Cold window', corner: 'Corner', wordsearch: 'Word search', blueprint: 'Blueprint', starmap: 'Star map', static: 'Static',
+  singles: 'Singles', singalong: 'Sing-along', stories: 'Stories', lanterns: 'Lanterns' };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
 // `group` sets where the font appears in the chooser; the CSS for each key is under [data-font].
@@ -3871,7 +3892,9 @@ function coverVars(style, p) {
     case 'mixtape': return { ...base, ...near };   // the card, its band and its ink stay
     // Special: the pictures in the lyrics' own colours, on a flat background
     case 'afterglow': return { ...base, ...near, '--surface': 'none', '--cur': p.fg, '--ico': p.cur, '--clock': p.ctx };
-    case 'rebus': return { ...base, ...text, '--surface': 'none', '--ico': 'color-mix(in oklab, var(--cur) 74%, var(--bg))', '--clock': p.ctx };
+    case 'rebus':
+    case 'score': case 'tuner': case 'glide': case 'stainedglass': case 'stitches': case 'beads': case 'shelves': case 'neighbours': case 'jigsaw': case 'popup': case 'claw': case 'scratchcard': case 'snowglobe': case 'lift':   // and the fourteen in its look (special8.js)
+      return { ...base, ...text, '--surface': 'none', '--ico': 'color-mix(in oklab, var(--cur) 74%, var(--bg))', '--clock': p.ctx };
     case 'latetexts': return { ...base, '--surface': 'none', '--cur': p.fg, '--ctx': p.fg, '--ctx-far': p.ctxFar, '--bubble': p.bubble, '--bubble-cur': p.cur, '--on-cur': p.onCur };
     // Source: the panes and the highlighted row a step away from the letters, so nothing loses contrast on them
     case 'source': { const away = (k) => `color-mix(in oklab, ${p.bg} ${k}%, ${p.dark ? '#000000' : '#FFFFFF'})`;
@@ -3904,12 +3927,8 @@ function coverVars(style, p) {
     case 'redstring': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--paper': p.fg, '--k0': p.bg, '--k1': p.bg, '--k2': p.bg, '--k-ink': p.fg, '--on-paper': p.bg, '--string': p.cur, '--pin': p.cur };
     case 'tickets': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--off': p.bubble, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg };
     // The seventh set (special7.js)
-    case 'singles': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg, '--disc': p.bubble, '--shine': `color-mix(in oklab, ${p.bubble} 62%, ${p.fg})` };
-    case 'singalong': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg };
     case 'mappins': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--lamp': `color-mix(in oklab, ${p.bg} 55%, ${p.fg})`, '--block': `color-mix(in oklab, ${p.bg} 95%, ${p.fg})`, '--park': `color-mix(in oklab, ${p.bg} 92%, ${p.cur})` };
-    case 'stories': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg, '--face': `color-mix(in oklab, ${p.bubble} 55%, ${p.bg})`, '--ring': `color-mix(in oklab, ${p.bg} 70%, ${p.fg})` };
     case 'envelopes': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--card': p.fg };
-    case 'lanterns': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--trim': p.fg, '--flame': p.cur };
     default: return { ...base, ...text };
   }
 }
@@ -3985,10 +4004,11 @@ function albumVars(style, cc, from = root) {
     }
     // Special, as the recordings colour them. Afterglow: near-white words, the cover in the pictures.
     // Rebus: everything in the cover's main colour. Late texts: the bubbles on the right and the pins in it.
-    case 'afterglow': case 'rebus': case 'latetexts': {
+    case 'afterglow': case 'rebus': case 'latetexts':
+    case 'score': case 'tuner': case 'glide': case 'stainedglass': case 'stitches': case 'beads': case 'shelves': case 'neighbours': case 'jigsaw': case 'popup': case 'claw': case 'scratchcard': case 'snowglobe': case 'lift': {   // the fourteen in Rebus's look
       const second = cc.alt || cc.main, lit = (g, k) => hex(fitTo(g, k, behind, true));
       if (style === 'afterglow') return { '--cur': p.fg, '--ico': lit(second, 5.5) };
-      if (style === 'rebus') {
+      if (style !== 'latetexts') {
         return { '--cur': p.cur, '--fg': p.cur, '--ico': deeper(), '--ctx': hex(fadeTo(rgbOf(p.cur), 4, behind)), '--ctx-far': hex(fadeTo(rgbOf(p.cur), 3.4, behind)) };
       }
       return { '--bubble-cur': hex(fitTo(cc.main, 5, [own('--on-cur')], false)), '--pin': lit(second, 7) };
@@ -4017,7 +4037,7 @@ function albumVars(style, cc, from = root) {
     case 'wayfinding': { const sign = fitTo(cc.main, 8, [INK], true); return { ...near, '--unlit': p.dim, '--sign': hex(sign), '--on-dim': hex(fadeTo(INK, 4.6, [sign])) }; }
     case 'switches': case 'marbles': case 'richtext': case 'metro':
     case 'peek': case 'reactions': case 'island': case 'keycaps': case 'cells': case 'loupe': case 'doodles': case 'redstring': case 'tickets':   // and the sixth (special6.js)
-    case 'singles': case 'singalong': case 'mappins': case 'stories': case 'envelopes': case 'lanterns': {   // and the seventh (special7.js)
+    case 'mappins': case 'envelopes': {   // and the seventh (special7.js)
       const lit = (g) => hex(fitTo(g, 7, [INK], true)), a = cc.main, b = cc.alt || { ...cc.main, L: 0.9, C: cc.main.C * 0.45 }, c = cc.third || cc.alt || { ...cc.main, L: 0.95, C: cc.main.C * 0.2 };
       const more = { keycaps: { '--lamp': lit(a) }, cells: { '--sel': lit(a) }, loupe: { '--lens': lit(a) }, redstring: { '--string': hex(fitTo(a, 4.5, behind, true)), '--pin': lit(a) } }[style];
       return { ...near, '--unlit': p.dim, '--k0': lit(a), '--k1': lit(b), '--k2': lit(c), ...more };
@@ -4272,7 +4292,7 @@ function decorateTile(art, kind) {
     c.textContent = '';
     c.appendChild(span('m', text));
   } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'source' || kind === 'mixedtype' || kind === 'sleeve'
-    || ['lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'jackpot', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'faceup', 'reactions', 'island', 'keycaps', 'cells', 'loupe', 'doodles', 'redstring', 'tickets', 'singles', 'singalong', 'mappins', 'stories', 'envelopes', 'lanterns'].includes(kind)) {
+    || ['lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'jackpot', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'faceup', 'reactions', 'island', 'keycaps', 'cells', 'loupe', 'doodles', 'redstring', 'tickets', 'mappins', 'envelopes', 'score', 'tuner', 'glide', 'stainedglass', 'stitches', 'beads', 'shelves', 'neighbours', 'jigsaw', 'popup', 'claw', 'scratchcard', 'snowglobe', 'lift'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
