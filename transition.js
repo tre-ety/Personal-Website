@@ -3,10 +3,10 @@
    own way, so the change of page says where you are going:
 
      gust      About, and any page without one   a gust of the homepage's confetti clears the old page
-     board     Work and the case studies         the page slides across like a ticket on a board
-     lines     Writing, the posts, Research      the new page is written on, line by line
-     years     Experience, Education, Timeline   down a timeline, past the years, to the new page
-     shutter   Photography                       a camera shutter closes on one page and opens on the next
+     board     Work and the case studies         the page is dragged off like a ticket on a board, the next one in
+     lines     Writing, the posts, Research      a marker goes over the page and leaves the new one behind it
+     years     Experience, Education, Timeline   down a timeline, past the page's own years, to the new page
+     shutter   Photography                       the iris of a lens closes on one page and opens on the next
      leaf      Bookshelf                         the old page turns like the leaf of a book
      record    Listening, Year in music          a record rolls across and leaves the new page behind it
      plane     Get in touch                      the old page folds into a paper plane and is sent
@@ -15,9 +15,9 @@
      every other way of moving (footer, links in the text, back and forward, reload), the page loads as before.
    - Reduced motion and the homepage's Pause motion both switch it off. A jump that took more than 1.5 seconds to
      load skips it, so a slow connection never waits for an animation as well.
-   - Each takes 0.7 to 0.85 s. The browser moves its own pictures of the two pages, and whatever else a move needs
+   - Each takes 0.62 to 0.76 s. The browser moves its own pictures of the two pages, and whatever else a move needs
      (blades, a record, specks) is drawn once and then only moved, so nothing is worked out frame by frame.
-   - The top bar stays still and on top. A click while a move plays ends it and still counts.
+   - The top bar stays still and on top. A click or a key while a move plays ends it and still counts.
    - The styles are written here, for the one move that is about to play; shared.css only opts in and names the bar.
      Colours are the tokens of shared.css, so they follow the design and the season.
    - To add one: a function in MOVES and a line in ROUTES. To send a page to another: change its line in ROUTES.
@@ -153,9 +153,12 @@
         hit.focus(); hit.click();
       });
     }
+    function key(ev) { if (!ev.repeat) vt.skipTransition(); }   /* so does any key, which then does what it does */
     doc.addEventListener('click', press);
+    document.addEventListener('keydown', key, true);
     function done() {
       doc.removeEventListener('click', press);
+      document.removeEventListener('keydown', key, true);
       if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
       if (style && style.parentNode) style.parentNode.removeChild(style);
       tidy();
@@ -186,26 +189,34 @@
   }
   function clamp(v) { return Math.max(0, Math.min(1, v)); }
   function smooth(p) { p = clamp(p); return p * p * (3 - 2 * p); }
+  function land(p) { return 1 - Math.pow(1 - clamp(p), 3); }   /* quick off the mark, soft to a stop: how things arrive */
+  function mix(a, b, p) { return a + (b - a) * p; }
   function px(v) { return Math.round(v * 10) / 10 + 'px'; }
+  function dark(pc) { return 'color-mix(in srgb,var(--ink) ' + pc + '%,var(--bg))'; }   /* ink, with some paper in it */
 
   /* Each gets the window's width and height and the height of the top bar, and gives back its styles, and the markup
-     of its layer if it has one. */
+     of its layer if it has one. All of them: something has visibly moved within 0.1 s of the start, what arrives comes
+     to rest softly, what leaves does not slow down on its way out, and it is over in 0.62 to 0.76 s. */
   var MOVES = {
 
-    /* A gust of the homepage's specks (its size and shape: round dashes, 2 px by 3 to 10 px) blows across. The old
-       page goes with it, behind a soft edge that travels under the thick of the specks. */
+    /* A gust of the homepage's specks (its size and shape: round dashes, 2 px by 3 to 10 px) blows in from the left. The
+       old page goes with it, behind a soft and uneven edge, like the front of a cloud, that travels under the thick of
+       the specks. The last of them fade, so none is left lying over the text. */
     gust: function (W, H) {
-      var T = 820, SOFT = 70, L = Math.round(Math.max(520, W * 0.8)), A = -SOFT / 2, B = W + L / 2;
-      function front(t) { return A + (B - A) * (0.35 * t + 0.65 * smooth(t)); }   /* where the thick of it is */
+      var T = 700, L = Math.round(Math.max(520, W * 0.8)), D = Math.round(Math.max(56, Math.min(120, W * 0.075)));
+      function front(t) { return mix(-L * 0.38, W + L * 0.36, 0.7 * t + 0.3 * smooth(t)); }   /* where the thick of it is: off the screen at first */
       function sheet(name, lead, extra) {
-        return film(name, 20, function (t) { return 'transform:translate3d(' + px(front(t) - L / 2 + lead + extra * t) + ',0,0)'; });
+        return film(name, 20, function (t) { return 'transform:translate3d(' + px(front(t) - L / 2 + lead + extra * t) + ',0,0);opacity:' + clamp((1 - t) / 0.25).toFixed(2); });
       }
+      /* The edge is made of gradients (a picture might not have loaded by the first frame): the rest of the page, and in
+         front of it two rows of puffs of different heights, which slide past each other as they go. */
+      function at(t) { var x = Math.min(front(t), W + D * 1.4); return px(x) + ' 0,' + px(x - D * 0.86) + ' ' + px(70 * t) + ',' + px(x - D * 0.5) + ' ' + px(-90 * t - 40); }
       return {
-        css: film('mv-gust', 20, function (t) { var p = clamp((front(t) + SOFT / 2) / (W + SOFT)) * 100; return '-webkit-mask-position:' + (100 - p).toFixed(2) + '% 0;mask-position:' + (100 - p).toFixed(2) + '% 0'; }) +
-          sheet('mv-gust-a', 0, 0) + sheet('mv-gust-b', -L * 0.35, W * 0.35) +
+        css: film('mv-gust', 20, function (t) { return '-webkit-mask-position:' + at(t) + ';mask-position:' + at(t); }) +
+          sheet('mv-gust-a', 0, 0) + sheet('mv-gust-b', -L * 0.35, W * 0.5) +
           OLD + '{z-index:1;animation:mv-gust ' + T + 'ms linear both;' + ['-webkit-', ''].map(function (v) {
-            return v + 'mask-image:linear-gradient(to right,transparent calc(50% - ' + SOFT / 2 + 'px),#000 calc(50% + ' + SOFT / 2 + 'px));' +
-              v + 'mask-size:calc(200% + ' + SOFT + 'px) 100%;' + v + 'mask-repeat:no-repeat';
+            return v + 'mask-image:linear-gradient(to right,transparent,#000 ' + Math.round(D * 0.45) + 'px),radial-gradient(closest-side,#000 30%,transparent),radial-gradient(closest-side,#000 30%,transparent);' +
+              v + 'mask-size:' + (W + L) + 'px 100%,' + D * 2 + 'px ' + Math.round(H * 0.31) + 'px,' + D * 1.6 + 'px ' + Math.round(H * 0.19) + 'px;' + v + 'mask-repeat:no-repeat,repeat-y,repeat-y';
           }).join(';') + '}' +
           '.mv-layer canvas{top:0;left:0;width:' + L + 'px;height:100%;will-change:transform;animation:mv-gust-a ' + T + 'ms linear both}' +
           '.mv-layer canvas+canvas{animation-name:mv-gust-b}',
@@ -215,11 +226,11 @@
           var C = ['--teal', '--teal', '--plum', '--amber', '--ink'].map(function (n) { return css.getPropertyValue(n).trim() || '#0D0B0A'; });
           [].forEach.call(layer.children, function (cv, k) {
             cv.width = L * dpr; cv.height = H * dpr;
-            var g = cv.getContext('2d'), n = Math.min(4200, Math.round(L * H / (k ? 1500 : 240)));
+            var g = cv.getContext('2d'), edge = k ? 0 : Math.round(H * Math.min(2.6, 0.9 + W / 750)), n = edge + Math.min(2400, Math.round(L * H / (k ? 1500 : 480)));
             if (!g) return;
             g.scale(dpr, dpr); g.lineCap = 'round'; g.lineWidth = 2;
             for (var i = 0; i < n; i++) {
-              var r = Math.random, x = L / 2 + (r() + r() + r() - 1.5) * (k || i % 2 ? L / 3 : 95), y = r() * H;   /* half of them right over the edge */
+              var r = Math.random, x = L / 2 + (r() + r() + r() - 1.5) * (i < edge ? D * 1.1 : L / 3), y = r() * H;   /* the first of them right over the edge */
               var a = Math.sin(x / 90 + y / 140 + k) * 0.5 + (r() - 0.5) * 0.5, len = (3 + r() * 7) * 0.75;
               g.globalAlpha = 0.55 + r() * 0.45; g.strokeStyle = C[i % 5];
               g.beginPath(); g.moveTo(x - Math.cos(a) * len, y - Math.sin(a) * len); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke();
@@ -229,120 +240,165 @@
       };
     },
 
-    /* A ticket moves one column on: the page draws back into a card, slides off to the left with the next one behind
-       it, and that one fills the screen. */
+    /* A ticket dragged one column on: the page is picked up as a card, tilts as it is pulled to the left with the next
+       one behind it, and that one is put down and fills the screen. One movement, with no stop in the middle. */
     board: function (W, H, top) {
-      var T = 780, S = 0.8, GO = 'cubic-bezier(.6,0,.2,1)';
-      function card(x, s, r) { return 'transform:translate3d(' + x + 'vw,0,0) scale(' + s + ');clip-path:inset(' + top + 'px 0 0 0 round ' + r + 'px)'; }
+      var T = 680, S = 0.84;
+      function pose(t, from) {
+        var up = land(t / 0.3) * (1 - smooth((t - 0.5) / 0.5)), go = clamp((t - 0.06) / 0.72);
+        go = go < 0.4 ? 2.5 * go * go : 1 - Math.pow((1 - go) / 0.6, 3) * 0.6;   /* pulled, then let go of */
+        var s = 1 - (1 - S) * up;   /* the next card keeps its distance, whatever their size */
+        return 'transform:translate3d(' + ((from - go) * (100 * s + 9 * up + 1)).toFixed(2) + 'vw,0,0) rotate(' + (2.4 * smooth(t / 0.24) * (1 - smooth((t - 0.34) / 0.4))).toFixed(2) + 'deg) scale(' + s.toFixed(4) + ');' +
+          'clip-path:inset(' + top + 'px 0 0 0 round ' + px(18 * up) + ')';
+      }
       return {
-        css: frames('mv-board-old', [[0, card(0, 1, 0) + ';animation-timing-function:cubic-bezier(.3,0,.3,1)'], [30, card(0, S, 18) + ';animation-timing-function:' + GO], [76, card(-92, S, 18)], [100, card(-92, S, 18)]]) +
-          frames('mv-board-new', [[0, card(92, S, 18)], [30, card(92, S, 18) + ';animation-timing-function:' + GO], [76, card(0, S, 18) + ';animation-timing-function:cubic-bezier(.3,0,.2,1)'], [100, card(0, 1, 0)]]) +
+        css: film('mv-board-old', 32, function (t) { return pose(t, 0); }) + film('mv-board-new', 32, function (t) { return pose(t, 1); }) +
           'html.mv::view-transition{background:var(--lead-deep)}' +
           OLD + ',' + NEW + '{transform-origin:50% ' + px(top + (H - top) / 2) + ';animation:mv-board-old ' + T + 'ms linear both}' +
           NEW + '{animation-name:mv-board-new}'
       };
     },
 
-    /* The page is written: a highlighter runs along each line, from the top, and the new page is there in its wake. */
+    /* A marker goes over the page by hand, there and back and down, without leaving the paper; where its ink has passed,
+       the new page is written. */
     lines: function (W, H, top) {
-      var n = Math.max(6, Math.min(16, Math.round((H - top) / 62))), h = (H - top) / n, pen = Math.max(170, W * 0.42);
-      var RUN = 420, STEP = Math.round(360 / (n - 1)), T = STEP * (n - 1) + RUN;
-      function at(ms) { return -pen + (W + pen) * smooth(ms / RUN); }   /* the back of the pen, on one line */
-      for (var bars = '', i = 0; i < n; i++) bars += '<i style="top:' + px(top + i * h) + ';height:' + px(h + 0.5) + ';animation-delay:' + i * STEP + 'ms"></i>';
+      var TILT = -4, rad = TILT * Math.PI / 180, lean = Math.tan(rad), cy = top + (H - top) / 2;
+      var all = (H - top) * Math.cos(rad) + W * Math.abs(Math.sin(rad)), n = Math.max(6, Math.min(11, Math.round(all / (W < 700 ? 92 : 125)))), h = all / n, tall = h * 1.3;
+      var wide = W * 1.1, L = wide * 1.05 + tall, RUN = 360, T = 680, STEP = (T - RUN) / (n - 1), out = tall * 0.1 + 6, bars = '';
+      function tail(ms) { return -L - out + (wide + L + 2 * out) * (0.6 * clamp(ms / RUN) + 0.4 * smooth(ms / RUN)); }   /* how far along the end of a stroke is */
+      function edge(k, x) { return px((k === 0 ? -H : k === n ? 2 * H : cy + (k * h - all / 2) / Math.cos(rad)) + (x - W / 2) * lean); }
+      for (var i = 0; i < n; i++) bars += '<i style="top:' + px(i * h - h * 0.15) + ';animation-delay:' + Math.round(i * STEP) + 'ms' + (i % 2 ? ';animation-name:mv-pen-back' : '') + '"></i>';
       return {
-        css: film('mv-lines', Math.round(T / 25), function (t) {
-          for (var p = ['0 0'], k = 0; k < n; k++) {
-            var x = px(Math.max(0, at(t * T - k * STEP) + pen - 45));   /* the seam stays under the stroke */
-            p.push(x + ' ' + px(k ? top + k * h : 0), x + ' ' + px(top + (k + 1) * h));
+        css: film('mv-lines', Math.round(T / 16), function (t) {
+          for (var p = [], k = 0; k < n; k++) {
+            var x = Math.max(0, Math.min(W, tail(t * T - k * STEP) + tall * 0.55 - W * 0.05));   /* the seam stays under the ink */
+            if (k % 2) {   /* on the way back it is the right-hand side that is done */
+              x = W - x;
+              p.push('0 ' + edge(k, 0), px(W) + ' ' + edge(k, W), px(W) + ' ' + edge(k + 1, W), px(x) + ' ' + edge(k + 1, x), px(x) + ' ' + edge(k, x), '0 ' + edge(k, 0));
+            } else p.push('0 ' + edge(k, 0), px(x) + ' ' + edge(k, x), px(x) + ' ' + edge(k + 1, x));
+            p.push('0 ' + edge(k + 1, 0));
           }
-          return 'clip-path:polygon(' + p.join(',') + ',0 ' + px(H) + ')';
+          return 'clip-path:polygon(' + p.join(',') + ')';
         }) +
-          film('mv-pen', 16, function (t) { return 'transform:translate3d(' + px(at(t * RUN)) + ',0,0)'; }) +
+          film('mv-pen', 16, function (t) { return 'transform:translate3d(' + px(tail(t * RUN)) + ',0,0)'; }) +
+          film('mv-pen-back', 16, function (t) { return 'transform:translate3d(' + px(wide - L - tail(t * RUN)) + ',0,0)'; }) +
           NEW + '{animation:mv-lines ' + T + 'ms linear both}' +
-          '.mv-layer i{left:0;width:' + px(pen) + ';background:var(--lead-light);border-right:5px solid var(--ink);will-change:transform;animation:mv-pen ' + RUN + 'ms linear both}',
-        layer: bars
+          '.mv-layer div{left:-5%;width:110%;top:' + px(cy - all / 2) + ';height:' + px(all) + ';transform:rotate(' + TILT + 'deg)}' +
+          '.mv-layer i{left:0;width:' + px(L) + ';height:' + px(tall) + ';border-radius:' + px(tall / 2) + ';will-change:transform;animation:mv-pen ' + RUN + 'ms linear both;' +
+          'background:linear-gradient(color-mix(in srgb,var(--lead-light) 86%,var(--lead)) 23%,var(--lead-light) 23.5%)}',   /* twice as much ink where a stroke goes over the last */
+        layer: '<div>' + bars + '</div>'
       };
     },
 
     /* Straight down a timeline: the old page leaves upwards, the years go by, and the new page comes up from below. The
-       line runs where the page draws its own (Experience: timeline-draw.css, Timeline: .tl-list), so one leads to the other. */
+       line runs where the page draws its own (Experience: timeline-draw.css, Timeline: .tl-list), so one leads to the
+       other, and the years are the page's own, from its first to its last. */
     years: function (W, H, top) {
       var own = document.querySelector('[data-tl-draw] .group, .tl-list'), slim = W <= 820;
       var x = own ? own.getBoundingClientRect().left + (slim ? 5 : own.classList.contains('tl-list') ? 171 : 180) : slim ? 25 : W * 0.28;
-      var gap = Math.max(28, W * 0.04), T = 850, G = Math.round((H - top) * 1.15), far = H - top + G, now = new Date().getFullYear(), rows = '';
-      for (var i = 0; i < 4; i++) rows += '<b style="top:' + (12.5 + i * 25) + '%">' + (now - 6 + i * 2) + '</b>';
+      var gap = Math.max(28, W * 0.04), T = 720, G = Math.round((H - top) * 1.15), far = H - top + G, seen = {}, rows = '';
+      [].forEach.call(document.querySelectorAll('.entry-when,.tl-when,.tl-year h2'), function (el) { (el.textContent.match(/\b20\d\d\b/g) || []).forEach(function (y) { seen[y] = 1; }); });
+      var ys = Object.keys(seen).sort(), last = ys.length - 1, n = Math.min(4, last + 1);
+      if (n < 2) { var now = new Date().getFullYear(); ys = [now - 3, now - 2, now - 1, now]; last = 3; n = 4; }
+      for (var i = 0; i < n; i++) rows += '<b style="top:' + (i + 0.5) * 100 / n + '%">' + ys[Math.round(i * last / (n - 1))] + '</b>';
       return {
         css: 'html.mv::view-transition{background:var(--lead-deep)}' +
           frames('mv-years-old', [[0, 'transform:none'], [100, 'transform:translate3d(0,' + -far + 'px,0)']]) +
           frames('mv-years-new', [[0, 'transform:translate3d(0,' + far + 'px,0)'], [100, 'transform:none']]) +
-          OLD + ',' + NEW + ',.mv-layer div{animation:mv-years-old ' + T + 'ms cubic-bezier(.7,0,.16,1) both}' +
+          OLD + ',' + NEW + ',.mv-layer div{animation:mv-years-old ' + T + 'ms cubic-bezier(.5,.06,.16,1) both}' +
           NEW + '{clip-path:inset(' + top + 'px 0 0 0);animation-name:mv-years-new}' +
           '.mv-layer div{top:' + H + 'px;left:0;width:100%;height:' + G + 'px;background:var(--lead-deep);color:var(--lead-light)}' +
           '.mv-layer div::before{content:"";position:absolute;top:0;bottom:0;left:' + px(x - 1) + ';width:2px;background:currentColor}' +
-          '.mv-layer b{left:' + px(x + gap) + ';transform:translateY(-50%);font-size:' + px(Math.min(H * 0.2, W * 0.22)) + ';font-weight:420;letter-spacing:-.04em;line-height:1}' +
+          '.mv-layer b{left:' + px(x + gap) + ';transform:translateY(-50%);font-size:' + px(Math.min(H * 0.2, W * 0.22)) + ';font-weight:420;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}' +
           '.mv-layer b::before{content:"";position:absolute;top:calc(50% - 8px);left:' + px(-gap - 8) + ';width:16px;height:16px;border-radius:50%;background:var(--lead-deep);border:2px solid currentColor}',
         layer: '<div>' + rows + '</div>'
       };
     },
 
-    /* Eight blades close over the page and open on the next one, still turning the same way. */
+    /* The iris of a lens: eight blades close over the page and open on the next one, still turning the same way. Each
+       is a wedge with its point on a corner of the opening, so they fit round it exactly at every size. */
     shutter: function (W, H, top) {
-      var T = 760, N = 8, cy = top + (H - top) / 2, R = Math.ceil(Math.sqrt(W * W / 4 + cy * cy)) + 4, blades = '';
+      var T = 620, N = 8, half = Math.PI / N, cy = top + (H - top) / 2, far = Math.sqrt(W * W / 4 + Math.max(cy, H - cy) * Math.max(cy, H - cy));
+      var R = Math.ceil(far / Math.cos(half)) + 6, w = Math.ceil(far) + 4, h = Math.ceil(2 * w * Math.tan(half)), blades = '';
       for (var i = 0; i < N; i++) blades += '<i style="--a:' + i * 360 / N + 'deg"></i>';
       function blade(turn, r) { return 'transform:rotate(calc(var(--a) + ' + turn + 'deg)) translate3d(0,' + -r + 'px,0)'; }
       return {
-        css: frames('mv-shut', [[0, blade(0, R) + ';animation-timing-function:cubic-bezier(.5,0,.7,.6)'], [44, blade(62, 0)], [49, blade(65, 0) + ';animation-timing-function:cubic-bezier(.35,.25,.6,1)'], [100, blade(130, R)]]) +
-          frames('mv-shut-new', [[0, 'opacity:0'], [46.9, 'opacity:0'], [47, 'opacity:1'], [100, 'opacity:1']]) +
+        css: frames('mv-shut', [[0, blade(0, R) + ';animation-timing-function:cubic-bezier(.2,.4,.6,1)'], [43, blade(58, 0)], [47, blade(62, 0) + ';animation-timing-function:cubic-bezier(.4,.1,.7,.8)'], [100, blade(120, R)]]) +
+          frames('mv-shut-new', [[0, 'opacity:0'], [44.9, 'opacity:0'], [45, 'opacity:1'], [100, 'opacity:1']]) +
           NEW + '{animation:mv-shut-new ' + T + 'ms linear both}' +
-          '.mv-layer i{left:calc(50% - ' + 1.5 * R + 'px);top:' + px(cy - 1.7 * R) + ';width:' + 3 * R + 'px;height:' + 1.7 * R + 'px;transform-origin:50% 100%;will-change:transform;' +
-          'background:linear-gradient(to top,#2B2725,#0D0B0A ' + px(R * 0.5) + ');border-bottom:1px solid #6B6560;animation:mv-shut ' + T + 'ms linear both}',
+          '.mv-layer i{left:50%;top:' + px(cy - h / 2) + ';width:' + px(w) + ';height:' + px(h) + ';transform-origin:0 50%;will-change:transform;' +   /* the wedge is painted, not cut out: cutting eight of them is slow without a graphics card */
+          'background:conic-gradient(from ' + (90 - 180 / N) + 'deg at 0 50%,transparent,' + dark(58) + ' .06deg .2deg,' + dark(84) + ' .28deg,var(--ink) ' + (360 / N + 0.1) + 'deg,transparent ' + (360 / N + 0.16) + 'deg);animation:mv-shut ' + T + 'ms linear both}',
         layer: blades
       };
     },
 
-    /* The old page is the leaf of a book: it turns over its left edge, and the next page comes out of its shadow. */
+    /* The old page is the leaf of a book, taken by its lower corner: it turns over its left edge, darker towards the
+       spine, and the shadow it throws runs ahead of it off the next page. */
     leaf: function (W, H, top) {
-      var T = 800;
+      var T = 620, P = W * 5, cy = top + (H - top) / 2, tip = 0.09, len = Math.sqrt(1 + tip * tip), ux = tip / len, uy = 1 / len;
+      function angle(t) { return -97 * (1 - Math.pow(1 - t, 1.5)); }
+      function turn(t) { return 'transform:perspective(' + px(P) + ') rotate3d(' + tip + ',1,0,' + angle(t).toFixed(2) + 'deg)'; }
+      function outer(t, y) {   /* where the free edge is on the screen, y below or above the middle */
+        var a = angle(t) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), d = (ux * W + uy * y) * (1 - c);
+        var X = W * c + ux * d, Y = y * c + uy * d, Z = s * (ux * y - uy * W), k = P / (P - Z);
+        return [X * k, Y * k];
+      }
       return {
-        css: frames('mv-leaf-old', [[0, 'transform:perspective(' + W * 2 + 'px) rotateY(0deg);filter:brightness(1)'], [100, 'transform:perspective(' + W * 2 + 'px) rotateY(-91deg);filter:brightness(.72)']]) +
-          frames('mv-leaf-new', [[0, 'filter:brightness(.6)'], [100, 'filter:brightness(1)']]) +
-          OLD + '{z-index:1;clip-path:inset(' + top + 'px 0 0 0);transform-origin:0 ' + px(top + (H - top) / 2) + ';animation:mv-leaf-old ' + T + 'ms cubic-bezier(.4,.12,.4,1) both}' +
-          NEW + '{animation:mv-leaf-new ' + T + 'ms cubic-bezier(.4,0,.4,1) both}'
+        css: film('mv-leaf', 30, turn) +
+          film('mv-leaf-dim', 10, function (t) { return 'opacity:' + land(t * 1.6).toFixed(2); }) +
+          film('mv-leaf-cast', 30, function (t) {
+            var a = outer(t, -(H - top) / 2), b = outer(t, (H - top) / 2), slope = (b[0] - a[0]) / Math.max(1, b[1] - a[1]);
+            return 'transform:translate3d(' + px(a[0] - a[1] * slope) + ',0,0) skewX(' + (Math.atan(slope) * 57.2958).toFixed(2) + 'deg);opacity:' + (1 - Math.pow(t, 2.2)).toFixed(2);
+          }) +
+          OLD + '{z-index:1;clip-path:inset(' + top + 'px 0 0 0)}' + OLD + ',.mv-layer div{backface-visibility:hidden;transform-origin:0 ' + px(cy) + ';animation:mv-leaf ' + T + 'ms linear both}' +
+          '.mv-layer div{top:0;left:0;width:100%;height:100%}' +
+          '.mv-layer i{top:' + top + 'px;left:0;right:0;bottom:0;background:linear-gradient(to right,rgba(13,11,10,.5),rgba(13,11,10,.16) 38%,rgba(255,255,255,.1) 78%,rgba(13,11,10,.14));animation:mv-leaf-dim ' + T + 'ms linear both}' +
+          '.mv-layer u{top:-10%;left:0;width:' + px(W * 0.42) + ';height:120%;transform-origin:0 ' + px(cy + H * 0.1) + ';background:linear-gradient(to right,rgba(13,11,10,.42),rgba(13,11,10,.14) 34%,transparent);animation:mv-leaf-cast ' + T + 'ms linear both}',
+        layer: '<u></u><div><i></i></div>'
       };
     },
 
-    /* A record as tall as the page rolls across, left to right. The new page is behind it. */
+    /* A record as tall as the page rolls across, left to right, and off without slowing down. The new page is behind it. */
     record: function (W, H, top) {
-      var T = 850, D = Math.ceil((H - top) * 1.08), cy = top + (H - top) / 2, EASE = 'cubic-bezier(.45,.05,.4,1)', lab = Math.round(D * 0.34);
+      var T = 700, D = Math.ceil((H - top) * 1.08), cy = top + (H - top) / 2, EASE = 'cubic-bezier(.36,.2,.7,.65)', lab = Math.round(D * 0.34);
       return {
-        css: frames('mv-roll', [[0, 'transform:translate3d(' + -D + 'px,0,0)'], [100, 'transform:translate3d(' + W + 'px,0,0)']]) +
-          frames('mv-spin', [[0, 'transform:rotate(-40deg)'], [100, 'transform:rotate(' + Math.round((W + D) / (D / 2) * 57.3 - 40) + 'deg)']]) +
-          frames('mv-roll-new', [[0, 'clip-path:inset(0 ' + (W + D / 2) + 'px 0 0)'], [100, 'clip-path:inset(0 ' + -D / 2 + 'px 0 0)']]) +
+        css: frames('mv-roll', [[0, 'transform:translate3d(' + -D * 0.94 + 'px,0,0)'], [100, 'transform:translate3d(' + W + 'px,0,0)']]) +
+          frames('mv-spin', [[0, 'transform:rotate(-40deg)'], [100, 'transform:rotate(' + Math.round((W + D * 0.94) / (D / 2) * 57.3 - 40) + 'deg)']]) +
+          frames('mv-roll-new', [[0, 'clip-path:inset(0 ' + (W + D * 0.44) + 'px 0 0)'], [100, 'clip-path:inset(0 ' + -D / 2 + 'px 0 0)']]) +
           NEW + ',.mv-layer div,.mv-layer span{animation:mv-roll-new ' + T + 'ms ' + EASE + ' both}' +
           '.mv-layer div{top:' + px(cy - D / 2) + ';left:0;width:' + D + 'px;height:' + D + 'px;border-radius:50%;will-change:transform;animation-name:mv-roll;' +
-          'background:radial-gradient(circle,transparent 69%,#0D0B0A 69.5%),repeating-radial-gradient(circle,#0D0B0A 0 5px,#292523 6px 7px)}' +
+          'background:radial-gradient(circle,transparent 69%,var(--ink) 69.5%),repeating-radial-gradient(circle,var(--ink) 0 5px,' + dark(88) + ' 6px 7px)}' +
           '.mv-layer div::after{content:"";position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;' +
           'background:conic-gradient(from 20deg,transparent 0 6%,rgba(255,255,255,.16) 11%,transparent 17% 56%,rgba(255,255,255,.12) 61%,transparent 67%)}' +
           '.mv-layer span{top:calc(50% - ' + lab / 2 + 'px);left:calc(50% - ' + lab / 2 + 'px);width:' + lab + 'px;height:' + lab + 'px;border-radius:50%;animation-name:mv-spin;' +
-          'background:radial-gradient(circle,#0D0B0A 4.5%,var(--amber) 5.5%);color:#0D0B0A;font-size:' + px(lab * 0.13) + ';font-weight:600;letter-spacing:-.02em;line-height:1;text-align:center;padding-top:' + px(lab * 0.2) + '}',
+          'background:radial-gradient(circle,var(--ink) 4.5%,var(--amber) 5.5%);color:var(--ink);font-size:' + px(lab * 0.13) + ';font-weight:600;letter-spacing:-.02em;line-height:1;text-align:center;padding-top:' + px(lab * 0.2) + '}',
         layer: '<div><span>On repeat</span></div>'
       };
     },
 
-    /* The two right-hand corners fold in, as you start a paper plane, the page turns to plain paper, and it is sent. */
+    /* The page turns to its other side, coloured like origami paper (white was lost on a white page), the two right-hand
+       corners fold in, as you start a paper plane, and it is sent: level at first, then climbing, nose first. */
     plane: function (W, H, top) {
-      var T = 850, cy = top + (H - top) / 2, hh = Math.min((H - top) * 0.42, W * 0.3), S = Math.max(0.24, Math.min(0.5, 300 / W)), IN = 'cubic-bezier(.5,0,.25,1)', OUT = 'cubic-bezier(.45,.02,.85,.65)';
-      function shape(pts) { return 'clip-path:polygon(' + pts.map(function (p) { return px(p[0]) + ' ' + px(p[1]); }).join(',') + ')'; }
-      var flat = shape([[0, top], [W, top], [W, H], [0, H], [0, cy]]), folded = shape([[0, cy - hh], [W, cy], [W, cy], [0, cy + hh], [W * 0.2, cy]]);
-      var there = 'transform:translate3d(-4vw,3vh,0) rotate(-14deg) scale(' + S + ')', gone = 'transform:translate3d(78vw,-72vh,0) rotate(-34deg) scale(' + S * 0.8 + ')';
+      var T = 760, FOLD = 0.4, cy = top + (H - top) / 2, hh = Math.min((H - top) * 0.42, W * 0.3), S = Math.max(0.24, Math.min(0.5, 300 / W));
+      var A = [-W * 0.05, H * 0.05], B = [W * 0.24, H * 0.05], C = [W * 0.82, -H * 0.8];   /* its way: starts at A, leans to B, ends at C */
+      function pose(t) {
+        if (t <= FOLD) { var e = (smooth(t / FOLD) + land(t / FOLD)) / 2; return 'transform:translate3d(' + px(A[0] * e) + ',' + px(A[1] * e) + ',0) rotate(0deg) scale(' + mix(1, S, e).toFixed(4) + ')'; }
+        var p = Math.pow((t - FOLD) / (1 - FOLD), 1.35), q = 1 - p;
+        function on(i) { return q * q * A[i] + 2 * q * p * B[i] + p * p * C[i]; }
+        function way(i) { return q * (B[i] - A[i]) + p * (C[i] - B[i]); }
+        return 'transform:translate3d(' + px(on(0)) + ',' + px(on(1)) + ',0) rotate(' + (Math.atan2(way(1), way(0)) * 57.2958).toFixed(2) + 'deg) scale(' + mix(S, S * 0.82, p).toFixed(4) + ')';
+      }
+      function cut(from, to) {
+        return function (t) { var e = smooth(t / FOLD); return 'clip-path:polygon(' + from.map(function (a, i) { return px(mix(a[0], to[i][0], e)) + ' ' + px(mix(a[1], to[i][1], e)); }).join(',') + ')'; };
+      }
+      var page = cut([[0, top], [W, top], [W, H], [0, H], [0, cy]], [[0, cy - hh], [W, cy], [W, cy], [0, cy + hh], [W * 0.2, cy]]);
+      var lit = cut([[0, top], [W, top], [W, cy], [0, cy]], [[0, cy - hh], [W, cy], [W, cy], [W * 0.2, cy]]);
+      function wing(shape) { return function (t) { return pose(t) + ';' + shape(t) + ';opacity:' + smooth(t / (FOLD * 0.5)).toFixed(2); }; }
       return {
-        css: frames('mv-plane', [[0, 'transform:none;' + flat + ';animation-timing-function:' + IN], [44, there + ';' + folded + ';animation-timing-function:' + OUT], [100, gone + ';' + folded]]) +
-          frames('mv-fold', [[0, 'transform:none;opacity:0;animation-timing-function:' + IN], [44, there + ';opacity:.94;animation-timing-function:' + OUT], [100, gone + ';opacity:.94']]) +
-          frames('mv-plane-new', [[0, 'filter:brightness(.82)'], [60, 'filter:brightness(1)'], [100, 'filter:brightness(1)']]) +
+        css: film('mv-plane', 40, function (t) { return pose(t) + ';' + page(t) + ';opacity:' + (t > FOLD * 0.6 ? 0 : 1); }) + film('mv-fold', 40, wing(page)) + film('mv-fold-2', 40, wing(lit)) +
           OLD + '{z-index:1}' + OLD + ',.mv-layer i{transform-origin:50% ' + px(cy) + ';animation:mv-plane ' + T + 'ms linear both}' +
-          NEW + '{animation:mv-plane-new ' + T + 'ms ease-out both}' +
-          '.mv-layer i{top:0;left:0;width:100%;height:100%;background:var(--bg);' + shape([[0, cy - hh], [W, cy], [W * 0.2, cy]]) + ';animation-name:mv-fold}' +
-          '.mv-layer i+i{background:#C9C2B6;' + shape([[W * 0.2, cy], [W, cy], [0, cy + hh]]) + '}',
+          '.mv-layer i{top:0;left:0;width:100%;height:100%;background:color-mix(in srgb,var(--lead-light) 66%,var(--lead));animation-name:mv-fold}' +
+          '.mv-layer i+i{background:var(--lead-light);animation-name:mv-fold-2}',   /* the wing in the light, on the rest of the plane */
         layer: '<i></i><i></i>'
       };
     }
