@@ -3577,9 +3577,9 @@ const STYLES = {
               sample: ['', 'under a silver sky', ''] },
   stories: { name: 'Stories', group: 'Special', font: 'inter', layout: 'stories', tile: 'stories',
               sample: ['', 'under the sky', ''] },
-  envelopes: { name: 'Envelopes', group: 'Special', font: 'atkinson', layout: 'envelopes', tile: 'envelopes',
+  envelopes: { name: 'Envelopes', group: 'Special', font: 'specialelite', layout: 'envelopes', tile: 'envelopes',
               sample: ['', 'under the sky', ''] },
-  lanterns: { name: 'Lanterns', group: 'Special', font: 'poppins', layout: 'lanterns', tile: 'lanterns',
+  lanterns: { name: 'Lanterns', group: 'Special', font: 'fredoka', layout: 'lanterns', tile: 'lanterns',
               sample: ['', 'under the sky', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
@@ -3909,7 +3909,7 @@ function coverVars(style, p) {
     case 'mappins': return { ...base, ...text, '--surface': 'var(--streets)', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--street': `color-mix(in oklab, ${p.bg} 96%, ${p.fg})`, '--road': `color-mix(in oklab, ${p.bg} 93%, ${p.fg})` };
     case 'stories': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg, '--face': p.bubble, '--ring': `color-mix(in oklab, ${p.bg} 70%, ${p.fg})` };
     case 'envelopes': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--card': p.fg };
-    case 'lanterns': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--trim': p.fg };
+    case 'lanterns': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--trim': p.fg, '--flame': p.cur };
     default: return { ...base, ...text };
   }
 }

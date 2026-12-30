@@ -349,6 +349,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 30, date: '30 December 2026', items: [
+    { title: 'Envelopes and Lanterns, redesigned', text: 'Envelopes is typed and set like an address. Lanterns has a string of lanterns across the top that fills as the song goes on. In both, a word turns into its picture while it is sung, for as long as it is held, and a chorus shows more pictures each time.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 29, date: '30 December 2026', items: [
     { title: 'Clearer pictures', text: 'In the Special styles, only words a picture can show now get one. Lost, find, leave, hold, baby, say and you have none. Kiss, cry, run, walk, wind and storm have their own, and diamonds, waves and snow are drawn better.', go: 'style', sec: 'grp-style-special' },
   ] },

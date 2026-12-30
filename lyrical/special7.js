@@ -7,8 +7,8 @@
    - Sing-along (Rebus): the ball of old sing-along films hops from word to word, and the pictures jump as it lands.
    - Map pins (Rebus): a street map at night. A pin with the picture drops in front of its word.
    - Stories (Late texts): pictures in story rings that light up, and the story's bars filling at the top of the screen.
-   - Envelopes (Late texts): a small envelope opens and the picture comes up out of it on a card.
-   - Lanterns (Afterglow): paper lanterns hang among the words, light up and sway.
+   - Envelopes: typed and set like an address. An envelope opens in place of a word, with its picture on a card.
+   - Lanterns: a string of paper lanterns across the top. A word's lantern is lit in its place, then rises to the string.
 
    As in the other files: everything runs on the song clock, only opacity, transform and one-off changes of colour are
    animated, nothing moves once the line is over, and with reduced motion, battery saver or untimed lyrics the finished line
@@ -18,8 +18,8 @@
    coverVars/albumVars (lyrical.js); looks, clocks and tiles in special7.css. */
 (() => {
   'use strict';
-  const { el, svgEl, track, clampN, LATIN, lineFont, turn, boxIn, split, icon, hash } = window.spKit;
-  const { pictures, longest, seedOf, cardPlan, eachWord, sentence, clamped, hide } = window.spKit.fifth;
+  const { el, svgEl, track, clampN, LATIN, lineFont, turn, boxIn, split, icon, pictureFor } = window.spKit;
+  const { pictures, longest, seedOf, cardPlan, cardWords, eachWord, sentence, clamped, hide } = window.spKit.fifth;
   const px = (v) => v.toFixed(1) + 'px';
   const light = (toks, fx) => toks.forEach((t) => turn(t.el, 'var(--unlit)', 'var(--cur)', t.at, fx.start));
   const fits = (fx, at, ms) => Math.max(1, Math.min(ms, fx.dur - at));   // how long something may take that starts at `at` and would like `ms`
@@ -188,7 +188,55 @@
     });
   }
 
-  /* ---------- Envelopes ---------- */
+  /* ---------- Envelopes and Lanterns, second design (30 Dec 2026) ----------
+     Miguel: "do all changes as suggested", then "Both live, then redo the other four". Each has its own lettering and layout,
+     so it can be told apart with its pictures hidden, and one moment a line: a word's picture takes the word's place while it
+     is sung, then the word comes back.
+
+     Which words: things before the rest, then the later one, as the end of a line is what a singer holds. One in a line; a
+     line that comes back (a chorus) gets one more each time, up to three. A line without a picture has none: its longest
+     word is marked instead. Worked out from the words alone, so a line knows what the lines before it showed. */
+  const plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  function pick(text, most) {   // [{ k: which word, id: its picture }]
+    if (!LATIN.test(text)) return [];
+    const out = [];
+    let open = false;   // the words in brackets are another voice's
+    const able = text.split(/\s+/).filter(Boolean).flatMap((w, k) => {
+      open ||= w.includes('(');
+      const p = open ? null : pictureFor(w, true);
+      if (w.includes(')')) open = false;
+      return p ? [{ k, id: p.id, rank: (p.extra ? 0 : 1000) + k }] : [];
+    }).sort((x, y) => y.rank - x.rank);
+    for (const c of able) if (out.length < most && out.every((o) => Math.abs(o.k - c.k) > 1)) out.push(c);
+    return out.sort((x, y) => x.k - y.k);
+  }
+  let song = { lines: null, list: [] };
+  function moments(view) {   // for every line of the song, worked out once
+    if (song.lines === view.lines) return song.list;
+    const sung = new Map(), list = view.lines.map(({ text }) => {
+      const key = plain(text), n = sung.get(key) || 0;
+      sung.set(key, n + 1);
+      return key ? pick(text, Math.min(3, n + 1)) : [];
+    });
+    song = { lines: view.lines, list };
+    return list;
+  }
+  /* The line's words with a moment, as [token, picture], and the word to mark in a line without one. */
+  function starsOf(view, toks) {
+    const own = toks.filter((t) => !t.glue), list = moments(view)[view.idx] || [];
+    const stars = list.map((m) => { const t = own[m.k]; t.pic = { id: m.id }; return t; });
+    return { stars, mark: stars.length ? null : longest(toks) };
+  }
+  /* From when to when a picture stands in for its word: as long as the word is held, but long enough to be seen; `tail` ms
+     are kept after it, and nothing is started that has no time to finish. */
+  function stay(t, fx, next, tail, least = 640) {
+    const till = Math.min(fx.dur, next ? next.at + tail * 0.6 : Infinity), back = Math.min(Math.max(t.at + least, t.next), till - tail);
+    return back - t.at < least * 0.8 ? null : back;
+  }
+  const away = (t, back, fx) => track(t.el, [{ at: t.at, opacity: 1 }, { at: t.at + 90, opacity: 0 }, { at: back, opacity: 0 }, { at: back + 180, opacity: 1 }], fx.start);
+
+  /* ---------- Envelopes ----------
+     Typed, and set as an address is: each row a little further in than the one above. */
   const FLAP = 'M2 1.500H98L55 41Q50 45.500 45 41Z';
   function envelope(id) {
     const part = (cls, box, d) => { const p = el('span', cls), s = svgEl('svg', { viewBox: box, focusable: 'false', preserveAspectRatio: 'none' }); s.append(svgEl('path', { d })); p.append(s); return p; };
@@ -198,41 +246,106 @@
     o.append(up, el('i', 'ev-b'), slot, front, shut);
     return Object.assign(o, { up, card, shut });
   }
+  const STEP = 1.3, ROWS = 4;   // em each row goes in, and how many rows do so before it starts again
   function buildEnvelopes(view) {
-    const { toks, text: line, fx } = among(view, 'envelopes', { size: [0.17, 0.14] }, 'heart', envelope);
-    if (!line || !fx) return;
-    light(toks, fx);
-    toks.forEach((t) => {
-      if (!t.obj) return;
-      const { up, card, shut } = t.obj, T = fits(fx, t.at, 560), a = t.at, m = a + T * 0.2, b = a + T * 0.4;
-      lit(t.obj, t, fx);
-      // The flap folds up over the top edge: its front goes, then its back comes.
-      timeline.add(shut, [{ transform: 'none' }, { transform: 'scaleY(0)' }], { delay: a, duration: Math.max(1, m - a), easing: 'ease-in' }, fx.start);
-      timeline.add(up, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { delay: m, duration: Math.max(1, b - m), easing: 'ease-out' }, fx.start);
-      timeline.add(card, [{ transform: 'translateY(0.56em)' }, { transform: 'translateY(-0.05em)', offset: 0.72 }, { transform: 'none' }], { delay: m, duration: Math.max(1, a + T - m), easing: 'cubic-bezier(0.25, 0.7, 0.35, 1)' }, fx.start);
+    let stars = [], mark = null;
+    const { cur, toks, text: line, rtl, fx, em, g } = sentence(view, 'envelopes', {
+      w: 0.82, size: [0.165, 0.125],
+      prepare: ({ toks: all, text }) => { if (text) ({ stars, mark } = starsOf(view, all)); },
+      dress: (t) => {
+        if (t !== mark && !stars.includes(t)) return null;
+        const o = el('i', 'ev-u');
+        o.style.setProperty('--n', t.n);
+        return o;
+      },
+    });
+    stage.append(hide(el('div', 'ev-air')));
+    if (!line) return;
+    // Each row a step in, as far as the screen has room for it, and then the whole of it in the middle.
+    const S = stage.getBoundingClientRect(), rows = [], way = rtl ? -1 : 1;
+    for (const t of toks) {
+      const b = boxIn(t.el, S), last = rows[rows.length - 1];
+      if (last && Math.abs(b.t - last.y) < em * 0.5) { last.l = Math.min(last.l, b.l); last.r = Math.max(last.r, b.r); last.toks.push(t); } else rows.push({ y: b.t, l: b.l, r: b.r, toks: [t] });
+    }
+    const wide = (d) => { const l = Math.min(...rows.map((r, i) => r.l + (i % ROWS) * d * way)), r = Math.max(...rows.map((q, i) => q.r + (i % ROWS) * d * way)); return { l, r }; };
+    let step = em * STEP, edge = wide(step);
+    while (step > 1 && edge.r - edge.l > g.W * 0.94) { step *= 0.7; edge = wide(step); }
+    rows.forEach((r, i) => r.toks.forEach((t) => { (t.obj ? t.el.parentNode : t.el).style.left = px((i % ROWS) * step * way); }));
+    cur.style.marginLeft = px((g.W - edge.l - edge.r) / 2);
+    [...stars, mark].forEach((t) => t && t.el.classList.add('s7-star'));
+    if (!fx) return;
+    toks.forEach((t) => turn(t.el, 'var(--unlit)', t === mark || stars.includes(t) ? 'var(--k0)' : 'var(--cur)', t.at, fx.start));
+    const under = (t, at) => timeline.add(t.obj, [{ transform: 'scaleX(0)' }, { transform: 'none' }], { delay: at, duration: fits(fx, at, clampN(t.n * 45, 120, 420)), easing: `steps(${t.n})` }, fx.start);
+    if (mark) under(mark, mark.at);
+    stars.forEach((t, i) => {
+      const back = stay(t, fx, stars[i + 1], 420);
+      if (back === null) { under(t, t.at); return; }
+      const o = hide(envelope(t.pic.id)), { up, card, shut } = o, a = t.at;
+      o.classList.add('ev-in', 's7-in');
+      t.el.parentNode.append(o);
+      away(t, back + 220, fx);
+      track(o, [{ at: a, opacity: 0, transform: 'scale(0.72)' }, { at: a + 60, opacity: 1, transform: 'scale(0.9)' }, { at: a + 150, opacity: 1, transform: 'none' }, { at: back + 210, opacity: 1, transform: 'none' }, { at: back + 330, opacity: 0, transform: 'scale(0.86)' }], fx.start);
+      track(shut, [{ at: a, transform: 'none' }, { at: a + 120, transform: 'none' }, { at: a + 200, transform: 'scaleY(0)' }, { at: back + 130, transform: 'scaleY(0)' }, { at: back + 210, transform: 'none' }], fx.start);
+      track(up, [{ at: a, transform: 'scaleY(0)' }, { at: a + 200, transform: 'scaleY(0)' }, { at: a + 270, transform: 'none' }, { at: back + 70, transform: 'none' }, { at: back + 130, transform: 'scaleY(0)' }], fx.start);
+      // Up at once, then slowly on for as long as the word is held.
+      track(card, [{ at: a, transform: 'translateY(0.66em)' }, { at: a + 200, transform: 'translateY(0.66em)', easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, { at: a + 430, transform: 'translateY(0.14em)' }, { at: back, transform: `translateY(${(0.1 - Math.min(0.24, (back - a) / 7000)).toFixed(3)}em)`, easing: 'ease-in' }, { at: back + 130, transform: 'translateY(0.66em)' }], fx.start);
+      under(t, back + 230);
     });
   }
 
-  /* ---------- Lanterns ---------- */
+  /* ---------- Lanterns ----------
+     A string of paper lanterns hangs across the top. A word's lantern is lit in its place, then rises to the string and stays
+     there, so the string fills as the song goes on. */
   function lantern(id) {
-    const o = el('span', 'ln-o'), halo = el('i', 'ln-h'), swing = el('span', 'ln-s'), body = el('span', 'ln-b'), on = el('i', 'ln-on');
-    body.append(on, icon(id, 'ln-ico'));
+    const o = el('span', 'ln-o'), halo = el('i', 'ln-h'), swing = el('span', 'ln-s'), body = el('span', 'ln-b');
+    body.append(el('i', 'ln-on'));
+    if (id) body.append(icon(id, 'ln-ico'));
     swing.append(body);
     o.append(halo, swing);
-    return Object.assign(o, { halo, swing, on });
+    return o;
   }
   function buildLanterns(view) {
-    const { toks, text: line, fx } = among(view, 'lanterns', { size: [0.18, 0.145] }, 'fire', lantern);
-    if (!line || !fx) return;
-    light(toks, fx);
-    toks.forEach((t, i) => {
-      if (!t.obj) return;
-      const { halo, swing, on } = t.obj, way = hash(i, seedOf(line)) > 0.5 ? 1 : -1, T = Math.min(clamped(t, 340), fits(fx, t.at, 340));
-      // As a flame takes: a flicker, then steady.
-      timeline.add(on, [{ opacity: 0 }, { opacity: 0.75, offset: 0.25 }, { opacity: 0.4, offset: 0.45 }, { opacity: 1 }], { delay: t.at, duration: T }, fx.start);
-      timeline.add(halo, [{ opacity: 0 }, { opacity: 1 }], { delay: t.at, duration: fits(fx, t.at, 620), easing: 'ease-out' }, fx.start);
-      const D = fits(fx, t.at, 1900), deg = (v) => ({ transform: `rotate(${(way * v).toFixed(2)}deg)`, easing: 'ease-in-out' });
-      timeline.add(swing, [{ transform: 'none', easing: 'ease-out' }, { ...deg(9), offset: 0.12 }, { ...deg(-6.5), offset: 0.33 }, { ...deg(4), offset: 0.54 }, { ...deg(-2), offset: 0.75 }, { transform: 'none' }], { delay: t.at, duration: D }, fx.start);
+    let stars = [], mark = null;
+    const W = screenW(), H = screenH(), z = clampN(Math.min(W * 0.052, H * 0.082), 24, 66), n = clampN(Math.round(W / (z * 2.7)) | 1, 5, 9), sag = Math.min(H * 0.035, W * 0.03);
+    const high = z * 1.5 + sag, { cur, toks, text: line, fx, em, g } = sentence(view, 'lanterns', {
+      size: [0.18, 0.145], foot: high,
+      prepare: ({ toks: all, text }) => { if (text) ({ stars, mark } = starsOf(view, all)); },
+    });
+    cur.style.top = px(g.mid + high / 2);
+    // The string, and what hangs on it: the last pictures of the song so far, each on its own hook.
+    const sky = hide(el('div', 'ln-sky')), y = (x) => g.top + sag * (1 - (2 * x / W - 1) ** 2), hook = (j) => { const x = (((j * (n > 7 ? 4 : 3)) % n) + 0.5) * W / n; return { x, y: y(x) }; };
+    sky.style.fontSize = px(z);
+    const s = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, focusable: 'false' });
+    s.append(svgEl('path', { d: `M0 ${g.top}Q${W / 2} ${g.top + 2 * sag} ${W} ${g.top}` }));
+    sky.append(s);
+    const hang = (id, j, cls) => { const l = lantern(id), h = hook(j); l.style.left = px(h.x); l.style.top = px(h.y); if (cls) l.classList.add(cls); sky.append(l); return l; };
+    for (let j = 0; j < n; j++) hang(null, j, 'off');
+    const list = moments(view), past = [];
+    for (let i = 0; i < view.idx; i++) past.push(...(list[i] || []));
+    const first = past.length, lit = new Map();
+    for (let j = Math.max(0, first - n); j < first; j++) lit.set(j % n, hang(past[j].id, j));
+    cur.before(sky);
+    if (!line) return;
+    [...stars, mark].forEach((t) => t && t.el.classList.add('s7-star'));
+    if (fx) toks.forEach((t) => turn(t.el, 'var(--unlit)', t === mark || stars.includes(t) ? 'var(--k0)' : 'var(--cur)', t.at, fx.start));
+    const S = stage.getBoundingClientRect();
+    if (mark && fx) {   // no picture: a light behind the word, for as long as it is held
+      const b = boxIn(mark.el, S), glow = el('i', 'ln-glow'), end = Math.min(fx.dur, Math.max(mark.at + 700, mark.next + 300));
+      glow.style.cssText = `left:${px((b.l + b.r) / 2)};top:${px((b.t + b.b) / 2)};width:${px(b.w + em * 1.6)};height:${px(em * 2.4)}`;
+      sky.append(glow);
+      track(glow, [{ at: mark.at, opacity: 0 }, { at: mark.at + (end - mark.at) * 0.3, opacity: 1 }, { at: end, opacity: 0 }], fx.start);
+    }
+    stars.forEach((t, i) => {
+      const j = first + i, l = hang(t.pic.id, j), old = lit.get(j % n), h = hook(j);
+      if (!fx) { old?.remove(); return; }
+      const back = stay(t, fx, stars[i + 1], 760);
+      if (old) timeline.add(old, [{ opacity: 1 }, { opacity: 0 }], { delay: t.at, duration: fits(fx, t.at, 300) }, fx.start);
+      if (back === null) { timeline.add(l, [{ opacity: 0 }, { opacity: 1 }], { delay: t.at, duration: fits(fx, t.at, 300) }, fx.start); return; }
+      const b = boxIn(t.el, S), big = (em * 1.14) / z, x0 = (b.l + b.r) / 2 - h.x, y0 = (b.t + b.b) / 2 - h.y - z * 0.64 * big, at = (k, dx = 0, dy = 0) => `translate(${px(x0 + dx)}, ${px(y0 + dy)}) scale(${k.toFixed(3)})`, up = Math.min(fx.dur, back + 1150);
+      l.classList.add('s7-in');
+      away(t, back + 240, fx);
+      track(l, [{ at: t.at, opacity: 0, transform: at(big * 0.8) }, { at: t.at + 60, opacity: 0.8, transform: at(big * 0.9) }, { at: t.at + 100, opacity: 0.55, transform: at(big * 0.95) }, { at: t.at + 190, opacity: 1, transform: at(big), easing: 'linear' },
+        { at: back, opacity: 1, transform: at(big * (1.04 + Math.min(0.2, (back - t.at) / 12000)), 0, -em * 0.04), easing: 'cubic-bezier(0.36, 0.1, 0.3, 1)' }, { at: up, opacity: 1, transform: 'none' }], fx.start);
     });
   }
 
@@ -240,7 +353,7 @@
      A clip (clip.js) also draws the card without any lines, to know what to write in: prep must take an empty list. */
   const disc = (x, cx, cy, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
   const hue = (o, i, d) => o.v('--k' + (i % 3), d);
-  const BEFORE = { singles: 1.74, singalong: 1.04, mappins: 1.06, stories: 1.32, envelopes: 1.28, lanterns: 1.16 };   // em before a word with something
+  const BEFORE = { singles: 1.74, singalong: 1.04, mappins: 1.06, stories: 1.32 };   // em before a word with something
   // Every word, with what stands before it: thing(o, c, l, mid, p, colour), l its left edge and mid the middle of the capitals.
   const card = (id, first, thing, more) => ({
     scene: 'card', lead: 1.4, maxEm: 0.13, prep: (lines) => cardPlan(lines, id !== 'singalong'), ...more,
@@ -252,6 +365,12 @@
       more.after?.(o);
     },
   });
+  // Envelopes and Lanterns: for each line, the word that is marked and its picture if it has one; and every word with that.
+  const marks = (lines) => lines.map((text) => { const toks = cardWords(text); return pick(text, 1)[0] || { k: toks.length ? toks.indexOf(longest(toks)) : -1 }; });
+  function marked(o, fn) {
+    let para = -1, k = 0;
+    o.rows.forEach((r, i) => { if (o.B.rows[i].para !== para) { para = o.B.rows[i].para; k = 0; } r.words.forEach((q) => { fn(q, i, o.st.plan[para]?.k === k++); }); });
+  }
   const cards = {
     singles: card('singles', '#FF9C7C', (o, c, l, mid, p, k) => {
       const { x, v } = o, cx = l + 1.04 * p, ink = v('--k-ink', '#1A1115'), dark = v('--disc', '#2A2730'), g = x.createConicGradient(0.42, cx, mid);
@@ -303,33 +422,60 @@
         for (let i = 0; i < n; i++) { o.roundRect(x, (W - area.w) / 2 + i * (w + gap), y, w, h, h / 2); x.fill(); }
       },
     }),
-    envelopes: card('envelopes', '#F1CF96', (o, c, l, mid, p, k) => {
-      const { x, v } = o, ink = v('--k-ink', '#2A1E18'), t = mid - 0.36 * p, w = 1.08 * p, h = 0.74 * p, inside = o.mix(k, 58, ink), poly = (...pts) => { x.beginPath(); pts.forEach(([a, b]) => x.lineTo(l + a * w, t + b * h)); x.closePath(); x.fill(); };
-      x.fillStyle = inside; o.roundRect(x, l, t, w, h, 0.05 * p); x.fill(); poly([0.02, 0.02], [0.5, -0.6], [0.98, 0.02]);
-      x.save(); x.beginPath(); x.rect(l, t - p, w, p + h * 0.97); x.clip(); x.fillStyle = v('--card', '#FFFCF5'); o.roundRect(x, l + 0.12 * p, t - 0.52 * p, 0.84 * p, 1.02 * p, 0.05 * p); x.fill(); x.restore();
-      o.picture(c.id || 'heart', l + w / 2, t - 0.15 * p, 0.62 * p, ink);
-      const g = x.createLinearGradient(l, t + h, l + w * 0.7, t); g.addColorStop(0, o.mix(k, 88, ink)); g.addColorStop(0.7, k); x.fillStyle = g;
-      poly([0, 0], [0.46, 0.58], [0.54, 0.58], [1, 0], [1, 1], [0, 1]);
-    }, { lead: 1.72, room: [0, 0.2, 0], maxEm: 0.12 }),
-    lanterns: card('lanterns', '#FF8D62', (o, c, l, mid, p, k) => {
-      const { x, v } = o, ink = v('--k-ink', '#2B0F0C'), trim = v('--trim', '#C9A56A'), cx = l + 0.48 * p, w = 0.48 * p, h = 0.45 * p, bar = (y, wide, tall) => { x.fillStyle = trim; x.fillRect(cx - (wide * p) / 2, y, wide * p, tall * p); };
-      const halo = x.createRadialGradient(cx, mid, 0, cx, mid, 1.6 * p); halo.addColorStop(0, o.mix(k, 30, 'transparent')); halo.addColorStop(0.52, o.mix(k, 10, 'transparent')); halo.addColorStop(1, o.mix(k, 0.4, 'transparent'));
-      disc(x, cx, mid, 1.6 * p, halo);
-      bar(mid - h - 0.19 * p, 0.04, 0.2); for (const d of [-0.05, -0.015, 0.02]) { x.fillStyle = trim; x.fillRect(cx + d * p, mid + h, 0.03 * p, 0.18 * p); }
-      x.save(); x.beginPath(); x.ellipse(cx, mid, w, h, 0, 0, 7); x.clip();
-      const g = x.createRadialGradient(cx, mid + 0.05 * p, 0, cx, mid + 0.05 * p, 0.58 * p); g.addColorStop(0, o.mix(k, 52, '#FFF6DC')); g.addColorStop(0.78, k); g.addColorStop(1, o.mix(k, 82, ink)); x.fillStyle = g; x.fillRect(cx - w, mid - h, 2 * w, 2 * h);
-      x.fillStyle = o.mix(ink, 22, 'transparent'); for (let y = mid - h + 0.105 * p; y < mid + h; y += 0.125 * p) x.fillRect(cx - w, y, 2 * w, 0.02 * p);
-      bar(mid - h, 0.46, 0.08); bar(mid + h - 0.08 * p, 0.46, 0.08); x.restore();
-      o.picture(c.id || 'fire', cx, mid, 0.56 * p, ink);
-    }, { lead: 1.62 }),
+    envelopes: {   // rows a step in, as on the screen, and one open envelope above them
+      scene: 'card', align: 'left', lead: 1.5, maxEm: 0.1, room: [1.1, 1.9, 0], prep: marks,
+      ground({ x, W, H, v, mix, bg }) {
+        const h = 22, step = 74;
+        [v('--k0', '#F1CF96'), v('--unlit', '#928A82')].forEach((c, n) => { x.fillStyle = mix(c, 55, bg); for (let l = -step + n * step; l < W + step; l += step * 2) { x.beginPath(); x.moveTo(l + h * 0.47, H - h); x.lineTo(l + step / 2 + h * 0.47, H - h); x.lineTo(l + step / 2, H); x.lineTo(l, H); x.fill(); } });
+      },
+      draw(o) {
+        const { x, p, v, W, area, rows, cap } = o, k = v('--k0', '#F1CF96'), ink = v('--k-ink', '#2A1E18');
+        const paras = o.B.rows.map((r) => r.para), nth = paras.map((n, i) => (i - paras.indexOf(n)) % ROWS), most = Math.max(...nth);   // each line starts at the edge again
+        const step = most ? Math.min(STEP * p, (2.2 * p) / most) : 0, first = Math.min(...rows.map((r, i) => r.l + nth[i] * step)), last = Math.max(...rows.map((r, i) => r.l + r.w + nth[i] * step)), move = (W - first - last) / 2;
+        marked(o, (q, i, m) => {
+          const l = q.l + move + nth[i] * step, bl = rows[i].bl;
+          x.fillStyle = m ? k : o.cur; x.fillText(q.word, l, bl);
+          if (m) x.fillRect(l, bl + 0.2 * p, q.w, 0.055 * p);
+        });
+        const w = 1.9 * p, h = 1.24 * p, l = Math.max(area.l, first + move), t = rows[0].bl - cap - 0.75 * p - h, inside = o.mix(k, 58, ink), poly = (...pts) => { x.beginPath(); pts.forEach(([a, b]) => x.lineTo(l + a * w, t + b * h)); x.closePath(); x.fill(); };
+        x.fillStyle = inside; o.roundRect(x, l, t, w, h, 0.07 * p); x.fill(); poly([0.02, 0.02], [0.5, -0.6], [0.98, 0.02]);
+        x.save(); x.beginPath(); x.rect(l, t - 2 * p, w, 2 * p + h * 0.97); x.clip(); x.fillStyle = v('--card', '#FFFCF5'); o.roundRect(x, l + 0.21 * p, t - 0.88 * p, w - 0.42 * p, 1.8 * p, 0.06 * p); x.fill(); x.restore();
+        o.picture(o.st.plan.find((m) => m.id)?.id || 'envelope', l + w / 2, t - 0.26 * p, 0.98 * p, ink);
+        const g = x.createLinearGradient(l, t + h, l + w * 0.7, t); g.addColorStop(0, o.mix(k, 88, ink)); g.addColorStop(0.7, k); x.fillStyle = g;
+        poly([0, 0], [0.46, 0.58], [0.54, 0.58], [1, 0], [1, 1], [0, 1]);
+      },
+    },
+    lanterns: {   // the string above the lines, with their pictures on it
+      scene: 'card', lead: 1.3, maxEm: 0.115, room: [0, 2.4, 0], prep: marks,
+      draw(o) {
+        const { x, p, v, W, rows, cap } = o, k = v('--k0', '#FFBE5C'), ink = v('--k-ink', '#2B0F0C'), trim = v('--trim', '#C9A56A'), z = 1.12 * p;
+        marked(o, (q, i, m) => { x.fillStyle = m ? k : o.cur; x.fillText(q.word, q.l, rows[i].bl); });
+        const n = 5, sag = 0.3 * p, top = rows[0].bl - cap - 2.45 * p - sag, pics = o.st.plan.filter((m) => m.id).map((m) => m.id), on = new Map();
+        (pics.length ? pics : ['fire']).slice(0, n).forEach((id, j) => on.set([2, 1, 3, 0, 4][j], id));
+        x.strokeStyle = o.mix(trim, 60, o.bg); x.lineWidth = 3; x.beginPath(); x.moveTo(0, top); x.quadraticCurveTo(W / 2, top + 2 * sag, W, top); x.stroke();
+        for (let j = 0; j < n; j++) {
+          const cx = ((j + 0.5) * W) / n, y = top + sag * (1 - ((2 * cx) / W - 1) ** 2), mid = y + 0.64 * z, w = 0.48 * z, h = 0.45 * z, id = on.get(j), bar = (t, wide, tall) => { x.fillStyle = trim; x.fillRect(cx - (wide * z) / 2, t, wide * z, tall * z); };
+          if (id) { const halo = x.createRadialGradient(cx, mid, 0, cx, mid, 1.6 * z); halo.addColorStop(0, o.mix(k, 30, 'transparent')); halo.addColorStop(0.52, o.mix(k, 10, 'transparent')); halo.addColorStop(1, o.mix(k, 0.4, 'transparent')); disc(x, cx, mid, 1.6 * z, halo); }
+          bar(y, 0.04, 0.2); for (const d of [-0.05, -0.015, 0.02]) { x.fillStyle = trim; x.fillRect(cx + d * z, mid + h, 0.03 * z, 0.18 * z); }
+          x.save(); x.beginPath(); x.ellipse(cx, mid, w, h, 0, 0, 7); x.clip();
+          if (id) { const g = x.createRadialGradient(cx, mid + 0.05 * z, 0, cx, mid + 0.05 * z, 0.58 * z); g.addColorStop(0, o.mix(k, 52, v('--flame', '#FFF6DC'))); g.addColorStop(0.78, k); g.addColorStop(1, o.mix(k, 82, ink)); x.fillStyle = g; } else x.fillStyle = o.mix(k, 16, o.bg);
+          x.fillRect(cx - w, mid - h, 2 * w, 2 * h);
+          x.fillStyle = o.mix(ink, 22, 'transparent'); for (let t = mid - h + 0.105 * z; t < mid + h; t += 0.125 * z) x.fillRect(cx - w, t, 2 * w, 0.02 * z);
+          bar(mid - h, 0.46, 0.08); bar(mid + h - 0.08 * z, 0.46, 0.08); x.restore();
+          if (id) o.picture(id, cx, mid, 0.56 * z, ink);
+        }
+      },
+    },
   };
   window.spKit.cards = { ...window.spKit.cards, ...cards };
 
   Object.assign(LAYOUTS, { singles: buildSingles, singalong: buildSingAlong, mappins: buildMapPins, stories: buildStories, envelopes: buildEnvelopes, lanterns: buildLanterns });
   // The panel's tiles are made before this file runs: the pictures in them. c: the sample's words; w: the one a picture goes with.
   const art = (kind, fn) => document.querySelectorAll(`[data-pick-style="${kind}"] .c`).forEach((c) => { if (!c.querySelector('svg')) fn(c, c.lastElementChild); });
-  for (const [kind, make] of [['singles', single], ['mappins', mapPin], ['stories', story], ['envelopes', envelope], ['lanterns', lantern]]) art(kind, (c, w) => { const g = el('span', 's5-g'); w.before(g); g.append(make('cloud'), w); });
+  for (const [kind, make] of [['singles', single], ['mappins', mapPin], ['stories', story]]) art(kind, (c, w) => { const g = el('span', 's5-g'); w.before(g); g.append(make('cloud'), w); });
   art('singalong', (c, w) => { const g = el('span', 's5-g'), p = el('span', 'sa-p'); p.append(icon('cloud', 'sa-ico')); w.before(g); g.append(p, w); w.append(el('i', 'sa-hop')); });
+  art('envelopes', (c, w) => { const g = el('span', 's5-g'); w.before(g); g.append(envelope('cloud'), w); w.classList.add('s7-star'); w.append(el('i', 'ev-u')); });
+  art('lanterns', (c, w) => { w.classList.add('s7-star'); const b = el('span', 'ln-row'); for (let i = 0; i < 5; i++) { const l = lantern(i === 3 ? 'cloud' : i === 1 ? 'star' : null); if (i % 2 === 0) l.classList.add('off'); b.append(l); } c.before(b); c.append(el('span')); });
   document.querySelectorAll('[data-pick-style="stories"] .tile-art').forEach((t) => { const b = el('span', 'sy-bars'); for (let i = 0; i < 3; i++) { const s = el('i', 'sy-b'); s.append(el('i', 'sy-fill')); b.append(s); } t.append(b); });
   invalidate();   // in case a line was drawn before this file arrived
 })();
