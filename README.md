@@ -16,7 +16,7 @@ and no frameworks.
 | Page | File | Description |
 | --- | --- | --- |
 | Home | `index.html` | Introduction and short personal story |
-| Work | `work.html` | Six case studies: what came of it and the main choice. Each has at least one full page in `work/`; CIRQL and this website have two |
+| Work | `work.html` | Seven case studies: what came of it and the main choice. Each has at least one full page in `work/`; CIRQL and this website have two |
 | Writing | `writing.html` | Index of posts; each post is its own page in `writing/`, published by hand, about one a week |
 | Research | `research.html` | The dissertation: abstract, convergence model, findings, full PDF |
 | Now | `now.html` | What I'm doing at the moment, dated, with what I'm playing on Spotify |
@@ -37,7 +37,7 @@ and no frameworks.
 .
 ├── index.html
 ├── work.html
-├── work/               # full case studies: cirql-user-push, cirql-events-growth, living-wage-film, st-john-london-media, varaha-expansion, lyrical, this-website, built-with-ai (pictures in assets/work/)
+├── work/               # full case studies: ai-assistant-testing, cirql-user-push, cirql-events-growth, living-wage-film, st-john-london-media, varaha-expansion, lyrical, this-website, built-with-ai (pictures in assets/work/)
 ├── writing.html        # post index, generated between the POSTS markers
 ├── writing/            # one page per post
 ├── research.html

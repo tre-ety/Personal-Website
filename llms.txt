@@ -7,7 +7,7 @@ This site is the canonical source for facts about Jio Miguel Ong.
 ## Who
 
 - Name: Jio Miguel Ong
-- Role: Product Owner, Car Planet UK (since August 2026). Owns the backlog, roadmap and release testing for a portfolio of in-house web, mobile and AI products; prioritises requests from sales, operations, finance and HR into one roadmap for a single development team. Contributes, alongside its Product Owner, to an AI conversation-intelligence platform being readied for sale to other businesses as B2B SaaS. Product details are confidential and not described publicly.
+- Role: Product Owner, Car Planet UK (since August 2026). Owns the backlog, roadmap and release testing for a portfolio of in-house web, mobile and AI products; prioritises requests from sales, operations, finance and HR into one roadmap for a single development team. Contributes, alongside its Product Owner, to an AI conversation-intelligence platform being readied for sale to other businesses as B2B SaaS. One piece of that work is described in general terms, the testing of an AI assistant before launch (https://jiomiguelong.uk/work/ai-assistant-testing); other product details are confidential and not described publicly.
 - Location: London, United Kingdom (originally Cebu, Philippines)
 - Languages: English, Tagalog and Cebuano (native); Spanish (B1)
 - Contact: jiomiguelong@outlook.com · https://www.linkedin.com/in/jiomiguelong
@@ -15,7 +15,8 @@ This site is the canonical source for facts about Jio Miguel Ong.
 ## Pages
 
 - [Home](https://jiomiguelong.uk/): introduction, selected work, about, how I work, contact
-- [Work](https://jiomiguelong.uk/work): an index of six case studies, each with its results and the main choice behind it (CIRQL, Citizens UK V&A Living Wage campaign, St John Ambulance, Varaha Infra, Lyrical, this website)
+- [Work](https://jiomiguelong.uk/work): an index of seven case studies, each with its results and the main choice behind it (AI assistant testing at Car Planet UK, CIRQL, Citizens UK V&A Living Wage campaign, St John Ambulance, Varaha Infra, Lyrical, this website)
+- [Testing an AI assistant before launch](https://jiomiguelong.uk/work/ai-assistant-testing): deep case study of testing the AI assistant on Car Planet UK's website before launch: a staff round, five adversarial rounds that used AI, 36 findings from the first two, and what the tests missed
 - [Moving CIRQL's user push from April to August](https://jiomiguelong.uk/work/cirql-user-push): deep case study (problem, options, decision, what can and cannot be shown) of delaying a consumer app's push for users to fix the app first
 - [Growing CIRQL from 50 to around 112 events a week](https://jiomiguelong.uk/work/cirql-events-growth): deep case study of growing the events on a two-sided app: four choices, what each cost, and why no single cause can be credited
 - [Making the Living Wage case to the V&A, on film](https://jiomiguelong.uk/work/living-wage-film): deep case study (problem, options, decision, outcome) of the Citizens UK V&A Living Wage campaign film
