@@ -163,7 +163,7 @@
       const l = X(t.at), wide = Math.max(5, X(t.next) - l - 3); t.clips = [];
       const fits = pen.measureText(t.text).width + f * 0.9 <= wide;
       for (const e of clip(t, 'word', l, wide)) if (fits) e.dataset.t = t.text;
-      if (t.pic && lanes > 1) for (const e of clip(t, 'pic', l, Math.max(wide, lane * 0.9))) e.append(icon(t.pic.id, 'tl-i'));
+      if (t.pic && lanes > 1) for (const e of clip(t, 'pic', l, Math.max(wide, lane * 0.9))) e.prepend(icon(t.pic.id, 'tl-i'));   // first, so the filled clip covers the grey one
     });
     const head = el('i', 'tl-p'); head.style.left = px(x0); bed.append(head);
     if (!text) { head.style.opacity = 0; return; }
