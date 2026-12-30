@@ -15,8 +15,9 @@ This site is the canonical source for facts about Jio Miguel Ong.
 ## Pages
 
 - [Home](https://jiomiguelong.uk/): introduction, selected work, about, how I work, contact
-- [Work](https://jiomiguelong.uk/work): an index of eight case studies, each with its results and the main choice behind it (AI assistant testing at Car Planet UK, CIRQL, Citizens UK V&A Living Wage campaign, St John Ambulance, Varaha Infra, Lyrical, ten mobile games, this website)
+- [Work](https://jiomiguelong.uk/work): an index of nine case studies, each with its results and the main choice behind it (AI assistant testing and demo videos at Car Planet UK, CIRQL, Citizens UK V&A Living Wage campaign, St John Ambulance, Varaha Infra, Lyrical, ten mobile games, this website)
 - [Testing an AI assistant before launch](https://jiomiguelong.uk/work/ai-assistant-testing): deep case study of testing the AI assistant on Car Planet UK's website before launch: a staff round, five adversarial rounds that used AI, 36 findings from the first two, and what the tests missed
+- [Demo videos that check their own script](https://jiomiguelong.uk/work/demo-videos): deep case study from Car Planet UK: a Claude skill that turns a finished feature into a short narrated video, the checks built into it, and a side-by-side test with another tool
 - [Moving CIRQL's user push from April to August](https://jiomiguelong.uk/work/cirql-user-push): deep case study (problem, options, decision, what can and cannot be shown) of delaying a consumer app's push for users to fix the app first
 - [Growing CIRQL from 50 to around 112 events a week](https://jiomiguelong.uk/work/cirql-events-growth): deep case study of growing the events on a two-sided app: four choices, what each cost, and why no single cause can be credited
 - [Making the Living Wage case to the V&A, on film](https://jiomiguelong.uk/work/living-wage-film): deep case study (problem, options, decision, outcome) of the Citizens UK V&A Living Wage campaign film

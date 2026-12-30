@@ -29,6 +29,7 @@
   ];
   var CASES = [
     ['/work/ai-assistant-testing', 'Testing an AI assistant before launch', 'Car Planet UK, deep case study, chatbot, claude, adversarial test, QA, staff test, findings, product owner'],
+    ['/work/demo-videos', 'Demo videos that check their own script', 'car planet, deep case study, claude skill, narrated video, release communication, comparison, ai workflow'],
     ['/work#cirql', 'Growing CIRQL, from research to roadmap', 'Product, growth, app, startup'],
     ['/work/cirql-user-push', "Moving CIRQL's user push from April to August", 'CIRQL, deep case study, product, roadmap, decision, trade-off, competitor analysis, startup, growth'],
     ['/work/cirql-events-growth', 'Growing CIRQL from 50 to around 112 events a week', 'CIRQL, deep case study, growth, live streams, organisers, supply, two-sided, QR codes'],
