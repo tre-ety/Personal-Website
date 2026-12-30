@@ -39,6 +39,7 @@
     ['/work#varaha', 'Coal market intelligence for an Indian infrastructure firm', 'Varaha Infra, India, energy, research, strategy'],
     ['/work/varaha-expansion', 'Judging where an infrastructure firm could expand in India', 'Varaha Infra, deep case study, Madhya Pradesh, Gujarat, build or buy, expansion, strategy'],
     ['/work/lyrical', 'Lyrical: a private lyrics screen, built with AI', 'personal project, deep case study, product, Spotify, music, claude, timing, trade-off, backlog'],
+    ['/work/ten-mobile-games', 'Making the games that mobile adverts only pretend to be', 'personal project, deep case study, mobile games, slop, android, claude, difficulty, dark patterns, product owner'],
     ['/work#this-website', 'This website, run as a product', 'personal project, product, site, privacy, analytics'],
     ['/work/this-website', 'Running this website as a product', 'deep case study, visit counter, cookies, privacy, effects, decision, trade-off'],
     ['/work/built-with-ai', 'How I built this website with AI', 'deep case study, claude, mcp, skills, agents, figma, replit, microsoft 365, workflow, what went wrong']

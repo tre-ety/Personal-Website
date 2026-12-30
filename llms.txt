@@ -15,7 +15,7 @@ This site is the canonical source for facts about Jio Miguel Ong.
 ## Pages
 
 - [Home](https://jiomiguelong.uk/): introduction, selected work, about, how I work, contact
-- [Work](https://jiomiguelong.uk/work): an index of seven case studies, each with its results and the main choice behind it (AI assistant testing at Car Planet UK, CIRQL, Citizens UK V&A Living Wage campaign, St John Ambulance, Varaha Infra, Lyrical, this website)
+- [Work](https://jiomiguelong.uk/work): an index of eight case studies, each with its results and the main choice behind it (AI assistant testing at Car Planet UK, CIRQL, Citizens UK V&A Living Wage campaign, St John Ambulance, Varaha Infra, Lyrical, ten mobile games, this website)
 - [Testing an AI assistant before launch](https://jiomiguelong.uk/work/ai-assistant-testing): deep case study of testing the AI assistant on Car Planet UK's website before launch: a staff round, five adversarial rounds that used AI, 36 findings from the first two, and what the tests missed
 - [Moving CIRQL's user push from April to August](https://jiomiguelong.uk/work/cirql-user-push): deep case study (problem, options, decision, what can and cannot be shown) of delaying a consumer app's push for users to fix the app first
 - [Growing CIRQL from 50 to around 112 events a week](https://jiomiguelong.uk/work/cirql-events-growth): deep case study of growing the events on a two-sided app: four choices, what each cost, and why no single cause can be credited
@@ -23,6 +23,7 @@ This site is the canonical source for facts about Jio Miguel Ong.
 - [Getting a national charity's stories into London media](https://jiomiguelong.uk/work/st-john-london-media): deep case study of adapting St John Ambulance press releases for London outlets, with links to published stories
 - [Judging where an infrastructure firm could expand in India](https://jiomiguelong.uk/work/varaha-expansion): deep case study of building an in-house expansion-analysis product and assessing Madhya Pradesh and Gujarat for Varaha Infra
 - [Lyrical: a private lyrics screen, built with AI](https://jiomiguelong.uk/work/lyrical): deep case study of a personal project: checking a timing result that looked too good, cutting requests to Spotify by more than half, and why it stays private
+- [Making the games that mobile adverts only pretend to be](https://jiomiguelong.uk/work/ten-mobile-games): deep case study of a personal project: ten unreleased mobile games directed by Miguel and coded by Claude, the habits of hit apps they leave out, and difficulty that follows the player, tested on simulated players only
 - [Running this website as a product](https://jiomiguelong.uk/work/this-website): deep case study of three decisions on this site: a cookieless visit counter, removing an effect that hid headings, and folding a long page
 - [How I built this website with AI](https://jiomiguelong.uk/work/built-with-ai): deep case study of directing Claude to build this site: written rules, six MCP connections, three skills, the decisions kept, and what went wrong
 - [Experience](https://jiomiguelong.uk/experience): roles in detail, plus a grouped skills list
