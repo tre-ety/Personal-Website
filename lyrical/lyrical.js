@@ -3569,13 +3569,13 @@ const STYLES = {
               sample: ['', 'under a silver sky', ''] },
   tickets: { name: 'Tickets', group: 'Special', font: 'bricolage', layout: 'tickets', tile: 'tickets',
               sample: ['', 'under the sky', ''] },
-  singles: { name: 'Singles', group: 'Special', font: 'inter', layout: 'singles', tile: 'singles',
+  singles: { name: 'Singles', group: 'Special', font: 'fraunces', layout: 'singles', tile: 'singles',
               sample: ['', 'under the sky', ''] },
-  singalong: { name: 'Sing-along', group: 'Special', font: 'poppins', layout: 'singalong', tile: 'singalong',
+  singalong: { name: 'Sing-along', group: 'Special', font: 'righteous', layout: 'singalong', tile: 'singalong',
               sample: ['', 'under the sky', ''] },
-  mappins: { name: 'Map pins', group: 'Special', font: 'inter', layout: 'mappins', tile: 'mappins',
+  mappins: { name: 'Map pins', group: 'Special', font: 'oswald', layout: 'mappins', tile: 'mappins',
               sample: ['', 'under a silver sky', ''] },
-  stories: { name: 'Stories', group: 'Special', font: 'inter', layout: 'stories', tile: 'stories',
+  stories: { name: 'Stories', group: 'Special', font: 'poppins', layout: 'stories', tile: 'stories',
               sample: ['', 'under the sky', ''] },
   envelopes: { name: 'Envelopes', group: 'Special', font: 'specialelite', layout: 'envelopes', tile: 'envelopes',
               sample: ['', 'under the sky', ''] },
@@ -3906,8 +3906,8 @@ function coverVars(style, p) {
     // The seventh set (special7.js)
     case 'singles': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg, '--disc': p.bubble, '--shine': `color-mix(in oklab, ${p.bubble} 62%, ${p.fg})` };
     case 'singalong': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg };
-    case 'mappins': return { ...base, ...text, '--surface': 'var(--streets)', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--street': `color-mix(in oklab, ${p.bg} 96%, ${p.fg})`, '--road': `color-mix(in oklab, ${p.bg} 93%, ${p.fg})` };
-    case 'stories': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg, '--face': p.bubble, '--ring': `color-mix(in oklab, ${p.bg} 70%, ${p.fg})` };
+    case 'mappins': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--lamp': `color-mix(in oklab, ${p.bg} 55%, ${p.fg})`, '--block': `color-mix(in oklab, ${p.bg} 95%, ${p.fg})`, '--park': `color-mix(in oklab, ${p.bg} 92%, ${p.cur})` };
+    case 'stories': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg, '--face': `color-mix(in oklab, ${p.bubble} 55%, ${p.bg})`, '--ring': `color-mix(in oklab, ${p.bg} 70%, ${p.fg})` };
     case 'envelopes': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--card': p.fg };
     case 'lanterns': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--trim': p.fg, '--flame': p.cur };
     default: return { ...base, ...text };

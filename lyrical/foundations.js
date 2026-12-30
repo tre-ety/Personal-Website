@@ -349,6 +349,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 31, date: '30 December 2026', items: [
+    { title: 'Four Special styles like films', text: 'Singles has a record as big as a planet with the sun behind it. Sing-along is a cinema, lit by the ball. Map pins flies over a city at night. In Stories, a word\u2019s picture fills the screen behind the lines. Each has a slow camera, a wider view for choruses and its own lettering.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 30, date: '30 December 2026', items: [
     { title: 'Envelopes and Lanterns, redesigned', text: 'Envelopes is typed and set like an address. Lanterns has a string of lanterns across the top that fills as the song goes on. In both, a word turns into its picture while it is sung, for as long as it is held, and a chorus shows more pictures each time.', go: 'style', sec: 'grp-style-special' },
   ] },
