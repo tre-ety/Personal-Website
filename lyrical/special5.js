@@ -1,11 +1,10 @@
-/* Lyrical: six more Special styles (25 Dec 2026, Miguel: "make more styles like rebus and capsules").
+/* Lyrical: four more Special styles (25 Dec 2026, Miguel: "make more styles like rebus and capsules"). Jackpot and Marbles,
+   made with them, went on 30 Dec 2026, for being Rebus over again.
 
    What Rebus and Capsules share, and these keep: the line is one clean sentence on a dark ground, small pictures and coloured
    things stand among its words at the size of the letters, and they do something as their word is sung.
 
-   - Jackpot (Capsules): a window in the sentence with a reel of pictures behind it, which stops on the right one.
    - Switches (Capsules): small controls between the words, switched on as they are sung: a switch, a slider, a button.
-   - Marbles (Rebus): every "o" is a glass marble that drops into its place, with the line's picture in it.
    - Wayfinding (Rebus): an airport's signs. Pictograms in yellow squares, and a yellow band on the row being sung.
    - Rich text (Rebus): the key words are selected one by one and formatted, with the toolbar's buttons going down below.
    - Metro (Capsules): the words are stops. A train runs along the line under them; words with a picture are interchanges.
@@ -18,7 +17,7 @@
    coverVars/albumVars (lyrical.js); looks, clocks and tiles in special5.css. */
 (() => {
   'use strict';
-  const { el, svgEl, track, clampN, EASE, LATIN, begin, room, lineFont, turn, boxIn, split, pictureFor, icon, pack, sing, hash } = window.spKit;
+  const { el, svgEl, track, clampN, EASE, LATIN, begin, room, turn, boxIn, split, pictureFor, icon, pack, sing } = window.spKit;
   const px = (v) => v.toFixed(1) + 'px';
   const hide = (e) => { e.setAttribute('aria-hidden', 'true'); return e; };
   const clamped = (t, ms) => Math.max(1, Math.min(ms, t.next - t.at));   // how long a word's own movement may take
@@ -59,55 +58,6 @@
     cur.style.top = px(g.mid - foot / 2);
     return { ...b, g, em: parseFloat(getComputedStyle(cur).fontSize) };
   }
-  const light = (toks, fx) => toks.forEach((t) => turn(t.el, 'var(--unlit)', 'var(--cur)', t.at, fx.start));
-
-  /* ---------- Jackpot ---------- */
-  const REEL = ['star', 'heart', 'bell', 'crown', 'moon-stars', 'diamond', 'sun', 'flower', 'music-notes', 'cloud', 'fire', 'key', 'leaf', 'butterfly', 'planet', 'lightning'];
-  const TURN = 6, STEP = 64;   // pictures in one round of the reel, and how long each is in the window at full speed
-  /* A window with a reel. `right`: what it stops on. `other(k)`: the picture (or word) in place k of the rest of the reel. The
-     round starts and ends on the same one, so it can go round as often as the wait is long. */
-  function reel(right, other, cls = '') {
-    const w = el('span', 'jp-w' + cls), win = hide(el('i', 'jp-win')), strip = el('span', 'jp-strip');
-    const put = (e, at) => { const c = hide(el('span', 'jp-c')); c.style.setProperty('--i', at); c.append(e); strip.append(c); };
-    strip.append(right);
-    put(other(2), -1);
-    for (let k = 0; k <= TURN; k++) put(other(k % TURN), k + 1);
-    w.append(win, strip, hide(el('i', 'jp-glass')));
-    return Object.assign(w, { win, strip });
-  }
-  function buildJackpot(view) {
-    let whole = null, n = 0;
-    const { cur, toks, text: line, fx } = sentence(view, 'jackpot', {
-      prepare: ({ toks: all, text }) => { n = pictures(all, text); if (text && !n) whole = longest(all); },
-      dress: (t, i) => {
-        if (!t.pic) return null;
-        const from = Math.floor(hash(seedOf(t.text), i) * REEL.length), rest = REEL.filter((id) => id !== t.pic.id), right = icon(t.pic.id, 'jp-ico');
-        return (t.reel = reel(right, (k) => icon(rest[(from + k * 5) % rest.length], 'jp-ico')));
-      },
-      word: (t) => {   // a line without a picture: its longest word goes round, among other words of the song
-        if (t !== whole) return null;
-        const pool = [...new Set(view.lines.flatMap((l) => l.text.split(/\s+/)).map((w) => w.replace(/[(),.!?"]/g, '')).filter((w) => w && w !== t.text && graphemes(w).length <= t.n && graphemes(w).length >= Math.min(3, t.n - 1)))];
-        const from = Math.floor(hash(seedOf(t.text), 3) * 97), decoy = (k) => { const e = el('i', 'jp-o'); e.dataset.t = pool.length ? pool[(from + k * 3) % pool.length] : t.text; return e; };
-        t.reel = reel(el('span', 'jp-word', t.text), decoy, ' word');
-        return t.reel;
-      },
-    });
-    if (!line || !fx) return;
-    const H = toks.find((t) => t.reel)?.reel.strip.offsetHeight || 1;
-    toks.forEach((t) => {
-      if (t !== whole) turn(t.el, 'var(--unlit)', 'var(--cur)', t.at, fx.start);
-      if (!t.reel) return;
-      // Round and round from the start of the line, then slower, a little past the right one and back.
-      const stop = Math.max(2, Math.min(fx.dur - 1, t.at + clamped(t, 240))), y = (i) => `translateY(${px(-i * H)})`, brake = Math.min(stop, 760), round = TURN * STEP, times = Math.floor((stop - brake) / round);
-      const f = [];
-      for (let k = times; k > 0; k--) f.push({ at: stop - brake - k * round, transform: y(TURN + 1) }, { at: stop - brake - (k - 1) * round, transform: y(1) });
-      f.push({ at: stop - brake, transform: y(TURN + 1), easing: 'cubic-bezier(0.12, 0.62, 0.3, 1)' }, { at: stop - brake * 0.14, transform: y(-0.13), easing: 'ease-in-out' }, { at: stop, transform: 'none' });
-      track(t.reel.strip, f, fx.start);
-      timeline.add(t.reel.win, [{ opacity: 0 }, { opacity: 1 }], { delay: stop, duration: Math.max(1, Math.min(90, fx.dur - stop)) }, fx.start);
-      const pop = Math.max(1, Math.min(300, fx.dur - stop));
-      timeline.add(t.reel, [{ transform: 'none' }, { transform: 'scale(1.09)', offset: 0.35 }, { transform: 'none' }], { delay: stop, duration: pop, easing: 'ease-out' }, fx.start);
-    });
-  }
 
   /* ---------- Switches ---------- */
   const TICK = 'M5 12.500l4.700 4.700L19 7.500';
@@ -147,78 +97,6 @@
       } else {   // pressed: it gives, and comes up lit
         timeline.add(c.k, [{ opacity: 0, transform: 'scale(0.55)' }, { opacity: 1, transform: 'scale(1.14)', offset: 0.55 }, { opacity: 1, transform: 'none' }], { delay: at, duration: T, easing: 'cubic-bezier(0.25, 0.8, 0.35, 1)' }, fx.start);
       }
-    });
-  }
-
-  /* ---------- Marbles ---------- */
-  const pen = document.createElement('canvas').getContext('2d');
-  function ringOf(letter, f) {   // where the ink of an "o" is, in em: from its own left edge, and up from the foot of its box
-    pen.font = `${f.weight} 200px ${f.family}`;   // measured every time: remembered, it could be the stand-in font's, from before the real one arrived
-    const m = pen.measureText(letter), k = 1 / 200, w = (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) * k, h = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) * k;
-    return { d: Math.min(Math.max(w, h) * 1.02, w * 1.14), x: (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2 * k, y: (m.fontBoundingBoxDescent + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2) * k };
-  }
-  function marble(k, pic) {
-    const m = hide(el('i', 'mb-m')), in_ = el('span', 'mb-in');
-    m.style.setProperty('--k', `var(--k${k})`);
-    m.style.setProperty('--j', `var(--k${(k + 1) % 3})`);
-    if (pic) { m.classList.add('pic'); in_.append(icon(pic.id, 'mb-ico')); }
-    m.append(in_);
-    return Object.assign(m, { in_ });
-  }
-  function buildMarbles(view) {
-    let pics = [], n = 0, seed = 0, f = null, none = false, count1 = 0;
-    const O = (t) => LATIN.test(t.text) && !t.back && /o/i.test(t.text);
-    const balls = [], was = follows('marbles', view);
-    const place = (host, letter, t) => {
-      const r = ringOf(f.upper ? letter.toUpperCase() : letter, f), m = marble((seed + n) % 3, pics.length ? pics[n % pics.length] : null);
-      n++;
-      Object.assign(m.style, { width: r.d.toFixed(3) + 'em', height: r.d.toFixed(3) + 'em', left: (r.x - r.d / 2).toFixed(3) + 'em', bottom: (r.y - r.d / 2).toFixed(3) + 'em' });
-      host.append(m);
-      balls.push({ m, t, o: host });
-    };
-    const { toks, text: line, fx, g, em } = sentence(view, 'marbles', {
-      size: [0.23, 0.18],
-      prepare: ({ cur: c, toks: all, text }) => { seed = seedOf(text); f = lineFont(c); pictures(all, text); pics = all.filter((t) => t.pic).map((t) => t.pic); none = !all.some(O); count1 = all.length; },
-      word: (t, i) => {
-        const w = el('span', 's5-w mb-w'), plain = O(t);
-        for (const part of plain ? t.text.split(/([oO])/) : [t.text]) {
-          if (!part) continue;
-          if (plain && /^[oO]$/.test(part)) { const o = el('span', 'mb-o', part); place(o, part, t); w.append(o); } else w.append(part);
-        }
-        if (none && i + 1 === count1) {   // no "o" in the line: a marble stands at its end, where a full stop would
-          const stop = hide(el('span', 'mb-o mb-stop'));
-          place(stop, 'o', t);
-          stop.style.width = `calc(${balls[0].m.style.width} + 0.12em)`;
-          Object.assign(balls[0].m.style, { left: 'auto', insetInlineEnd: 0, bottom: 0 });
-          w.append(stop);
-        }
-        return w;
-      },
-    });
-    if (!line) return;
-    const S = stage.getBoundingClientRect(), at = balls.map((b) => { const r = b.m.getBoundingClientRect(); return { x: r.left - S.left, y: r.top - S.top, d: r.width }; });
-    keep('marbles', view, { balls: balls.slice(0, 10).map((b, i) => ({ ...at[i], node: b.m.cloneNode(true) })) });
-    if (!fx) return;
-    if (was) {   // the last line's marbles fall out of it, behind the new words
-      const out = hide(el('div', 'mb-out'));
-      stage.prepend(out);
-      was.balls.forEach((b, i) => {
-        Object.assign(b.node.style, { left: px(b.x), top: px(b.y), bottom: 'auto', width: px(b.d), height: px(b.d), fontSize: px(b.d) });
-        out.append(b.node);
-        const D = fx.ms(360 + hash(i, 5) * 160);
-        timeline.add(b.node, [{ transform: 'none' }, { transform: `translate(${px((hash(i, 9) - 0.5) * b.d * 1.5)}, ${px(g.H - b.y + 8)})` }], { duration: D, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' }, fx.start);
-      });
-    }
-    toks.forEach((t) => turn(t.el, 'var(--unlit)', 'var(--cur)', t.at, fx.start));
-    const count = new Map();
-    balls.forEach(({ m, t, o }) => {   // each drops into the ring that waits for it, bounces once and turns until it lies still
-      const k = count.get(t) || 0, land = Math.min(fx.dur - 2, t.at + Math.min(k * 70, (t.next - t.at) * 0.5)), from = Math.max(0, land - 170), end = Math.min(fx.dur, land + clampN(t.next - land, 80, 300)), up = em * 1.25;
-      count.set(t, k + 1);
-      const y = (v) => `translateY(${px(v)})`;
-      if (land - from < 20) track(m, [{ at: land, opacity: 0, transform: y(-up * 0.4), easing: 'ease-in' }, { at: Math.min(end, land + 70), opacity: 1, transform: y(0) }], fx.start);
-      else track(m, [{ at: from, opacity: 0, transform: y(-up), easing: 'cubic-bezier(0.5, 0, 0.95, 0.6)' }, { at: from + (land - from) * 0.4, opacity: 1, transform: y(-up * 0.8), easing: 'cubic-bezier(0.5, 0.1, 0.95, 0.7)' }, { at: land, opacity: 1, transform: y(0), easing: 'cubic-bezier(0.1, 0.5, 0.5, 1)' }, { at: land + (end - land) * 0.45, opacity: 1, transform: y(-em * 0.13), easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' }, { at: end, opacity: 1, transform: y(0) }], fx.start);
-      track(m.in_, [{ at: from, transform: `rotate(${m.classList.contains('pic') ? -200 : -420}deg)`, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)' }, { at: end, transform: 'none' }], fx.start);
-      turn(o, 'var(--unlit)', getComputedStyle(m).getPropertyValue('--k') || 'var(--cur)', land, fx.start);
     });
   }
 
@@ -440,23 +318,6 @@
   const eachWord = (o, fn) => o.rows.forEach((r, i) => r.words.forEach((q, j) => fn(q, r, i, j)));
   const BEFORE = { switch: 1.74, slider: 2.42, button: 1.06, tick: 1.06 };   // em before the word
   const cards = {
-    jackpot: {
-      scene: 'card', glow: [0.5, 0.5, 0.7, 0.6, [[0, 'rgba(58, 20, 28, 0.6)'], [1, 'rgba(58, 20, 28, 0)']]], lead: 1.26, maxEm: 0.14, prep: (lines) => cardPlan(lines),
-      width: (x, st, w, z) => { const c = st.plan.get(w); return x.measureText(w).width + (c ? (c.id ? 1.38 : 0.4) * z : 0); },
-      draw(o) {
-        const { x, st, p, v, cur, cap, W, H } = o, ink = v('--k-ink', '#2A0E10'), win = v('--win', '#FFC93C');
-        eachWord(o, (q, r) => {
-          const c = st.plan.get(q.word), h = (c?.id ? 1.02 : 1.14) * p, w = c?.id ? 1.24 * p : q.w, t = r.bl - cap / 2 - h / 2;
-          if (c) {
-            x.fillStyle = win; o.roundRect(x, q.l, t, w, h, 0.2 * p); x.fill();
-            const g = x.createLinearGradient(0, t, 0, t + h), dark = o.mix(ink, 30, 'transparent'), none = o.mix(ink, 0.4, 'transparent');
-            g.addColorStop(0, dark); g.addColorStop(0.22, none); g.addColorStop(0.78, none); g.addColorStop(1, dark); x.fillStyle = g; x.fill();
-            if (c.id) o.picture(c.id, q.l + w / 2, t + h / 2, 0.72 * p, ink);
-          }
-          x.fillStyle = c?.whole ? ink : cur; x.fillText(q.word, q.l + (c ? (c.id ? 1.38 : 0.2) * p : 0), r.bl);
-        });
-      },
-    },
     switches: {
       scene: 'card', lead: 1.26, maxEm: 0.13,
       prep: (lines) => { const m = cardPlan(lines); m.forEach((c) => { c.kind = c.id ? ['switch', 'button', 'slider'][c.k % 3] : ['switch', 'tick'][c.k % 2]; }); return m; },
@@ -474,33 +335,6 @@
           }
           x.fillStyle = cur; x.fillText(q.word, q.l + (c ? BEFORE[c.kind] * p : 0), r.bl);
         });
-      },
-    },
-    marbles: {
-      scene: 'card', lead: 1.24, maxEm: 0.14, prep: (lines) => ({ pics: [...cardPlan(lines, false).values()], none: !lines.some((l) => LATIN.test(l) && /o/i.test(l)) }),
-      draw(o) {
-        const { x, st, p, v, cur, fg } = o, ink = v('--k-ink', '#14101A'), { pics, none } = st.plan;
-        let n = 0;
-        const ball = (cx, cy, d) => {
-          const k = v('--k' + (n % 3), '#FF8F6B'), j = v('--k' + ((n + 1) % 3), '#6FD3E8'), pic = pics.length ? pics[n % pics.length] : null, r = d / 2;
-          n++;
-          x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip();
-          const g = x.createRadialGradient(cx - r * 0.28, cy - r * 0.4, 0, cx - r * 0.28, cy - r * 0.4, d * 0.95); g.addColorStop(0, o.mix(k, 62, '#FFFFFF')); g.addColorStop(0.5, k); g.addColorStop(1, o.mix(k, 72, o.bg)); x.fillStyle = g; x.fillRect(cx - r, cy - r, d, d);
-          if (pic) o.picture(pic.id, cx, cy, d * 0.66, ink);
-          else for (const [w, h, c] of [[0.56, 0.26, o.mix(k, 22, '#FFFFFF')], [0.46, 0.15, j]]) { x.fillStyle = c; x.beginPath(); x.ellipse(cx, cy, w * d, h * d, -0.6, 0, 7); x.fill(); }
-          x.fillStyle = 'rgba(255, 255, 255, 0.86)'; x.beginPath(); x.ellipse(cx - r * 0.32, cy - r * 0.56, r * 0.34, r * 0.22, -0.49, 0, 7); x.fill();
-          x.restore();
-        };
-        o.say(cur);
-        eachWord(o, (q, r) => {
-          if (LATIN.test(q.word)) [...q.word].forEach((c, i, all) => {
-            if (!/[oO]/.test(c)) return;
-            const l = q.l + x.measureText(all.slice(0, i).join('')).width, m = x.measureText(c), w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, d = Math.min(Math.max(w, h) * 1.02, w * 1.14);
-            const cx = l + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, cy = r.bl - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-            x.fillStyle = v('--k' + (n % 3), fg); x.fillText(c, l, r.bl); ball(cx, cy, d);
-          });
-        });
-        if (none) ball(Math.min(o.end.l + o.end.w + 0.42 * p, o.W - 0.3 * p), o.end.bl - 0.27 * p, 0.54 * p);
       },
     },
     wayfinding: {
@@ -572,12 +406,11 @@
   };
 
   window.spKit.cards = { ...window.spKit.cards, ...cards };
-  window.spKit.fifth = { REEL, CONTROLS, TOOLS, DRAWN, POINT, TICK, ringOf, pictures, weak, longest, seedOf, cardPlan, cardWords, eachWord, sentence, follows, keep, clamped, hide };   // for the files that come after
-  Object.assign(LAYOUTS, { jackpot: buildJackpot, switches: buildSwitches, marbles: buildMarbles, wayfinding: buildWayfinding, richtext: buildRich, metro: buildMetro });
+  window.spKit.fifth = { CONTROLS, TOOLS, DRAWN, POINT, TICK, pictures, weak, longest, seedOf, cardPlan, cardWords, eachWord, sentence, follows, keep, clamped, hide };   // for the files that come after
+  Object.assign(LAYOUTS, { switches: buildSwitches, wayfinding: buildWayfinding, richtext: buildRich, metro: buildMetro });
   // The panel's tiles are made before this file runs: the pictures in them.
   const art = (kind, fn) => document.querySelectorAll(`[data-pick-style="${kind}"] .c`).forEach((c) => { if (!c.querySelector('svg')) fn(c); });
   const before = (c, n) => c.lastElementChild?.before(n, ' ');
-  art('jackpot', (c) => { const w = el('span', 'jp-w'); w.append(icon('cloud', 'jp-ico')); before(c, w); });
   art('switches', (c) => { const s = CONTROLS.switch('cloud'); s.dataset.kind = 'switch'; before(c, s); });
   art('wayfinding', (c) => { const a = el('span', 'wf-p'); a.append(icon('cloud', 'wf-ico')); before(c, a); });
   invalidate();   // in case a line was drawn before this file arrived

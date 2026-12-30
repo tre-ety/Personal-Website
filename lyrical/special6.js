@@ -1,17 +1,14 @@
-/* Lyrical: ten more Special styles (25 Dec 2026, Miguel, after he took the six in special5.js: "create ten more").
+/* Lyrical: six more Special styles (25 Dec 2026, Miguel, after he took the ones in special5.js: "create ten more").
+   Four of those ten (Face up, Loupe, Doodles, Tickets) went on 30 Dec 2026, for being Rebus over again.
 
    The same idea as those: one clean sentence on a dark ground, with things among its words that do something as they are sung.
 
    - Peek (Rebus): small pictures look out from behind their words. A line without one has a pair of eyes.
-   - Face up (Capsules): playing cards lie face down among the words and turn over.
    - Reactions (Late texts): a word's picture flies down into a reaction under the line, counted over the song so far.
    - Island (Late texts, Afterglow): the line a phrase at a time in a pill that springs to the width of each.
    - Keycaps (Source): every word is a key of a lit keyboard, and goes down.
    - Cells (Source): a spreadsheet. The selection goes from cell to cell; words with a picture fill theirs.
-   - Loupe (Rebus, Autofocus): a magnifying glass moves along the words as they are sung.
-   - Doodles (Mixed type): rings, waves and scribbles drawn round the key words by hand.
    - Red string (Rebus): photos pinned up in the line, and a string that runs from pin to pin and arrives with each word.
-   - Tickets (Capsules): key words on tickets that light up and lose their stub.
 
    As in the other files: everything runs on the song clock, only opacity, transform and one-off changes of colour are
    animated, nothing moves once the line is over, and with reduced motion, battery saver or untimed lyrics the finished line
@@ -21,7 +18,7 @@
    coverVars/albumVars (lyrical.js); looks, clocks and tiles in special6.css. */
 (() => {
   'use strict';
-  const { el, svgEl, track, clampN, EASE, LATIN, begin, room, lineFont, turn, boxIn, split, pictureFor, icon, hash } = window.spKit;
+  const { el, svgEl, track, clampN, EASE, begin, room, lineFont, turn, boxIn, split, pictureFor, icon, hash } = window.spKit;
   const { pictures, weak, longest, seedOf, cardPlan, cardWords, eachWord, sentence, follows, keep, clamped, hide } = window.spKit.fifth;
   const px = (v) => v.toFixed(1) + 'px';
   const svg = (box, ...ds) => { const s = svgEl('svg', { viewBox: box, focusable: 'false' }); ds.forEach((d) => s.append(svgEl('path', { d }))); return s; };
@@ -36,13 +33,6 @@
     const m = pen.measureText(f.upper ? text.toUpperCase() : text);
     return (m.fontBoundingBoxDescent + m.actualBoundingBoxAscent) / 200;
   }
-  /* A wipe from one side: a window that slides in over what it shows, which slides the other way and so stands still. */
-  function wipe(node, from, at, T, fx, easing = 'cubic-bezier(0.4, 0.1, 0.4, 1)') {
-    const far = from === 'left' ? -101 : 101, o = { delay: at, duration: Math.max(1, T), easing };
-    timeline.add(node, [{ transform: `translateX(${far}%)` }, { transform: 'none' }], o, fx.start);
-    timeline.add(node.firstChild, [{ transform: `translateX(${-far}%)` }, { transform: 'none' }], o, fx.start);
-  }
-
   /* ---------- Peek ---------- */
   function buildPeek(view) {
     let whole = null, f = null, k = 0;
@@ -73,36 +63,6 @@
         ...(t.pic ? [{ at: f2(0.25), transform: `rotate(${way * 9}deg)`, easing: 'ease-in-out' }, { at: f2(0.66), transform: `rotate(${-way * 7}deg)`, easing: 'ease-in-out' }] : [{ at: f2(0.7), transform: 'none', easing: 'ease-in' }, { at: f2(0.82), transform: 'translateY(8%) scaleY(0.82)', easing: 'ease-out' }]),
         { at: at + T, transform: 'none' }], fx.start);
       if (t.look) track(t.look, [{ at: at + up, transform: 'none', easing: 'ease-in-out' }, { at: f2(0.16), transform: `translateX(${way * 0.1}em)` }, { at: f2(0.36), transform: `translateX(${way * 0.1}em)`, easing: 'ease-in-out' }, { at: f2(0.52), transform: `translateX(${-way * 0.1}em)` }, { at: f2(0.72), transform: `translateX(${-way * 0.1}em)`, easing: 'ease-in-out' }, { at: at + T, transform: 'none' }], fx.start);
-    });
-  }
-
-  /* ---------- Face up ---------- */
-  function playingCard(id, letter) {
-    const c = el('span', 'fu-c'), back = el('span', 'fu-b'), front = el('span', 'fu-f');
-    if (id) front.append(icon(id, 'fu-ico')); else front.dataset.t = letter;
-    c.append(front, back);
-    return Object.assign(c, { back, front });
-  }
-  function buildFaceUp(view) {
-    let whole = null, k = 0;
-    const { toks, text: line, fx } = sentence(view, 'faceup', {
-      prepare: ({ toks: all, text }) => { k = seedOf(text); if (text && !pictures(all, text)) whole = longest(all); },
-      dress: (t) => {   // a line without a picture deals its longest word's first letter
-        if (!t.pic && t !== whole) return null;
-        const c = playingCard(t.pic?.id, graphemes(t.text.replace(/^[^\p{L}\p{N}]+/u, '') || t.text)[0]);
-        c.style.setProperty('--k', k++ % 2 ? 'var(--k0)' : 'var(--k-ink)');
-        return c;
-      },
-    });
-    if (!line || !fx) return;
-    light(toks, fx);
-    toks.forEach((t) => {
-      if (!t.obj) return;
-      const at = Math.max(0, t.at - 60), T = fits(fx, at, Math.max(140, Math.min(420, t.next - at)));
-      track(t.obj, [{ at, transform: 'none', easing: 'ease-out' }, { at: at + T * 0.45, transform: 'translateY(-0.17em) scale(1.06)', easing: 'ease-in' }, { at: at + T, transform: 'none' }], fx.start);
-      const spin = { delay: at, duration: T, easing: 'cubic-bezier(0.45, 0.05, 0.35, 1)' };   // two sides of one card: only the one towards you is drawn
-      timeline.add(t.obj.back, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }], spin, fx.start);
-      timeline.add(t.obj.front, [{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(0deg)' }], spin, fx.start);
     });
   }
 
@@ -367,135 +327,6 @@
     });
   }
 
-  /* ---------- Loupe ---------- */
-  const ZOOM = 1.5;
-  function buildLoupe(view) {
-    let k = 0, still = false;
-    const { cur, toks, text: line, fx, g, em } = sentence(view, 'loupe', {
-      size: [0.17, 0.14],
-      prepare: ({ toks: all, text, fx: moving }) => { k = seedOf(text); still = !moving; pictures(all, text); },
-      dress: (t) => {
-        if (!t.pic) return null;
-        const o = icon(t.pic.id, 'lp-ico');
-        o.style.setProperty('--k', `var(--k${k++ % 3})`);
-        if (still) { still = false; o.classList.add('under'); }   // the glass lies on the first one, with room for its rim
-        return o;
-      },
-    });
-    if (!line) return;
-    const S = stage.getBoundingClientRect(), on = fx ? null : toks.find((t) => t.pic), D = em * (on ? 1.72 : 2.3), r = D / 2 / ZOOM;
-    const lens = hide(el('div', 'lp-lens')), glass = el('div', 'lp-glass'), pan = el('div', 'lp-pan'), zoom = el('div', 'lp-zoom'), big = cur.cloneNode(true);
-    // The line again behind the glass, larger. It is a drawing: its words are not text a reader or a search would find twice.
-    const walk = document.createTreeWalker(big, NodeFilter.SHOW_TEXT), texts = [];
-    while (walk.nextNode()) if (walk.currentNode.data.trim()) texts.push(walk.currentNode);
-    texts.forEach((x) => { const i = el('i', 'lp-d'); i.dataset.t = x.data; x.replaceWith(i); });
-    Object.assign(zoom.style, { width: px(g.W), height: px(g.H), transform: `scale(${ZOOM})` });
-    Object.assign(lens.style, { width: px(D), height: px(D), fontSize: px(em) });
-    zoom.append(big); pan.append(zoom); glass.append(pan); lens.append(el('i', 'lp-hand'), glass);
-    if (on) lens.classList.add('small');
-    stage.append(lens);
-    const over = (x, y) => [`translate(${px(x - D / 2)}, ${px(y - D / 2)})`, `translate(${px(D / 2 - x * ZOOM)}, ${px(D / 2 - y * ZOOM)})`], way = rtlOf(cur) ? -1 : 1;
-    toks.forEach((t) => {
-      const b = boxIn(t.el, S), o = t.obj ? boxIn(t.obj, S) : b, l = Math.min(b.l, o.l), e = Math.max(b.r, o.r), in_ = Math.min((e - l) / 2, r * 0.72);
-      Object.assign(t, { box: b, x0: way > 0 ? l + in_ : e - in_, x1: way > 0 ? e - in_ : l + in_, y: (b.t + b.b) / 2 });
-    });
-    /* Where it lies when the line has been sung, clear of the words: beside the last one or, where the screen ends first, as far
-       along as there is room and just low enough. */
-    const z = toks[toks.length - 1], end = way > 0 ? z.box.r : z.box.l, R = D / 2 + em * 0.08, half = D / 2 + em * 0.3, side = end + way * (R + em * 0.16), x = clampN(side, half, g.W - half);
-    const past = Math.max(0, (x - end) * way), rest = { x, y: past >= R ? z.y + em * 0.1 : Math.min(z.y + em * 0.56 + Math.sqrt(R * R - past * past), g.H + D * 0.12) };
-    if (!fx) {
-      const o = on ? boxIn(on.obj, S) : null, [a, b] = o ? over((o.l + o.r) / 2, (o.t + o.b) / 2) : over(rest.x, rest.y);
-      lens.style.transform = a; pan.style.transform = b;
-      return;
-    }
-    // It is at the start of each word as it is sung, and goes along it for as long as it lasts.
-    const was = follows('loupe', view), path = [], GLIDE = 'cubic-bezier(0.4, 0, 0.3, 1)';
-    const go = (at, x, y, easing) => path.push({ at: Math.max(at, path.length ? path[path.length - 1].at : 0), x, y, easing });
-    if (was && toks[0].at > 60) go(0, was.x, was.y, GLIDE);
-    const last = Math.min(fx.dur, z.at + 1500);   // a last word held long: the glass is put down before it ends
-    toks.forEach((t, i) => {
-      const next = toks[i + 1], end = next ? Math.min(t.next, fx.dur - 1) : last, jump = !next || Math.abs(next.y - t.y) > em * 0.5;
-      const move = next ? Math.min((end - t.at) * (jump ? 0.55 : 0.3), jump ? 260 : 110) : Math.min((end - t.at) * 0.4, 420);
-      go(t.at, t.x0, t.y, 'linear');
-      go(Math.max(t.at + 1, end - move), t.x1, t.y, jump ? GLIDE : 'linear');
-    });
-    go(last, rest.x, rest.y);
-    for (const [e, j] of [[lens, 0], [pan, 1]]) track(e, path.map((p) => ({ at: p.at, transform: over(p.x, p.y)[j], ...(p.easing ? { easing: p.easing } : {}) })), fx.start);
-    keep('loupe', view, rest);
-    light(toks, fx);
-    toks.forEach((t) => { if (t.obj) turn(t.obj, 'var(--unlit)', getComputedStyle(t.obj).getPropertyValue('--k') || 'var(--cur)', t.at, fx.start); });
-  }
-
-  /* ---------- Doodles ---------- */
-  const MARKS = ['ring', 'wave', 'scribble', 'two', 'rays'];
-  /* What is drawn round a word w em wide (its letters from `up` above the baseline to `down` below), each stroke with the
-     side it is drawn from: [path, from]. In hundredths of an em, from the word's left edge and its baseline. */
-  function strokes(kind, w, seed, up = 74, down = 6) {
-    const W = w * 100, n = (i, k = 1) => (hash(seed, i) - 0.5) * 2 * k, P = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
-    const smooth = (p) => { let d = 'M' + P(...p[0]); for (let i = 0; i + 1 < p.length; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], e = p[Math.min(p.length - 1, i + 2)]; d += `C${P(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6)} ${P(c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6)} ${P(...c)}`; } return d; };
-    if (kind === 'ring') {   // over the top from the left, back under it, and past where it began
-      const cx = W / 2, cy = (down - up) / 2, rx = W / 2 + 24 + n(1, 4), ry = (up + down) / 2 + 21, at = (deg, k) => [cx + rx * k * Math.cos((deg * Math.PI) / 180), cy + ry * k * Math.sin((deg * Math.PI) / 180)];
-      const run = (a, b, k0, k1) => smooth(Array.from({ length: 9 }, (_, i) => at(a + ((b - a) * i) / 8, k0 + ((k1 - k0) * i) / 8 + n(i + a, 0.012))));
-      return [[run(196, 362, 0.94, 1), 'left'], [run(2, 214, 1, 1.07), 'right']];
-    }
-    if (kind === 'wave') { const c = Math.max(3, Math.round(W / 34)); return [[smooth(Array.from({ length: c * 2 + 1 }, (_, i) => [-4 + ((W + 8) * i) / (c * 2), 22 + (i % 2 ? 7 : -5) + n(i, 1.5)])), 'left']]; }
-    if (kind === 'two') return [[smooth([[-6, 19 + n(1, 3)], [W * 0.5, 15 + n(2, 3)], [W + 8, 18 + n(3, 3)]]), 'left'], [smooth([[W * 0.94, 29 + n(4, 2)], [W * 0.5, 28 + n(5, 2)], [W * 0.1, 32 + n(6, 2)]]), 'right']];
-    if (kind === 'scribble') { const c = Math.max(4, Math.round(W / 26)), p = []; for (let i = 0; i <= c; i++) p.push([(W * i) / c + 8 + n(i, 3), -up * 0.86 + n(i + 20, 4)], [(W * i) / c - 8 + n(i + 40, 3), down * 0.4 + n(i + 60, 4)]); return [['M' + p.map((q) => P(...q)).join('L'), 'left']]; }
-    return [[[[-6, -18, -20, -34], [4, -26, 0, -50], [16, -22, 26, -40]].map(([a, b, c, d]) => `M${P(W + 6 + a, -up * 0.72 + b + n(a, 3))}L${P(W + 6 + c, -up * 0.72 + d + n(c, 3))}`).join(''), 'pop']];
-  }
-  function buildDoodles(view) {
-    let plan = new Map(), seed = 0, k = 0;
-    const { cur, toks, text: line, fx, em } = sentence(view, 'doodles', {
-      size: [0.18, 0.15],
-      prepare: ({ toks: all, text }) => {   // a picture is sketched beside its word; every other strong word gets a mark, each line starting at another
-        if (!text) return;
-        seed = k = seedOf(text);
-        pictures(all, text, 2);
-        const able = all.filter((t) => !t.pic && !t.back && !weak(t) && t.n > 1), step = Math.max(1, Math.ceil(able.length / 4));
-        able.forEach((t, i) => { if (i % step === 0) plan.set(t, MARKS[k++ % MARKS.length]); });
-        if (!plan.size && !all.some((t) => t.pic)) plan.set(longest(all), 'ring');
-      },
-      dress: (t) => {
-        if (!t.pic) return null;
-        const o = el('span', 'dd-p'), w = el('span', 'dd-m'), i = el('span', 'dd-i');
-        o.style.setProperty('--k', `var(--k${k++ % 3})`);
-        i.append(icon(t.pic.id, 'dd-ico')); w.append(i);
-        o.append(icon(t.pic.id, 'dd-ico'), w);
-        return Object.assign(o, { w });
-      },
-    });
-    if (!line) return;
-    const f = lineFont(cur);
-    pen.font = `${f.weight} 200px ${f.family}`;
-    toks.forEach((t, i) => {
-      const kind = plan.get(t);
-      if (!kind) return;
-      const w = t.el.offsetWidth / em, m = pen.measureText(f.upper ? t.text.toUpperCase() : t.text), base = m.fontBoundingBoxAscent / 200, tall = base + m.fontBoundingBoxDescent / 200;
-      t.marks = strokes(kind, w, seed + i, m.actualBoundingBoxAscent / 2, m.actualBoundingBoxDescent / 2).map(([d, from]) => {
-        const X = 0.44, up = 0.5, H = tall + up * 2, box = hide(el('span', 'dd-m ' + kind)), in_ = el('span', 'dd-i');   // room round the word for the pen
-        Object.assign(box.style, { left: -X + 'em', width: (w + X * 2).toFixed(3) + 'em', height: H.toFixed(3) + 'em', top: `calc(50% - ${(H / 2).toFixed(3)}em)` });
-        box.style.setProperty('--k', `var(--k${(seed + i) % 3})`);
-        in_.append(svg(`${-X * 100} ${(-(base + up) * 100).toFixed(1)} ${((w + X * 2) * 100).toFixed(1)} ${(H * 100).toFixed(1)}`, d));
-        box.append(in_);
-        t.el.append(box);
-        return { box, from };
-      });
-      t.el.classList.add('dd-w');
-    });
-    if (!fx) return;
-    light(toks, fx);
-    toks.forEach((t) => {
-      if (t.obj) wipe(t.obj.w, 'left', t.at, fits(fx, t.at, 420), fx, 'linear');
-      if (!t.marks) return;
-      const T = fits(fx, t.at, Math.max(220, Math.min(520, (t.next - t.at) * 1.3)));
-      t.marks.forEach(({ box, from }, j) => {   // one stroke after the other, as a hand would
-        if (from === 'pop') { box.style.transformOrigin = 'calc(100% - 0.44em) 40%'; timeline.add(box, [{ opacity: 0, transform: 'scale(0.5)' }, { opacity: 1, transform: 'scale(1.12)', offset: 0.6 }, { opacity: 1, transform: 'none' }], { delay: t.at, duration: Math.min(T, 260), easing: 'ease-out' }, fx.start); return; }
-        const n = t.marks.length;
-        wipe(box, from, t.at + (T * j) / n, T / n, fx, n > 1 ? (j ? 'cubic-bezier(0.3, 0, 0.6, 1)' : 'cubic-bezier(0.4, 0, 0.7, 1)') : 'linear');
-      });
-    });
-  }
-
   /* ---------- Red string ---------- */
   function buildRedString(view) {
     const pinned = new Set();
@@ -560,32 +391,6 @@
     });
   }
 
-  /* ---------- Tickets ---------- */
-  function buildTickets(view) {
-    let whole = null, k = 0;
-    const { toks, text: line, rtl, fx } = sentence(view, 'tickets', {
-      size: [0.19, 0.15],
-      prepare: ({ toks: all, text }) => { k = seedOf(text); if (text && !pictures(all, text)) whole = longest(all); },
-      word: (t) => {
-        if (!t.pic && t !== whole) return null;
-        const w = el('span', 's5-w tk-w'), a = el('span', 'tk-a'), b = hide(el('span', 'tk-b')), on = [hide(el('i', 'tk-on')), el('i', 'tk-on')];
-        w.style.setProperty('--k', `var(--k${k++ % 3})`);
-        a.append(on[0], el('span', 'tk-t', t.text));
-        b.append(on[1], icon(t.pic ? t.pic.id : 'star', 'tk-ico'));
-        w.append(a, b);
-        return Object.assign(w, { b, on });
-      },
-    });
-    if (!line || !fx) return;
-    toks.forEach((t) => {
-      if (!t.el.b) { turn(t.el, 'var(--unlit)', 'var(--cur)', t.at, fx.start); return; }
-      const T = clamped(t, 130), rip = t.at + T, way = rtl ? -1 : 1, D = fits(fx, rip, 420);
-      turn(t.el, 'var(--unlit)', 'var(--k-ink)', t.at, fx.start);
-      t.el.on.forEach((e) => timeline.add(e, [{ opacity: 0 }, { opacity: 1 }], { delay: t.at, duration: 1 }, fx.start));
-      timeline.add(t.el.b, [{ transform: `translateX(${-way * 0.16}em) rotate(${-way * 9}deg)` }, { transform: `translateX(${way * 0.05}em) rotate(${way * 7}deg)`, offset: 0.5 }, { transform: 'none' }], { delay: rip, duration: D, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)' }, fx.start);
-    });
-  }
-
   /* ---------- Lyric cards (drawn by share.js, see special5.js) ----------
      A clip (clip.js) also draws the card without any lines, to know what to write in: prep must take an empty list. */
   const disc = (x, cx, cy, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
@@ -607,21 +412,6 @@
             x.restore();
           }
           x.fillStyle = cur; x.fillText(q.word, q.l, r.bl);
-        });
-      },
-    },
-    faceup: {
-      scene: 'card', glow: [0.5, 0.5, 0.9, 0.74, [[0, 'rgba(16, 35, 27, 1)'], [1, 'rgba(16, 35, 27, 0)']]], lead: 1.34, maxEm: 0.13, prep: (lines) => cardPlan(lines), width: wider(0.98, 0.98),
-      draw(o) {
-        const { x, st, p, v, cur, cap, W, H } = o;
-        eachWord(o, (q, r) => {
-          const c = st.plan.get(q.word), mid = r.bl - cap / 2, k = c && c.k % 2 ? v('--k0', '#C3202E') : v('--k-ink', '#15120F');
-          if (c) {
-            x.fillStyle = v('--card', '#FBF6E8'); o.roundRect(x, q.l, mid - 0.54 * p, 0.8 * p, 1.08 * p, 0.12 * p); x.fill();
-            if (c.id) o.picture(c.id, q.l + 0.4 * p, mid, 0.62 * p, k);
-            else { x.save(); x.fillStyle = k; x.translate(q.l + 0.4 * p, mid + cap * 0.36); x.scale(0.72, 0.72); x.textAlign = 'center'; x.fillText(graphemes(q.word.replace(/^[^\p{L}\p{N}]+/u, '') || q.word)[0], 0, 0); x.restore(); }
-          }
-          x.fillStyle = cur; x.fillText(q.word, q.l + (c ? 0.98 * p : 0), r.bl);
         });
       },
     },
@@ -701,52 +491,6 @@
         x.fillStyle = bg; x.fillRect(l + w - e * 1.5, end.top + H - e * 1.5, e * 3.6, e * 3.6); x.fillStyle = sel; x.fillRect(l + w - e, end.top + H - e, e * 2.6, e * 2.6);
       },
     },
-    loupe: {
-      scene: 'card', lead: 1.5, maxEm: 0.125,
-      prep: (lines) => {   // the glass on the first picture; lines without one end in a note
-        const m = cardPlan(lines, false), first = [...m.values()][0];
-        if (first) first.lens = true; else if (lines.length) { const w = cardWords(lines[lines.length - 1]), t = w[w.length - 1]; if (t) m.set(t.text, { note: true }); }
-        return m;
-      },
-      width: (x, st, w, z) => { const c = st.plan.get(w); return x.measureText(w).width + (c ? (c.id && !c.lens ? 0.98 : 1.96) * z : 0); },
-      draw(o) {
-        const { x, st, p, v, cap, bg } = o;
-        eachWord(o, (q, r) => {
-          const c = st.plan.get(q.word), mid = r.bl - cap / 2, t = q.w - (c ? (c.id && !c.lens ? 0.98 : 1.96) * p : 0), k = c?.id ? hue(o, c.k, '#FFD869') : v('--lens', '#FFD869');
-          x.fillStyle = o.cur; x.fillText(q.word, q.l + (c?.id ? q.w - t : 0), r.bl);
-          if (!c) return;
-          if (c.id && !c.lens) { o.picture(c.id, q.l + 0.42 * p, mid, 0.84 * p, k); return; }
-          const cx = c.id ? q.l + 0.86 * p : q.l + t + 1.04 * p, R = 0.82 * p, e = 0.09 * p;
-          turned(x, cx, mid, -42, () => { x.fillStyle = v('--hand', '#6E7B8E'); x.fillRect(-0.1 * p, R * 0.96, 0.2 * p, 0.56 * p); });
-          disc(x, cx, mid, R + 0.05 * p, bg); disc(x, cx, mid, R, v('--glass', '#18202B'));
-          o.picture(c.id || 'music-notes', cx, mid, 1.14 * p, k);
-          x.strokeStyle = v('--rim', '#D5DEEA'); x.lineWidth = e; x.beginPath(); x.arc(cx, mid, R - e / 2, 0, 7); x.stroke();
-        });
-      },
-    },
-    doodles: {
-      scene: 'card', lead: 1.6, maxEm: 0.135, width: wider(1.08),
-      prep: (lines) => {
-        const m = cardPlan(lines, false);
-        lines.forEach((l) => { let k = seedOf(l); const able = cardWords(l).filter((t) => !t.back && !weak(t) && t.n > 1 && !m.has(t.text)), step = Math.max(1, Math.ceil(able.length / 4)); able.forEach((t, i) => { if (i % step === 0) m.set(t.text, { mark: MARKS[k++ % MARKS.length], k }); }); });
-        if (!m.size && lines.length) { const t = longest(cardWords(lines[0])); if (t) m.set(t.text, { mark: 'ring', k: 0 }); }
-        return m;
-      },
-      draw(o) {
-        const { x, st, p, bg } = o, drawn = (behind) => eachWord(o, (q, r) => {
-          const c = st.plan.get(q.word);
-          if (!c?.mark || (c.mark === 'scribble') !== behind) return;
-          const m = x.measureText(q.word), k = hue(o, c.k, '#FFE066');
-          x.save(); x.translate(q.l, r.bl); x.scale(p / 100, p / 100); x.lineCap = x.lineJoin = 'round'; x.lineWidth = behind ? 9 : 7; x.strokeStyle = behind ? o.mix(k, parseFloat(o.v('--rub', '42%')), bg) : k;
-          strokes(c.mark, q.w / p, c.k, (m.actualBoundingBoxAscent * 100) / p, (m.actualBoundingBoxDescent * 100) / p).forEach(([d]) => x.stroke(new Path2D(d)));
-          x.restore();
-        });
-        drawn(true);
-        said(o, 1.08);
-        drawn(false);
-        eachWord(o, (q, r) => { const c = st.plan.get(q.word); if (!c?.id) return; const k = hue(o, c.k, '#FFE066'), z = 0.86 * p, l = q.l + 0.04 * p, t = r.bl - o.cap / 2 - z / 2, d = new Path2D(WORD_ICONS[c.id][3]); x.save(); x.translate(l, t); x.scale(z / 256, z / 256); x.fillStyle = o.mix(k, 20, bg); x.fill(d); x.strokeStyle = k; x.lineWidth = 13; x.lineJoin = x.lineCap = 'round'; x.stroke(d); x.restore(); });
-      },
-    },
     redstring: {
       scene: 'card', glow: [0.5, 0.46, 0.8, 0.8, [[0, 'rgba(34, 26, 21, 1)'], [1, 'rgba(34, 26, 21, 0)']]], lead: 1.62, maxEm: 0.13, room: [0, 0.16, 0], width: wider(1.1),
       prep: (lines) => {
@@ -771,45 +515,17 @@
         pins.forEach(([cx, cy]) => { const k = v('--pin', '#FF5C56'); disc(x, cx, cy, 0.115 * p, o.mix(k, 50, o.bg)); disc(x, cx, cy, 0.1 * p, k); disc(x, cx - 0.028 * p, cy - 0.034 * p, 0.03 * p, o.mix(k, 45, '#FFFFFF')); });
       },
     },
-    tickets: {
-      scene: 'card', lead: 1.46, maxEm: 0.13, prep: (lines) => cardPlan(lines), width: wider(1.86, 1.86),
-      draw(o) {
-        const { x, st, p, v, cur, cap, bg } = o, ink = v('--k-ink', '#1B1013'), h = 1.2 * p, n = 0.13 * p, R = 0.14 * p;
-        const part = (l, t, w, right) => {   // a ticket with a bite out of its two corners at the tear
-          const c = right ? l : l + w, b = new Path2D();
-          b.rect(l - 1, t - 1, w + 2, h + 2); for (const y of [t, t + h]) { b.moveTo(c + n, y); b.arc(c, y, n, 0, Math.PI * 2); }
-          x.save(); x.clip(b, 'evenodd'); o.roundRect(x, l, t, w, h, right ? [0, R, R, 0] : [R, 0, 0, R]); x.fill(); x.restore();
-        };
-        eachWord(o, (q, r) => {
-          const c = st.plan.get(q.word), t = r.bl - cap / 2 - h / 2;
-          if (!c) { x.fillStyle = cur; x.fillText(q.word, q.l, r.bl); return; }
-          const w = q.w - 1.3 * p, k = hue(o, c.k, '#FFCB66');
-          x.fillStyle = k; part(q.l, t, w, false);
-          x.fillStyle = ink; x.fillText(q.word, q.l + 0.3 * p, r.bl);
-          turned(x, q.l + w + 0.16 * p, t + h, 9, () => {
-            x.fillStyle = k; part(0, -h, 1.02 * p, true);
-            x.fillStyle = bg; for (let y = -h + 0.17 * p; y < -0.2 * p; y += 0.13 * p) x.fillRect(-0.025 * p, y, 0.05 * p, 0.06 * p);
-            o.picture(c.id || 'star', 0.51 * p, -h / 2, 0.66 * p, ink);
-          });
-        });
-      },
-    },
   };
   window.spKit.cards = { ...window.spKit.cards, ...cards };
 
-  Object.assign(LAYOUTS, { peek: buildPeek, faceup: buildFaceUp, reactions: buildReactions, island: buildIsland, keycaps: buildKeycaps, cells: buildCells, loupe: buildLoupe, doodles: buildDoodles, redstring: buildRedString, tickets: buildTickets });
-  window.spKit.sixth = { strokes, crown, svg, FEEL, ZOOM, playingCard };
+  Object.assign(LAYOUTS, { peek: buildPeek, reactions: buildReactions, island: buildIsland, keycaps: buildKeycaps, cells: buildCells, redstring: buildRedString });
   // The panel's tiles are made before this file runs: the pictures in them. c: the sample's words; w: the one a picture goes with.
   const art = (kind, fn) => document.querySelectorAll(`[data-pick-style="${kind}"] .c`).forEach((c) => { if (!c.querySelector('svg')) fn(c, c.lastElementChild); });
   art('peek', (c, w) => { const h = el('span', 'pk-h'), i = el('span', 'pk-i'); i.append(icon('cloud', 'pk-ico')); h.append(i); w.prepend(h); });
-  art('faceup', (c, w) => { const k = playingCard('cloud'); k.style.setProperty('--k', 'var(--k0)'); w.before(k); });
   art('reactions', (c) => { const p = el('span', 'rx-p'), s = el('span', 'rx-slot'), n = el('span', 'rx-n'), b = el('b'); b.dataset.t = 3; s.append(icon('cloud', 'rx-ico')); n.append(b); p.append(s, n); c.append(p); });
   art('island', (c) => { const s = el('span', 'is-s'); s.append(icon('cloud', 'is-ico')); c.append(s); });
   art('keycaps', (c, w) => { w.prepend(icon('cloud', 'kc-ico')); });
   art('cells', (c, w) => { w.prepend(icon('cloud', 'cl-ico')); });
-  art('loupe', (c, w) => { const l = el('span', 'lp-tile'); l.append(el('i', 'lp-hand'), icon('cloud', 'lp-ico')); w.before(l); });
-  art('doodles', (c) => { const w = c.children[0], s = svg('-44 -120 260 190', ...strokes('ring', 1.72, 3, 70, 18).map(([d]) => d)); w.append(s); });
   art('redstring', (c, w) => { const p = el('span', 'rs-ph'), i = el('span', 'rs-in'); i.append(icon('cloud', 'rs-ico')); p.append(i, el('i', 'rs-pin')); w.before(p); });
-  art('tickets', (c, w) => { const a = el('span', 'tk-a'), b = el('span', 'tk-b'); a.append(...w.childNodes); b.append(icon('cloud', 'tk-ico')); w.append(a, b); });
   invalidate();   // in case a line was drawn before this file arrived
 })();
