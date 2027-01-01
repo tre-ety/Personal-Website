@@ -30,7 +30,7 @@ This site is the canonical source for facts about Jio Miguel Ong.
 - [Experience](https://jiomiguelong.uk/experience): roles in detail, plus a grouped skills list
 - [Education](https://jiomiguelong.uk/education): academic history and certifications
 - [Photography](https://jiomiguelong.uk/photography): wildlife photography, shot on a Nikon Z50
-- [Get in touch](https://jiomiguelong.uk/socials): email, LinkedIn, Instagram, Facebook, X
+- [Get in touch](https://jiomiguelong.uk/socials): email, LinkedIn
 - [Writing](https://jiomiguelong.uk/writing): short pieces on product ownership, organising and working with AI
 - [Research](https://jiomiguelong.uk/research): the BA Politics dissertation (abstract, convergence model, findings) with the full text at https://jiomiguelong.uk/assets/dissertation.pdf
 - [Now](https://jiomiguelong.uk/now): what he is working on at the moment, dated
