@@ -1,11 +1,10 @@
-/* Lyrical: Map pins and Envelopes, two Special styles (30 Dec 2026). Four more were here for a few hours: Singles, Sing-along,
-   Stories and Lanterns, taken out on Miguel's say (30 Dec, 12:52 and 12:53; code at `216ab92`).
+/* Lyrical: Map pins, a Special style (30 Dec 2026). Five more were here: Singles, Sing-along, Stories and Lanterns, taken out on
+   Miguel's say after a few hours (30 Dec, 12:52 and 12:53; code at `216ab92`), and Envelopes (1 Jan 2027, 22:07; code at `93b0e2c`).
 
-   The same idea as Rebus and Sleeve: one clean sentence on a dark, quiet ground. In each, a word turns into its picture while
-   it is sung.
+   The same idea as Rebus and Sleeve: one clean sentence on a dark, quiet ground. A word turns into its picture while it
+   is sung.
 
    - Map pins: a flight over a city at night, the words set as directions are. A pin drops in place of a word.
-   - Envelopes: typed and set like an address. An envelope opens in place of a word, with its picture on a card.
 
    As in the other files: everything runs on the song clock, only opacity, transform and one-off changes of colour are
    animated, nothing moves once the line is over, and with reduced motion, battery saver or untimed lyrics the finished line
@@ -204,59 +203,6 @@
     if (spread.length) film(wave, spread, ([o, k, x, y]) => ({ opacity: +o.toFixed(3), transform: `translate(${px(x)}, ${px(y)}) scale(${k.toFixed(3)})` }), fx);
   }
 
-  /* ---------- Envelopes ----------
-     Typed, and set as an address is: each row a little further in than the one above. */
-  const FLAP = 'M2 1.500H98L55 41Q50 45.500 45 41Z';
-  function envelope(id) {
-    const part = (cls, box, d) => { const p = el('span', cls), s = svgEl('svg', { viewBox: box, focusable: 'false', preserveAspectRatio: 'none' }); s.append(svgEl('path', { d })); p.append(s); return p; };
-    const o = el('span', 'ev-o'), up = part('ev-up', '0 0 100 46', FLAP), slot = el('span', 'ev-slot'), card = el('span', 'ev-c'), front = el('span', 'ev-f'), shut = part('ev-shut', '0 0 100 46', FLAP);
-    card.append(icon(id, 'ev-ico'));
-    slot.append(card);
-    o.append(up, el('i', 'ev-b'), slot, front, shut);
-    return Object.assign(o, { up, card, shut });
-  }
-  const STEP = 1.3, ROWS = 4;   // em each row goes in, and how many rows do so before it starts again
-  function buildEnvelopes(view) {
-    let stars = [], mark = null;
-    const { cur, toks, text: line, rtl, fx, em, g } = sentence(view, 'envelopes', {
-      w: 0.82, size: [0.165, 0.125],
-      prepare: ({ toks: all, text }) => { if (text) ({ stars, mark } = starsOf(view, all)); },
-      dress: (t) => {
-        if (t !== mark && !stars.includes(t)) return null;
-        const o = el('i', 'ev-u');
-        o.style.setProperty('--n', t.n);
-        return o;
-      },
-    });
-    stage.append(hide(el('div', 'ev-air')));
-    if (!line) return;
-    // Each row a step in, as far as the screen has room for it, and then the whole of it in the middle.
-    const rows = rowsOf(toks, stage.getBoundingClientRect(), em), way = rtl ? -1 : 1;
-    const wide = (d) => { const l = Math.min(...rows.map((r, i) => r.l + (i % ROWS) * d * way)), r = Math.max(...rows.map((q, i) => q.r + (i % ROWS) * d * way)); return { l, r }; };
-    let step = em * STEP, edge = wide(step);
-    while (step > 1 && edge.r - edge.l > g.W * 0.94) { step *= 0.7; edge = wide(step); }
-    rows.forEach((r, i) => r.toks.forEach((t) => { (t.obj ? t.el.parentNode : t.el).style.left = px((i % ROWS) * step * way); }));
-    cur.style.marginLeft = px((g.W - edge.l - edge.r) / 2);
-    sing({ toks, stars, mark, fx });
-    if (!fx) return;
-    const under = (t, at) => timeline.add(t.obj, [{ transform: 'scaleX(0)' }, { transform: 'none' }], { delay: at, duration: fits(fx, at, clampN(t.n * 45, 120, 420)), easing: `steps(${t.n})` }, fx.start);
-    if (mark) under(mark, mark.at);
-    stars.forEach((t, i) => {
-      const back = stay(t, fx, stars[i + 1], 420);
-      if (back === null) { under(t, t.at); return; }
-      const o = hide(envelope(t.pic.id)), { up, card, shut } = o, a = t.at;
-      o.classList.add('ev-in', 's7-in');
-      t.el.parentNode.append(o);
-      away(t, back + 220, fx);
-      track(o, [{ at: a, opacity: 0, transform: 'scale(0.72)' }, { at: a + 60, opacity: 1, transform: 'scale(0.9)' }, { at: a + 150, opacity: 1, transform: 'none' }, { at: back + 210, opacity: 1, transform: 'none' }, { at: back + 330, opacity: 0, transform: 'scale(0.86)' }], fx.start);
-      track(shut, [{ at: a, transform: 'none' }, { at: a + 120, transform: 'none' }, { at: a + 200, transform: 'scaleY(0)' }, { at: back + 130, transform: 'scaleY(0)' }, { at: back + 210, transform: 'none' }], fx.start);
-      track(up, [{ at: a, transform: 'scaleY(0)' }, { at: a + 200, transform: 'scaleY(0)' }, { at: a + 270, transform: 'none' }, { at: back + 70, transform: 'none' }, { at: back + 130, transform: 'scaleY(0)' }], fx.start);
-      // Up at once, then slowly on for as long as the word is held.
-      track(card, [{ at: a, transform: 'translateY(0.66em)' }, { at: a + 200, transform: 'translateY(0.66em)', easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, { at: a + 430, transform: 'translateY(0.14em)' }, { at: back, transform: `translateY(${(0.1 - Math.min(0.24, (back - a) / 7000)).toFixed(3)}em)`, easing: 'ease-in' }, { at: back + 130, transform: 'translateY(0.66em)' }], fx.start);
-      under(t, back + 230);
-    });
-  }
-
   /* ---------- Lyric cards (drawn by share.js, see special5.js) ----------
      A clip (clip.js) also draws the card without any lines, to know what to write in: prep must take an empty list. */
   const disc = (x, cx, cy, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
@@ -293,35 +239,10 @@
         if (id) { x.strokeStyle = o.mix(k, 60, 'transparent'); x.lineWidth = 0.045 * p; x.beginPath(); x.ellipse(l + w / 2, t + w * 1.32, 0.8 * p, 0.27 * p, 0, 0, 7); x.stroke(); pin(l, t, w, id); }
       },
     },
-
-    envelopes: {   // rows a step in, as on the screen, and one open envelope above them
-      scene: 'card', align: 'left', lead: 1.5, maxEm: 0.1, room: [1.1, 1.9, 0], prep: marks,
-      ground({ x, W, H, v, mix, bg }) {
-        const h = 22, step = 74;
-        [v('--k0', '#F1CF96'), v('--unlit', '#928A82')].forEach((c, n) => { x.fillStyle = mix(c, 55, bg); for (let l = -step + n * step; l < W + step; l += step * 2) { x.beginPath(); x.moveTo(l + h * 0.47, H - h); x.lineTo(l + step / 2 + h * 0.47, H - h); x.lineTo(l + step / 2, H); x.lineTo(l, H); x.fill(); } });
-      },
-      draw(o) {
-        const { x, p, v, W, area, rows, cap } = o, k = v('--k0', '#F1CF96'), ink = v('--k-ink', '#2A1E18');
-        const paras = o.B.rows.map((r) => r.para), nth = paras.map((n, i) => (i - paras.indexOf(n)) % ROWS), most = Math.max(...nth);   // each line starts at the edge again
-        const step = most ? Math.min(STEP * p, (2.2 * p) / most) : 0, first = Math.min(...rows.map((r, i) => r.l + nth[i] * step)), last = Math.max(...rows.map((r, i) => r.l + r.w + nth[i] * step)), move = (W - first - last) / 2;
-        marked(o, (q, i, m) => {
-          const l = q.l + move + nth[i] * step, bl = rows[i].bl;
-          x.fillStyle = m ? k : o.cur; x.fillText(q.word, l, bl);
-          if (m) x.fillRect(l, bl + 0.2 * p, q.w, 0.055 * p);
-        });
-        const w = 1.9 * p, h = 1.24 * p, l = Math.max(area.l, first + move), t = rows[0].bl - cap - 0.75 * p - h, inside = o.mix(k, 58, ink), poly = (...pts) => { x.beginPath(); pts.forEach(([a, b]) => x.lineTo(l + a * w, t + b * h)); x.closePath(); x.fill(); };
-        x.fillStyle = inside; o.roundRect(x, l, t, w, h, 0.07 * p); x.fill(); poly([0.02, 0.02], [0.5, -0.6], [0.98, 0.02]);
-        x.save(); x.beginPath(); x.rect(l, t - 2 * p, w, 2 * p + h * 0.97); x.clip(); x.fillStyle = v('--card', '#FFFCF5'); o.roundRect(x, l + 0.21 * p, t - 0.88 * p, w - 0.42 * p, 1.8 * p, 0.06 * p); x.fill(); x.restore();
-        o.picture(o.st.plan.find((m) => m.id)?.id || 'envelope', l + w / 2, t - 0.26 * p, 0.98 * p, ink);
-        const g = x.createLinearGradient(l, t + h, l + w * 0.7, t); g.addColorStop(0, o.mix(k, 88, ink)); g.addColorStop(0.7, k); x.fillStyle = g;
-        poly([0, 0], [0.46, 0.58], [0.54, 0.58], [1, 0], [1, 1], [0, 1]);
-      },
-    },
-
   };
   window.spKit.cards = { ...window.spKit.cards, ...cards };
 
-  Object.assign(LAYOUTS, { mappins: buildMapPins, envelopes: buildEnvelopes });
+  Object.assign(LAYOUTS, { mappins: buildMapPins });
   // The panel's tiles are made before this file runs: the pictures in them. c: the sample's words; w: the one a picture goes with.
   const art = (kind, fn) => document.querySelectorAll(`[data-pick-style="${kind}"] .c`).forEach((c) => { if (!c.querySelector('svg')) fn(c, c.lastElementChild); });
   art('mappins', (c, w) => {
@@ -329,6 +250,5 @@
     w.classList.add('s7-star'); way.append(el('i', 'mp-stop'), el('i', 'mp-way'), mapPin(null)); tilt.append(streetMap(1200)); c.before(tilt); c.prepend(way);
     if (!c.querySelector('svg')) c.append(hide(svgEl('svg', { width: 0, height: 0 })));   // done
   });
-  art('envelopes', (c, w) => { const g = el('span', 's5-g'); w.before(g); g.append(envelope('cloud'), w); w.classList.add('s7-star'); w.append(el('i', 'ev-u')); });
   invalidate();   // in case a line was drawn before this file arrived
 })();

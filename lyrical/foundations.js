@@ -349,6 +349,10 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 35, date: '1 January 2027, evening', items: [
+    { title: 'Twenty-nine new Special styles, 75 in all', text: 'Each has a layout of its own. From a screen: Calendar, Post, Browser, Picture check, Wallet, Word bank, Dashboard, Streak, Scan and News. On paper and in the room: Postcard, Magazine, Book stack, Clapperboard, Record, Metronome and Pie chart. From a game: Inventory, Dialogue and Stairs. In the sky: Daylight, Moon, Planets and Night train. From a lesson: Venn diagram, Pulse, Word cloud and Morse. In Garden a flower grows for every word. Medley uses all of them too.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Envelopes is gone', text: 'Garden has taken its place. A screen that was using Envelopes now opens in Sleeve. A style of your own made from it keeps its colours and font.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 34, date: '1 January 2027', items: [
     { title: 'Only the Special styles are left', text: 'The 53 styles in Classic, Calm, Bold and Playful have been taken out. A screen that was using one now opens in Sleeve, which has Cover’s look. Song rules and presets that used one are ignored, and a style of your own made from one keeps its colours and font.', go: 'style', sec: 'grp-style-special' },
   ] },

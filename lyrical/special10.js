@@ -386,7 +386,7 @@
   window.spKit.cards = { ...window.spKit.cards, ...cards };
 
   Object.assign(LAYOUTS, { mixer: buildMixer, kanban: buildBoard, slides: buildSlides, ereader: buildEreader, whiteboard: buildWhiteboard, quiz: buildQuiz });
-  window.spKit.tenth = { smooth, P };
+  window.spKit.tenth = { smooth, P, planOf, wordsOf, put, rect, dot, strokeOf, panel, look };
 
   /* The panel's tiles are made before this file runs: what CSS can't draw in them. a: the tile; c: the sample's words. */
   const art = (kind, fn) => document.querySelectorAll(`[data-pick-style="${kind}"] .tile-art`).forEach((a) => { if (!a.querySelector('svg')) fn(a, a.querySelector('.c')); });

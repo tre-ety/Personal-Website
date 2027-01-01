@@ -46,7 +46,7 @@
   function readStyle() {
     const s = getComputedStyle(root);
     const v = (k, d = '') => s.getPropertyValue(k).trim() || d;
-    const look = { align: 'centre', kind: 'text', ...(LOOKS[shownStyle()] || {}) };
+    const look = { align: 'centre', kind: 'text', ...(LOOKS[shownStyle()] || window.spKit?.cards?.[shownStyle()] || {}) };
     return {
       v, look,
       font: {

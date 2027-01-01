@@ -1336,6 +1336,7 @@ function render() {
   if (builtKey.startsWith(song) && view.synced && player.playing && !view.reading) noteLineLatency(performance.now());   // a line change, not a rebuild
   const need = String(marksNeed());   // a change on the root restyles the whole page, so only when it differs
   if (root.style.getPropertyValue('--marks-need') !== need) root.style.setProperty('--marks-need', need);
+  if (!LAYOUTS[style.layout]) window.lateStyles?.();   // later.js: plain words until the style's own file is here
   (LAYOUTS[style.layout] || buildWindow)(view, style, base === builtKey);
   markBacking(style.layout || 'window');
   clipContext();
@@ -1766,8 +1767,6 @@ const STYLES = {
               sample: ['', 'under a silver sky', ''] },
   mappins: { name: 'Map pins', group: 'Special', font: 'oswald', layout: 'mappins', tile: 'mappins',
               sample: ['', 'under a silver sky', ''] },
-  envelopes: { name: 'Envelopes', group: 'Special', font: 'specialelite', layout: 'envelopes', tile: 'envelopes',
-              sample: ['', 'under the sky', ''] },
   score: { name: 'Score', group: 'Special', font: 'atkinson', layout: 'score', tile: 'score',
               sample: ['', 'under the sky', ''] },
   tuner: { name: 'Tuner', group: 'Special', font: 'spacegrotesk', layout: 'tuner', tile: 'tuner',
@@ -1808,6 +1807,65 @@ const STYLES = {
               sample: ['', 'under the sky', ''] },
   quiz: { name: 'Quiz', group: 'Special', font: 'poppins', layout: 'quiz', tile: 'quiz',
               sample: ['', 'under the sky', ''] },
+  // The twenty-eight that make seventy-five (1 Jan 2027; special11.js to special13.js)
+  calendar: { name: 'Calendar', group: 'Special', font: 'inter', layout: 'calendar', tile: 'calendar',
+              sample: ['', 'under the sky', ''] },
+  post: { name: 'Post', group: 'Special', font: 'inter', layout: 'post', tile: 'post',
+              sample: ['We danced', 'under the sky', 'till morning'] },
+  browser: { name: 'Browser', group: 'Special', font: 'inter', layout: 'browser', tile: 'browser',
+              sample: ['We danced', 'under the sky', 'till morning'] },
+  captcha: { name: 'Picture check', group: 'Special', font: 'inter', layout: 'captcha', tile: 'captcha',
+              sample: ['', 'under the sky', ''] },
+  wallet: { name: 'Wallet', group: 'Special', font: 'inter', layout: 'wallet', tile: 'wallet',
+              sample: ['We danced', 'under the sky', 'till morning'] },
+  wordbank: { name: 'Word bank', group: 'Special', font: 'inter', layout: 'wordbank', tile: 'wordbank',
+              sample: ['', 'under the sky', ''] },
+  dashboard: { name: 'Dashboard', group: 'Special', font: 'spacegrotesk', layout: 'dashboard', tile: 'dashboard',
+              sample: ['', 'under the sky', ''] },
+  postcard: { name: 'Postcard', group: 'Special', font: 'caveat', layout: 'postcard', tile: 'postcard',
+              sample: ['', 'under the sky', ''] },
+  piechart: { name: 'Pie chart', group: 'Special', font: 'inter', layout: 'piechart', tile: 'piechart',
+              sample: ['', 'under the sky', ''] },
+  news: { name: 'News', group: 'Special', font: 'poppins', layout: 'news', tile: 'news',
+              sample: ['', 'under the sky', ''] },
+  magazine: { name: 'Magazine', group: 'Special', font: 'bricolage', layout: 'magazine', tile: 'magazine',
+              sample: ['', 'under the sky', ''] },
+  clapper: { name: 'Clapperboard', group: 'Special', font: 'marker', layout: 'clapper', tile: 'clapper',
+              sample: ['', 'under the sky', ''] },
+  bookstack: { name: 'Book stack', group: 'Special', font: 'youngserif', layout: 'bookstack', tile: 'bookstack',
+              sample: ['', 'under the sky', ''] },
+  nighttrain: { name: 'Night train', group: 'Special', font: 'inter', layout: 'nighttrain', tile: 'nighttrain',
+              sample: ['', 'under the sky', ''] },
+  metronome: { name: 'Metronome', group: 'Special', font: 'bricolage', layout: 'metronome', tile: 'metronome',
+              sample: ['', 'under the sky', ''] },
+  record: { name: 'Record', group: 'Special', font: 'bricolage', layout: 'record', tile: 'record',
+              sample: ['', 'under the sky', ''] },
+  inventory: { name: 'Inventory', group: 'Special', font: 'spacegrotesk', layout: 'inventory', tile: 'inventory',
+              sample: ['', 'under the sky', ''] },
+  dialogue: { name: 'Dialogue', group: 'Special', font: 'vt323', layout: 'dialogue', tile: 'dialogue',
+              sample: ['', 'under the sky', ''] },
+  stairs: { name: 'Stairs', group: 'Special', font: 'poppins', layout: 'stairs', tile: 'stairs',
+              sample: ['', 'under the sky', ''] },
+  scan: { name: 'Scan', group: 'Special', font: 'inter', layout: 'scan', tile: 'scan',
+              sample: ['', 'under the sky', ''] },
+  venn: { name: 'Venn diagram', group: 'Special', font: 'poppins', layout: 'venn', tile: 'venn',
+              sample: ['', 'under the sky', ''] },
+  pulse: { name: 'Pulse', group: 'Special', font: 'spacegrotesk', layout: 'pulse', tile: 'pulse',
+              sample: ['', 'under the sky', ''] },
+  streak: { name: 'Streak', group: 'Special', font: 'inter', layout: 'streak', tile: 'streak',
+              sample: ['', 'under the sky', ''] },
+  wordcloud: { name: 'Word cloud', group: 'Special', font: 'bricolage', layout: 'wordcloud', tile: 'wordcloud',
+              sample: ['', 'under the sky', ''] },
+  morse: { name: 'Morse', group: 'Special', font: 'youngserif', layout: 'morse', tile: 'morse',
+              sample: ['', 'under the sky', ''] },
+  daylight: { name: 'Daylight', group: 'Special', font: 'bricolage', layout: 'daylight', tile: 'daylight',
+              sample: ['', 'under the sky', ''] },
+  moon: { name: 'Moon', group: 'Special', font: 'fraunces', layout: 'moon', tile: 'moon',
+              sample: ['', 'under the sky', ''] },
+  planets: { name: 'Planets', group: 'Special', font: 'poppins', layout: 'planets', tile: 'planets',
+              sample: ['', 'under the sky', ''] },
+  garden: { name: 'Garden', group: 'Special', font: 'fredoka', layout: 'garden', tile: 'garden',
+              sample: ['', 'under the sky', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
 // Styles taken out on Miguel's say: Special ones (nine on 25 Dec 2026, five on 29 Dec, ten on 30 Dec) and, on 1 Jan 2027, all 53 in
@@ -1816,7 +1874,7 @@ const STYLES = {
 const GONE_STYLES = { slab: 'Slab', carousel: 'Carousel', concertina: 'Concertina', extrude: 'Extrude', slice: 'Slice', stripes: 'Stripes', gravity: 'Gravity', confetti: 'Confetti',
   coldwindow: 'Cold window', corner: 'Corner', wordsearch: 'Word search', blueprint: 'Blueprint', starmap: 'Star map', static: 'Static',
   singles: 'Singles', singalong: 'Sing-along', stories: 'Stories', lanterns: 'Lanterns',
-  jackpot: 'Jackpot', faceup: 'Face up', marbles: 'Marbles', loupe: 'Loupe', tickets: 'Tickets', doodles: 'Doodles',
+  jackpot: 'Jackpot', faceup: 'Face up', marbles: 'Marbles', loupe: 'Loupe', tickets: 'Tickets', doodles: 'Doodles', envelopes: 'Envelopes',
   // Classic, Calm, Bold and Playful
   ink: 'Ink', amber: 'Amber', paper: 'Paper', spotlight: 'Spotlight', subtitle: 'Subtitle', songbook: 'Songbook', notebook: 'Notebook', aurora: 'Aurora', night: 'Night',
   credits: 'Credits', typewriter: 'Typewriter', haze: 'Haze', solo: 'Solo', poster: 'Poster', contrast: 'High Contrast', outline: 'Outline', duo: 'Duo', flash: 'Flash',
@@ -2110,7 +2168,6 @@ function coverVars(style, p) {
     case 'redstring': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--paper': p.fg, '--k0': p.bg, '--k1': p.bg, '--k2': p.bg, '--k-ink': p.fg, '--on-paper': p.bg, '--string': p.cur, '--pin': p.cur };
     // The seventh set (special7.js)
     case 'mappins': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--lamp': `color-mix(in oklab, ${p.bg} 55%, ${p.fg})`, '--block': `color-mix(in oklab, ${p.bg} 95%, ${p.fg})`, '--park': `color-mix(in oklab, ${p.bg} 92%, ${p.cur})` };
-    case 'envelopes': return { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.cur, '--k-ink': p.bg, '--card': p.fg };
     // The ones with a layout of their own (special9.js, special10.js): their panels recede from the letters (deeper on a deep
     // cover, paler on a pale one), so nothing loses contrast on them; cards that are paper keep their paper and ink
     case 'checklist': case 'timeline': case 'poll': case 'picker': case 'phonecall': case 'boardingpass': case 'swatches': case 'dictionary': case 'glide':
@@ -2132,6 +2189,46 @@ function coverVars(style, p) {
         quiz: { '--dot': away(48) },
         boardingpass: { '--cur': '#10182B', '--unlit': '#646C80', '--k0': deep, '--k-ink': '#FFFFFF' },
         swatches: { '--cur': '#17171B', '--unlit': '#6B6B74', '--k0': '#F1EFEA', '--k-ink': '#17171B', '--off': '#DDDAD2', ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => swatch[i % 5]).flatMap(([c, ink], i) => [[`--s${i}`, c], [`--i${i}`, ink]])) },
+      }[style] };
+    }
+    case 'calendar': case 'post': case 'browser': case 'captcha': case 'wallet': case 'wordbank': case 'dashboard': case 'postcard': case 'piechart': case 'news':
+    case 'magazine': case 'clapper': case 'bookstack': case 'nighttrain': case 'metronome': case 'record': case 'inventory': case 'dialogue': case 'stairs': case 'scan':
+    case 'venn': case 'pulse': case 'streak': case 'wordcloud': case 'morse': case 'daylight': case 'moon': case 'planets': case 'garden': {
+      // The twenty-nine of 1 Jan 2027 (special11.js to special13.js), by the same rule. A cover that is nearly white or nearly
+      // black has no room left to recede into, so there a panel takes a little of the letters' colour instead.
+      const lum = relLum(rgbOf(p.bg)), ends = lum > 0.6 || lum < 0.012, to = (k, c = p.fg) => `color-mix(in oklab, ${p.bg} ${k}%, ${c})`;
+      const away = (k) => (ends ? to(Math.round(100 - (100 - k) * 0.24)) : `color-mix(in oklab, ${p.bg} ${k}%, ${p.dark ? '#000000' : '#FFFFFF'})`);
+      const own = { ...base, ...text, '--surface': 'none', '--cur': p.fg, '--k0': p.cur, '--k1': p.acc2, '--k2': p.fg, '--k-ink': p.bg, '--ctx-far': p.ctx, '--off': away(80), '--rule': to(78), '--edge': to(68) };
+      const row = (pre, list) => Object.fromEntries(list.map((c, i) => [`--${pre}${i}`, c])), deep = p.dark ? p.bg : p.fg;
+      return { ...own, ...{
+        calendar: { '--ev': away(58), '--hour': p.cur, '--on-hour': p.bg },
+        post: { '--face': away(56) },
+        browser: { '--page': away(84), '--strip': away(60), '--field': away(56) },
+        captcha: { '--k0': away(58), '--k-ink': p.fg, '--sq': away(78), '--on-sq': p.ctx, '--lit-sq': p.fg, '--on-lit': p.bg },
+        wallet: row('c', [46, 62, 76, 54, 69].map(away)),
+        wordbank: { '--chip': away(64), '--hole': away(82) },
+        dashboard: { '--tick': to(62), '--major': p.ctx, '--hand': p.cur, '--lamp': to(76), '--clk': to(88) },
+        postcard: { '--cur': '#2A2420', '--unlit': '#7C7062', '--k0': deep, '--k-ink': '#FFFFFF' },
+        piechart: { '--k0': p.fg, ...row('p', [p.cur, p.acc2, p.fg, to(42, p.cur), to(42, p.acc2)]) },
+        news: { '--band': away(66), '--tag': p.cur, '--on-tag': p.bg, '--sub': p.fg, '--on-sub': p.bg, '--tick': away(48), '--shot': away(54) },
+        magazine: p.dark ? { '--cur': INK_HEX, '--ink': INK_HEX, ...row('t', [p.mark, p.fg, p.mark, p.cur, p.mark]) } : { '--cur': '#FFFFFF', '--ink': '#FFFFFF', ...row('t', [100, 84, 100, 92, 88].map((k) => `color-mix(in oklab, ${p.fg} ${k}%, #000000)`)) },
+        clapper: { '--slate': away(64), '--stick': p.fg, '--stick-2': away(38) },
+        bookstack: { ...row('c', [46, 62, 76, 54, 69].map(away)), '--off': away(84), '--shelf': to(72) },
+        nighttrain: { '--car': away(60), '--pane': away(28), '--rail': to(66), '--stripe': p.cur },
+        metronome: { '--case': away(58), '--case-2': away(38), '--tick': to(56) },
+        record: { '--disc': away(52), '--groove': away(74), '--arm': p.ctx },
+        inventory: { '--slot': away(62), '--sel': p.fg },
+        dialogue: { '--panel': away(60), '--edge': p.fg, '--floor': to(76) },
+        stairs: { '--step': away(72) },
+        scan: { '--note': p.ctx },
+        venn: { '--a': away(54), '--b': away(66), '--both': away(36), '--off': away(88), '--off-2': away(78) },
+        pulse: { '--grid': to(90), '--dim': to(70) },
+        streak: { '--clk': to(88), ...row('l', [to(88), to(72, p.cur), to(52, p.cur), to(28, p.cur), p.cur]) },
+        morse: { '--head': deep },
+        daylight: { '--dot': to(70), '--land': to(60) },
+        moon: { '--dark': to(88), '--sea': to(30, p.cur), '--star': to(62) },
+        garden: { '--stem': to(44, p.fg), '--soil': to(90), '--seed': to(66), '--mid': p.bg, ...row('p', [p.cur, p.acc2, p.fg, to(34, p.cur), to(34, p.acc2)]) },
+        planets: { '--sun': p.cur, '--orbit': to(88), '--off': to(84), ...row('p', [p.acc2, p.fg, p.cur, to(36, p.acc2), to(36, p.cur)]) },
       }[style] };
     }
     default: return { ...base, ...text };
@@ -2203,7 +2300,7 @@ function albumVars(style, cc, from = root) {
     case 'wayfinding': { const sign = fitTo(cc.main, 8, [INK], true); return { ...near, '--unlit': p.dim, '--sign': hex(sign), '--on-dim': hex(fadeTo(INK, 4.6, [sign])) }; }
     case 'switches': case 'richtext': case 'metro':
     case 'peek': case 'reactions': case 'island': case 'keycaps': case 'cells': case 'redstring':   // and the sixth (special6.js)
-    case 'mappins': case 'envelopes': {   // and the seventh (special7.js)
+    case 'mappins': {   // and the seventh (special7.js)
       const lit = (g) => hex(fitTo(g, 7, [INK], true)), a = cc.main, b = cc.alt || { ...cc.main, L: 0.9, C: cc.main.C * 0.45 }, c = cc.third || cc.alt || { ...cc.main, L: 0.95, C: cc.main.C * 0.2 };
       const more = { keycaps: { '--lamp': lit(a) }, cells: { '--sel': lit(a) }, redstring: { '--string': hex(fitTo(a, 4.5, behind, true)), '--pin': lit(a) } }[style];
       return { ...near, '--unlit': p.dim, '--k0': lit(a), '--k1': lit(b), '--k2': lit(c), ...more };
@@ -2224,6 +2321,35 @@ function albumVars(style, cc, from = root) {
         kanban: () => ({ '--on-card': shade(0.29, 0.05), '--edge': shade(0.56, 0.15), '--unlit': hex(fadeTo(own('--cur'), 4.4, [lchRgb(0.29, Math.min(a.C, 0.05), a.h)])) }),
         slides: () => { const back = fitTo({ ...a, L: Math.min(a.L, 0.42), C: Math.min(a.C, 0.12) }, 8, [own('--cur')], false); return { '--k0': hex(fitTo(b, 6, [back], true)), '--slide': hex(back), '--thumb': shade(0.27, 0.035), '--unlit': hex(fadeTo(own('--cur'), 4.2, [back])), '--ctx': hex(fadeTo(own('--cur'), 6, [back])) }; },
         ereader: () => ({ '--mark': under(a, 6, own('--cur'), 0.46) }),
+      }[style];
+      return { '--k0': lit(a), '--k1': lit(b), '--k2': lit(c), '--k-ink': INK_HEX, ...(more ? more() : {}) };
+    }
+    case 'calendar': case 'post': case 'browser': case 'captcha': case 'wallet': case 'wordbank': case 'dashboard': case 'postcard': case 'piechart': case 'news':
+    case 'magazine': case 'clapper': case 'bookstack': case 'nighttrain': case 'metronome': case 'record': case 'inventory': case 'dialogue': case 'stairs': case 'scan':
+    case 'venn': case 'pulse': case 'streak': case 'wordcloud': case 'morse': case 'daylight': case 'moon': case 'planets': case 'garden': {
+      // The twenty-nine of 1 Jan 2027 (special11.js to special13.js): the same, each panel that has a colour in a deep shade of the cover's
+      const a = cc.main, b = cc.alt || { ...a, L: 0.9, C: a.C * 0.45 }, c = cc.third || cc.alt || { ...a, L: 0.95, C: a.C * 0.2 }, lit = (g) => hex(fitTo(g, 7, [INK], true));
+      const tint = (g, L, C) => hex(lchRgb(L, Math.min(g.C, C), g.h)), under = (g, k, on, L = 1) => hex(fitTo({ ...g, L: Math.min(g.L, L) }, k, [on], false)), row = (pre, list) => Object.fromEntries(list.map((v, i) => [`--${pre}${i}`, v]));
+      const quiet = (k, panel) => hex(fadeTo(own('--cur'), k, [rgbOf(panel)])), spines = () => row('c', [[a, 0.36], [b, 0.39], [c, 0.34], [a, 0.43], [b, 0.32]].map(([g, L]) => tint(g, L, 0.085)));
+      const more = {
+        calendar: () => ({ '--hour': lit(a), '--on-hour': INK_HEX }),
+        captcha: () => { const back = hex(fitTo({ ...a, L: Math.min(a.L, 0.42), C: Math.min(a.C, 0.13) }, 8, [WHITE], false)); return { '--k0': back, '--k-ink': '#FFFFFF', '--unlit': quiet(4.3, back), '--ctx': quiet(6, back), '--ctx-far': quiet(4.6, back), '--on-lit': under(a, 6, own('--lit-sq')) }; },
+        wallet: spines,
+        dashboard: () => ({ '--hand': lit(a), '--k0': lit(b) }),
+        postcard: () => ({ '--k0': under(a, 5.4, own('--card')), '--k-ink': '#FFFFFF', '--ink2': under(b, 4.6, own('--card')) }),
+        piechart: () => ({ '--k0': hex(own('--k0')), ...row('p', [lit(a), lit(b), lit(c), tint(a, 0.62, 0.15), tint(b, 0.62, 0.13)]) }),
+        news: () => ({ '--k0': lit(b), '--band': tint(a, 0.27, 0.05), '--tag': under(a, 5, WHITE), '--shot': tint(a, 0.33, 0.06), '--tick': tint(a, 0.2, 0.03) }),
+        magazine: () => row('t', [tint(a, 0.84, 0.12), tint(b, 0.86, 0.1), tint(c, 0.85, 0.1), tint(a, 0.92, 0.05), tint(b, 0.8, 0.12)]),
+        bookstack: spines,
+        nighttrain: () => ({ '--car': tint(a, 0.29, 0.05), '--pane': tint(a, 0.19, 0.03), '--stripe': tint(b, 0.62, 0.16) }),
+        dialogue: () => { const panel = tint(a, 0.26, 0.07); return { '--k0': lit(b), '--panel': panel, '--unlit': quiet(4.6, panel) }; },
+        venn: () => ({ '--k0': lit(b), '--a': tint(a, 0.38, 0.1), '--b': tint(b, 0.4, 0.1), '--both': tint(c, 0.3, 0.08) }),
+        pulse: () => ({ '--grid': tint(a, 0.22, 0.02), '--dim': tint(a, 0.37, 0.05) }),
+        streak: () => ({ '--l1': tint(a, 0.37, 0.08), '--l2': tint(a, 0.5, 0.12), '--l3': tint(a, 0.63, 0.15), '--l4': lit(a) }),
+        morse: () => ({ '--head': under(a, 4, own('--tape')) }),
+        moon: () => ({ '--k0': tint(a, 0.93, 0.06), '--sea': tint(a, 0.77, 0.06) }),
+        garden: () => row('p', [lit(a), lit(b), lit(c), tint(a, 0.7, 0.15), tint(b, 0.72, 0.14)]),
+        planets: () => ({ '--sun': lit(a), ...row('p', [lit(b), lit(c), tint(a, 0.68, 0.14), tint(b, 0.66, 0.13), lit(a)]) }),
       }[style];
       return { '--k0': lit(a), '--k1': lit(b), '--k2': lit(c), '--k-ink': INK_HEX, ...(more ? more() : {}) };
     }
@@ -2438,7 +2564,8 @@ function decorateTile(art, kind) {
   if (kind === 'medley') {
     c.textContent = '';
     ['Sing it', 'back', 'to me'].forEach((t) => c.appendChild(span('r', t)));
-  } else if (['afterglow', 'rebus', 'source', 'mixedtype', 'sleeve', 'lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'reactions', 'island', 'keycaps', 'cells', 'redstring', 'mappins', 'envelopes', 'score', 'tuner', 'checklist', 'timeline', 'poll', 'picker', 'phonecall', 'boardingpass', 'swatches', 'dictionary', 'glide', 'widgets', 'countdown', 'storyboard', 'mixer', 'kanban', 'slides', 'ereader', 'whiteboard', 'quiz'].includes(kind)) {
+  } else if (['afterglow', 'rebus', 'source', 'mixedtype', 'sleeve', 'lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'reactions', 'island', 'keycaps', 'cells', 'redstring', 'mappins', 'score', 'tuner', 'checklist', 'timeline', 'poll', 'picker', 'phonecall', 'boardingpass', 'swatches', 'dictionary', 'glide', 'widgets', 'countdown', 'storyboard', 'mixer', 'kanban', 'slides', 'ereader', 'whiteboard', 'quiz',
+      'calendar', 'post', 'browser', 'captcha', 'wallet', 'wordbank', 'dashboard', 'postcard', 'piechart', 'news', 'magazine', 'clapper', 'bookstack', 'nighttrain', 'metronome', 'record', 'inventory', 'dialogue', 'stairs', 'scan', 'venn', 'pulse', 'streak', 'wordcloud', 'morse', 'daylight', 'moon', 'planets', 'garden'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
