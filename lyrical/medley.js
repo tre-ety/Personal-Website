@@ -5,13 +5,19 @@
    - The styles are whatever the Special group holds, so one added to or taken out of it joins or leaves by itself.
    - They are dealt like cards: all of them once, in an order of the song's own, before any comes back. The order comes from the
      song, so a line looks the same each time it is played, after a jump back, and on the TV.
-   - A line that comes back (a chorus) comes back in the style it had.
+   - The past four styles are never among the next four (Miguel, 1 Jan 2027), so any eight styles in a row are all different. This
+     comes before every other rule here. deal() sees to it within a song, choruses too; fresh() checks each new line against what
+     was really on screen, for the next song, a jump ahead and lines that went by behind a dialog. The one exception is a jump
+     back: a line you have already seen keeps its style.
+   - A line that comes back (a chorus) comes back in the style it had, unless that style was one of the last seven.
    - A style stays at least HOLD ms: lines sung faster than that share one, so that a quick verse can still be read.
    - Nothing changes style while the lyrics are dragged to read ahead or behind an open dialog.
    How a style is put on: `worn`, shownStyle() and shownFont() in lyrical.js. All the grounds are dark, so a change of style is never a flash of light: keep that so when a Special style is added. */
 (() => {
   'use strict';
   const HOLD = 1800;
+  const GAP = 7;   // how many other styles come before one is back: the past four and the next four, less itself
+  const gapOf = (all) => Math.min(GAP, all.length - 1);   // with fewer than eight styles, as many as there are
   const parts = () => Object.keys(STYLES).filter((id) => STYLES[id].group === 'Special' && !STYLES[id].mix && LAYOUTS[STYLES[id].layout]);
   // Rebus is about its pictures, so it waits for a line that has one.
   const suits = (id, text) => id !== 'rebus' || text.split(/\s+/).some((w) => window.spKit?.pictureFor(w, true));
@@ -26,9 +32,10 @@
   function deal(lines, seed, all) {
     const roll = dice(seed), out = [], had = new Map();
     let deck = [], last = '', since = -Infinity;
-    const recent = [];   // the last few styles dealt, the newest first
+    const recent = [];   // the styles dealt so far, the newest first
+    const tooSoon = (id) => recent.slice(0, gapOf(all)).includes(id);
     const draw = (text) => {
-      const at = () => deck.findIndex((id) => id !== last && suits(id, text));
+      const at = () => deck.findIndex((id) => !tooSoon(id) && suits(id, text));
       let k = at();
       if (k < 0) {   // none left that goes with this line: a freshly shuffled pack under what is left
         const pack = [...all];
@@ -37,12 +44,13 @@
         deck.push(...fresh.filter((id) => !soon.includes(id)), ...fresh.filter((id) => soon.includes(id)));   // the ones just seen go to the bottom
         k = at();
       }
-      return k < 0 ? all[0] : deck.splice(k, 1)[0];
+      if (k < 0) k = deck.findIndex((id) => !tooSoon(id));   // a very small group, and only Rebus is left
+      return deck.splice(k, 1)[0];
     };
     lines.forEach((line, i) => {
       const words = plain(line.text || '');
       if (last && (!line.text || line.t - since < HOLD)) { out.push(last); return; }   // a break, or too soon
-      const before = had.get(words), id = before && before !== last ? before : draw(line.text || '');
+      const before = had.get(words), id = before && !tooSoon(before) ? before : draw(line.text || '');
       if (words && !before) had.set(words, id);
       if (line.text) since = line.t;
       out.push(last = id);
@@ -51,14 +59,36 @@
     return out;
   }
 
-  const dealt = { lines: null, all: '', list: [] };
+  let shown = [];   // the styles that have been on screen, the newest first
+  const dealt = { lines: null, all: '', list: [], track: null, far: -1, swaps: new Map() };   // far: the furthest line seen; swaps: see fresh()
   function styleOf(lines, i) {
     const all = parts();
+    if (dealt.track !== player.trackId) Object.assign(dealt, { lines: null, track: player.trackId, far: -1, swaps: new Map() });
     if (dealt.lines !== lines || dealt.all !== all.join()) {
       Object.assign(dealt, { lines, all: all.join(), list: all.length ? deal(lines, player.trackId || '', all) : [] });
+      dealt.swaps.forEach((id, j) => { if (j < lines.length && all.includes(id)) dealt.list[j] = id; });
       new Set(all.map((id) => STYLES[id].font)).forEach(warmFont);   // here before their line is
     }
     return dealt.list[Math.max(0, Math.min(lines.length - 1, i))] || '';
+  }
+  /* The style for the line now sung. One that was on screen too recently is swapped for another, for as many lines as it was dealt. */
+  function fresh(lines, i) {
+    const id = styleOf(lines, i), n = Math.max(0, i);
+    if (n === 0 && dealt.far > 0) dealt.far = -1;   // the song from the top again
+    const far = dealt.far;
+    if (n <= far) return id;   // seen before, or still the same line
+    dealt.far = n;
+    const list = dealt.list, all = parts(), near = shown.slice(0, gapOf(all));
+    if (!near.includes(id) || (far >= 0 && id === worn && list.slice(far, n).every((x) => x === id))) return id;
+    let end = n; while (list[end] === id) end++;
+    const ahead = [];   // the styles that come next
+    for (let j = end; j < list.length && ahead.length < GAP; j++) if (list[j] !== ahead.at(-1)) ahead.push(list[j]);
+    const fit = all.filter((x) => !near.includes(x) && suits(x, lines[n].text || '')), clear = fit.filter((x) => !ahead.includes(x)), unused = clear.filter((x) => !list.includes(x));
+    const from = [unused, clear, fit].find((x) => x.length);
+    if (!from) return id;
+    const other = from[Math.floor(dice(player.trackId + n)() * from.length)];
+    for (let j = n; j < end; j++) { list[j] = other; dealt.swaps.set(j, other); }
+    return other;
   }
   window.medleyAt = (i) => (STYLES[currentStyle].mix && player.lyrics.lines?.length ? styleOf(player.lyrics.lines, i) : '');
 
@@ -87,6 +117,7 @@
   function wear(id) {
     if (id === worn) return;
     worn = id;
+    if (id && id !== shown[0]) shown = [id, ...shown].slice(0, GAP);
     root.dataset.style = shownStyle();
     if (root.dataset.font !== shownFont()) { root.dataset.font = shownFont(); loadFont(shownFont()); }
     window.lkStyled?.();   // the spacing chosen, on top of this font's own
@@ -100,7 +131,7 @@
     if (!player.trackId || !L.lines?.length || (L.kind !== 'synced' && L.kind !== 'plain')) { wear(''); return; }
     const view = currentView();
     if (worn && STYLES[worn] && (view.reading || behindDialog())) return;
-    wear(styleOf(L.lines, view.idx));
+    wear(fresh(L.lines, view.idx));
   };
   invalidate();   // in case a line was drawn before this file arrived
 })();
