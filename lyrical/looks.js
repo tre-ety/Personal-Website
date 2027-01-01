@@ -40,7 +40,7 @@ const LK = {
 const LK_LINE = { tighter: 0.9, normal: 1, looser: 1.15, loosest: 1.3 };
 const LK_LETTER = { normal: 0, wider: 0.03, widest: 0.06 };   // em, added to the font's own
 const LK_DIM = { off: null, 1: { b: 0.78, s: 0.25 }, 2: { b: 0.62, s: 0.4 }, 3: { b: 0.48, s: 0.55 } };   // brightness, warm tint
-const LK_COVER_STYLES = new Set(['cover', 'instant', 'sleeve']);   // styles that show the artwork: dim without the tint
+const LK_COVER_STYLES = new Set(['sleeve']);   // styles that show the artwork: dim without the tint
 const CLOCK_AFTER_MS = 2 * 60 * 1000;
 const BURN_EVERY_MS = 3 * 60 * 1000, BURN_PX = 4;
 const LK_MAX = { presets: 8, song: 500, artist: 200 };
@@ -108,7 +108,7 @@ function lkPresetNow(now = new Date()) {
     (p.from < p.to ? h >= p.from && h < p.to : h >= p.from || h < p.to)) || null;
 }
 function lkSaved() {
-  const style = ownKey(STYLES, store.get(KEY.style)) ? store.get(KEY.style) : 'ink';
+  const style = ownKey(STYLES, store.get(KEY.style)) ? store.get(KEY.style) : DEFAULT_STYLE;
   return {
     style, font: ownKey(FONTS, store.get(KEY.font)) ? store.get(KEY.font) : STYLES[style].font,
     scale: SCALES.includes(Number(store.get(KEY.scale))) ? Number(store.get(KEY.scale)) : 1,
@@ -496,11 +496,9 @@ const LK_CSS = `
   /* S7 burn-in guard: a few pixels, every few minutes */
   html.lk-burn #stage, html.lk-burn #hud, html.lk-burn #trBar, html.lk-burn #brkBar, html.lk-burn .lk-face { translate: var(--lk-bx, 0) var(--lk-by, 0); }
   /* D4 battery saver: as reduced motion */
-  html.still #stage[data-layout="spotlight"] .roll, html.still .roll .line { transition: none !important; }
   html.still .typing i { animation: none; opacity: 0.6; }
   html.still .line { transition: none; }
   html.still .line.enter { opacity: 1; transform: none; }
-  html.still[data-style="aurora"] #backdrop { animation: none; transform: none; }
 
   /* S4 clock */
   #lkClock {

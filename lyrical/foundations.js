@@ -349,6 +349,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 34, date: '1 January 2027', items: [
+    { title: 'Only the Special styles are left', text: 'The 53 styles in Classic, Calm, Bold and Playful have been taken out. A screen that was using one now opens in Sleeve, which has Cover’s look. Song rules and presets that used one are ignored, and a style of your own made from one keeps its colours and font.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 33, date: '30 December 2026, evening', items: [
     { title: 'Twenty new Special styles', text: 'Each has a layout of its own. Things you know from a phone: Checklist, Poll, Picker, Phone call, Widgets, Countdown, Glide and Quiz. Things from a desk: Timeline, Mixer, Board, Slides, Storyboard, Whiteboard and Swatches. Things to read: Dictionary, E-reader and Boarding pass. Score and Tuner work like Rebus. Medley uses all of them too.', go: 'style', sec: 'grp-style-special' },
     { title: 'Ten styles are gone', text: 'Singles, Sing-along, Stories, Lanterns, Jackpot, Face up, Marbles, Loupe, Tickets and Doodles have been taken out. A screen that was using one now opens in Ink. A style of your own made from one keeps its colours and font.', go: 'style', sec: 'grp-style-special' },

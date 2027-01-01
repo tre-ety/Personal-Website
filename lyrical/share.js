@@ -8,13 +8,12 @@
      and a copy of the DOM would need every font embedded. It uses what the screen uses: the style's colours from the
      CSS custom properties on <html> (so album colours apply too), the style's or chosen font (already loaded by the
      page; canvas text uses document fonts), its capitals, letter spacing, glows and shadows (--cur-shadow), and its
-     background. Styles whose letters sit on something of their own (Sticker, Label maker, Sticky notes, Chat, Slant,
-     Receipt, Comic, Stamp, Flipboard, Duo, Colour block, Highlighter) draw that too, so every contrast pair is the one
-     the style was checked with. Every selected line counts as "the current line" (all in --cur).
+     background. Styles whose letters sit on something of their own (Late texts' bubbles, Lock screen's notification,
+     Capsules) draw that too, so every contrast pair is the one the style was checked with. Every selected line counts
+     as "the current line" (all in --cur).
    - Separate file so the many hands working on lyrical.js don't collide with it. A classic script loaded after
-     lyrical.js: it reads lyrical.js's globals (player, root, currentStyle, album, albumSet, blockColours, store,
-     graphemes, STAMP_TILT, NOTE_TILT, TAPE_TILT, stackRows, currentView, $) and defines nothing global except
-     window.lyricCard (for tests). Nothing runs on the TV. */
+     lyrical.js: it reads lyrical.js's globals (player, root, currentStyle, album, albumSet, store, graphemes,
+     currentView, $) and defines nothing global except window.lyricCard (for tests). Nothing runs on the TV. */
 (() => {
   'use strict';
   if (typeof TV === 'undefined' || TV) return;
@@ -33,39 +32,7 @@
      kind: how the lines are drawn (default 'text'). align: centre or left. maxEm: largest size, as a share of the
      card's width. lead: line height at least this. Anything not listed draws as plain text in the style's colours. */
   const LOOKS = {
-    songbook: { align: 'left' },
-    notebook: { align: 'left', kind: 'notebook' },
-    typewriter: { align: 'left' },
-    terminal: { align: 'left', prefix: '> ' },
-    subtitle: { place: 'bottom', maxEm: 0.075 },
-    contrast: { maxEm: 0.13 },
-    poster: { maxEm: 0.2 },
-    solo: { maxEm: 0.16 }, flash: { maxEm: 0.16 }, punch: { maxEm: 0.18 },
-    sticker: { kind: 'sticker' },
-    labelmaker: { kind: 'tape', maxEm: 0.09 },
-    stickynotes: { kind: 'notes', maxEm: 0.085 },
-    chat: { kind: 'bubbles', align: 'left', maxEm: 0.07 },
-    highlighter: { kind: 'marker' },
-    slant: { kind: 'band', maxEm: 0.11 },
-    receipt: { kind: 'receipt', align: 'left', maxEm: 0.075 },
-    comic: { kind: 'balloon', maxEm: 0.085 },
-    stamp: { kind: 'stamp', maxEm: 0.1 },
-    headline: { kind: 'headline' },
-    duo: { kind: 'duo' },
-    block: { kind: 'block' },
-    stack: { kind: 'stack' },
-    bounce: { words: ['--cur', '--w2', '--w3'] },
-    wavy: { kind: 'wavy', words: ['--cur', '--w2'] },
-    echo: { kind: 'echo' },
-    underline: { kind: 'underline', lead: 1.34 },
-    flipboard: { kind: 'cells', maxEm: 0.09 },
-    cover: { align: 'left' }, sleeve: { align: 'left' },
-    caption: { stroke: '--stroke', maxEm: 0.14 },
-    instant: { kind: 'paper', maxEm: 0.09 },
-    overprint: { pass: '--ink2' },
-    teletext: { align: 'left', maxEm: 0.11 },
-    chrome: { metal: true },
-    mixtape: { kind: 'paper', align: 'left', maxEm: 0.09 },
+    sleeve: { align: 'left' },
     latetexts: { kind: 'bubbles', align: 'left', maxEm: 0.07, ink: '--on-cur' },
     mixedtype: { kind: 'mixed', lead: 1.24, maxEm: 0.15 },
     // special4.js. room: space kept clear round the lines for what they are drawn on, in em [each side, above, below].
@@ -79,7 +46,7 @@
   function readStyle() {
     const s = getComputedStyle(root);
     const v = (k, d = '') => s.getPropertyValue(k).trim() || d;
-    const look = { align: 'centre', place: 'centre', kind: 'text', ...(LOOKS[shownStyle()] || {}) };
+    const look = { align: 'centre', kind: 'text', ...(LOOKS[shownStyle()] || {}) };
     return {
       v, look,
       font: {
@@ -209,59 +176,6 @@
     return t.createPattern(c, 'repeat');
   }
   const SURFACES = {
-    aurora(x, W, H) {
-      const g = x.createLinearGradient(0, 0, W, H);
-      g.addColorStop(0, '#0B2226'); g.addColorStop(0.5, '#1B1A2A'); g.addColorStop(1, '#2A1220');
-      x.fillStyle = g; x.fillRect(0, 0, W, H);
-      radial(x, W, H, 0.7, 0.2, 0.4, 0.4, [[0, 'rgba(22, 70, 78, 0.8)'], [0.7, 'rgba(22, 70, 78, 0)']]);
-      radial(x, W, H, 0.74, 0.7, 0.55, 0.6, [[0, 'rgba(118, 38, 56, 0.92)'], [0.72, 'rgba(118, 38, 56, 0)']]);
-      radial(x, W, H, 0.28, 0.32, 0.6, 0.55, [[0, 'rgba(30, 85, 92, 0.95)'], [0.72, 'rgba(30, 85, 92, 0)']]);
-    },
-    retro(x, W, H) {
-      const b = Math.round(Math.min(W, H) * 0.026);
-      ['#B4462B', '#E3A72F', '#E8742B'].forEach((c, i) => { x.fillStyle = c; x.fillRect(0, i * b, W, b); x.fillRect(0, H - (i + 1) * b, W, b); });
-    },
-    terminal(x, W, H) {
-      x.fillStyle = 'rgba(0, 0, 0, 0.3)';
-      for (let y = 2; y < H; y += 3) x.fillRect(0, y, W, 1);
-      radial(x, W, H, 0.5, 0.5, 1.15, 0.95, [[0.55, 'rgba(0, 0, 0, 0)'], [1, 'rgba(0, 0, 0, 0.6)']]);
-    },
-    haze(x, W, H) {   // the two soft washes (the first CSS gradient is on top, so drawn last)
-      const v = (k, d) => { const c = getComputedStyle(root).getPropertyValue(k).trim(); return /^#[0-9a-f]{6}$/i.test(c) ? c : d; };
-      const b = v('--wash-b', '#1D4650'), a = v('--wash-a', '#3B2D58');
-      radial(x, W, H, 0.74, 0.72, 0.65, 0.6, [[0, b], [0.72, b + '00']]);
-      radial(x, W, H, 0.28, 0.3, 0.7, 0.6, [[0, a], [0.72, a + '00']]);
-    },
-    rewind(x, W, H) {   // the navy tape picture, scanlines and the dark corners
-      const g = x.createLinearGradient(0, 0, 0, H * 0.7); g.addColorStop(0, '#151A36'); g.addColorStop(1, '#0A0B14');
-      x.fillStyle = g; x.fillRect(0, 0, W, H);
-      radial(x, W, H, 0.5, 0.5, 1.2, 1, [[0.55, 'rgba(0, 0, 0, 0)'], [1, 'rgba(0, 0, 0, 0.6)']]);
-      x.fillStyle = 'rgba(0, 0, 0, 0.34)';
-      for (let y = 2; y < H; y += 4) x.fillRect(0, y, W, 2);
-    },
-    overprint(x, W, H) {   // the paper's fine grain
-      x.fillStyle = dots(3, [[1.5, 1.5, 0.6, 'rgba(60, 40, 20, 0.1)']]); x.fillRect(0, 0, W, H);
-      x.fillStyle = dots(5, [[1, 2, 0.5, 'rgba(60, 40, 20, 0.07)']]); x.fillRect(0, 0, W, H);
-    },
-    led(x, W, H) {   // the grid of unlit LEDs
-      const c = Math.max(6, Math.round(W / 154));
-      x.fillStyle = dots(c, [[c / 2, c / 2, c * 0.4, '#1A1309']]); x.fillRect(0, 0, W, H);
-    },
-    horizon(x, W, H) {   // night sky with a low warm glow above the plane
-      const g = x.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#0C0F22'); g.addColorStop(0.26, '#1A1D3D'); g.addColorStop(0.6, '#0C0F22');
-      x.fillStyle = g; x.fillRect(0, 0, W, H);
-      radial(x, W, H, 0.5, 0.24, 0.9, 0.26, [[0, 'rgba(237, 177, 131, 0.24)'], [0.72, 'rgba(237, 177, 131, 0)']]);
-    },
-    teletext(x, W, H) {   // the row of block graphics along the top
-      const cols = ['#FF0000', '#00FF00', '#FFFF00', '#0000FF', '#FF00FF', '#00FFFF'];
-      const b = Math.round(W / 40), top = Math.round(H * 0.045), l = Math.round(W * 0.06), w = W - 2 * l;
-      for (let i = 0, n = Math.floor(w / b); i < n; i++) { x.fillStyle = cols[Math.floor((i / n) * 6)]; x.fillRect(l + i * b, top, b - 3, Math.round(b * 0.6)); }
-    },
-    chrome(x, W, H) {   // the cold glow behind the letters
-      radial(x, W, H, 0.5, 0.42, 0.7, 0.45, [[0, 'rgba(88, 110, 200, 0.22)'], [0.7, 'rgba(88, 110, 200, 0)']]);
-      radial(x, W, H, 0.82, 0.86, 0.4, 0.3, [[0, 'rgba(170, 90, 200, 0.16)'], [0.7, 'rgba(170, 90, 200, 0)']]);
-    },
     lockscreen(x, W, H) {   // the wallpaper: ink blue above, a warm band low down
       const v = (k, d) => getComputedStyle(root).getPropertyValue(k).trim() || d, low = v('--ls-a', '#7A3A4C'), high = v('--ls-b', '#2B2F63'), none = (c) => `color-mix(in srgb, ${c} 0.4%, transparent)`;   // clear, but still that colour: a canvas blends towards plain transparent through grey
       radial(x, W, H, 0.2, -0.1, 1.1, 0.7, [[0, high], [0.72, none(high)]]);
@@ -279,21 +193,10 @@
       x.beginPath(); x.arc(w - px * 1.2, h / 2, px * 0.24, 0, 7); x.fill();
       x.textBaseline = 'alphabetic';
     },
-    karaoke(x, W, H) { radial(x, W, H, 0.5, 0.45, 0.8, 0.7, [[0, 'rgba(74, 32, 84, 0.5)'], [0.75, 'rgba(74, 32, 84, 0)']]); },
-    typewriter(x, W, H) { radial(x, W, H, 0.5, 0.42, 1.2, 0.95, [[0.62, 'rgba(120, 95, 50, 0)'], [1, 'rgba(120, 95, 50, 0.14)']]); },
-    comic(x, W, H) {
-      const s = Math.min(W, H) * 0.024, r = s * 0.24;
-      x.fillStyle = '#D8925C';
-      for (const off of [0, s / 2]) {
-        for (let y = off + s / 2; y < H + s; y += s) for (let cx = off + s / 2; cx < W + s; cx += s) { x.beginPath(); x.arc(cx, y, r, 0, 7); x.fill(); }
-      }
-    },
   };
   function paintBackground(x, W, H, st) {
-    const blockNow = st.look.kind === 'block' ? blockOnScreen() : null;
-    x.fillStyle = blockNow ? blockNow.bg : st.v('--bg', '#0D0B0A');
+    x.fillStyle = st.v('--bg', '#0D0B0A');
     x.fillRect(0, 0, W, H);
-    if (blockNow) return;
     // "All from cover" replaces the style's surface with a soft glow from the cover (coverVars in lyrical.js).
     const over = typeof albumSet === 'object' && albumSet ? albumSet['--surface'] : undefined;
     if (over !== undefined) {
@@ -304,15 +207,9 @@
     SURFACES[shownStyle()]?.(x, W, H);
     if (st.look.glow) radial(x, W, H, ...st.look.glow);   // a style file's own surface: here, not in its draw, so a clip's empty card has it too
   }
-  function blockOnScreen() {
-    const B = blockColours();
-    const k = Number(document.getElementById('stage')?.dataset.block);
-    return B[Number.isInteger(k) && k >= 0 && k < B.length ? k : 0];
-  }
 
   /* ---------- Shapes ---------- */
   function roundRect(x, l, t, w, h, r) { x.beginPath(); x.roundRect(l, t, w, h, r); }
-  function tilted(x, cx, cy, deg, fn) { x.save(); x.translate(cx, cy); x.rotate(deg * Math.PI / 180); x.translate(-cx, -cy); fn(); x.restore(); }
 
   /* ---------- Laying out the lines ----------
      A block is a list of paragraphs (one per lyric line), each a list of rows, each a list of words.
@@ -322,32 +219,28 @@
     setFont(x, f, px);
     const lead = Math.max(f.leading, L.lead || 0, st.upper && lines.some((t) => MARKS.test(t)) ? 1.2 : 0);
     const rowH = px * lead;
-    const tape = L.kind === 'tape', own = L.kind === 'mixed' ? mixedWidth : L.scene === 'capsules' ? capsuleWidth : L.width || null;
-    const padX = tape ? 0.42 * px : 0;
+    const own = L.kind === 'mixed' ? mixedWidth : L.scene === 'capsules' ? capsuleWidth : L.width || null;
     const opts = { allowBreak: brk, balance: L.align !== 'left' };
-    if (tape) { opts.wordW = (w) => widthOf(x, w) + padX * 2; opts.gap = 0.3 * px; }
     if (own) { opts.wordW = (w) => own(x, st, w, px); opts.gap = 0.24 * px; }
     const box = BOX[L.kind];
     const innerW = maxW - (box ? box.x * 2 * px : 0);
-    // Notebook keeps every row on a rule, so no extra gap between lines.
-    const paraGap = (box ? box.gap : tape ? 0.34 : L.kind === 'underline' ? 0.3 : L.kind === 'notebook' ? 0 : 0.24) * px;
+    const paraGap = (box ? box.gap : 0.24) * px;
     const rows = []; let h = 0, w = 0;
     for (let p = 0; p < lines.length; p++) {
       const wrapped = wrap(x, lines[p], innerW, opts);
       if (!wrapped) return { ok: false };
-      const rowGap = tape ? 0.34 * px : 0;
       wrapped.forEach((words, r) => {
-        const rw = tape || own ? words.reduce((n, word) => n + opts.wordW(word), 0) + opts.gap * (words.length - 1) : widthOf(x, words.join(' '));
+        const rw = own ? words.reduce((n, word) => n + opts.wordW(word), 0) + opts.gap * (words.length - 1) : widthOf(x, words.join(' '));
         rows.push({ words, w: rw, para: p, first: r === 0, last: r === wrapped.length - 1 });
         w = Math.max(w, rw);
       });
-      h += wrapped.length * (tape ? rowH * 0.94 + rowGap : rowH) - (tape ? rowGap : 0) + (box ? box.y * 2 * px : 0) + (p ? paraGap : 0);
+      h += wrapped.length * rowH + (box ? box.y * 2 * px : 0) + (p ? paraGap : 0);
     }
     if (box) w += box.x * 2 * px;
     return { ok: w <= maxW + 0.5 && h <= maxH + 0.5, px, rows, w, h, rowH, paraGap, lead };
   }
   // Paragraph boxes: padding (em) round each lyric line and the gap between boxes.
-  const BOX = { notes: { x: 0.5, y: 0.42, gap: 0.42 }, bubbles: { x: 0.8, y: 0.45, gap: 0.32 }, sticker: { x: 0.14, y: 0.06, gap: 0.3 } };
+  const BOX = { bubbles: { x: 0.8, y: 0.45, gap: 0.32 } };
   const MARKS = /[\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]/;
 
   /* ---------- Drawing a card ---------- */
@@ -360,7 +253,6 @@
     if (x.reset) x.reset(); else { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); }
     const st = readStyle(), L = st.look;
     let lines = spec.lines.map((t) => (st.upper ? t.toLocaleUpperCase() : t));
-    if (L.prefix) lines = lines.map((t) => L.prefix + t);
     if (L.quote) lines = lines.map((t) => `"${t}"`);
     if (L.kind === 'mixed') st.faces = mixedFaces(lines);
     if (L.scene === 'capsules') st.caps = capsulesFor(lines);
@@ -371,140 +263,45 @@
     const coverSize = Math.round(W * 0.1);
     const footH = coverSize;
     const footGap = Math.round(W * 0.06);
-    let area = { l: padX, t: padT, w: W - padX * 2, h: H - padT - padB - footH - footGap };
-    // Duo: lyrics on the ink panel, the credit on the white panel below it.
-    let duoSplit = 0;
-    if (L.kind === 'duo') {
-      duoSplit = Math.round(H - padB - footH - footGap * 1.2);
-      x.fillStyle = st.v('--duo-bg', '#0D0B0A'); x.fillRect(0, 0, W, duoSplit);
-      x.fillStyle = '#FBFBFA'; x.fillRect(0, duoSplit, W, H - duoSplit);
-      area = { l: padX, t: padT, w: W - padX * 2, h: duoSplit - padT - footGap * 0.8 };
-    }
-    // Receipt: the lyrics and the credit are printed on a strip of paper.
-    if (L.kind === 'receipt') area = { l: W * 0.17 + 44, t: padT + 60, w: W * 0.66 - 88, h: H - padT - padB - 60 - 140 };
-
-    const frame = FRAME[L.kind] || 0;   // room (em) the frame or balloon round the block takes
+    const area = { l: padX, t: padT, w: W - padX * 2, h: H - padT - padB - footH - footGap };
+    const frame = FRAME[L.kind] || 0;   // room (em) the frame round the block takes
     const [roomX, above, below] = L.room || [frame, frame, frame];
     const maxPx = W * (L.maxEm || F.maxEm);
     const lo = 20;
-    let block;
-    if (L.kind === 'stack') block = layoutStack(x, st, lines, area, maxPx);
-    else if (L.kind === 'cells') block = layoutCells(x, st, lines, area, maxPx);
-    else {
-      // A balloon holds the text in its middle 1/1.47 (clear of the ellipse's curve); frames take room round it.
-      const sizeFor = (px, brk) => (L.kind === 'balloon'
-        ? layoutBlock(x, st, lines, px, area.w / 1.47, (area.h / 1.3 - 0.4 * px) / 1.47, brk)
-        : layoutBlock(x, st, lines, px, area.w - roomX * 2 * px, area.h - (above + below) * px, brk));
-      block = fitSize(sizeFor, lo, maxPx);
-    }
-    const B = block;
-    const bx = L.align === 'left' ? area.l + (L.kind === 'balloon' ? 0 : roomX * B.px) : area.l + (area.w - B.w) / 2;
-    let by = area.t + (area.h - B.h + (above - below) * B.px) / 2;
-    if (L.place === 'bottom') by = area.t + area.h - B.h;
+    const B = fitSize((px, brk) => layoutBlock(x, st, lines, px, area.w - roomX * 2 * px, area.h - (above + below) * px, brk), lo, maxPx);
+    const bx = L.align === 'left' ? area.l + roomX * B.px : area.l + (area.w - B.w) / 2;
+    const by = area.t + (area.h - B.h + (above - below) * B.px) / 2;
     const sh = shadows(st.v('--cur-shadow'), B.px);
     const cur = st.v(st.look.ink || '--cur', '#FBFBFA');
 
-    // Shapes behind the whole block
-    if (L.kind === 'band') {
-      tilted(x, W / 2, by + B.h / 2, 2.4, () => {
-        x.fillStyle = st.v('--band', '#EDB183');
-        x.fillRect(-W, by - 0.16 * B.px, W * 3, B.h + 0.34 * B.px);
-        drawRows(x, st, B, bx, by, cur, sh, W);
-      });
-    } else if (L.kind === 'stamp') {
-      const deg = (typeof STAMP_TILT !== 'undefined' ? STAMP_TILT[0] : -4) * 0.8;
-      tilted(x, bx + B.w / 2, by + B.h / 2, deg, () => {
-        const p = B.px, bw = Math.max(3, 0.07 * p), ow = Math.max(1.5, 0.03 * p), off = Math.max(3, 0.06 * p);
-        const l = bx - 0.42 * p, t = by - 0.16 * p, w = B.w + 0.84 * p, h = B.h + 0.32 * p;
-        x.strokeStyle = cur;
-        x.lineWidth = bw; roundRect(x, l + bw / 2, t + bw / 2, w - bw, h - bw, 0.1 * p); x.stroke();
-        x.lineWidth = ow; x.strokeRect(l - off - ow / 2, t - off - ow / 2, w + 2 * off + ow, h + 2 * off + ow);
-        drawRows(x, st, B, bx, by, cur, sh, W);
-      });
-    } else if (L.kind === 'balloon') {
-      // the balloon and its tail (about 0.3 of the balloon's height below it) centred in the space above the credit
-      const rx = (B.w * 1.47) / 2, ry = (B.h * 1.47) / 2 + 0.2 * B.px;
-      const cx = W / 2, cy = area.t + (area.h - ry * 2.6) / 2 + ry;
-      by = cy - B.h / 2;
-      const bw = Math.max(4, 0.06 * B.px);
-      x.save();
-      x.lineWidth = bw; x.strokeStyle = '#0D0B0A'; x.fillStyle = '#FBFBFA'; x.lineJoin = 'round';
-      x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); x.fill(); x.stroke();
-      // the tail, from under the balloon towards the bottom left, joined without a line
-      const tx = cx - rx * 0.32, ty = cy + ry * 0.9;
-      x.beginPath(); x.moveTo(tx - rx * 0.12, ty - bw * 2); x.lineTo(tx - rx * 0.3, ty + ry * 0.42); x.lineTo(tx + rx * 0.12, ty - bw * 2); x.closePath();
-      x.fill(); x.stroke();
-      x.fillRect(tx - rx * 0.12 + bw, ty - bw * 3.2, rx * 0.24 - bw * 2, bw * 2.6);
-      x.restore();
-      drawRows(x, st, B, cx - B.w / 2, by, cur, sh, W);
-    } else if (L.kind === 'receipt') {
-      const l = W * 0.17, w = W * 0.66, t = padT, b = H - padB + 40;
-      x.save();
-      x.shadowColor = 'rgba(0, 0, 0, 0.45)'; x.shadowBlur = 40;
-      x.fillStyle = st.v('--paper', '#FBFBFA');
-      x.beginPath(); x.moveTo(l, b);
-      for (let i = 0, n = Math.ceil(w / 14); i <= n; i++) x.lineTo(Math.min(l + w, l + i * 14), t + (i % 2 ? 0 : 10));
-      x.lineTo(l + w, b); x.closePath(); x.fill();
-      x.restore();
-      drawRows(x, st, B, bx, by, cur, sh, W);
-      // the dashed rule and the credit, printed under the lines
-      const ry = b - 150;
-      x.fillStyle = st.v('--ctx-far', 'rgba(13, 11, 10, 0.52)');
-      for (let px = l + 44; px < l + w - 44; px += 14) x.fillRect(px, ry, 8, 3);
-      footerText(x, spec, l + 44, ry + 26, w - 88, st.v('--ctx', 'rgba(13, 11, 10, 0.64)'), st.upper);
-    } else if (L.kind === 'headline') {
-      const p = B.px, l = Math.min(bx, area.l + area.w * 0.08), r = Math.max(bx + B.w, area.l + area.w * 0.92);
-      x.fillStyle = cur;
-      x.fillRect(l, by - 0.3 * p - Math.max(3, 0.06 * p), r - l, Math.max(3, 0.06 * p));
-      const dh = Math.max(6, 0.1 * p), y2 = by + B.h + 0.34 * p - dh;
-      x.fillRect(l, y2, r - l, dh * 0.3); x.fillRect(l, y2 + dh * 0.7, r - l, dh * 0.3);
-      drawRows(x, st, B, bx, by, cur, sh, W);
-    } else if (L.kind === 'paper') {
-      // Instant: the lines written on a white photo strip, straight, with a soft shadow
-      const p = B.px, l = bx - 0.5 * p, t = by - 0.4 * p, w = B.w + p, h = B.h + 0.8 * p;
-      x.save(); x.shadowColor = 'rgba(0, 0, 0, 0.4)'; x.shadowBlur = 0.4 * p; x.shadowOffsetY = 0.12 * p;
-      x.fillStyle = st.v('--paper', '#FBFBF7'); roundRect(x, l, t, w, h, 6); x.fill(); x.restore();
-      drawRows(x, st, B, bx, by, cur, sh, W);
-    } else if (L.kind === 'cells') drawCells(x, st, B, area, cur);
-    else if (L.kind === 'stack') drawStack(x, st, B, area, sh);
-    else if (L.scene) drawScene(x, st, B, bx, by, cur, W, H, area, spec);
-    else if (L.kind === 'block') drawRows(x, st, B, bx, by, blockOnScreen().fg, sh, W);
-    else if (L.kind === 'notebook') {
-      // ruled lines under the words, the red margin on the left
-      x.fillStyle = '#B7C6E4';
-      const first = by + B.rowH * 0.92;
-      for (let y = first - Math.ceil((first - 0) / B.rowH) * B.rowH; y < H; y += B.rowH) x.fillRect(0, y, W, 2);
-      x.fillStyle = '#E59A9A'; x.fillRect(Math.round(W * 0.07) - 1, 0, 2, H);
-      drawRows(x, st, B, Math.max(bx, W * 0.07 + 0.4 * B.px), by, cur, sh, W);
-    } else drawRows(x, st, B, bx, by, cur, sh, W);
+    if (L.scene) drawScene(x, st, B, bx, by, cur, W, H, area, spec);
+    else drawRows(x, st, B, bx, by, cur, sh, W);
 
-    // The credit: cover, song and artist (Receipt prints its own on the paper).
-    if (L.kind !== 'receipt') {
-      const fy = H - padB - footH;
-      const colour = L.kind === 'duo' ? 'rgba(13, 11, 10, 0.74)' : L.kind === 'block' ? blockOnScreen().fg : st.v('--ctx', 'rgba(251, 251, 250, 0.6)');
-      let tx = padX;
-      if (spec.cover) {
-        // a soft shadow and a hairline, so a cover the colour of the background ("All from cover") still has an edge
-        x.save();
-        x.shadowColor = 'rgba(0, 0, 0, 0.3)'; x.shadowBlur = 18; x.shadowOffsetY = 6;
-        x.fillStyle = colour; roundRect(x, padX, fy, coverSize, coverSize, 10); x.fill();
-        x.restore();
-        x.save();
-        roundRect(x, padX, fy, coverSize, coverSize, 10); x.clip();
-        x.drawImage(spec.cover, padX, fy, coverSize, coverSize);
-        x.restore();
-        x.save(); x.globalAlpha = 0.35; x.strokeStyle = colour; x.lineWidth = 1.5;
-        roundRect(x, padX + 0.75, fy + 0.75, coverSize - 1.5, coverSize - 1.5, 9.5); x.stroke(); x.restore();
-        tx += coverSize + 28;
-      }
-      if (L.scene === 'wall') wallLabel(x, st, spec, tx, fy, W - padX - tx, footH);
-      else footerText(x, spec, tx, fy + footH / 2 - 44, W - padX - tx, colour, false, L.kind === 'block');
+    // The credit: cover, song and artist.
+    const fy = H - padB - footH;
+    const colour = st.v('--ctx', 'rgba(251, 251, 250, 0.6)');
+    let tx = padX;
+    if (spec.cover) {
+      // a soft shadow and a hairline, so a cover the colour of the background ("All from cover") still has an edge
+      x.save();
+      x.shadowColor = 'rgba(0, 0, 0, 0.3)'; x.shadowBlur = 18; x.shadowOffsetY = 6;
+      x.fillStyle = colour; roundRect(x, padX, fy, coverSize, coverSize, 10); x.fill();
+      x.restore();
+      x.save();
+      roundRect(x, padX, fy, coverSize, coverSize, 10); x.clip();
+      x.drawImage(spec.cover, padX, fy, coverSize, coverSize);
+      x.restore();
+      x.save(); x.globalAlpha = 0.35; x.strokeStyle = colour; x.lineWidth = 1.5;
+      roundRect(x, padX + 0.75, fy + 0.75, coverSize - 1.5, coverSize - 1.5, 9.5); x.stroke(); x.restore();
+      tx += coverSize + 28;
     }
-    return { px: block.px, rows: block.rows.length, box: [bx, by, B.w || 0, B.h || 0], area };   // for tests
+    if (L.scene === 'wall') wallLabel(x, st, spec, tx, fy, W - padX - tx, footH);
+    else footerText(x, spec, tx, fy + footH / 2 - 44, W - padX - tx, colour);
+    return { px: B.px, rows: B.rows.length, box: [bx, by, B.w || 0, B.h || 0], area };   // for tests
   }
-  const FRAME = { code: 1, stamp: 0.6, band: 0.3, headline: 0.5, balloon: 1, sticker: 0.1, paper: 0.5 };
+  const FRAME = { code: 1 };
 
-  function footerText(x, spec, l, t, maxW, colour, upper, solid) {
+  function footerText(x, spec, l, t, maxW, colour) {
     const fit = (s, font) => {
       x.font = font; x.letterSpacing = '0px'; x.fontStretch = 'normal';
       if (widthOf(x, s) <= maxW) return s;
@@ -512,12 +309,11 @@
       while (a < b) { const m = (a + b + 1) >> 1; if (widthOf(x, s.slice(0, m).trimEnd() + '…') <= maxW) a = m; else b = m - 1; }
       return s.slice(0, a).trimEnd() + '…';
     };
-    const up = (s) => (upper ? s.toLocaleUpperCase() : s);
     x.textBaseline = 'top'; x.textAlign = 'left';
     x.fillStyle = colour;
-    const title = fit(up(spec.title), `700 38px ${FOOT_FONT}`); x.fillText(title, l, t);
-    x.globalAlpha = solid ? 0.8 : 0.86;
-    const artist = fit(up(spec.artist), `500 32px ${FOOT_FONT}`); x.fillText(artist, l, t + 52);
+    const title = fit(spec.title, `700 38px ${FOOT_FONT}`); x.fillText(title, l, t);
+    x.globalAlpha = 0.86;
+    const artist = fit(spec.artist, `500 32px ${FOOT_FONT}`); x.fillText(artist, l, t + 52);
     x.globalAlpha = 1; x.textBaseline = 'alphabetic';
   }
 
@@ -528,121 +324,35 @@
     const { asc, desc } = metrics(x);
     const base = (top) => top + (B.rowH - (asc + desc)) / 2 + asc;
     const box = BOX[L.kind];
-    const wordColours = L.words ? L.words.map((k) => st.v(k, cur)) : null;
-    let y = by, wordNo = 0, letterNo = 0, para = -1;
-    // paragraph boxes first (notes, bubbles), so their rows can be laid out inside
+    let y = by, para = -1;
+    // paragraph boxes first (bubbles), so their rows can be laid out inside
     const paras = [];
     B.rows.forEach((r) => { (paras[r.para] ||= []).push(r); });
     paras.forEach((rows, pi) => {
       if (pi) y += B.paraGap;
       const pw = Math.max(...rows.map((r) => r.w));
       const bw = pw + (box ? box.x * 2 * p : 0);
-      const tape = L.kind === 'tape';
-      const rowsH = rows.length * (tape ? B.rowH * 0.94 + 0.34 * p : B.rowH) - (tape ? 0.34 * p : 0);
-      const bh = rowsH + (box ? box.y * 2 * p : 0);
+      const bh = rows.length * B.rowH + (box ? box.y * 2 * p : 0);
       const left = L.align === 'left' ? bx : bx + (B.w - bw) / 2;
-      const tilt = L.kind === 'notes' ? (NOTE_TILT[pi % NOTE_TILT.length] * 0.5) : L.kind === 'sticker' ? (pi % 2 ? 2.2 : -2.6) : 0;
-      tilted(x, left + bw / 2, y + bh / 2, tilt, () => {
-        if (L.kind === 'notes') {
-          const tone = st.v(['--note-a', '--note-b', '--note-c'][pi % 3], '#EDB183');
-          x.save(); x.shadowColor = 'rgba(0, 0, 0, 0.35)'; x.shadowBlur = 0.3 * p; x.shadowOffsetY = 0.1 * p;
-          x.fillStyle = tone; x.fillRect(left, y, bw, bh); x.restore();
-          const g = x.createLinearGradient(0, y, 0, y + bh * 0.15); g.addColorStop(0, 'rgba(0, 0, 0, 0.07)'); g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          x.fillStyle = g; x.fillRect(left, y, bw, bh);
-        } else if (L.kind === 'bubbles') {
-          x.fillStyle = st.v('--bubble-cur', '#EDB183');
-          x.beginPath(); x.roundRect(left, y, bw, bh, [1.05 * p, 1.05 * p, 1.05 * p, 0.28 * p]); x.fill();
-        }
-        let ry = y + (box ? box.y * p : 0);
-        rows.forEach((r) => {
-          const rowLeft = L.align === 'left' ? left + (box ? box.x * p : 0) : left + (bw - r.w) / 2;
-          const bl = base(ry);
-          const text = L.kind === 'notes' ? '#0D0B0A' : cur;
-          if (L.kind === 'tape') {
-            let wx = rowLeft;
-            r.words.forEach((word, i) => {
-              const ww = widthOf(x, word) + 0.84 * p;
-              tilted(x, wx + ww / 2, ry + B.rowH * 0.47, TAPE_TILT[(wordNo + i) % TAPE_TILT.length] * 0.8, () => {
-                x.save(); x.shadowColor = 'rgba(0, 0, 0, 0.28)'; x.shadowBlur = 0.08 * p; x.shadowOffsetY = 0.04 * p;
-                x.fillStyle = st.v('--tape', '#0D0B0A'); x.fillRect(wx, ry, ww, B.rowH * 0.94); x.restore();
-                const g = x.createLinearGradient(0, ry, 0, ry + B.rowH * 0.94);
-                g.addColorStop(0, 'rgba(255, 255, 255, 0.07)'); g.addColorStop(0.4, 'rgba(255, 255, 255, 0)'); g.addColorStop(1, 'rgba(0, 0, 0, 0.22)');
-                x.fillStyle = g; x.fillRect(wx, ry, ww, B.rowH * 0.94);
-                paintText(x, word, wx + 0.42 * p, base(ry - B.rowH * 0.03), '#FBFBFA', sh);
-              });
-              wx += ww + 0.3 * p;
-            });
-            wordNo += r.words.length;
-            ry += B.rowH * 0.94 + 0.34 * p;
-            return;
-          }
-          if (L.kind === 'mixed') {   // Mixed type: each word in its own face, some on a label
-            let wx = rowLeft;
-            r.words.forEach((word, i) => {
-              const m = st.faces.get(word) || MIXED_PLAIN, ww = mixedWidth(x, st, word, p), k = setFace(x, st, m, p), s = m.face.upper ? word.toLocaleUpperCase() : word;
-              const q = x.measureText(s), up = q.actualBoundingBoxAscent, down = q.actualBoundingBoxDescent, mid = ry + B.rowH / 2 + m.nudge * p, wb = mid + (up - down) / 2;
-              if (m.label) { x.fillStyle = st.v(m.label === 1 ? '--mt-a' : '--mt-b', '#FFFFFF'); x.fillRect(wx, wb - up - 0.1 * p, ww, up + down + 0.2 * p); }
-              paintText(x, s, wx + (m.label ? 0.12 * k : 0), wb, m.label === 1 ? st.v('--mt-a-ink', '#141216') : m.label === 2 ? st.v('--mt-b-ink', '#141216') : st.v('--fg', cur), sh);
-              wx += ww + 0.24 * p;
-            });
-            setFont(x, f, p);
-            ry += B.rowH;
-            return;
-          }
-          if (L.kind === 'marker') {
-            x.fillStyle = st.v('--mark', '#FFE45C');
-            const top = bl - asc * 0.98, hgt = (asc + desc) * 0.86;
-            roundRect(x, rowLeft - 0.12 * p, top + (asc + desc) * 0.06, r.w + 0.24 * p, hgt, 0.12 * p); x.fill();
-          }
-          if (L.kind === 'echo') {
-            const str = r.words.join(' ');
-            [[0.15, '--e3', 0.45], [0.1, '--e2', 0.72], [0.05, '--e1', 1]].forEach(([o, k, a]) => {
-              x.save(); x.globalAlpha = a; x.strokeStyle = st.v(k, '#D4636E'); x.lineWidth = Math.max(1.5, 0.022 * p); x.lineJoin = 'round';
-              x.strokeText(str, rowLeft + o * p, bl + o * p); x.restore();
-            });
-            x.save(); x.strokeStyle = st.v('--echo-edge', '#0D0B0A'); x.lineWidth = 0.06 * p; x.lineJoin = 'round';
-            x.strokeText(str, rowLeft, bl); x.restore();
-          }
-          if (wordColours || L.kind === 'wavy' || L.kind === 'underline') {
-            let wx = rowLeft;
-            const space = widthOf(x, ' ');
-            r.words.forEach((word) => {
-              const colour = wordColours ? wordColours[wordNo % wordColours.length] : cur;
-              const ww = widthOf(x, word);
-              if (L.kind === 'wavy') {
-                let lx = wx;
-                for (const g of graphemes(word)) {
-                  paintText(x, g, lx, bl + Math.sin(letterNo * 0.62) * 0.065 * p, colour, sh);
-                  lx += widthOf(x, g); letterNo++;
-                }
-              } else paintText(x, word, wx, bl, colour, sh);
-              if (L.kind === 'underline') { x.fillStyle = st.v('--lit', '#D4636E'); x.fillRect(wx, bl + 0.2 * p, ww - (f.tracking * p), Math.max(2, 0.08 * p)); }
-              wx += ww + space; wordNo++;
-            });
-          } else {
-            if (L.metal) {   // Chrome: the metal gradient on each row, bright, a dark band across the middle, bright
-              const g = x.createLinearGradient(0, bl - asc, 0, bl + desc);
-              const hi = st.v('--chrome-hi', '#FFFFFF'), mid = st.v('--chrome-mid', '#C9D1E0');
-              [[0.1, hi], [0.44, mid], [0.53, text], [0.64, mid], [0.94, hi]].forEach(([o, c]) => g.addColorStop(o, c));
-              paintText(x, r.words.join(' '), rowLeft, bl, g, sh);
-              ry += B.rowH;
-              return;
-            }
-            if (L.pass) {   // Overprint: the pink pass, printed a little off register; both inks multiply as on screen
-              x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = st.v(L.pass, '#FF9ACB');
-              x.fillText(r.words.join(' '), rowLeft + 0.05 * p, bl + 0.035 * p); x.restore();
-              x.save(); x.globalCompositeOperation = 'multiply'; paintText(x, r.words.join(' '), rowLeft, bl, text, sh); x.restore();
-              ry += B.rowH;
-              return;
-            }
-            if (L.stroke) {   // Caption: the outline drawn behind the letters, as paint-order: stroke on screen
-              x.save(); x.strokeStyle = st.v(L.stroke, '#000000'); x.lineWidth = Math.max(4, 0.16 * p); x.lineJoin = 'round';
-              x.strokeText(r.words.join(' '), rowLeft, bl); x.restore();
-            }
-            paintText(x, r.words.join(' '), rowLeft, bl, text, sh);
-          }
-          ry += B.rowH;
-        });
+      if (L.kind === 'bubbles') {
+        x.fillStyle = st.v('--bubble-cur', '#EDB183');
+        x.beginPath(); x.roundRect(left, y, bw, bh, [1.05 * p, 1.05 * p, 1.05 * p, 0.28 * p]); x.fill();
+      }
+      let ry = y + (box ? box.y * p : 0);
+      rows.forEach((r) => {
+        const rowLeft = L.align === 'left' ? left + (box ? box.x * p : 0) : left + (bw - r.w) / 2;
+        if (L.kind === 'mixed') {   // Mixed type: each word in its own face, some on a label
+          let wx = rowLeft;
+          r.words.forEach((word) => {
+            const m = st.faces.get(word) || MIXED_PLAIN, ww = mixedWidth(x, st, word, p), k = setFace(x, st, m, p), s = m.face.upper ? word.toLocaleUpperCase() : word;
+            const q = x.measureText(s), up = q.actualBoundingBoxAscent, down = q.actualBoundingBoxDescent, mid = ry + B.rowH / 2 + m.nudge * p, wb = mid + (up - down) / 2;
+            if (m.label) { x.fillStyle = st.v(m.label === 1 ? '--mt-a' : '--mt-b', '#FFFFFF'); x.fillRect(wx, wb - up - 0.1 * p, ww, up + down + 0.2 * p); }
+            paintText(x, s, wx + (m.label ? 0.12 * k : 0), wb, m.label === 1 ? st.v('--mt-a-ink', '#141216') : m.label === 2 ? st.v('--mt-b-ink', '#141216') : st.v('--fg', cur), sh);
+            wx += ww + 0.24 * p;
+          });
+          setFont(x, f, p);
+        } else paintText(x, r.words.join(' '), rowLeft, base(ry), cur, sh);
+        ry += B.rowH;
       });
       y += bh;
       para = pi;
@@ -671,49 +381,6 @@
     return w;
   }
 
-  /* Stack: each lyric line in rows of a word or two, every row as wide as the card allows; rows alternate colours. */
-  function layoutStack(x, st, lines, area, maxPx) {
-    const f = st.font;
-    setFont(x, f, 100);
-    const lead = Math.max(0.96, Math.min(f.leading, 1.12));
-    const gap = 0.12;
-    const total = (rows, s) => s.reduce((n, v, i) => n + v * lead + (i && rows[i].para !== rows[i - 1].para ? v * gap * 2 : 0), 0);
-    // As on screen: the split into rows that makes the smallest row as big as possible, every row as wide as it can be.
-    // A word too long to be at least 48 px across the card is split, like the other styles do.
-    const longest = (area.w * 0.92 * 100) / 48;
-    let best = null;
-    for (const per of [1, 2, 3, 4, 6, 9, 14]) {
-      if (per > 3 && best && best.score >= area.w * 0.045) break;   // rows of more than three words only for long lines
-      const rows = [];
-      lines.forEach((t, p) => {
-        const words = t.split(/\s+/).filter(Boolean).flatMap((w) => (widthOf(x, w) > longest ? breakWord(x, w, longest) : [w]));
-        stackRows(words, Math.max(1, Math.ceil(words.length / per))).forEach((ws) => rows.push({ words: ws, para: p, w100: Math.max(1, widthOf(x, ws.join(' '))) }));
-      });
-      if (rows.length > 18 && best) continue;
-      let sizes = rows.map((r) => Math.min(maxPx * 1.8, (area.w * 0.92 * 100) / r.w100));
-      const h = total(rows, sizes);
-      if (h > area.h) sizes = sizes.map((v) => (v * area.h) / h);
-      const score = Math.min(...sizes);
-      if (!best || score > best.score + 0.5) best = { rows, sizes, score };
-    }
-    const { rows, sizes } = best;
-    rows.forEach((r, i) => { r.px = sizes[i]; r.w = (r.w100 * sizes[i]) / 100; });
-    return { ok: true, px: Math.min(...sizes), rows, w: Math.max(...rows.map((r) => r.w)), h: total(rows, sizes), lead, gap };
-  }
-  function drawStack(x, st, B, area, sh) {
-    const colours = [st.v('--cur', '#FBFBFA'), st.v('--row2', '#EDB183')];
-    let y = area.t + (area.h - B.h) / 2;
-    B.rows.forEach((r, i) => {
-      if (i && r.para !== B.rows[i - 1].para) y += r.px * B.gap * 2;
-      setFont(x, st.font, r.px);
-      const { asc, desc } = metrics(x);
-      const rh = r.px * B.lead;
-      const s = r.words.join(' ');
-      paintText(x, s, area.l + (area.w - widthOf(x, s)) / 2, y + (rh - (asc + desc)) / 2 + asc, colours[i % 2], shadows(st.v('--cur-shadow'), r.px));
-      y += rh;
-    });
-  }
-
   /* ---------- The fourth set (special4.js) ---------- */
   /* Capsules: which words carry a picture (up to three a line, never side by side); a line without one has its longest word in a capsule. */
   function capsulesFor(lines) {
@@ -732,7 +399,7 @@
     const w = (s, f) => { x.font = f; x.letterSpacing = '0px'; x.fontStretch = 'normal'; return widthOf(x, s); }, pad = 24;
     const wide = Math.min(maxW, Math.max(w(spec.title, `700 38px ${FOOT_FONT}`), w(spec.artist, `500 32px ${FOOT_FONT}`)) + pad * 2 + 2);
     x.save(); x.shadowColor = 'rgba(0, 0, 0, 0.4)'; x.shadowBlur = 16; x.shadowOffsetY = 5; x.fillStyle = st.v('--card', '#EFE7DA'); x.fillRect(l, t, wide, h); x.restore();
-    footerText(x, spec, l + pad, t + h / 2 - 44, wide - pad * 2, st.v('--card-ink', '#2A221A'), false, false);
+    footerText(x, spec, l + pad, t + h / 2 - 44, wide - pad * 2, st.v('--card-ink', '#2A221A'));
   }
   function drawScene(x, st, B, bx, by, cur, W, H, area, spec) {
     const p = B.px, scene = st.look.scene, v = st.v, fg = v('--fg', cur), bg = v('--bg', '#000000'), kit = window.spKit.fourth, own = scene === 'capsules' ? capsuleWidth : st.look.width || null;
@@ -787,64 +454,6 @@
       }));
     }
     x.restore();
-  }
-
-  /* Flipboard: letters in split-flap cells on a board. Every cell is the width of the widest letter. */
-  function drawCells(x, st, B, area, cur) {
-    const { px, cols, rows, cw, ch, g } = B.cells;
-    const bw = cols * cw + (cols - 1) * g, bh = rows.length * ch + (rows.length - 1) * g * 1.6;
-    const pad = 0.18 * px;
-    const l = area.l + (area.w - bw) / 2, t = area.t + (area.h - bh) / 2;
-    x.save(); x.shadowColor = 'rgba(0, 0, 0, 0.5)'; x.shadowBlur = 0.4 * px; x.shadowOffsetY = 0.1 * px;
-    x.fillStyle = st.v('--board', '#161618'); roundRect(x, l - pad, t - pad, bw + pad * 2, bh + pad * 2, 0.16 * px); x.fill(); x.restore();
-    setFont(x, { ...st.font, tracking: 0 }, px);
-    const { asc, desc } = metrics(x);
-    rows.forEach((row, ri) => {
-      const cells = [...graphemes(row)];
-      const start = Math.floor((cols - cells.length) / 2);
-      for (let c = 0; c < cols; c++) {
-        const cx = l + c * (cw + g), cy = t + ri * (ch + g * 1.6);
-        x.fillStyle = st.v('--cell', '#28282C'); roundRect(x, cx, cy, cw, ch, 0.07 * px); x.fill();
-        const k = c - start, chr = k >= 0 && k < cells.length ? cells[k] : '';
-        if (chr.trim()) { x.fillStyle = cur; x.fillText(chr, cx + (cw - widthOf(x, chr)) / 2, cy + (ch - (asc + desc)) / 2 + asc); }
-        x.fillStyle = 'rgba(0, 0, 0, 0.6)'; x.fillRect(cx, cy + ch / 2 - Math.max(1, 0.015 * px), cw, Math.max(1, 0.03 * px));
-      }
-    });
-  }
-  function layoutCells(x, st, lines, area, maxPx) {
-    // Board size from the letters' widest glyph; the column count is chosen to make the cells as big as possible.
-    const chars = [...new Set(lines.join('').replace(/\s/g, ''))];
-    const test = (px) => {
-      setFont(x, { ...st.font, tracking: 0 }, px);
-      const cw = Math.max(px * 0.5, ...chars.map((c) => widthOf(x, c))) + 0.16 * px, ch = px * 1.32, g = 0.08 * px;
-      const cols = Math.floor((area.w + g) / (cw + g));
-      if (cols < 1) return { ok: false };
-      const rows = [];
-      for (const t of lines) {
-        const r = wrapChars(t, cols);
-        if (!r) return { ok: false };
-        rows.push(...r);
-      }
-      const used = Math.max(...rows.map((r) => [...graphemes(r)].length));
-      const bh = rows.length * ch + (rows.length - 1) * g * 1.6;
-      return { ok: bh <= area.h, cells: { px, cols: used, rows, cw, ch, g } };
-    };
-    let a = 16, b = maxPx;
-    if (!test(a).ok) return { ok: true, px: a, rows: [], cells: test(a).cells || { px: a, cols: 1, rows: [], cw: a, ch: a, g: 1 } };
-    for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (test(m).ok) a = m; else b = m; }
-    const r = test(a);
-    return { ok: true, px: a, rows: r.cells.rows, cells: r.cells, w: 0, h: 0 };
-  }
-  function wrapChars(text, cols) {
-    const rows = []; let row = '';
-    for (const word of text.split(/\s+/).filter(Boolean)) {
-      const n = [...graphemes(word)].length;
-      if (n > cols) { if (row) rows.push(row); row = ''; const gs = [...graphemes(word)]; while (gs.length) rows.push(gs.splice(0, cols).join('')); continue; }
-      const cand = row ? row + ' ' + word : word;
-      if ([...graphemes(cand)].length <= cols) row = cand; else { rows.push(row); row = word; }
-    }
-    if (row) rows.push(row);
-    return rows;
   }
 
   /* ---------- The dialog ---------- */
@@ -961,7 +570,7 @@
     // Mixed type and Source use other fonts too (asked for by special2.js when it first draws the style).
     const links = [...document.querySelectorAll('link[id^="font-"]')].filter((l) => !l.sheet && (l.id === 'font-' + shownFont() || ['mixed', 'code'].includes(st.look.kind)));
     await Promise.all(links.map((l) => wait(new Promise((r) => { l.addEventListener('load', r, { once: true }); l.addEventListener('error', r, { once: true }); }))));
-    const sample = (sp.lines.join(' ') || 'Aa') + (L_PREFIX[shownStyle()] || '');
+    const sample = sp.lines.join(' ') || 'Aa';
     const extra = ['lock', 'cursor'].includes(st.look.scene) ? ['600 40px "Inter"'] : st.look.kind === 'mixed' ? window.spKit.FACES.filter((f) => f.css).map((f) => `${f.italic ? 'italic ' : ''}${f.w} 64px ${f.css}`)
       : st.look.kind === 'code' ? ['400 40px "Space Mono"', '700 40px "Space Mono"'] : [];
     await Promise.all([
@@ -971,7 +580,6 @@
       wait(document.fonts.load(`500 32px ${FOOT_FONT}`, sp.artist)),
     ]);
   }
-  const L_PREFIX = { terminal: '> ' };
   const blobNow = () => (S.blob && S.blobGen === S.gen ? Promise.resolve(S.blob)
     : new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('The image could not be made.'))), 'image/png')));
   function fileName() {

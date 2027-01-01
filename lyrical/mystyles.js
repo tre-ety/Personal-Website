@@ -84,8 +84,7 @@
     const list = myStyles();
     if (!d && list.length >= MY.max) { toast(`You can keep ${MY.max} styles of your own. Edit or delete one first.`); return; }
     my.editing = d ? d.id : null;
-    const base = currentStyle === 'night' ? 'ink' : currentStyle;
-    my.draft = d ? { ...d } : { id: '', name: '', base, bg: MY_BG[0][1], ink: MY_INK[1][1], font: '' };
+    my.draft = d ? { ...d } : { id: '', name: '', base: currentStyle, bg: MY_BG[0][1], ink: MY_INK[1][1], font: '' };
     $('myTitle').textContent = d ? 'Edit your style' : 'Make your own style';
     $('myName').value = my.draft.name;
     $('myName').placeholder = 'My style ' + (list.length + 1);
@@ -231,11 +230,11 @@
     d.querySelector('.is-label label').htmlFor = 'myBase';
     document.body.append(d);
 
-    // Start from: every style but Night (which keeps its own dim colours), in the Style panel's groups
+    // Start from: every style, in the Style panel's groups
     const base = $('myBase');
     for (const g of GROUPS) {
       const og = document.createElement('optgroup'); og.label = g;
-      for (const id of Object.keys(STYLES).filter((k) => STYLES[k].group === g && k !== 'night')) {
+      for (const id of Object.keys(STYLES).filter((k) => STYLES[k].group === g)) {
         const o = document.createElement('option'); o.value = id; o.textContent = STYLES[id].name; og.append(o);
       }
       base.append(og);

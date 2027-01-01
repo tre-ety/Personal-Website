@@ -58,7 +58,6 @@ const KEY = {
   lyrics: 'lyricsScreen.lyrics.',   // + song id: one song's lyrics (see cacheIndex)
   edits: 'lyricsScreen.edits',   // lyrics fixed by hand (20 Dec, edit.js): { song id: { synced, plain, name, ... } }
   lyricsIndex: 'lyricsScreen.lyricsIndex',   // { song id: when last fetched or shown }
-  theme: 'lyricsScreen.theme',   // the old "Look", read once to carry it over
   style: 'lyricsScreen.style',
   font: 'lyricsScreen.font',
   scale: 'lyricsScreen.scale',
@@ -825,16 +824,12 @@ function setMessage(text) {
     renderedKey = 'msg:' + text; builtKey = '';
   } else { el.hidden = true; }
 }
-function resetStage(layout, opts = {}) {
+function resetStage(layout) {
   timeline.clear();
   fadeLead = 0;
   stage.replaceChildren();   // every rebuild starts from an empty screen
   stage.removeAttribute('style');
-  delete stage.dataset.block;
-  restoreFsFg();   // Colour block sets the full-screen button's colour per block
   stage.dataset.layout = layout;
-  stage.dataset.align = opts.align || 'centre';
-  stage.dataset.place = opts.place || 'centre';
 }
 // Latin letters with accents or other marks (À-ÿ without × ÷, Latin Extended, Vietnamese).
 const MARKS = /[\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]/;
@@ -871,7 +866,7 @@ function currentIndex(lines, pos) {
   return ans;
 }
 /* The time, for a layout that has a place for it (clock.js, 24 Dec); nothing until that file has loaded. */
-const nowIn = (cls, seconds) => (window.clockEl ? [window.clockEl(cls, seconds)] : []);
+const nowIn = (cls) => (window.clockEl ? [window.clockEl(cls)] : []);
 function enter(el) {
   if (!el || noMotion()) return;
   fadesIn();
@@ -969,12 +964,13 @@ function currentView() {
 let readAt = null;   // the line index read to by dragging the lyrics, or null for the song's own line
 
 /* ---------- Layouts ---------- */
-const WINDOW_DEFAULTS = { before: [1, 3], after: [2, 4], align: 'centre', place: 'centre', maxCur: 0.55 };
+const WINDOW_DEFAULTS = { before: [1, 3], after: [2, 4], maxCur: 0.55 };
 
-/* The classic layout: the current line large, with dimmed lines either side. */
-function buildWindow(view, style) {
-  const o = { ...WINDOW_DEFAULTS, ...(style.win || {}) };
-  resetStage('window', o);
+/* The plain layout: the current line large, with dimmed lines either side. No style asks for it since 1 Jan 2027; it stands
+   in until a Special style's own file has loaded, or if that file never does. */
+function buildWindow(view) {
+  const o = WINDOW_DEFAULTS;
+  resetStage('window');
   const portrait = isPortrait();
   let before = o.before[portrait ? 1 : 0];
   let after = o.after[portrait ? 1 : 0];
@@ -1005,69 +1001,10 @@ function buildWindow(view, style) {
   enter(current);
 }
 
-/* Solo: only the current line, as large as fits. */
-function buildSolo(view) {
-  resetStage('solo');
-  const { lines, idx } = view;
-  const el = idx >= 0 ? lineEl(lines[idx].text, 'current') : lineEl('♪', 'current idle');
-  stage.replaceChildren(el);
-  const H = screenH(), W = screenW();
-  // Size sets how much of the screen the line may use (M: three quarters of the free height).
-  const usable = H - 104;            // stage padding top and bottom
-  fillFit(el, W * 0.9, usable * Math.min(1, 0.75 * currentScale), H * 0.3 * currentScale);
-  enter(el);
-}
-
-/* Notebook: every line the same size, sitting on ruled lines drawn behind it. */
-function buildNotebook(view, style) {
-  const o = { before: [2, 3], after: [3, 4] };
-  const H = screenH(), W = screenW();
-  const portrait = isPortrait();
-  const fit = parseFloat(getComputedStyle(root).getPropertyValue('--font-fit')) || 1;
-  let size = Math.min(W * (portrait ? 0.066 : 0.05), H * (portrait ? 0.044 : 0.074)) * currentScale * fit;
-  let before = o.before[portrait ? 1 : 0], after = o.after[portrait ? 1 : 0];
-  if (currentScale > 1.1) { before--; after--; }
-  let current, rule;
-  for (let attempt = 0; attempt < 10; attempt++) {
-    rule = Math.round(size * Math.max(1.34, parseFloat(getComputedStyle(root).getPropertyValue('--line-leading')) || 1.1));
-    root.style.setProperty('--rule', rule + 'px');
-    resetStage('notebook', { align: 'left' });
-    stage.style.setProperty('--note-size', size + 'px');
-    const frag = document.createDocumentFragment();
-    const { lines, idx } = view;
-    current = null;
-    for (let i = Math.max(-1, idx - before); i <= Math.min(lines.length - 1, idx + after); i++) {
-      if (i < 0 && i !== idx) continue;
-      const el = i === idx
-        ? (idx >= 0 ? lineEl(lines[idx].text, 'current') : lineEl('♪', 'current idle'))
-        : lineEl(lines[i].text, 'context' + (Math.abs(i - idx) > 1 ? ' far' : ''));
-      if (i === idx) current = el;
-      frag.appendChild(el);
-    }
-    stage.replaceChildren(frag);
-    // The current line alone may use at most 70% of the page; otherwise write smaller.
-    if (current.getBoundingClientRect().height > (H - 2 * rule) * 0.7 && size > 16) { size *= 0.88; continue; }
-    break;
-  }
-  trimToFit(current, H - 2 * rule);
-  const contentH = [...stage.children].reduce((h, k) => h + k.getBoundingClientRect().height, 0);
-  const rows = Math.round(contentH / rule);
-  const pageRows = Math.floor(H / rule);
-  // Start on a ruled line, with the block roughly centred and clear of the full-screen button.
-  const topRow = Math.max(Math.ceil(76 / rule), Math.floor((pageRows - rows) / 2));
-  stage.style.paddingTop = topRow * rule + 'px';
-  stage.style.paddingBottom = '0px';
-  enter(current);
-}
-
-const LAYOUTS = {
-  window: buildWindow,
-  solo: buildSolo,
-  notebook: buildNotebook,
-};
+const LAYOUTS = {};   // the styles' own, added by special.js and the files after it
 
 /* ---------- Song-clock animations ---------- */
-// Effects that follow the song (Karaoke fill, typing, Flash words, the Credits roll) are Web
+// Effects that follow the song (words lighting up, typing, a phrase rising) are Web
 // Animations anchored to a song position (`origin`, in ms). Their start time on the page clock is
 // worked out from the playback position, so pausing, seeking and the sync offset keep them in step,
 // and an animation that has already finished is never restarted.
@@ -1109,15 +1046,6 @@ function lineWindow(lines, idx) {
   const end = Math.min(nextT, Math.max(start + (nextT === Infinity ? 4000 : 8000), lineSung(lines[idx])));
   return { start, dur: Math.max(end - start, 1) };
 }
-/* Shrink until the text fits both the height and its own width (long words in inline blocks). */
-function fitBox(el, maxH) {
-  let size = parseFloat(getComputedStyle(el).fontSize);
-  let guard = 0;
-  while ((el.scrollHeight > maxH || el.scrollWidth > el.clientWidth + 1) && size > 14 && guard++ < 40) {
-    size *= 0.92;
-    el.style.fontSize = size + 'px';
-  }
-}
 const textOf = (lines, i) => (i >= 0 && i < lines.length ? lines[i].text || '♪' : '');
 /* L3 (20 Dec): the current line's real word times, as [start, length] in ms from the line's start, when the lyrics have
    them for exactly these n words (see lineWords); else null and the style keeps its estimate. A word lasts until the
@@ -1137,7 +1065,6 @@ function wordTimings(view, words, most = Infinity) {
   return realWords(view, words.length) || wordEstimate(words, lineWindow(view.lines, view.idx).dur, most, view.lines);
 }
 const wordStarts = (words, most, view) => wordTimings(view, words, most).map((w) => w[0]);
-const lineHasWords = (view) => view.idx >= 0 && !!view.lines[view.idx]?.ws;
 function currentEl(view) {
   return view.idx >= 0 ? lineEl(view.lines[view.idx].text, 'current') : lineEl('♪', 'current idle');
 }
@@ -1149,334 +1076,7 @@ function nextEl(view, cls = 'context') {
 }
 function fontFit() { return parseFloat(getComputedStyle(root).getPropertyValue('--font-fit')) || 1; }
 
-/* Karaoke: the current line fills from dim to amber, word by word, as it is sung. */
-function buildKaraoke(view) {
-  resetStage('karaoke');
-  const H = screenH();
-  const cur = currentEl(view);
-  const wipes = [];
-  if (animated(view)) {
-    const words = view.lines[view.idx].text.split(/\s+/).filter(Boolean);
-    const { start } = lineWindow(view.lines, view.idx), times = wordTimings(view, words);
-    cur.textContent = '';
-    words.forEach((w, i) => {
-      if (i) cur.appendChild(document.createTextNode(' '));
-      const kw = document.createElement('span'); kw.className = 'kw';
-      const base = document.createElement('span'); base.className = 'kw-base'; base.textContent = w;
-      const mask = document.createElement('span'); mask.className = 'kw-mask'; mask.setAttribute('aria-hidden', 'true');
-      const fill = document.createElement('span'); fill.className = 'kw-fill'; fill.textContent = w;
-      mask.style.transform = 'translateX(-100%)'; fill.style.transform = 'translateX(100%)';
-      mask.appendChild(fill); kw.append(base, mask); cur.appendChild(kw);
-      wipes.push([mask, fill, times[i][0], times[i][1], start]);
-    });
-  }
-  stage.append(cur, nextEl(view));
-  fitBox(cur, H * 0.55);
-  trimToFit(cur);
-  for (const [mask, fill, delay, duration, origin] of wipes) {
-    timeline.add(mask, [{ transform: 'translateX(-100%)' }, { transform: 'translateX(0)' }], { delay, duration }, origin);
-    timeline.add(fill, [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], { delay, duration }, origin);
-  }
-  enter(cur);
-}
-
-/* Poster: capitals scaled to span the width, with one small next line. */
-function buildPoster(view) {
-  resetStage('poster');
-  const H = screenH(), W = screenW();
-  const cur = currentEl(view);
-  const nxt = nextEl(view);
-  stage.append(cur, nxt);
-  fitHeight(nxt, H * 0.14);
-  const usable = H - 104 - nxt.getBoundingClientRect().height - H * 0.024;
-  fillFit(cur, W * 0.92, usable * Math.min(1, 0.82 * currentScale), H * 0.5 * currentScale);
-  enter(cur);
-}
-
-/* Duo: current line on an ink panel, next line on a ground panel. */
-function buildDuo(view) {
-  resetStage('duo');
-  const a = document.createElement('div'); a.className = 'duo-panel cur';
-  const b = document.createElement('div'); b.className = 'duo-panel nxt';
-  const cur = currentEl(view);
-  const nextText = textOf(view.lines, view.idx + 1);
-  const nxt = lineEl(nextText || '♪', 'next' + (nextText ? '' : ' idle'));
-  a.appendChild(cur); b.appendChild(nxt);
-  stage.append(a, b);
-  const inner = (p) => {
-    const r = p.getBoundingClientRect(), cs = getComputedStyle(p);
-    return { w: r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h: r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) };
-  };
-  const ia = inner(a), ib = inner(b);
-  const px = fillFit(cur, ia.w, ia.h * Math.min(1, 0.78 * currentScale), Math.min(ia.h, ia.w) * 0.42 * currentScale);
-  fillFit(nxt, ib.w, ib.h * 0.7, Math.max(16, px * 0.78));
-  enter(cur);
-}
-
-/* When each character is typed, in ms from the line's start: with real word times, each word as it is sung (its letters at
-   most `each` ms apart); else at an even speed over `duration`. */
-function typeTimes(view, text, duration, each) {
-  const chars = [...text], words = text.split(/\s+/).filter(Boolean), real = realWords(view, words.length);
-  const step = duration / Math.max(chars.length, 1);
-  if (!real) return chars.map((_, i) => step * i);
-  let k = -1, at = 0, gap = 0, space = true;
-  return chars.map((c) => {
-    if (/\s/.test(c)) space = true;
-    else if (space) { space = false; k++; at = real[k][0]; gap = Math.min(each, (real[k][1] * 0.8) / [...words[k]].length); }
-    else at += gap;
-    return at;
-  });
-}
-/* Reveal text one character at a time, each at its own time (typeTimes); returns the character spans. */
-function typeOut(el, text, origin, times) {
-  el.textContent = '';
-  const chars = [...text];
-  const spans = chars.map((ch) => {
-    const s = document.createElement('span');
-    s.textContent = ch; s.style.opacity = '0';
-    el.appendChild(s);
-    return s;
-  });
-  spans.forEach((s, i) => timeline.add(s, [{ opacity: 0 }, { opacity: 1 }], { delay: times[i], duration: 1 }, origin));
-  return spans;
-}
-/* Typing speed: about 45 ms a character, finishing within 55% of the line's time (or word by word, see typeTimes). */
-const typingTime = (chars, dur) => Math.max(250, Math.min(chars * 45, dur * 0.55));
-
-/* Terminal: earlier lines scroll up; the current line types out with a block cursor. */
-function buildTerminal(view) {
-  resetStage('terminal', { align: 'left' });
-  const H = screenH();
-  const { lines, idx } = view;
-  let before = isPortrait() ? 5 : 3;
-  if (currentScale > 1.1) before--;
-  for (let i = Math.max(0, idx - before); i < idx; i++) {
-    stage.appendChild(lineEl('> ' + (lines[i].text || '♪'), 'context' + (idx - i > 2 ? ' far' : '')));
-  }
-  const cur = document.createElement('div');
-  cur.className = 'line current term';
-  const prompt = document.createElement('span'); prompt.className = 'prompt'; prompt.textContent = '> ';
-  const txt = document.createElement('span');
-  const cursor = document.createElement('span'); cursor.className = 'cursor'; cursor.setAttribute('aria-hidden', 'true');
-  const text = idx >= 0 ? lines[idx].text || '♪' : '';
-  txt.textContent = text;
-  cur.append(prompt, txt, cursor);
-  stage.appendChild(cur);
-  fitBox(cur, H * 0.5);
-  trimToFit(cur);
-  // Cursor positions: after the prompt, then after each character in turn.
-  const box = cur.getBoundingClientRect();
-  const at = (r, right) => ({ x: (right ? r.right : r.left) - box.left, y: r.top - box.top, h: r.height });
-  let spans = [];
-  let T = 0, origin = 0, times = [];
-  if (animated(view)) {
-    const w = lineWindow(lines, idx);
-    origin = w.start;
-    T = typingTime([...text].length, w.dur);
-    times = typeTimes(view, text, T, 45);
-    spans = typeOut(txt, text, origin, times);
-    T = times[times.length - 1] + T / times.length;
-  }
-  const promptRect = at(prompt.getBoundingClientRect(), true);
-  cursor.style.height = promptRect.h * 0.82 + 'px';
-  const place = (p) => `translate(${p.x + 2}px, ${p.y + p.h * 0.09}px)`;
-  if (spans.length) {
-    const pts = [promptRect, ...spans.map((s) => at(s.getBoundingClientRect(), true))];
-    const frames = pts.map((p, i) => ({ transform: place(p), offset: i ? Math.min(1, times[i - 1] / T) : 0, easing: 'steps(1, end)' }));
-    frames.push({ transform: place(pts[pts.length - 1]), offset: 1 });   // and stays after the last character
-    timeline.add(cursor, frames, { duration: T }, origin);
-  } else {
-    // Not typing: the cursor waits after the last character.
-    const last = txt.getClientRects();
-    const r = last.length ? at(last[last.length - 1], true) : promptRect;
-    cursor.style.transform = place(r);
-  }
-  if (!noMotion()) {
-    // A steady blink once typing has finished (or straight away when nothing is being typed).
-    const blinkFrames = [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }];
-    if (spans.length) timeline.add(cursor, blinkFrames, { delay: T, duration: 1060, iterations: Infinity, composite: 'replace' }, origin);
-    else cursor.animate(blinkFrames, { duration: 1060, iterations: Infinity });
-  }
-}
-
-/* Typewriter: a page fills line by line, each typed in turn; a full page starts again at the top. */
-const twPages = { key: '', starts: [] };
-function buildTypewriter(view) {
-  resetStage('typewriter');
-  const H = screenH(), W = screenW();
-  const { lines, idx } = view;
-  const size = (isPortrait() ? Math.min(W * 0.068, H * 0.042) : Math.min(W * 0.048, H * 0.066)) * currentScale * fontFit();
-  stage.style.setProperty('--tw-size', size + 'px');
-  const cs = getComputedStyle(stage);
-  const pageH = H - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  const width = W - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const gap = parseFloat(cs.rowGap) || 0;
-  // Work out the pages once per song, style, size and screen: which line starts each page.
-  const key = [player.trackId, layoutGen, size, width, pageH].join('|');
-  if (twPages.key !== key) {
-    const m = document.createElement('div');
-    m.className = 'tw-measure'; m.style.width = width + 'px';
-    const els = lines.map((l) => { const e = lineEl(l.text, 'typed'); m.appendChild(e); return e; });
-    stage.appendChild(m);
-    const heights = els.map((e) => Math.min(e.getBoundingClientRect().height, pageH));
-    m.remove();
-    const starts = [0];
-    let used = 0;
-    heights.forEach((h, i) => {
-      if (i > 0 && used + gap + h > pageH) { starts.push(i); used = h; } else used += (i > 0 && used > 0 ? gap : 0) + h;
-    });
-    twPages.key = key; twPages.starts = starts;
-  }
-  if (idx < 0) { stage.appendChild(lineEl('♪', 'current idle')); return; }
-  let first = 0;
-  for (const s of twPages.starts) if (s <= idx) first = s;
-  let cur = null;
-  for (let i = first; i <= idx; i++) {
-    const el = lineEl(lines[i].text, i === idx ? 'current' : 'typed');
-    stage.appendChild(el);
-    if (i === idx) cur = el;
-  }
-  fitHeight(cur, pageH);
-  if (animated(view) && lines[idx].text) {
-    const w = lineWindow(lines, idx);
-    const text = lines[idx].text, all = Math.max(250, Math.min([...text].length * 55, w.dur * 0.6));
-    typeOut(cur, text, w.start, typeTimes(view, text, all, 55));
-  }
-}
-
-/* Spotlight and Credits: every line in one column, moved so the current line sits in place. */
-const roll = { key: '', rows: [], el: null, centres: [], tops: [], heights: [] };
-function buildRoll(view, sameBase, mode) {
-  const H = screenH(), W = screenW();
-  const { lines, idx } = view;
-  const key = [mode, builtKeyFor(view)].join('|');
-  if (!(sameBase && roll.key === key && roll.el && roll.el.isConnected)) {
-    resetStage(mode);
-    const portrait = isPortrait();
-    const size = (mode === 'spotlight'
-      ? (portrait ? Math.min(W * 0.074, H * 0.046) : Math.min(W * 0.056, H * 0.076))
-      : (portrait ? Math.min(W * 0.066, H * 0.04) : Math.min(W * 0.048, H * 0.066))) * currentScale * fontFit();
-    const el = document.createElement('div');
-    el.className = 'roll';
-    el.style.setProperty('--roll-size', size + 'px');
-    el.style.setProperty('--roll-gap', (mode === 'spotlight' ? 2.8 : 3.4) * H / 100 + 'px');
-    // Row 0 is a note standing for the time before the first line.
-    const rows = [lineEl('♪', 'intro'), ...lines.map((l) => lineEl(l.text, ''))];
-    rows.forEach((r) => el.appendChild(r));
-    stage.appendChild(el);
-    rows.forEach((r) => { if (r.getBoundingClientRect().height > H * 0.5) fitHeight(r, H * 0.5); });
-    roll.key = key; roll.el = el; roll.rows = rows;
-    roll.tops = rows.map((r) => r.offsetTop);
-    roll.heights = rows.map((r) => r.offsetHeight);
-    roll.centres = rows.map((r, i) => roll.tops[i] + roll.heights[i] / 2);
-    if (mode === 'credits' && view.synced && !noMotion()) {
-      // One continuous roll for the whole song: each line crosses the middle at its timestamp.
-      const mid = H / 2, top = Math.max(84, H * 0.16);   // while current, a line stays below the top fade (16vh)
-      const pts = [[0, mid - roll.centres[0]]];
-      lines.forEach((l, i) => {
-        let t = Math.max(l.t, pts[pts.length - 1][0]);
-        // A tall line would otherwise end its time partly off the top: hold its top at `top` until the next
-        // line starts, then catch up quickly (that next line reaches the middle up to 0.45 s late).
-        const hold = top - roll.tops[i];
-        if (mid - roll.centres[i + 1] < hold) {
-          pts.push([t, hold]);
-          const nextT = i + 1 < lines.length ? lines[i + 1].t : t + 4000;
-          t += Math.max(1, Math.min(450, (nextT - t) * 0.3));
-        }
-        pts.push([t, mid - roll.centres[i + 1]]);
-      });
-      const lastT = pts[pts.length - 1][0] + 6000;
-      pts.push([lastT, pts[pts.length - 1][1] - H * 0.5]);
-      const D = Math.max(lastT, 1);
-      const frames = pts.map(([t, y]) => ({ transform: `translate3d(0, ${y}px, 0)`, offset: t / D }));
-      timeline.add(el, frames, { duration: D }, 0);
-    }
-  }
-  const row = idx + 1;   // the intro note is row 0
-  roll.rows.forEach((r, i) => {
-    r.classList.toggle('current', i === row);
-    if (mode === 'spotlight') {
-      r.classList.toggle('sung', i < row);
-      r.classList.toggle('out', i < row - 2 || i > row + 4);   // 5-7 lines in view
-    }
-  });
-  if (mode === 'spotlight') {
-    // The current line's top sits about 40% down, moved up if the line is too tall to fit below.
-    const anchor = Math.max(84, Math.min(H * 0.4, H - 24 - roll.heights[row]));
-    roll.el.style.transform = `translate3d(0, ${anchor - roll.tops[row]}px, 0)`;
-  } else if (!(view.synced && !noMotion())) {
-    // Credits without timing or motion: step so the current line is in the middle.
-    roll.el.style.transform = `translate3d(0, ${H / 2 - roll.centres[row]}px, 0)`;
-  }
-}
-const builtKeyFor = () => [player.trackId, player.lyrics.kind, layoutGen, currentStyle].join('|');
-
-/* Flash: one word of the current line at a time (small groups when words come faster than 4 a second). */
-function buildFlash(view, mode = 'flash') {
-  resetStage(mode);
-  const H = screenH();
-  const { lines, idx } = view;
-  const box = document.createElement('div');
-  box.className = 'line current flash-box' + (idx < 0 ? ' idle' : '');
-  if (idx >= 0 && MARKS.test(lines[idx].text)) box.classList.add('marks');
-  const caption = lineEl(idx >= 0 ? lines[idx].text : textOf(lines, 0), 'context flash-caption');
-  stage.append(box, caption);
-  if (caption.textContent.trim()) {
-    box.style.bottom = (H - caption.getBoundingClientRect().top + H * 0.03) + 'px';
-  }
-  const boxR = box.getBoundingClientRect();
-  const maxPx = H * 0.36 * currentScale;
-  const make = (text) => {
-    const w = document.createElement('div');
-    w.className = 'flash-word'; w.textContent = text;
-    box.appendChild(w);
-    fillFit(w, boxR.width, boxR.height, maxPx);
-    return w;
-  };
-  if (!animated(view)) {
-    box.classList.add('whole');
-    make(idx >= 0 ? lines[idx].text || '♪' : '♪');
-    if (idx >= 0) caption.style.visibility = 'hidden';
-    return;
-  }
-  const words = lines[idx].text.split(/\s+/).filter(Boolean);
-  const { start, dur } = lineWindow(lines, idx);
-  // Each word shows as it is sung, and stays until the next. Words sung closer together than this share the screen.
-  const least = Math.min(220, dur / 2), starts = wordStarts(words, dur * 0.86, view), groups = [];
-  words.forEach((word, i) => {
-    const g = groups[groups.length - 1];
-    if (g && (starts[i] - g.at < least || dur - starts[i] < least)) g.text += ' ' + word;
-    else groups.push({ text: word, at: g ? starts[i] : 0 });   // the first shows with the line: no empty screen
-  });
-  // The words are the effect; the caption under them carries the line for screen readers.
-  box.setAttribute('aria-hidden', 'true');
-  groups.forEach((g, k) => {
-    const w = make(g.text);
-    w.style.opacity = '0';
-    const last = k === groups.length - 1, a = g.at, b = last ? dur : groups[k + 1].at, slice = b - a, fade = Math.min(70, slice / 4);
-    // Punch: each word lands from large with a small overshoot; Flash: a quick fade and settle.
-    // A word that already fills the box starts less large, so no frame spills off the box (and screen).
-    const pin = Math.min(180, slice * 0.45);
-    let big = 1.4;
-    if (mode === 'punch') { const t = textBox(w); big = Math.max(1, Math.min(1.4, boxR.width / (t.right - t.left), boxR.height / (t.bottom - t.top))); }
-    // [ms from the line's start, opacity, scale, easing]; each word's animation ends at its last change,
-    // so nothing is still running when the line is done.
-    const at = mode === 'punch'
-      ? [[0, 0, big], [a, 0, big, 'cubic-bezier(0.2, 0.8, 0.3, 1)'], [a + pin, 1, 0.95], [a + pin * 1.4, 1, 1]]
-      : [[0, 0, 0.94], [a, 0, 0.94], [a + fade, 1, 1]];
-    if (!last) at.push([b - fade, 1, 1], [b, 0, 1]);
-    const end = at[at.length - 1][0];
-    const frames = at.map(([t, o, sc, easing]) => ({ opacity: o, transform: `scale(${sc})`, offset: t / end, ...(easing ? { easing } : {}) }));
-    timeline.add(w, frames, { duration: end }, start);
-  });
-}
-
-/* Chat: each line arrives as a message bubble; older ones move up and leave at the top. */
-const chat = { idx: null, key: '' };
-function bubbleEl(text, current) {
-  const b = lineEl(text, 'bubble' + (current ? ' current' : ''));
-  return b;
-}
+/* Late texts: the three dots while the next message is on its way. */
 function typingBubble() {
   const b = document.createElement('div');
   b.className = 'line bubble typing-bubble current idle';
@@ -1485,242 +1085,7 @@ function typingBubble() {
   b.appendChild(t);
   return b;
 }
-function buildChat(view, sameBase) {
-  const H = screenH(), W = screenW();
-  const { lines, idx } = view;
-  const key = builtKeyFor(view);
-  let thread = stage.querySelector('.thread');
-  const size = (isPortrait() ? Math.min(W * 0.064, H * 0.039) : Math.min(W * 0.043, H * 0.06)) * currentScale * fontFit();
-  const fitBubble = (b) => fitHeight(b, H * 0.55);
-  const topLimit = 84;
-  if (sameBase && chat.key === key && thread && thread.isConnected && idx === chat.idx + 1 && idx >= 0) {
-    const old = [...thread.children];
-    const before = old.map((b) => b.getBoundingClientRect().top);
-    old.forEach((b) => b.classList.remove('current'));
-    old.filter((b) => b.classList.contains('typing-bubble')).forEach((b) => b.remove());
-    const kept = old.filter((b) => b.isConnected);
-    const nb = bubbleEl(lines[idx].text, true);
-    thread.appendChild(nb);
-    fitBubble(nb);
-    const after = kept.map((b) => b.getBoundingClientRect().top);
-    if (!noMotion()) {
-      kept.forEach((b, i) => {
-        const dy = before[old.indexOf(b)] - after[i];
-        if (dy) b.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
-      });
-      fadesIn();
-      nb.animate([{ opacity: 0, transform: 'translateY(18px) scale(0.96)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
-    }
-    // Bubbles pushed past the top fade away and are removed.
-    kept.forEach((b, i) => {
-      if (after[i] < topLimit) {
-        if (noMotion()) b.remove();
-        else b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).finished.then(() => b.remove()).catch(() => {});
-      }
-    });
-  } else {
-    resetStage('chat');
-    stage.style.setProperty('--chat-size', size + 'px');
-    thread = document.createElement('div');
-    thread.className = 'thread';
-    stage.appendChild(thread);
-    if (idx < 0) thread.appendChild(typingBubble());
-    else {
-      for (let i = Math.max(0, idx - 7); i <= idx; i++) {
-        const b = bubbleEl(lines[i].text, i === idx);
-        thread.appendChild(b);
-        if (i === idx) fitBubble(b);
-      }
-      while (thread.children.length > 1 && thread.firstElementChild.getBoundingClientRect().top < topLimit) thread.firstElementChild.remove();
-      enter(thread.lastElementChild);
-    }
-  }
-  chat.idx = idx; chat.key = key;
-}
 
-Object.assign(LAYOUTS, {
-  karaoke: buildKaraoke,
-  poster: buildPoster,
-  duo: buildDuo,
-  terminal: buildTerminal,
-  typewriter: buildTypewriter,
-  spotlight: (view, style, sameBase) => buildRoll(view, sameBase, 'spotlight'),
-  credits: (view, style, sameBase) => buildRoll(view, sameBase, 'credits'),
-  flash: buildFlash,
-  chat: (view, style, sameBase) => buildChat(view, sameBase),
-});
-
-/* ---------- Bold layouts: Stack, Colour block, Highlighter, Focus (Punch is buildFlash) ---------- */
-
-/* Stack: the line in rows of a word or two, each row scaled to the full width. */
-function stackRows(words, R) {
-  // Contiguous rows of about equal length in characters.
-  const total = words.reduce((n, w) => n + w.length + 1, 0), target = total / R;
-  const rows = [];
-  let row = [], len = 0;
-  words.forEach((w, i) => {
-    const left = words.length - i, slots = R - rows.length;
-    if (row.length && (len + w.length / 2 > target || left < slots) && rows.length < R - 1) { rows.push(row); row = []; len = 0; }
-    row.push(w); len += w.length + 1;
-  });
-  if (row.length) rows.push(row);
-  return rows;
-}
-function buildStack(view) {
-  resetStage('stack');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  el.classList.add('stack');
-  const words = el.textContent.split(/\s+/).filter(Boolean);
-  el.textContent = '';
-  stage.replaceChildren(el);
-  const maxW = W * 0.86, availH = (H - 104) * Math.min(1, 0.8 * currentScale), cap = H * 0.36 * currentScale;
-  const probe = document.createElement('span');
-  probe.className = 'srow-probe';
-  el.appendChild(probe);
-  const widths = new Map();
-  const widthOf = (t) => { if (!widths.has(t)) { probe.textContent = t; widths.set(t, probe.getBoundingClientRect().width || 1); } return widths.get(t); };
-  let best = null;
-  for (let R = 1; R <= Math.min(words.length, 18); R++) {
-    const rows = stackRows(words, R).map((r) => r.join(' '));
-    const sizes = rows.map((t) => Math.min(cap, (maxW / widthOf(t)) * 100));
-    const h = sizes.reduce((a, b) => a + b * 1.1, 0);
-    const shrink = Math.min(1, availH / h);
-    const score = Math.min(...sizes) * shrink;          // the smallest row, after fitting the height
-    if (!best || score > best.score + 0.5) best = { rows, sizes, shrink, score };
-  }
-  probe.remove();
-  best.rows.forEach((t, i) => {
-    const r = document.createElement('div');
-    r.className = 'srow';
-    r.textContent = t + ' ';
-    r.style.fontSize = best.sizes[i] * best.shrink + 'px';
-    el.appendChild(r);
-  });
-  // Fonts with optical sizing (Bricolage, Fraunces, Inter) are relatively wider when smaller, so the
-  // probe's estimate is checked against the real rows: too-wide rows shrink, then the whole stack
-  // shrinks if its letters (tall line boxes in fonts such as Poppins) run past the height allowed.
-  const rows = [...el.children];
-  const size = (r, k) => { r.style.fontSize = parseFloat(r.style.fontSize) * k + 'px'; };
-  for (let pass = 0; pass < 3; pass++) {
-    const ws = rows.map((r) => { const t = textBox(r); return t.right - t.left; });
-    rows.forEach((r, i) => { if (ws[i] > maxW + 0.5) size(r, (maxW - 1) / ws[i]); });
-  }
-  for (let pass = 0; pass < 2; pass++) {
-    const t = textBox(el), h = t.bottom - t.top;
-    if (h <= availH + 0.5) break;
-    rows.forEach((r) => size(r, availH / h));
-  }
-  // The stack is centred, so a full-height one can put the end of its top row under the full-screen
-  // button (portrait, large text): shrink it about its centre until the top row clears the button.
-  const fsr = $('btnFs').getBoundingClientRect();
-  for (let pass = 0; pass < 3 && fsr.width > 0; pass++) {
-    const top = textBox(rows[0]);
-    if (top.right <= fsr.left - 4 || top.top >= fsr.bottom + 4) break;
-    const all = textBox(el), c = (all.top + all.bottom) / 2;
-    rows.forEach((r) => size(r, Math.max(0.5, Math.min(0.99, (c - fsr.bottom - 6) / (c - all.top)))));
-  }
-  const fx = lineFx(view);
-  if (!fx) return;
-  const anim = Math.min(300, fx.dur * 0.4);
-  const step = best.rows.length > 1 ? Math.max(0, Math.min(70, (Math.min(fx.dur * 0.5, 900) - anim) / (best.rows.length - 1))) : 0;
-  rows.forEach((r, i) => timeline.add(r, [
-    { opacity: 0, transform: `translateX(${i % 2 ? 8 : -8}%)` },
-    { opacity: 1, transform: 'translateX(0)' },
-  ], { delay: step * i, duration: anim, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, fx.start));
-}
-
-/* Colour block: the line on a full-screen colour that changes with the lines, never more than once a second. */
-const BLOCKS = [
-  { bg: '#EDB183', fg: '#0D0B0A' },
-  { bg: '#1E555C', fg: '#FBFBFA' },
-  { bg: '#D4636E', fg: '#0D0B0A' },
-  { bg: '#0D0B0A', fg: '#EDB183' },
-  { bg: '#FBFBFA', fg: '#1E555C' },
-];
-function blockIndex(lines, idx) {
-  let n = 0, last = -Infinity;
-  for (let i = 0; i <= idx; i++) if (lines[i].t - last >= 1000) { n++; last = lines[i].t; }
-  return n % blockColours().length;
-}
-function buildBlock(view) {
-  resetStage('block');
-  const H = screenH(), W = screenW();
-  const k = view.idx >= 0 ? blockIndex(view.lines, view.idx) : 0;
-  const was = view.idx > 0 ? blockIndex(view.lines, view.idx - 1) : k;
-  const fx = lineFx(view);
-  const B = blockColours();   // with album colours, blocks made from the cover's colours
-  const block = (i) => { const b = document.createElement('div'); b.className = 'cblock'; b.style.background = B[i].bg; b.setAttribute('aria-hidden', 'true'); return b; };
-  const over = block(k);
-  const el = currentEl(view);
-  el.style.color = B[k].fg;
-  if (el.classList.contains('idle')) el.style.opacity = '0.6';   // before the first line
-  if (fx && was !== k) stage.append(block(was));
-  stage.append(over, el);
-  stage.dataset.block = String(k);
-  root.style.setProperty('--fs-fg', B[k].fg);
-  root.style.setProperty('--block-bg', B[k].bg);   // behind the floating controls and panels
-  glassTone();
-  fillFit(el, W * 0.9, (H - 104) * Math.min(1, 0.75 * currentScale), H * 0.3 * currentScale);
-  if (fx && was !== k) {
-    // the new colour wipes up from the bottom
-    timeline.add(over, [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)' }], { duration: fx.ms(320), easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' }, fx.start);
-  }
-  if (fx) timeline.add(el, [{ opacity: 0, transform: 'translateY(0.15em)' }, { opacity: 1, transform: 'none' }], { duration: fx.ms(260), delay: Math.min(120, fx.dur * 0.2), easing: 'ease-out' }, fx.start);
-}
-
-/* Highlighter: ink on paper; a marker band sweeps in behind the line as it starts. */
-function buildHighlighter(view) {
-  resetStage('highlighter');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  const text = el.textContent;
-  el.textContent = '';
-  const mark = document.createElement('span');
-  mark.className = 'mark'; mark.textContent = text;
-  el.appendChild(mark);
-  stage.replaceChildren(el);
-  fillFit(el, W * 0.86, (H - 104) * Math.min(1, 0.72 * currentScale), H * 0.28 * currentScale);
-  const fx = lineFx(view);
-  if (fx) timeline.add(mark, [{ backgroundSize: '0% 100%' }, { backgroundSize: '100% 100%' }], { duration: fx.ms(Math.min(650, fx.dur * 0.5)), easing: 'cubic-bezier(0.4, 0, 0.3, 1)' }, fx.start);
-}
-
-/* Focus: the whole line large; each word lights up in turn (by its share of the line) and stays sung. */
-function buildFocus(view) {
-  resetStage('focus');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  const words = el.textContent.split(/\s+/).filter(Boolean);
-  el.textContent = '';
-  const spans = words.map((w, i) => {
-    if (i) el.appendChild(document.createTextNode(' '));
-    const s = document.createElement('span');
-    s.className = 'fw'; s.textContent = w;
-    el.appendChild(s);
-    return s;
-  });
-  stage.replaceChildren(el);
-  fillFit(el, W * 0.9, (H - 104) * Math.min(1, 0.75 * currentScale), H * 0.3 * currentScale);
-  const fx = lineFx(view);
-  if (!fx) return;
-  const cs = getComputedStyle(root);
-  const lit = cs.getPropertyValue('--lit').trim() || '#EDB183', unlit = cs.getPropertyValue('--unlit').trim() || '#7E7C7B';
-  const sung = cs.getPropertyValue('--cur').trim() || '#FBFBFA';
-  // Each word lights as it is sung. The animations end with the last word, so the line is still (last word lit,
-  // the rest sung) for the rest of its time.
-  // Each change of colour is its own 1 ms animation, and fill holds the colour in between (18 Dec, optimisation
-  // audit). One animation across the whole line restyled the page on every frame (about 60 times a second) just to
-  // hold a colour, because colour cannot be animated off the main thread.
-  const times = wordTimings(view, words);
-  spans.forEach((s, k) => {
-    const on = times[k][0], off = on + times[k][1], last = k === spans.length - 1;
-    timeline.add(s, [{ color: on > 0 ? unlit : lit }, { color: lit }], { delay: on, duration: 1 }, fx.start);
-    // fill 'forwards': until it starts, the lit animation above decides the colour
-    if (!last) timeline.add(s, [{ color: lit }, { color: sung }], { delay: off, duration: 1, fill: 'forwards' }, fx.start);
-  });
-}
-
-/* ---------- Playful layouts: Sticker, Comic, Bounce, Flipboard, Label maker, Echo, Sticky notes ---------- */
 // Each new line gets one short entrance effect, anchored to the line's start on the song clock, so pause,
 // seek and the sync buttons keep it in step and it never runs past its own line. With reduced motion, or
 // lyrics without timings, the line is simply shown.
@@ -1729,646 +1094,11 @@ function lineFx(view) {
   const { start, dur } = lineWindow(view.lines, view.idx);
   return { start, dur, ms: (want) => Math.max(1, Math.min(want, dur)) };
 }
-const lineText = (view) => (view.idx >= 0 ? view.lines[view.idx].text || '♪' : '♪');
-/* Where the text is drawn (glyph boxes, after any tilt or offset). */
-function textBox(el) {
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
-  if (!rects.length) return el.getBoundingClientRect();
-  return {
-    left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)),
-    top: Math.min(...rects.map((r) => r.top)), bottom: Math.max(...rects.map((r) => r.bottom)),
-  };
-}
-/* Keep a tilted or decorated line, with `padEm` of decoration round it, on screen and clear of the
-   full-screen button and the time (clock.js), writing it smaller if needed. */
-function keepClear(el, padEm, sizeEl = el) {
-  const fs = $('btnFs').getBoundingClientRect(), ck = $('now')?.lastChild.getBoundingClientRect();
-  const W = screenW(), H = screenH();
-  for (let i = 0; i < 40; i++) {
-    const px = parseFloat(getComputedStyle(sizeEl).fontSize);
-    const pad = padEm * px, r = textBox(el);
-    const under = (fs.width > 0 && r.right + pad > fs.left - 6 && r.top - pad < fs.bottom + 6)
-      || (ck?.width > 0 && r.left - pad < ck.right + 6 && r.right + pad > ck.left - 6 && r.top - pad < ck.bottom + 6);
-    if (r.left - pad >= 6 && r.right + pad <= W - 6 && r.top - pad >= 6 && r.bottom + pad <= H - 6 && !under) return;
-    if (px <= 12) return;
-    sizeEl.style.fontSize = px * 0.95 + 'px';
-  }
-}
 
-/* Sticker: one line as a die-cut sticker, tilted left and right in turn, slapped on with a small overshoot. */
-function buildSticker(view) {
-  resetStage('sticker');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  const n = Math.max(view.idx, 0);
-  el.style.rotate = (n % 2 ? 1 : -1) * (2.2 + (n % 3) * 0.7) + 'deg';
-  stage.replaceChildren(el);
-  fillFit(el, W * 0.82, (H - 104) * Math.min(1, 0.7 * currentScale), H * 0.3 * currentScale);
-  keepClear(el, 0.26);
-  const fx = lineFx(view);
-  if (fx) {
-    timeline.add(el, [
-      { opacity: 0, transform: 'scale(1.32)', easing: 'cubic-bezier(0.3, 0, 0.7, 1)' },
-      { opacity: 1, transform: 'scale(0.95)', offset: 0.62, easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' },
-      { opacity: 1, transform: 'scale(1)' },
-    ], { duration: fx.ms(380) }, fx.start);
-  }
-}
-
-/* Comic: the line in a speech balloon (an ellipse round the text, with a tail), the next line in a caption. */
-const SVG_NS = 'http://www.w3.org/2000/svg';
-function buildComic(view) {
-  resetStage('comic');
-  const H = screenH(), W = screenW();
-  const art = document.createElement('div'); art.className = 'comic-art';
-  const balloon = document.createElement('div'); balloon.className = 'balloon';
-  const cur = currentEl(view);
-  balloon.appendChild(cur); art.appendChild(balloon);
-  const nextText = textOf(view.lines, view.idx + 1);
-  const cap = document.createElement('div'); cap.className = 'caption';
-  const nxt = lineEl(nextText || ' ', 'context');
-  cap.appendChild(nxt);
-  if (!nextText) cap.hidden = true;
-  stage.append(art, cap);
-  fitHeight(nxt, H * 0.1);
-  const bw = Math.max(3, Math.min(7, Math.min(W, H) * 0.006));
-  const tailH = H * 0.075;
-  const top = 80;
-  const bottom = (nextText ? cap.getBoundingClientRect().top - H * 0.025 : H - 20) - tailH;
-  const availW = W * 0.9, availH = (bottom - top) * Math.min(1, 0.9 * currentScale);
-  // The text uses the middle of the balloon, so an ellipse drawn round it clears every corner of the text.
-  const K = 1.47;
-  balloon.style.setProperty('--bw', bw + 'px');
-  fillFit(cur, availW / K - 2 * bw, availH / K - 2 * bw, H * 0.26 * currentScale);
-  const t = textBox(cur);
-  const tw = t.right - t.left, th = t.bottom - t.top;
-  const BW = Math.min(availW, Math.max(tw * K + 2 * bw, (th * K + 2 * bw) * 1.25));
-  const BH = Math.min(availH, Math.max(th * K + 2 * bw, BW * 0.36));
-  const cx = W / 2, cy = top + (bottom - top) / 2;
-  Object.assign(balloon.style, { width: BW + 'px', height: BH + 'px', left: cx - BW / 2 + 'px', top: cy - BH / 2 + 'px' });
-  // Tail: drawn over the balloon so it joins without a line; its white covers the border where it meets.
-  const a = BW / 2, b = BH / 2;
-  const edgeY = (x) => cy + b * Math.sqrt(Math.max(0, 1 - ((x - cx) / a) ** 2));
-  const x1 = cx - a * 0.46, x2 = cx - a * 0.16;
-  const tip = { x: Math.max(W * 0.04, cx - a * 0.7), y: cy + b + tailH * 0.92 };
-  const y1 = edgeY(x1) - bw / 2, y2 = edgeY(x2) - bw / 2;
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('class', 'tail'); svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  const fill = document.createElementNS(SVG_NS, 'path');
-  fill.setAttribute('d', `M${x1} ${y1 - bw} L${tip.x} ${tip.y} L${x2} ${y2 - bw} Z`);
-  fill.setAttribute('fill', '#FBFBFA');
-  const edge = document.createElementNS(SVG_NS, 'path');
-  edge.setAttribute('d', `M${x1} ${y1} L${tip.x} ${tip.y} L${x2} ${y2}`);
-  edge.setAttribute('fill', 'none'); edge.setAttribute('stroke', '#0D0B0A');
-  edge.setAttribute('stroke-width', bw); edge.setAttribute('stroke-linejoin', 'round');
-  svg.append(fill, edge);
-  art.appendChild(svg);
-  art.style.transformOrigin = `${tip.x}px ${tip.y}px`;
-  const fx = lineFx(view);
-  if (fx) {
-    timeline.add(art, [
-      { opacity: 0, transform: 'scale(0.25)', easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' },
-      { opacity: 1, transform: 'scale(1.05)', offset: 0.7, easing: 'ease-in-out' },
-      { opacity: 1, transform: 'scale(1)' },
-    ], { duration: fx.ms(340) }, fx.start);
-  }
-}
-
-/* Bounce: the line sized to fill; its words drop in one at a time and stay. */
-function buildBounce(view) {
-  resetStage('bounce');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  const words = el.textContent.split(/\s+/).filter(Boolean);
-  el.textContent = '';
-  const spans = words.map((w, i) => {
-    if (i) el.appendChild(document.createTextNode(' '));
-    const s = document.createElement('span');
-    s.className = 'bw'; s.dataset.c = String(i % 3); s.textContent = w;
-    el.appendChild(s);
-    return s;
-  });
-  stage.replaceChildren(el);
-  fillFit(el, W * 0.9, (H - 104) * Math.min(1, 0.72 * currentScale), H * 0.3 * currentScale);
-  const fx = lineFx(view);
-  if (!fx) return;
-  // Each word touches down as it is sung (halfway through its fall and bounce) and is still before the line ends.
-  const anim = Math.min(420, Math.max(fx.dur * 0.3, Math.min(120, fx.dur)));
-  const at = wordStarts(words, fx.dur * 0.7, view);
-  spans.forEach((s, k) => {
-    const delay = Math.max(0, Math.min(fx.dur - anim, at[k] - anim / 2));
-    timeline.add(s, [
-      { opacity: 0, transform: 'translateY(-0.75em)', easing: 'cubic-bezier(0.5, 0, 1, 0.6)' },
-      { opacity: 1, transform: 'translateY(0)', offset: 0.5, easing: 'cubic-bezier(0, 0.4, 0.5, 1)' },
-      { opacity: 1, transform: 'translateY(-0.17em)', offset: 0.74, easing: 'cubic-bezier(0.5, 0, 1, 0.6)' },
-      { opacity: 1, transform: 'translateY(0)' },
-    ], { delay, duration: anim }, fx.start);
-  });
-}
-
-/* Flipboard: a split-flap board in capitals, one character per cell, flipping left to right. */
-const flipCanvas = document.createElement('canvas').getContext('2d');
-function flipMetrics(el, chars) {
-  const cs = getComputedStyle(el);
-  flipCanvas.font = `${cs.fontWeight} 100px ${cs.fontFamily}`;
-  let w = 0, asc = 0, desc = 0;
-  for (const ch of new Set(chars)) {
-    if (!ch.trim()) continue;
-    const m = flipCanvas.measureText(ch);
-    w = Math.max(w, m.width, m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
-    asc = Math.max(asc, m.actualBoundingBoxAscent); desc = Math.max(desc, m.actualBoundingBoxDescent);
-  }
-  const f = flipCanvas.measureText('H');
-  // Cell width: the widest character plus a margin. Height: every glyph, accents included, plus a margin.
-  return {
-    kw: Math.max(w, 30) / 100 + 0.16, kh: Math.max((asc + desc) / 100, 0.75) + 0.3,
-    asc: asc / 100, desc: desc / 100, fa: f.fontBoundingBoxAscent / 100, fd: f.fontBoundingBoxDescent / 100,
-  };
-}
-/* Rows of at most `cols` characters, keeping words whole where they fit. */
-function flipRows(text, cols) {
-  const rows = [];
-  let row = [], broke = false;
-  for (let w of text.split(' ').filter(Boolean).map((x) => [...x])) {
-    while (w.length > cols) {
-      if (row.length) { rows.push(row); row = []; }
-      rows.push(w.slice(0, cols)); w = w.slice(cols); broke = true;
-    }
-    if (!w.length) continue;
-    if (!row.length) row = w;
-    else if (row.length + 1 + w.length <= cols) row = [...row, ' ', ...w];
-    else { rows.push(row); row = w; }
-  }
-  if (row.length) rows.push(row);
-  return { rows: rows.length ? rows : [[' ']], broke };
-}
-function fillBoard(board, rows, cols, px, M, centre) {
-  const pad = 0.32, g = 0.1 * M.kw + 0.03;
-  board.style.fontSize = px + 'px';
-  board.style.setProperty('--cols', cols);
-  board.style.setProperty('--cw', M.kw + 'em'); board.style.setProperty('--ch', M.kh + 'em');
-  board.style.setProperty('--g', g + 'em'); board.style.setProperty('--rg', g * 1.3 + 'em');
-  board.style.setProperty('--pad', pad + 'em');
-  // Centre the glyphs' ink (capitals, accents and descenders) in each cell.
-  const base = (M.kh - (M.fa + M.fd)) / 2 + M.fa;
-  board.style.setProperty('--shift', (M.kh / 2 - (base + (M.desc - M.asc) / 2)) + 'em');
-  const cells = [];
-  const frag = document.createDocumentFragment();
-  rows.forEach((row, r) => {
-    const off = centre ? Math.floor((cols - row.length) / 2) : 0;
-    for (let c = 0; c < cols; c++) {
-      const ch = row[c - off] ?? ' ';
-      const cell = document.createElement('span');
-      cell.className = 'cell'; cell.setAttribute('aria-hidden', 'true');
-      let glyph = null;
-      if (ch.trim()) {
-        glyph = document.createElement('span');
-        glyph.className = 'ch'; glyph.textContent = ch;
-        cell.appendChild(glyph);
-      }
-      frag.appendChild(cell);
-      cells.push({ glyph, r, c });
-    }
-  });
-  board.appendChild(frag);
-  return { cells, wU: cols * M.kw + (cols - 1) * g + 2 * pad, hU: rows.length * M.kh + (rows.length - 1) * g * 1.3 + 2 * pad };
-}
-function buildFlipboard(view) {
-  resetStage('flipboard');
-  const H = screenH(), W = screenW();
-  const text = lineText(view);
-  const board = currentEl(view);
-  board.classList.add('board');
-  board.textContent = '';
-  const sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = text;   // read once, as words
-  board.appendChild(sr);
-  stage.replaceChildren(board);
-  const upper = getComputedStyle(board).textTransform === 'uppercase';
-  const shown = (t) => (upper ? t.toLocaleUpperCase('es') : t);
-  const prevText = view.idx > 0 ? view.lines[view.idx - 1].text || '♪' : '';
-  const M = flipMetrics(board, [...shown(text + prevText)]);
-  const g = 0.1 * M.kw + 0.03, pad = 0.32;
-  const availW = W * 0.92, availH = (H - 84 - 24) * Math.min(1, 0.84 * currentScale);
-  const maxPx = H * 0.24 * currentScale;
-  const size = (cols, n) => Math.min(availW / (cols * M.kw + (cols - 1) * g + 2 * pad), availH / (n * M.kh + (n - 1) * g * 1.3 + 2 * pad), maxPx);
-  let best;
-  if (text.trim() === '♪') best = { cols: 7, rows: [['♪']], px: size(7, 1), centre: true };
-  else {
-    // Words stay whole unless that would make the board too small to read; at equal size, fewer rows.
-    const chars = [...shown(text)].length;
-    let whole = null, split = null;
-    for (let cols = 1; cols <= Math.max(1, chars); cols++) {
-      const { rows, broke } = flipRows(shown(text), cols);
-      const used = Math.max(...rows.map((r) => r.length));
-      const px = size(used, rows.length);
-      const score = px - rows.length * 0.01;
-      const cand = { cols: used, rows, px, score };
-      if (broke) { if (!split || score > split.score) split = cand; }
-      else if (!whole || score > whole.score) whole = cand;
-    }
-    best = whole && (whole.px >= Math.max(22, H * 0.03) || !split) ? whole : split;
-  }
-  const { cells, hU, wU } = fillBoard(board, best.rows, best.cols, best.px, M, best.centre);
-  // The line before stays on a dimmed row above, when there is room.
-  if (prevText) {
-    const pPx = Math.max(12, best.px * 0.36);
-    const cols = Math.max(1, Math.floor(((wU * best.px) / pPx - 2 * pad + g) / (M.kw + g)));
-    let chars = [...shown(prevText)];
-    if (chars.length > cols) {
-      chars = chars.slice(0, Math.max(1, cols - 1));
-      const sp = chars.lastIndexOf(' ');
-      if (sp > cols * 0.5) chars = chars.slice(0, sp);
-      chars.push('…');
-    }
-    const gap = best.px * 0.3;
-    const prevH = (M.kh + 2 * pad) * pPx;
-    if (prevH + gap + hU * best.px <= (H - 84 - 24) * Math.min(1, 0.92 * currentScale)) {
-      const prev = lineEl('', 'context board prev');
-      prev.textContent = '';
-      const psr = document.createElement('span'); psr.className = 'sr'; psr.textContent = prevText;
-      prev.appendChild(psr);
-      prev.style.setProperty('--prev-gap', gap + 'px');
-      fillBoard(prev, [chars], cols, pPx, M, false);
-      stage.insertBefore(prev, board);
-    }
-  }
-  const fx = lineFx(view);
-  if (!fx) return;
-  const flip = Math.min(240, fx.dur * 0.3);
-  const spread = Math.max(0, Math.min(800, fx.dur * 0.55, fx.dur - flip));
-  const R = best.rows.length;
-  for (const { glyph, r, c } of cells) {
-    if (!glyph) continue;
-    const delay = spread * 0.9 * (best.cols > 1 ? c / (best.cols - 1) : 0) + spread * 0.1 * (R > 1 ? r / (R - 1) : 0);
-    timeline.add(glyph, [
-      { transform: 'rotateX(-90deg)', opacity: 0 },
-      { transform: 'rotateX(-90deg)', opacity: 1, offset: 0.01 },
-      { transform: 'rotateX(14deg)', offset: 0.72 },
-      { transform: 'rotateX(0deg)' },
-    ], { delay, duration: flip }, fx.start);
-  }
-}
-
-/* Label maker: each word on its own strip of embossed tape, a degree or two off straight. */
-const TAPE_TILT = [-1.6, 1.1, -0.7, 1.8, -1.2, 0.8, -1.9, 1.4];
-function buildLabel(view) {
-  resetStage('labelmaker');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  el.classList.add('tapes');
-  const words = el.textContent.split(/\s+/).filter(Boolean);
-  el.textContent = '';
-  const first = Math.max(view.idx, 0) * 3;
-  const tapes = words.map((w, i) => {
-    if (i) el.appendChild(document.createTextNode(' '));
-    const t = document.createElement('span');
-    t.className = 'tape'; t.textContent = w;
-    t.style.rotate = TAPE_TILT[(first + i) % TAPE_TILT.length] + 'deg';
-    el.appendChild(t);
-    return t;
-  });
-  stage.replaceChildren(el);
-  fillFit(el, W * 0.88, (H - 104) * Math.min(1, 0.7 * currentScale), H * 0.2 * currentScale);
-  keepClear(el, 0.5);
-  const fx = lineFx(view);
-  if (!fx) return;
-  const anim = Math.min(180, fx.dur * 0.4);
-  const step = tapes.length > 1 ? Math.max(0, Math.min(110, (Math.min(fx.dur * 0.5, 1100) - anim) / (tapes.length - 1))) : 0;
-  tapes.forEach((t, i) => timeline.add(t, [
-    { opacity: 0, transform: 'translateY(-0.3em) scale(1.08)' },
-    { opacity: 1, transform: 'translateY(0.03em) scale(0.99)', offset: 0.7 },
-    { opacity: 1, transform: 'none' },
-  ], { delay: step * i, duration: anim }, fx.start));
-}
-
-/* Echo: the line solid, with three outlined copies stacked behind it that spring out on each new line. */
-function buildEcho(view) {
-  resetStage('echo');
-  const H = screenH(), W = screenW();
-  const cur = currentEl(view);
-  const text = cur.textContent;
-  cur.textContent = '';
-  const main = document.createElement('span');
-  main.className = 'echo-main'; main.textContent = text;
-  cur.appendChild(main);
-  const nxt = nextEl(view);
-  stage.append(cur, nxt);
-  fitHeight(nxt, H * 0.12);
-  const usable = H - 104 - nxt.getBoundingClientRect().height - H * 0.024;
-  fillFit(cur, W * 0.84, usable * Math.min(1, 0.76 * currentScale), H * 0.3 * currentScale);
-  // Copies are added after sizing (their offsets would otherwise count as overflow); screen readers skip them.
-  const copies = [3, 2, 1].map((k) => {
-    const c = document.createElement('span');
-    c.className = 'echo-copy e' + k; c.dataset.k = String(k); c.textContent = text;
-    c.setAttribute('aria-hidden', 'true');
-    return c;
-  });
-  cur.prepend(...copies);
-  keepClear(cur, 0.14);
-  const fx = lineFx(view);
-  if (!fx) return;
-  const duration = Math.max(1, Math.min(560, fx.dur - 90));
-  for (const c of copies) {
-    const k = Number(c.dataset.k), d = 0.05 * k, op = [1, 0.72, 0.45][k - 1];
-    timeline.add(c, [
-      { transform: 'translate(0em, 0em)', opacity: 0 },
-      { transform: `translate(${d * 1.7}em, ${d * 1.7}em)`, opacity: op, offset: 0.45, easing: 'cubic-bezier(0.3, 0, 0.4, 1)' },
-      { transform: `translate(${d * 0.85}em, ${d * 0.85}em)`, opacity: op, offset: 0.75 },
-      { transform: `translate(${d}em, ${d}em)`, opacity: op },
-    ], { delay: (k - 1) * Math.min(45, fx.dur * 0.04), duration }, fx.start);
-  }
-}
-
-/* Sticky notes: each line on its own note; the two before it peek out behind, dimmed. */
-const NOTE_TILT = [-3.2, 2.6, -1.8, 3.4, -2.6, 1.9];
-const NOTE_SPOTS = [{ x: 0, y: 0 }, { x: -0.11, y: -0.065 }, { x: 0.1, y: -0.1 }, { x: 0.18, y: -0.2 }];
-function buildNotes(view) {
-  resetStage('stickynotes');
-  const H = screenH(), W = screenW();
-  const { lines, idx } = view;
-  const fsr = $('btnFs').getBoundingClientRect();
-  const tilt = (i) => NOTE_TILT[((i % 6) + 6) % 6];
-  const place = (spot, i, side) => `translate(${spot.x * side}px, ${spot.y * side}px) rotate(${tilt(i)}deg)`;
-  const cx = W / 2, cy = 84 + (H - 84 - 24) / 2;
-  const tall = isPortrait() ? 1.3 : 1;          // portrait: a taller note uses the height
-  let side = Math.min(W * (isPortrait() ? 0.74 : 0.56), ((H - 84 - 24) * 0.84) / tall);
-  let notes = [];
-  for (let attempt = 0; attempt < 12; attempt++) {
-    stage.replaceChildren();
-    notes = [];
-    for (let back = 2; back >= 0; back--) {
-      const i = idx - back;
-      if (back > 0 && i < 0) continue;            // nothing sung before it yet
-      const n = document.createElement('div');
-      n.className = 'note' + (back ? ' back' : ' front');
-      n.dataset.tone = String((((i < 0 ? 0 : i) % 3) + 3) % 3);
-      Object.assign(n.style, { width: side + 'px', height: side * tall + 'px', left: cx - side / 2 + 'px', top: cy - (side * tall) / 2 + 'px' });
-      n.style.setProperty('--note-pad', side * 0.09 + 'px');
-      n.style.transform = place(NOTE_SPOTS[back], i, side);
-      const line = back ? lineEl(lines[i].text, 'context') : currentEl(view);
-      n.appendChild(line);
-      if (back) {
-        const shade = document.createElement('div'); shade.className = 'shade';
-        n.appendChild(shade);
-      }
-      stage.appendChild(n);
-      fillFit(line, side * 0.82, (side * tall - side * 0.18) * (back ? 1 : Math.min(1, 0.8 * currentScale)), H * 0.22 * currentScale);
-      notes.push({ el: n, back, i, line });
-    }
-    const boxes = notes.map((n) => n.el.getBoundingClientRect());
-    const front = textBox(notes[notes.length - 1].line);
-    const inside = boxes.every((b) => b.left >= 8 && b.right <= W - 8 && b.top >= 8 && b.bottom <= H - 8);
-    const under = fsr.width > 0 && boxes.some((b) => b.right > fsr.left - 6 && b.top < fsr.bottom + 6)
-      && front.right > fsr.left - 6 && front.top < fsr.bottom + 6;
-    if (inside && !under) break;
-    side *= 0.93;
-  }
-  const fx = lineFx(view);
-  if (!fx) return;
-  const d = fx.ms(440);
-  for (const { el, back, i } of notes) {
-    const to = place(NOTE_SPOTS[back], i, side);
-    if (!back) {
-      timeline.add(el, [
-        { opacity: 0, transform: `translate(0px, ${-0.35 * side}px) rotate(${tilt(i) - 9}deg) scale(1.06)`, easing: 'cubic-bezier(0.3, 0.1, 0.4, 1)' },
-        { opacity: 1, transform: `translate(0px, ${0.012 * side}px) rotate(${tilt(i) + 0.8}deg) scale(1)`, offset: 0.78 },
-        { opacity: 1, transform: to },
-      ], { duration: d }, fx.start);
-    } else {
-      // the notes underneath move back one place as the new one lands
-      timeline.add(el, [{ transform: place(NOTE_SPOTS[back - 1], i, side) }, { transform: to }], { duration: d, easing: 'cubic-bezier(0.3, 0.6, 0.3, 1)' }, fx.start);
-      if (back === 1) timeline.add(el.querySelector('.shade'), [{ opacity: 0 }, { opacity: 1 }], { duration: d }, fx.start);
-    }
-  }
-  // The note that was third slides away and fades.
-  if (idx - 3 >= 0) {
-    const n = document.createElement('div');
-    n.className = 'note gone'; n.dataset.tone = String((idx - 3) % 3); n.setAttribute('aria-hidden', 'true');
-    Object.assign(n.style, { width: side + 'px', height: side * tall + 'px', left: cx - side / 2 + 'px', top: cy - (side * tall) / 2 + 'px', opacity: '0' });
-    const shade = document.createElement('div'); shade.className = 'shade';
-    n.appendChild(shade);
-    stage.prepend(n);
-    timeline.add(n, [
-      { opacity: 1, transform: place(NOTE_SPOTS[2], idx - 3, side) },
-      { opacity: 0, transform: place(NOTE_SPOTS[3], idx - 3, side) },
-    ], { duration: d }, fx.start);
-  }
-}
-
-/* ---------- Six styles added 12 Dec: Bold (Slant, Underline, Headline), Playful (Receipt, Wavy, Stamp) ---------- */
-// Same rules as the others: one entrance effect per line on the song clock (lineFx), nothing moving once it
-// has finished, and with reduced motion or untimed lyrics the line is simply shown.
-
-/* Slant: the line on a tilted band of colour that runs off both edges of the screen; the next line below. */
-function buildSlant(view) {
-  resetStage('slant');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  el.style.rotate = '2.4deg';   // right side down, away from the full-screen button
-  const nxt = nextEl(view);
-  stage.append(el, nxt);
-  fitHeight(nxt, H * 0.12);
-  const usable = H - 104 - nxt.getBoundingClientRect().height - H * 0.09;
-  fillFit(el, W * 0.84, usable * Math.min(1, 0.72 * currentScale), H * 0.28 * currentScale);
-  keepClear(el, 0.24);
-  const fx = lineFx(view);
-  if (fx) {
-    // the band sweeps in from the left, uncovering the line
-    timeline.add(el, [{ clipPath: 'inset(-0.1em 100% -0.1em -100vmax)' }, { clipPath: 'inset(-0.1em -100vmax -0.1em -100vmax)' }],
-      { duration: fx.ms(380), easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' }, fx.start);
-  }
-}
-
-/* Underline: the line large; a thick bar slides under each word as it is sung, and stops under the last.
-   Without motion every word is underlined. */
-function buildUnderline(view) {
-  resetStage('underline');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  const words = el.textContent.split(/\s+/).filter(Boolean);
-  el.textContent = '';
-  const spans = words.map((w, i) => {
-    if (i) el.appendChild(document.createTextNode(' '));
-    const s = document.createElement('span');
-    s.className = 'uw';
-    const base = document.createElement('span'); base.className = 'ub'; base.setAttribute('aria-hidden', 'true');
-    s.append(base, w);   // an empty inline-block sits on the baseline: its top is where the baseline is
-    el.appendChild(s);
-    return s;
-  });
-  const nxt = nextEl(view);
-  stage.append(el, nxt);
-  fitHeight(nxt, H * 0.12);
-  const usable = H - 104 - nxt.getBoundingClientRect().height - H * 0.03;
-  fillFit(el, W * 0.88, usable * Math.min(1, 0.74 * currentScale), H * 0.3 * currentScale);
-  const fx = lineFx(view);
-  if (!fx) { el.classList.add('ruled'); return; }
-  const sr = stage.getBoundingClientRect(), px = parseFloat(getComputedStyle(el).fontSize);
-  const at = spans.map((s) => {
-    const r = s.getBoundingClientRect(), b = s.firstChild.getBoundingClientRect();
-    return `translate(${r.left - sr.left}px, ${b.top - sr.top + px * 0.2}px) scaleX(${r.width / 100})`;
-  });
-  const bar = document.createElement('div');
-  bar.className = 'ubar'; bar.setAttribute('aria-hidden', 'true');
-  bar.style.height = Math.max(3, px * 0.08) + 'px';
-  stage.appendChild(bar);
-  const starts = wordStarts(words, fx.dur * 0.85, view);
-  const D = Math.max(1, Math.min(fx.dur, starts[starts.length - 1] + 200)), move = Math.min(160, D * 0.2) / D;
-  const ons = starts.map((t) => Math.min(1, t / D));
-  const frames = [{ transform: at[0], opacity: 0, offset: 0 }, { transform: at[0], opacity: 0, offset: ons[0] },
-    { transform: at[0], opacity: 1, offset: Math.min(1, ons[0] + move) }];
-  for (let k = 1; k < at.length; k++) {
-    const from = Math.max(ons[k], frames[frames.length - 1].offset);
-    const to = Math.min(1, from + move, k + 1 < ons.length ? Math.max(from, ons[k + 1]) : 1);
-    frames.push({ transform: at[k - 1], opacity: 1, offset: from }, { transform: at[k], opacity: 1, offset: to });
-  }
-  frames.push({ transform: at[at.length - 1], opacity: 1, offset: 1 });
-  timeline.add(bar, frames, { duration: D, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }, fx.start);
-}
-
-/* Headline: a newspaper front page. Ink on newsprint between a heavy rule and a double rule, the next line
-   below as the standfirst. The rules draw out from the middle. */
-function buildHeadline(view) {
-  resetStage('headline');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  const nxt = nextEl(view);
-  stage.append(el, nxt);
-  fitHeight(nxt, H * 0.12);
-  const usable = H - 104 - nxt.getBoundingClientRect().height - H * 0.03;
-  fillFit(el, W * 0.84, usable * Math.min(1, 0.74 * currentScale), H * 0.26 * currentScale);
-  const fx = lineFx(view);
-  if (!fx) return;
-  for (const pseudoElement of ['::before', '::after']) {
-    timeline.add(el, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
-      { duration: fx.ms(460), easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)', pseudoElement }, fx.start);
-  }
-  timeline.add(el, [{ opacity: 0 }, { opacity: 1 }], { duration: fx.ms(260), delay: Math.min(120, fx.dur * 0.2) }, fx.start);
-}
-
-/* Receipt: a till roll rising from the bottom edge. The line just sung prints at the bottom, the ones before
-   it above in grey; each new line feeds the paper up by one line. */
-function buildReceipt(view) {
-  resetStage('receipt');
-  const H = screenH(), W = screenW(), portrait = isPortrait();
-  const strip = document.createElement('div'); strip.className = 'receipt';
-  let before = portrait ? 4 : 2;
-  if (currentScale > 1.1) before--;
-  const { lines, idx } = view;
-  for (let i = Math.max(0, idx - before); i < idx; i++) strip.appendChild(lineEl(lines[i].text, 'context' + (idx - i > 1 ? ' far' : '')));
-  const rule = document.createElement('div'); rule.className = 'rc-rule'; rule.setAttribute('aria-hidden', 'true');
-  const cur = currentEl(view);
-  // the time is printed on the dashed line above the line being sung
-  const end = rule.cloneNode(), row = document.createElement('div');
-  row.className = 'rc-time'; row.append(rule, ...nowIn('rc-now'), end);
-  strip.append(row, cur);
-  stage.appendChild(strip);
-  const sw = Math.min(W * (portrait ? 0.84 : 0.58), 1100);
-  strip.style.width = sw + 'px';
-  const pad = parseFloat(getComputedStyle(strip).paddingLeft) * 2;
-  const top = 84;   // clear of the full-screen button
-  fillFit(cur, sw - pad, (H - top - 40) * Math.min(0.62, 0.5 * currentScale), H * 0.16 * currentScale);
-  cur.style.maxWidth = 'none';
-  let guard = 0;
-  while (strip.getBoundingClientRect().top < top && strip.children.length > 2 && guard++ < 8) strip.firstChild.remove();
-  const fx = lineFx(view);
-  if (!fx) return;
-  const feed = cur.getBoundingClientRect().height + parseFloat(getComputedStyle(strip).rowGap || 0) + row.getBoundingClientRect().height;
-  timeline.add(strip, [{ transform: `translate(-50%, ${feed}px)` }, { transform: 'translate(-50%, 0)' }],
-    { duration: fx.ms(420), easing: 'cubic-bezier(0.25, 0.7, 0.25, 1)' }, fx.start);
-}
-
-/* Wavy: the letters sit on a gentle wave, words in two colours; on each new line a ripple runs through them
-   once, left to right. */
+/* Text as the letters a reader sees: an accent or an emoji's parts stay together. */
 const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
 const graphemes = (s) => (segmenter ? [...segmenter.segment(s)].map((g) => g.segment) : [...s]);
-function buildWavy(view) {
-  resetStage('wavy');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  const text = el.textContent;
-  el.textContent = '';
-  const vis = document.createElement('span'); vis.className = 'wv'; vis.setAttribute('aria-hidden', 'true');
-  const sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = text;
-  const letters = [];
-  let word = 0;
-  for (const part of text.split(/(\s+)/)) {
-    if (!part) continue;
-    if (/^\s+$/.test(part)) { vis.append(' '); continue; }
-    const w = document.createElement('span'); w.className = 'ww'; w.dataset.c = String(word++ % 2);
-    for (const g of graphemes(part)) {
-      const l = document.createElement('span'); l.className = 'wl'; l.textContent = g;
-      l.style.translate = `0 ${(Math.sin(letters.length * 0.62) * 0.065).toFixed(3)}em`;
-      w.appendChild(l); letters.push(l);
-    }
-    vis.appendChild(w);
-  }
-  el.append(vis, sr);
-  const nxt = nextEl(view);
-  stage.append(el, nxt);
-  fitHeight(nxt, H * 0.12);
-  const usable = H - 104 - nxt.getBoundingClientRect().height - H * 0.03;
-  fillFit(el, W * 0.88, usable * Math.min(1, 0.72 * currentScale), H * 0.28 * currentScale);
-  keepClear(el, 0.1);
-  const fx = lineFx(view);
-  if (!fx || !letters.length) return;
-  const anim = Math.min(300, Math.max(1, fx.dur * 0.3));
-  const spread = Math.max(0, Math.min(1000, fx.dur * 0.6) - anim);
-  const step = letters.length > 1 ? spread / (letters.length - 1) : 0;
-  // With real word times the wave goes through each word as it is sung; else through the whole line at one speed.
-  const real = realWords(view, vis.children.length), times = real && [...vis.children].flatMap((w, k) => {
-    const n = w.children.length, gap = Math.min(45, (real[k][1] * 0.8) / n);
-    return Array.from({ length: n }, (_, i) => Math.min(real[k][0] + i * gap, Math.max(0, fx.dur - anim)));
-  });
-  letters.forEach((l, i) => timeline.add(l, [
-    { transform: 'translateY(0)' },
-    { transform: 'translateY(-0.26em)', offset: 0.42, easing: 'cubic-bezier(0.3, 0, 0.6, 1)' },
-    { transform: 'translateY(0.04em)', offset: 0.78 },
-    { transform: 'translateY(0)' },
-  ], { delay: times ? times[i] : step * i, duration: anim, easing: 'ease-out' }, fx.start));
-}
 
-/* Stamp: the line pressed on in a rubber-stamp frame, a few degrees off straight (changing by line), and
-   slammed down with a small bounce. The next line sits small below. */
-const STAMP_TILT = [-4, 3, -2.5, 4.5, -3.5, 2];
-function buildStamp(view) {
-  resetStage('stamp');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  el.style.rotate = STAMP_TILT[Math.max(view.idx, 0) % STAMP_TILT.length] + 'deg';
-  const nxt = nextEl(view);
-  stage.append(el, nxt);
-  fitHeight(nxt, H * 0.1);
-  const usable = H - 104 - nxt.getBoundingClientRect().height - H * 0.08;
-  fillFit(el, W * 0.76, usable * Math.min(1, 0.66 * currentScale), H * 0.24 * currentScale);
-  keepClear(el, 0.62);
-  const fx = lineFx(view);
-  if (!fx) return;
-  timeline.add(el, [
-    { opacity: 0, transform: 'scale(1.7)', easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' },
-    { opacity: 1, transform: 'scale(0.96)', offset: 0.62, easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' },
-    { opacity: 1, transform: 'scale(1)' },
-  ], { duration: fx.ms(300) }, fx.start);
-}
-
-/* ---------- Twelve styles added 19 Dec (Miguel: "add all twelve", from the new-styles research) ----------
-   Batch 1: Cover (Classic), Haze (Calm), Caption (Bold). */
-
-/* Words of a line as spans (class `cls`), with the spaces between them kept as text. */
-function wordSpans(el, cls) {
-  const words = el.textContent.split(/\s+/).filter(Boolean);
-  el.textContent = '';
-  return words.map((w, i) => {
-    if (i) el.appendChild(document.createTextNode(' '));
-    const s = document.createElement('span');
-    s.className = cls; s.textContent = w;
-    el.appendChild(s);
-    return s;
-  });
-}
 /* Shrink a line until none of its words has to be broken across rows (down to minPx; a word too long even then
    may break, as everywhere else). */
 function keepWords(el, minPx = 16) {
@@ -2377,8 +1107,8 @@ function keepWords(el, minPx = 16) {
   while (el.scrollWidth > el.clientWidth + 1 && size > minPx && guard++ < 40) { size *= 0.93; el.style.fontSize = size + 'px'; }
   if (el.scrollWidth > el.clientWidth + 1) el.style.overflowWrap = '';
 }
-/* Cover: the song's cover beside the lyrics (landscape) or above them (portrait), as Spotify's own lyrics view
-   and Apple Music now show it. Spotify's rules for showing cover art (developer.spotify.com design guidelines): the
+/* The song's cover beside the lyrics (landscape) or above them (portrait), as Spotify's own lyrics view and Apple Music
+   show it: Sleeve (special2.js), and the Cover style before it (out since 1 Jan 2027). Spotify's rules for showing cover art (developer.spotify.com design guidelines): the
    whole cover, never cropped, blurred, moved or drawn over, with 4 to 8 px rounded corners. So the cover is one
    still image: it never animates and nothing sits on it, and object-fit: contain keeps a cover that is not square
    whole. One <img> is kept from line to line, so a new line never reloads or flashes it. No cover (or one that
@@ -2424,8 +1154,7 @@ function coverFrame(size) {
   stage.appendChild(col);
   return { col, w, h, side: art ? side : 0 };
 }
-/* Draws the cover and the lyrics round the current line, still. Sleeve (special2.js) uses it too whenever nothing may move,
-   so the two look the same. Returns the lyrics column, the current line in it, and the cover's side (0: none). */
+/* Draws the cover and the lyrics round the current line, still: Sleeve whenever nothing may move. Returns the lyrics column, the current line in it, and the cover's side (0: none). */
 function coverStage(view) {
   const H = screenH(), portrait = isPortrait();
   const { lines, idx } = view;
@@ -2459,459 +1188,6 @@ function coverStage(view) {
   }
   return drawn;
 }
-function buildCover(view) {
-  const { cur } = coverStage(view);
-  // the new line rises into place (on the song clock, so pause and seek hold it); the cover never moves
-  const fx = lineFx(view);
-  if (fx && cur) timeline.add(cur, [{ opacity: 0, transform: 'translateY(0.3em)' }, { opacity: 1, transform: 'none' }],
-    { duration: fx.ms(360), easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, fx.start);
-}
-
-/* Haze: a calm column; the further a line is from the one being sung, the smaller, fainter and softer it is (a
-   glow of its own colour round crisp letters on lines two or more away: a real blur took them below 3:1). The words
-   of the current line brighten as they are sung. The background is a still, soft wash of colour (from the cover with
-   "All from cover"). Neighbouring lines keep their measured colours (4:1 next to the current line, 3:1 further). */
-function buildHaze(view) {
-  resetStage('haze');
-  const portrait = isPortrait();
-  let before = portrait ? 3 : 2, after = portrait ? 4 : 3;
-  if (currentScale > 1.1) { before--; after--; }
-  const { lines, idx } = view;
-  const frag = document.createDocumentFragment();
-  let current = null;
-  for (let i = idx - before; i <= idx + after; i++) {
-    let el;
-    if (i === idx) el = current = currentEl(view);
-    else if (i >= 0 && i < lines.length) el = lineEl(lines[i].text, 'context' + (Math.abs(i - idx) > 1 ? ' far' : ''));
-    else { el = lineEl(' ', 'context'); el.style.visibility = 'hidden'; }
-    if (i !== idx && el.textContent !== '♪') el.dataset.d = String(Math.min(3, Math.abs(i - idx)));   // a glow would swamp a lone ♪
-    frag.appendChild(el);
-  }
-  stage.replaceChildren(frag);
-  const spans = current.classList.contains('idle') ? [] : wordSpans(current, 'hw');
-  fitHeight(current, screenH() * 0.42);
-  for (const el of stage.children) keepWords(el, el === current ? 18 : 13);
-  trimToFit(current);
-  const fx = lineFx(view);
-  if (!fx) return;
-  timeline.add(current, [{ opacity: 0, transform: 'translateY(0.25em)' }, { opacity: 1, transform: 'none' }],
-    { duration: fx.ms(420), easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, fx.start);
-  // Each word brightens at its start (one 1 ms step, held by fill: see Focus) over the first 85% of the line.
-  const cs = getComputedStyle(root);
-  const dim = cs.getPropertyValue('--unlit').trim(), lit = cs.getPropertyValue('--cur').trim();
-  const at = wordStarts(spans.map((s) => s.textContent), fx.ms(fx.dur * 0.85), view);
-  spans.forEach((s, k) => timeline.add(s, [{ color: dim }, { color: lit }], { delay: at[k], duration: 1 }, fx.start));
-}
-
-/* Caption: the line two or three words at a time, in heavy outlined capitals as in short-video captions; the word
-   being sung turns amber and grows a little. Words are never split between pieces, every piece of a line is the same
-   size, and a grown word stays inside the box. The pieces are decoration (aria-hidden); a hidden copy of the whole
-   line is what screen readers read. With reduced motion or untimed lyrics the whole line shows at once. */
-function captionChunks(words, maxChunks) {
-  const k = Math.max(1, Math.min(Math.ceil(words.length / 3), maxChunks));
-  const base = Math.floor(words.length / k), extra = words.length % k;
-  const out = [];
-  for (let i = 0, at = 0; i < k; i++) { const n = base + (i < extra ? 1 : 0); out.push(words.slice(at, at + n)); at += n; }
-  return out.filter((c) => c.length);
-}
-const CAPTION_GROW = 1.08;
-function buildCaption(view) {
-  resetStage('caption');
-  const H = screenH();
-  const { lines, idx } = view;
-  const box = document.createElement('div');
-  box.className = 'line current cap-box' + (idx < 0 ? ' idle' : '');
-  box.setAttribute('aria-hidden', 'true');
-  const text = idx >= 0 ? lines[idx].text || '♪' : '♪';
-  if (MARKS.test(text)) box.classList.add('marks');
-  const sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = text;
-  stage.append(box, sr);
-  const boxR = box.getBoundingClientRect();
-  const maxPx = H * 0.17 * currentScale * fontFit();
-  const piece = (words) => {
-    const c = document.createElement('div');
-    c.className = 'cap-chunk';
-    const spans = words.map((w, i) => {
-      if (i) c.append(' ');
-      const s = document.createElement('span'); s.className = 'cw'; s.textContent = w;
-      c.appendChild(s);
-      return s;
-    });
-    box.appendChild(c);
-    return { c, spans };
-  };
-  // every piece at the size the largest of them fits, with room for a grown word
-  const fitAll = (ps) => {
-    const px = Math.min(...ps.map(({ c }) => fillFit(c, boxR.width / CAPTION_GROW, boxR.height * 0.7, maxPx)));
-    ps.forEach(({ c }) => { c.style.fontSize = px + 'px'; });
-  };
-  const fx = lineFx(view);
-  if (!fx) {
-    box.classList.add('whole');
-    fitAll([piece(text.split(/\s+/).filter(Boolean))]);
-    return;
-  }
-  const words = text.split(/\s+/).filter(Boolean);
-  const D = fx.ms(fx.dur * 0.85);
-  const ps = captionChunks(words, Math.max(1, Math.floor(fx.dur / 300))).map(piece);
-  fitAll(ps);
-  const at = wordStarts(words, D, view);
-  const cs = getComputedStyle(root);
-  const plain = cs.getPropertyValue('--cur').trim(), lit = cs.getPropertyValue('--lit').trim();
-  let w = 0;
-  ps.forEach(({ c, spans }, k) => {
-    const a = at[w], last = k === ps.length - 1;
-    const b = last ? null : at[w + spans.length];
-    const pop = Math.max(1, Math.min(110, ((b ?? D) - a) / 3));
-    timeline.add(c, [{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }],
-      { delay: a, duration: pop, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }, fx.start);
-    // fill 'forwards': until it starts, the animation above decides
-    if (!last) timeline.add(c, [{ opacity: 1 }, { opacity: 0 }], { delay: b, duration: 1, fill: 'forwards' }, fx.start);
-    spans.forEach((s, j) => {
-      const on = at[w], next = w + 1 < words.length ? at[w + 1] : null;
-      // colour in one 1 ms step (colour cannot run off the main thread); the grow is a short transform
-      timeline.add(s, [{ color: plain }, { color: lit }], { delay: on, duration: 1 }, fx.start);
-      timeline.add(s, [{ transform: 'none' }, { transform: `scale(${CAPTION_GROW})` }],
-        { delay: on, duration: Math.max(1, Math.min(80, ((next ?? D) - on) / 2)), easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }, fx.start);
-      if (next !== null) timeline.add(s, [{ color: lit, transform: `scale(${CAPTION_GROW})` }, { color: plain, transform: 'none' }],
-        { delay: next, duration: 1, fill: 'forwards' }, fx.start);
-      w++;
-    });
-  });
-}
-
-/* Batch 2 (19 Dec): Swell (Bold), Instant (Playful), Rewind (Playful). */
-
-/* Swell: the whole line large; each word starts thin and dim and swells to heavy as it is sung, then holds. Every
-   word sits in a box as wide as the word at its heaviest, so the line never reflows as words grow. The weight
-   changes in three steps per word and the colour in one (not one animation across the line: see Focus). A font
-   with a single weight only changes colour. */
-function buildSwell(view) {
-  resetStage('swell');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  const spans = el.classList.contains('idle') ? [] : wordSpans(el, 'sw');
-  stage.replaceChildren(el);
-  fillFit(el, W * 0.88, (H - 104) * Math.min(1, 0.74 * currentScale), H * 0.28 * currentScale);
-  keepClear(el, 0);
-  const fx = lineFx(view);
-  if (!fx || !spans.length) return;
-  const ws = spans.map((s) => s.getBoundingClientRect().width);   // laid out at the heaviest weight
-  spans.forEach((s, i) => { s.style.width = ws[i] + 'px'; });
-  const cs = getComputedStyle(root);
-  const heavy = parseFloat(cs.getPropertyValue('--line-weight')) || 800;
-  const light = heavy > 500 ? 300 : heavy;
-  const dim = cs.getPropertyValue('--unlit').trim(), lit = cs.getPropertyValue('--cur').trim();
-  const D = fx.ms(fx.dur * 0.85), at = wordStarts(spans.map((s) => s.textContent), D, view);
-  spans.forEach((s, k) => {
-    const next = k + 1 < at.length ? at[k + 1] : D;
-    timeline.add(s, [{ color: dim }, { color: lit }], { delay: at[k], duration: 1 }, fx.start);
-    if (light !== heavy) timeline.add(s, [{ fontWeight: light }, { fontWeight: heavy }],
-      { delay: at[k], duration: Math.max(1, Math.min(240, (next - at[k]) * 0.8)), easing: 'steps(3, end)' }, fx.start);
-  });
-}
-
-/* Instant: the song's cover as an instant photo, straight and still, with the line handwritten on the white strip
-   under it; the photos of the lines before lie face down behind it, tilted. Spotify's cover rules hold: the cover is
-   whole (contain), never tilted, moved or drawn on, with 4 px corners; only the blank backs behind are tilted. No
-   cover (or one that fails): the photo is an undeveloped grey. The line writes itself in from the left; the next
-   line sits small below. A line too long for the strip gets a smaller photo and a deeper strip. */
-const INSTANT_BACKS = [[-7, -0.07, 0.03], [5.5, 0.06, -0.02]];   // tilt (deg), shift across and down (share of the photo)
-function buildInstant(view) {
-  const H = screenH(), W = screenW(), portrait = isPortrait();
-  const url = coverOf(player.item);
-  const hasCover = !!url && !artFailed.has(url);
-  let P = 0, el = null;
-  for (let attempt = 0; attempt < 4; attempt++) {
-    resetStage('instant');
-    const nxt = nextEl(view);
-    stage.appendChild(nxt);
-    fitHeight(nxt, H * 0.1);
-    const T = H - 76 - 28 - nxt.getBoundingClientRect().height - H * 0.04;   // height for the photo and its frame
-    if (!attempt) P = portrait ? Math.min(W * 0.7, T * 0.62) : Math.min(T * 0.66, W * 0.42);
-    const pad = Math.round(P * 0.06);
-    // the strip under the photo: an instant photo's proportions, deeper only when the line needs it
-    const S = Math.max(P * 0.3, Math.min(attempt ? P * 1.1 : P * 0.36, T - P - pad));
-    const wrap = document.createElement('div');
-    wrap.className = 'ins-wrap';
-    wrap.style.setProperty('--p', P + 'px'); wrap.style.setProperty('--pad', pad + 'px'); wrap.style.setProperty('--strip', S + 'px');
-    wrap.style.setProperty('--side', P + 'px');
-    INSTANT_BACKS.forEach(([deg, dx, dy], i) => {
-      if (view.idx - i - 1 < 0) return;   // only as many backs as lines already sung
-      const b = document.createElement('div');
-      b.className = 'ins-back'; b.setAttribute('aria-hidden', 'true');
-      b.style.transform = `translate(${dx * P}px, ${dy * P}px) rotate(${deg}deg)`;
-      wrap.appendChild(b);
-    });
-    const frame = document.createElement('div'); frame.className = 'ins-frame';
-    let photo;
-    if (hasCover) photo = coverImage(url);
-    else { photo = document.createElement('div'); photo.className = 'ins-blank'; }
-    photo.setAttribute('aria-hidden', 'true');
-    const strip = document.createElement('div'); strip.className = 'ins-strip';
-    el = currentEl(view);
-    strip.appendChild(el);
-    frame.append(photo, strip);
-    wrap.appendChild(frame);
-    stage.insertBefore(wrap, nxt);
-    const px = fillFit(el, P * 0.98, S * 0.86, Math.max(18, S * 0.5) * currentScale);
-    if (px >= 22 || attempt === 3) break;
-    P *= 0.82;
-  }
-  const fx = lineFx(view);
-  if (fx) timeline.add(el, [{ clipPath: 'inset(-20% 100% -20% 0)' }, { clipPath: 'inset(-20% 0% -20% 0)' }],
-    { duration: fx.ms(Math.min(650, fx.dur * 0.5)), easing: 'cubic-bezier(0.3, 0.4, 0.4, 1)' }, fx.start);
-}
-
-/* Rewind: a home-video tape. Scanlines, letters split into red and blue edges, PLAY in the corner (PAUSE while
-   paused), and one tracking glitch as each new line arrives: the line jolts sideways and a band of noise rolls down
-   the screen (both transforms, over within 260 ms). The next line sits small below. */
-function buildRewind(view) {
-  resetStage('rewind');
-  const H = screenH(), W = screenW();
-  const osd = document.createElement('div'); osd.className = 'rw-osd'; osd.setAttribute('aria-hidden', 'true');
-  const play = document.createElement('span'); play.className = 'rw-play'; play.textContent = 'PLAY ▶';
-  const pause = document.createElement('span'); pause.className = 'rw-pause'; pause.textContent = 'PAUSE ❚❚';
-  osd.append(play, pause, ...nowIn('rw-now'));
-  const sp = document.createElement('div'); sp.className = 'rw-sp'; sp.setAttribute('aria-hidden', 'true'); sp.textContent = 'SP';
-  const band = document.createElement('div'); band.className = 'rw-band'; band.setAttribute('aria-hidden', 'true');
-  const el = currentEl(view), nxt = nextEl(view);
-  stage.append(osd, sp, band, el, nxt);
-  fitHeight(nxt, H * 0.1);
-  const usable = H - 104 - nxt.getBoundingClientRect().height - H * 0.04;
-  fillFit(el, W * 0.86, usable * Math.min(1, 0.7 * currentScale), H * 0.26 * currentScale);
-  keepClear(el, 0.1);
-  const fx = lineFx(view);
-  if (!fx) return;
-  const d = fx.ms(260);
-  timeline.add(el, [
-    { transform: 'translateX(-0.09em) skewX(-12deg)', opacity: 0.35 },
-    { transform: 'translateX(0.06em) skewX(7deg)', opacity: 1, offset: 0.3 },
-    { transform: 'translateX(-0.02em) skewX(-2deg)', offset: 0.65 },
-    { transform: 'none' },
-  ], { duration: d }, fx.start);
-  timeline.add(band, [{ transform: 'translateY(-110%)' }, { transform: `translateY(${H + 20}px)` }], { duration: d }, fx.start);
-}
-
-/* Batch 3 (19 Dec): Overprint (Playful), LED (Bold), Horizon (Bold). */
-
-/* Overprint: a two-colour print on grainy paper. The line is printed in deep blue with a fluorescent pink pass
-   slightly out of register under it (both multiply, so where they overlap the ink is darker, as in print). The blue
-   carries the contrast; the pink is decoration (aria-hidden). Each new line's pink pass slides into its resting
-   misregistration. The next line sits below in pink-red ink. */
-function buildOverprint(view) {
-  resetStage('overprint');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  const text = el.textContent;
-  el.textContent = '';
-  const ink = document.createElement('span'); ink.className = 'op-main'; ink.textContent = text;
-  el.append(ink);
-  const nxt = nextEl(view);
-  stage.append(el, nxt);
-  fitHeight(nxt, H * 0.1);
-  const usable = H - 104 - nxt.getBoundingClientRect().height - H * 0.04;
-  fillFit(el, W * 0.84, usable * Math.min(1, 0.7 * currentScale), H * 0.27 * currentScale);
-  keepClear(el, 0.12);
-  // the pink pass goes in after fitting: its offset would otherwise count as overflow
-  const pass = document.createElement('span'); pass.className = 'op-pass'; pass.textContent = text; pass.setAttribute('aria-hidden', 'true');
-  el.prepend(pass);
-  const fx = lineFx(view);
-  if (!fx) return;
-  timeline.add(pass, [{ transform: 'translate(0.2em, -0.1em)', opacity: 0 }, { transform: 'translate(0.05em, 0.035em)', opacity: 1 }],
-    { duration: fx.ms(320), easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, fx.start);
-}
-
-/* LED: one line, huge, on a stadium dot-matrix board: glowing dotted letters (Doto) over a grid of unlit LEDs. Each
-   new line switches on from left to right in a few columns at a time (a stepped wipe). Only the current line. */
-function buildLed(view) {
-  resetStage('led');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  stage.replaceChildren(el);
-  fillFit(el, W * 0.9, (H - 104) * Math.min(1, 0.78 * currentScale), H * 0.32 * currentScale);
-  keepClear(el, 0.1);
-  const fx = lineFx(view);
-  if (fx) timeline.add(el, [{ clipPath: 'inset(-10% 100% -10% 0)' }, { clipPath: 'inset(-10% 0% -10% 0)' }],
-    { duration: fx.ms(Math.min(420, fx.dur * 0.4)), easing: 'steps(12, end)' }, fx.start);
-}
-
-/* Horizon: earlier lines lie on a plane tilted away towards a soft horizon glow, smaller and fainter the further
-   back they are, fading into the horizon. The line being sung stands flat and large in front of the plane (easy to
-   read), with the next line small below it. A new line pushes the others back: the column on the plane slides up it
-   (a transform) as the new line rises into place. */
-function buildHorizon(view) {
-  resetStage('horizon');
-  const H = screenH(), W = screenW(), portrait = isPortrait();
-  const { lines, idx } = view;
-  const flat = document.createElement('div'); flat.className = 'hz-flat';
-  const el = currentEl(view), nxt = nextEl(view);
-  flat.append(el, nxt);
-  const plane = document.createElement('div'); plane.className = 'hz-plane'; plane.setAttribute('aria-hidden', 'true');
-  const col = document.createElement('div'); col.className = 'hz-col';
-  plane.appendChild(col);
-  const back = portrait ? 5 : 4;
-  for (let i = Math.max(0, idx - back); i < idx; i++) col.appendChild(lineEl(lines[i].text, 'context hz-past' + (idx - i > 1 ? ' far' : '')));
-  stage.append(plane, flat);
-  fitHeight(nxt, H * 0.08);
-  fillFit(el, W * 0.86, (H - 104) * (portrait ? 0.42 : 0.36) * Math.min(1, currentScale), H * 0.2 * currentScale);
-  keepClear(el, 0);
-  plane.style.bottom = (H - flat.getBoundingClientRect().top + H * 0.02) + 'px';
-  for (const c of col.children) keepWords(c, 13);
-  const fx = lineFx(view);
-  if (!fx) return;
-  timeline.add(el, [{ opacity: 0, transform: 'translateY(0.35em)' }, { opacity: 1, transform: 'none' }],
-    { duration: fx.ms(420), easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, fx.start);
-  const last = col.lastElementChild;
-  if (last) timeline.add(col, [{ transform: `translateY(${last.offsetHeight + (parseFloat(getComputedStyle(col).rowGap) || 0)}px)` }, { transform: 'none' }],
-    { duration: fx.ms(480), easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }, fx.start);
-}
-
-/* Batch 4 (19 Dec): Teletext (Playful), Chrome (Bold), Mixtape (Playful). */
-
-/* Teletext: a 1980s TV text page. A header row with a page number (a new page for each line), LYRICAL on a blue
-   band and the song's name, then a row of block graphics in teletext's colours. The line being sung is in double
-   height (yellow), the line before it in green and the next in cyan, all on black and set from the left. Each new
-   page draws in from the top a few rows at a time (a stepped wipe), as a set redraws a page. */
-function buildTeletext(view) {
-  resetStage('teletext');
-  const H = screenH(), W = screenW();
-  const { lines, idx } = view;
-  const head = document.createElement('div'); head.className = 'tt-head'; head.setAttribute('aria-hidden', 'true');
-  const page = document.createElement('span'); page.textContent = 'P' + (101 + (Math.max(0, idx) % 799));
-  const band = document.createElement('span'); band.className = 'tt-band'; band.textContent = 'LYRICAL';
-  const song = document.createElement('span'); song.className = 'tt-song'; song.textContent = (player.item?.name || '').toUpperCase();
-  head.append(page, band, song, ...nowIn('tt-now', true));
-  const blocks = document.createElement('div'); blocks.className = 'tt-blocks'; blocks.setAttribute('aria-hidden', 'true');
-  const body = document.createElement('div'); body.className = 'tt-body';
-  const prev = idx > 0 ? lineEl(lines[idx - 1].text, 'context tt-prev') : null;
-  const el = currentEl(view), nxt = nextEl(view);
-  if (prev) body.append(prev);
-  body.append(el, nxt);
-  stage.append(head, blocks, body);
-  const top = blocks.getBoundingClientRect().bottom + H * 0.03;
-  body.style.top = top + 'px';
-  const bodyH = H - top - Math.max(16, H * 0.04);
-  for (const c of [prev, nxt]) if (c) { fitHeight(c, H * 0.1); keepWords(c, 14); }
-  const gap = parseFloat(getComputedStyle(body).rowGap) || 0;
-  const rest = (prev ? prev.getBoundingClientRect().height + gap : 0) + nxt.getBoundingClientRect().height + gap;
-  // fitted at single height, then drawn twice as tall: the space below it is kept by a margin
-  fillFit(el, W * 0.88, Math.max(40, (bodyH - rest) / 2) * Math.min(1, 0.9 * currentScale), H * 0.13 * currentScale);
-  el.classList.add('tt-dh');
-  el.style.marginBottom = el.getBoundingClientRect().height + 'px';
-  keepClear(el, 0.05);
-  el.style.marginBottom = el.offsetHeight + 'px';
-  const fx = lineFx(view);
-  if (fx) timeline.add(el, [{ clipPath: 'inset(-10% -4% 110% -4%)' }, { clipPath: 'inset(-10% -4% -10% -4%)' }],
-    { duration: fx.ms(Math.min(360, fx.dur * 0.4)), easing: 'steps(4, end)' }, fx.start);
-}
-
-/* Chrome: Y2K liquid-metal lettering. The line being sung is filled with a chrome gradient (bright at the top, a
-   dark horizon band across the middle, bright again below), repeated on each row, on a deep night background with a
-   cold glow. As each line arrives a glint sweeps across the letters once (a background move, over within 700 ms).
-   The darkest band of the metal (--cur) keeps 4.5:1 against the background. The next line sits below in silver. */
-function buildChrome(view) {
-  resetStage('chrome');
-  const H = screenH(), W = screenW();
-  const el = currentEl(view);
-  const text = el.textContent;
-  el.textContent = '';
-  const metal = document.createElement('span'); metal.className = 'cr-metal'; metal.textContent = text;
-  el.append(metal);
-  const nxt = nextEl(view);
-  stage.append(el, nxt);
-  fitHeight(nxt, H * 0.1);
-  const usable = H - 104 - nxt.getBoundingClientRect().height - H * 0.04;
-  fillFit(el, W * 0.88, usable * Math.min(1, 0.72 * currentScale), H * 0.26 * currentScale);
-  keepClear(el, 0.08);
-  const fx = lineFx(view);
-  if (fx) timeline.add(metal, [{ backgroundPosition: '-80% 0, 0 0' }, { backgroundPosition: '180% 0, 0 0' }],
-    { duration: fx.ms(Math.min(700, fx.dur * 0.6)), easing: 'cubic-bezier(0.4, 0, 0.3, 1)' }, fx.start);
-}
-
-/* Mixtape: the lyrics written by hand on a cassette's paper insert. A band across the top of the card says SIDE A
-   and the song's name; the lines already sung stay on the card in paler ink and the line being sung is written
-   large, its words going down one after another (a quick write, over within half a second, so the line can be read
-   well before it is sung). Each word sits at its own slight angle. The next line waits below the card. */
-function buildMixtape(view) {
-  const H = screenH(), W = screenW(), portrait = isPortrait();
-  const { lines, idx } = view;
-  let el = null, words = [];
-  for (let back = Math.min(portrait ? 2 : 1, Math.max(0, idx)); back >= 0; back--) {
-    resetStage('mixtape');
-    const card = document.createElement('div'); card.className = 'mx-card';
-    const band = document.createElement('div'); band.className = 'mx-band'; band.setAttribute('aria-hidden', 'true');
-    const side = document.createElement('span'); side.textContent = 'SIDE A';
-    const song = document.createElement('span'); song.className = 'mx-song'; song.textContent = player.item?.name || '';
-    band.append(side, song, ...nowIn('mx-now'));
-    const body = document.createElement('div'); body.className = 'mx-body';
-    const prevs = [];
-    for (let i = idx - back; i < idx; i++) { const c = lineEl(lines[i].text, 'context mx-prev'); body.appendChild(c); prevs.push(c); }
-    el = currentEl(view);
-    words = wordSpans(el, 'mx-w');
-    body.appendChild(el);
-    card.append(band, body);
-    const nxt = nextEl(view);
-    stage.append(card, nxt);
-    fitHeight(nxt, H * 0.08);
-    const cardW = portrait ? W * 0.9 : Math.min(W * 0.8, H * 1.6);
-    card.style.width = cardW + 'px';
-    for (const c of prevs) keepWords(c, 14);
-    const cs = getComputedStyle(body), gap = parseFloat(cs.rowGap) || 0;
-    const used = band.getBoundingClientRect().height + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)
-      + prevs.reduce((n, c) => n + c.getBoundingClientRect().height + gap, 0);
-    const free = H - 76 - 28 - nxt.getBoundingClientRect().height - H * 0.04 - used;
-    const px = fillFit(el, body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
-      Math.max(40, free) * Math.min(1, 0.85 * currentScale), H * 0.18 * currentScale);
-    if (px >= 28 || back === 0) {
-      // the card as wide as its writing needs (rows keep their breaks), not narrower than half the room
-      const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-      const textW = Math.max(...[el, ...prevs].map((c) => { const r = textBox(c); return r.right - r.left; }));
-      card.style.width = Math.min(cardW, Math.max(cardW * 0.55, textW + padX + 4)) + 'px';
-      break;
-    }
-  }
-  const fx = lineFx(view);
-  if (!fx || words.length < 2) return;
-  const step = Math.min(110, fx.ms(480) / words.length);
-  words.forEach((w, i) => {
-    if (i) timeline.add(w, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: Math.min(i * step, fx.dur - 1) }, fx.start);
-  });
-}
-
-Object.assign(LAYOUTS, {
-  stack: buildStack,
-  block: buildBlock,
-  highlighter: buildHighlighter,
-  focus: buildFocus,
-  punch: (view) => buildFlash(view, 'punch'),
-  sticker: buildSticker,
-  comic: buildComic,
-  bounce: buildBounce,
-  flipboard: buildFlipboard,
-  labelmaker: buildLabel,
-  echo: buildEcho,
-  stickynotes: buildNotes,
-  slant: buildSlant,
-  underline: buildUnderline,
-  headline: buildHeadline,
-  receipt: buildReceipt,
-  wavy: buildWavy,
-  stamp: buildStamp,
-  cover: buildCover,
-  haze: buildHaze,
-  caption: buildCaption,
-  swell: buildSwell,
-  instant: buildInstant,
-  rewind: buildRewind,
-  overprint: buildOverprint,
-  led: buildLed,
-  horizon: buildHorizon,
-  teletext: buildTeletext,
-  chrome: buildChrome,
-  mixtape: buildMixtape,
-});
-
 // Counts the rows the text is laid out in (rows past the clamp are laid out too). Not scrollHeight:
 // that also counts letters drawn above or below a tightly spaced line.
 function fitsRows(el) {
@@ -2925,8 +1201,7 @@ function fitsRows(el) {
   }
   return true;
 }
-// Only plain-text lines that the clamp applies to: sticky notes show the whole line, and Flipboard's
-// previous row is a board of cells.
+// Only plain-text lines that the clamp applies to.
 function clamped(el) {
   const cs = getComputedStyle(el);
   return cs.webkitLineClamp === '2' && !/grid|flex|none/.test(cs.display)   // Chrome reports flow-root or -webkit-box
@@ -2938,9 +1213,9 @@ function clamped(el) {
 /* Backing vocals (19 Dec, backlog L4): words in round brackets, such as "(ooh)" or "(on my way)", drawn smaller, so the
    lead line reads first. Applied after a style has built its lines, to the text it put on screen; a style that draws its
    letters one cell at a time or types them out over time is left as it is. Settings > Backing vocals > Same size turns
-   it off (some songs put sung words in brackets). Copies of a word (Karaoke's base and fill) keep separate track of
+   it off (some songs put sung words in brackets). Copies of a word keep separate track of
    brackets, so both copies shrink together. */
-const BV_SKIP = new Set(['typewriter', 'terminal', 'led', 'teletext', 'flipboard', 'source', 'mixedtype']);   // Mixed type sizes them itself
+const BV_SKIP = new Set(['source', 'mixedtype']);   // Mixed type sizes them itself
 let backingSmall = store.get('lyricsScreen.backing') !== 'same';
 function markBacking(layout) {
   if (!backingSmall || BV_SKIP.has(layout)) return;
@@ -3014,7 +1289,6 @@ function render() {
   // next line, which used to keep building lines all the while. Coming back draws at once (see visibilitychange).
   if (!started || document.hidden || !$('setup').hidden) return;
   const L = player.lyrics;
-  if (root.classList.contains('paused') === player.playing) root.classList.toggle('paused', !player.playing);   // Rewind's PLAY / PAUSE
   idleCheck();
   watchSongEnd();
   if (songOpen()) refreshSongPanel();
@@ -3392,16 +1666,16 @@ function fitHud() {
 }
 /* The controls are glass (24 Dec: the bar, the panels, the dialogs, the messages): dark glass over a dark background,
    light glass over a light one, whichever its words read better on. Asked again whenever the background changes: a
-   style, a cover, a colour block, the album-art screen, the set-up page (paper). */
+   style, a cover, the album-art screen, the set-up page (paper). */
 let toneOf = null;
 function glassTone(styleBg) {
   if (TV) return;   // no controls on the TV
   const bg = root.classList.contains('in-setup') ? '#FBFBFA'
     : root.classList.contains('has-art') ? $('ground').style.getPropertyValue('--art-bg')
-      : currentStyle === 'block' && root.style.getPropertyValue('--block-bg') || styleBg || getComputedStyle(root).getPropertyValue('--bg');
+      : styleBg || getComputedStyle(root).getPropertyValue('--bg');
   if (bg === toneOf) return;   // the same background as last time
   toneOf = bg;
-  root.style.setProperty('--behind', currentStyle === 'duo' ? '#FBFBFA' : bg.trim() || '#0D0B0A');   // what is behind a panel, for the chips' row in the Style panel (Duo: its white half)
+  root.style.setProperty('--behind', bg.trim() || '#0D0B0A');   // what is behind a panel, for the chips' row in the Style panel
   const c = rgbOf(bg.trim() || '#0D0B0A');
   const tone = contrast(WHITE, c) >= contrast(INK, c) ? 'dark' : 'light';
   if (root.dataset.tone !== tone) root.dataset.tone = tone;
@@ -3443,75 +1717,8 @@ function hideHud() {
 // `win` adjusts the classic window layout: lines before/after the current one as
 // [landscape, portrait], alignment, placement and the share of the height the current line may use.
 // `tile` picks the preview layout in the chooser.
-const GROUPS = ['Special', 'Classic', 'Calm', 'Bold', 'Playful'];   // the order in the Style panel. Special first (Miguel, 24 Dec): layouts in special.js, special2.js and special3.js
+const GROUPS = ['Special'];   // the order in the Style panel. Only Special since 1 Jan 2027 (Miguel: Classic, Calm, Bold and Playful out); layouts in special.js to special10.js
 const STYLES = {
-  ink:      { name: 'Ink', group: 'Classic', font: 'bricolage', layout: 'window' },
-  amber:    { name: 'Amber', group: 'Classic', font: 'bricolage', layout: 'window' },
-  paper:    { name: 'Paper', group: 'Classic', font: 'bricolage', layout: 'window' },
-  spotlight: { name: 'Spotlight', group: 'Classic', font: 'inter', layout: 'spotlight', tile: 'spotlight' },
-  subtitle: { name: 'Subtitle', group: 'Classic', font: 'inter', layout: 'window', tile: 'subtitle',
-              win: { before: [0, 0], after: [1, 1], place: 'bottom', maxCur: 0.3 } },
-  cover:    { name: 'Cover', group: 'Classic', font: 'inter', layout: 'cover', tile: 'cover' },
-  songbook: { name: 'Songbook', group: 'Calm', font: 'fraunces', layout: 'window', tile: 'left',
-              win: { before: [2, 3], after: [3, 4], align: 'left', maxCur: 0.42 } },
-  notebook: { name: 'Notebook', group: 'Calm', font: 'caveat', layout: 'notebook', tile: 'notebook' },
-  aurora:   { name: 'Aurora', group: 'Calm', font: 'bricolage', layout: 'window' },
-  night:    { name: 'Night', group: 'Calm', font: 'inter', layout: 'window' },
-  credits:  { name: 'Credits', group: 'Calm', font: 'inter', layout: 'credits', tile: 'credits' },
-  typewriter: { name: 'Typewriter', group: 'Calm', font: 'specialelite', layout: 'typewriter', tile: 'typewriter',
-              sample: ['and the city lights go low', 'Sing it back to me', ''] },
-  haze:     { name: 'Haze', group: 'Calm', font: 'instrument', layout: 'haze', tile: 'haze' },
-  solo:     { name: 'Solo', group: 'Bold', font: 'bricolage', layout: 'solo', tile: 'solo' },
-  poster:   { name: 'Poster', group: 'Bold', font: 'anton', layout: 'poster', tile: 'poster',
-              sample: ['', 'Sing it back', 'under a silver sky'] },
-  contrast: { name: 'High Contrast', group: 'Bold', font: 'atkinson', layout: 'window', tile: 'contrast',
-              win: { before: [0, 0], after: [1, 1], maxCur: 0.6 } },
-  outline:  { name: 'Outline', group: 'Bold', font: 'bricolage', layout: 'window' },
-  duo:      { name: 'Duo', group: 'Bold', font: 'bricolage', layout: 'duo', tile: 'duo',
-              sample: ['', 'Sing it back to me', 'under a silver sky'] },
-  flash:    { name: 'Flash', group: 'Bold', font: 'bricolage', layout: 'flash', tile: 'flash',
-              sample: ['', 'Sing', 'Sing it back to me'] },
-  neon:     { name: 'Neon', group: 'Bold', font: 'tiltneon', layout: 'window' },
-  stack:    { name: 'Stack', group: 'Bold', font: 'oswald', layout: 'stack', tile: 'stack' },
-  block:    { name: 'Colour block', group: 'Bold', font: 'syne', layout: 'block', tile: 'block' },
-  highlighter: { name: 'Highlighter', group: 'Bold', font: 'youngserif', layout: 'highlighter', tile: 'highlighter' },
-  focus:    { name: 'Focus', group: 'Bold', font: 'spacegrotesk', layout: 'focus', tile: 'focus' },
-  punch:    { name: 'Punch', group: 'Bold', font: 'anton', layout: 'punch', tile: 'punch',
-              sample: ['', 'Sing', 'Sing it back to me'] },
-  slant:    { name: 'Slant', group: 'Bold', font: 'archivoblack', layout: 'slant', tile: 'slant' },
-  underline: { name: 'Underline', group: 'Bold', font: 'alfaslab', layout: 'underline', tile: 'underline' },
-  headline: { name: 'Headline', group: 'Bold', font: 'playfair', layout: 'headline', tile: 'headline' },
-  caption:  { name: 'Caption', group: 'Bold', font: 'poppins', layout: 'caption', tile: 'caption',
-              sample: ['', 'Sing it back', ''] },
-  swell:    { name: 'Swell', group: 'Bold', font: 'bricolage', layout: 'swell', tile: 'swell' },
-  led:      { name: 'LED', group: 'Bold', font: 'doto', layout: 'led', tile: 'led' },
-  horizon:  { name: 'Horizon', group: 'Bold', font: 'anton', layout: 'horizon', tile: 'horizon' },
-  chrome:   { name: 'Chrome', group: 'Bold', font: 'syne', layout: 'chrome', tile: 'chrome' },
-  karaoke:  { name: 'Karaoke', group: 'Playful', font: 'bricolage', layout: 'karaoke', tile: 'karaoke' },
-  arcade:   { name: 'Arcade', group: 'Playful', font: 'pressstart', layout: 'window' },
-  retro:    { name: 'Retro', group: 'Playful', font: 'righteous', layout: 'window' },
-  terminal: { name: 'Terminal', group: 'Playful', font: 'vt323', layout: 'terminal', tile: 'terminal',
-              sample: ['> the city lights go low', '> Sing it back', ''] },
-  chat:     { name: 'Chat', group: 'Playful', font: 'inter', layout: 'chat', tile: 'chat',
-              sample: ['the city lights go low', 'Sing it back to me', ''] },
-  sticker:  { name: 'Sticker', group: 'Playful', font: 'fredoka', layout: 'sticker', tile: 'sticker' },
-  comic:    { name: 'Comic', group: 'Playful', font: 'marker', layout: 'comic', tile: 'comic' },
-  bounce:   { name: 'Bounce', group: 'Playful', font: 'poppins', layout: 'bounce', tile: 'bounce' },
-  flipboard: { name: 'Flipboard', group: 'Playful', font: 'bebas', layout: 'flipboard', tile: 'flipboard',
-               sample: ['the city lights', 'Sing it back', ''] },
-  labelmaker: { name: 'Label maker', group: 'Playful', font: 'mono', layout: 'labelmaker', tile: 'labelmaker' },
-  echo:     { name: 'Echo', group: 'Playful', font: 'archivoblack', layout: 'echo', tile: 'echo' },
-  stickynotes: { name: 'Sticky notes', group: 'Playful', font: 'kalam', layout: 'stickynotes', tile: 'stickynotes' },
-  receipt:  { name: 'Receipt', group: 'Playful', font: 'mono', layout: 'receipt', tile: 'receipt',
-              sample: ['and the city lights go low', 'Sing it back to me', ''] },
-  wavy:     { name: 'Wavy', group: 'Playful', font: 'fredoka', layout: 'wavy', tile: 'wavy' },
-  stamp:    { name: 'Stamp', group: 'Playful', font: 'robotoslab', layout: 'stamp', tile: 'stamp' },
-  instant:  { name: 'Instant', group: 'Playful', font: 'gochi', layout: 'instant', tile: 'instant' },
-  rewind:   { name: 'Rewind', group: 'Playful', font: 'vt323', layout: 'rewind', tile: 'rewind' },
-  overprint: { name: 'Overprint', group: 'Playful', font: 'archivoblack', layout: 'overprint', tile: 'overprint' },
-  teletext: { name: 'Teletext', group: 'Playful', font: 'vt323', layout: 'teletext', tile: 'teletext',
-              sample: ['the city lights go low', 'Sing it back', 'under a silver sky'] },
-  mixtape:  { name: 'Mixtape', group: 'Playful', font: 'marker', layout: 'mixtape', tile: 'mixtape' },
   afterglow: { name: 'Afterglow', group: 'Special', font: 'inter', layout: 'afterglow', tile: 'afterglow',
               sample: ['and the city', 'lights go low', ''] },
   latetexts: { name: 'Late texts', group: 'Special', font: 'inter', layout: 'latetexts', tile: 'latetexts',
@@ -3603,12 +1810,21 @@ const STYLES = {
               sample: ['', 'under the sky', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
-// Special styles taken out on Miguel's say (nine on 25 Dec 2026, five on 29 Dec, ten on 30 Dec). Only their names are kept, for past stats (wrapped.js) and for
-// what a device had saved in them (tidyLook, myStyles). Never use these ids again.
+// Styles taken out on Miguel's say: Special ones (nine on 25 Dec 2026, five on 29 Dec, ten on 30 Dec) and, on 1 Jan 2027, all 53 in
+// Classic, Calm, Bold and Playful (their code is in the repo at 1d05d91). Only their names are kept, for past stats (wrapped.js) and
+// for what a device had saved in them (tidyLook, myStyles). Never use these ids again.
 const GONE_STYLES = { slab: 'Slab', carousel: 'Carousel', concertina: 'Concertina', extrude: 'Extrude', slice: 'Slice', stripes: 'Stripes', gravity: 'Gravity', confetti: 'Confetti',
   coldwindow: 'Cold window', corner: 'Corner', wordsearch: 'Word search', blueprint: 'Blueprint', starmap: 'Star map', static: 'Static',
   singles: 'Singles', singalong: 'Sing-along', stories: 'Stories', lanterns: 'Lanterns',
-  jackpot: 'Jackpot', faceup: 'Face up', marbles: 'Marbles', loupe: 'Loupe', tickets: 'Tickets', doodles: 'Doodles' };
+  jackpot: 'Jackpot', faceup: 'Face up', marbles: 'Marbles', loupe: 'Loupe', tickets: 'Tickets', doodles: 'Doodles',
+  // Classic, Calm, Bold and Playful
+  ink: 'Ink', amber: 'Amber', paper: 'Paper', spotlight: 'Spotlight', subtitle: 'Subtitle', songbook: 'Songbook', notebook: 'Notebook', aurora: 'Aurora', night: 'Night',
+  credits: 'Credits', typewriter: 'Typewriter', haze: 'Haze', solo: 'Solo', poster: 'Poster', contrast: 'High Contrast', outline: 'Outline', duo: 'Duo', flash: 'Flash',
+  neon: 'Neon', stack: 'Stack', block: 'Colour block', highlighter: 'Highlighter', focus: 'Focus', punch: 'Punch', slant: 'Slant', underline: 'Underline',
+  headline: 'Headline', caption: 'Caption', swell: 'Swell', led: 'LED', horizon: 'Horizon', chrome: 'Chrome', karaoke: 'Karaoke', arcade: 'Arcade', retro: 'Retro',
+  terminal: 'Terminal', chat: 'Chat', sticker: 'Sticker', comic: 'Comic', bounce: 'Bounce', flipboard: 'Flipboard', labelmaker: 'Label maker', echo: 'Echo',
+  stickynotes: 'Sticky notes', receipt: 'Receipt', wavy: 'Wavy', stamp: 'Stamp', instant: 'Instant', rewind: 'Rewind', overprint: 'Overprint', teletext: 'Teletext',
+  mixtape: 'Mixtape', cover: 'Cover' };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
 // `group` sets where the font appears in the chooser; the CSS for each key is under [data-font].
@@ -3648,25 +1864,20 @@ const FONTS = {
 // Medley's font: every style it goes through in its own. Not a font to pick, so the lists of fonts leave it out (not enumerable).
 Object.defineProperty(FONTS, 'own', { value: { name: 'own fonts', group: '', css: 'Inter', weight: 800, family: null } });
 
-// Saved choices. Before styles existed there was a "Look" (ink, amber, paper, or the older "serif"):
-// carry it over once, keeping the saved font and size.
-(function migrate() {
-  if (store.get(KEY.style)) return;
-  const look = store.get(KEY.theme);
-  if (look === 'serif') { store.set(KEY.style, 'ink'); store.set(KEY.font, 'fraunces'); }
-  else if (look && look in STYLES) store.set(KEY.style, look);
-})();
+/* The style a first visit opens in, and the one a device goes to when its own has been taken out: Sleeve, with the song's cover,
+   title and artist beside the words, which needs no explaining (1 Jan 2027; it was Ink). */
+const DEFAULT_STYLE = 'sleeve';
 /* A saved style that Lyrical no longer has goes back to `style`, and its font with it: each style comes with a font of its
-   own, and Ink in Gravity's round letters is nobody's choice. A style of the user's own keeps its font (myStyles). Its song
+   own, and Sleeve in Gravity's round letters is nobody's choice. A style of the user's own keeps its font (myStyles). Its song
    rules, presets, stars and time used are passed over where each is read. */
-function tidyLook(style = 'ink', font = '') {
+function tidyLook(style = DEFAULT_STYLE, font = '') {
   const had = store.get(KEY.style);
   if (!had || Object.hasOwn(STYLES, had)) return;
   store.set(KEY.style, style);
   if (font) store.set(KEY.font, font); else if (!store.get('lyricsScreen.myStyle')) store.del(KEY.font);
 }
 tidyLook();
-let currentStyle = store.get(KEY.style) in STYLES ? store.get(KEY.style) : 'ink';
+let currentStyle = store.get(KEY.style) in STYLES ? store.get(KEY.style) : DEFAULT_STYLE;
 let currentFont = store.get(KEY.font) in FONTS ? store.get(KEY.font) : STYLES[currentStyle].font;
 let currentScale = SCALES.includes(Number(store.get(KEY.scale))) ? Number(store.get(KEY.scale)) : 1;
 /* Medley (25 Dec 2026, medley.js) draws every line in another Special style. `currentStyle` stays the style that was picked:
@@ -3681,7 +1892,7 @@ const shownFont = () => (currentFont === 'own' ? STYLES[shownStyle()].font : cur
    "the font colour changes ... and the background stays black"). The current line gets the cover's main colour,
    neighbouring lines its second colour, each kept in hue but moved in lightness (and chroma, if the screen
    cannot show it) until it meets the contrast rules against the style's background and anything painted on it:
-   current line 4.8:1, neighbouring lines 4:1 and 3.4:1 (as Ink). A grey cover gives grey and white text; no cover,
+   current line 4.8:1, neighbouring lines 4:1 and 3.4:1. A grey cover gives grey and white text; no cover,
    or one that cannot be read, leaves the style's own colours. Night keeps its own dim colours; "Style's colours"
    in the Style panel turns it off. */
 const lin8 = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
@@ -3784,15 +1995,15 @@ function textPalette(cc, behind) {
   const alt = cc.alt ? fitTo(cc.alt, curTarget(behind), behind, light) : fg;
   return {
     cur: hex(cur), alt: hex(alt), fg: hex(fg),
-    ctx: hex(fadeTo(alt, 4, behind)), ctxFar: hex(fadeTo(alt, 3.4, behind)),   // as Ink's neighbouring lines
-    unsung: hex(fadeTo(fg, 3.6, behind)), dim: hex(fadeTo(fg, 5.2, behind)),   // Focus's unlit words, Terminal's prompt (sits in the glow)
+    ctx: hex(fadeTo(alt, 4, behind)), ctxFar: hex(fadeTo(alt, 3.4, behind)),   // neighbouring lines
+    dim: hex(fadeTo(fg, 5.2, behind)),   // words still to come
   };
 }
 
 /* Album colours: state, the custom properties each style takes, and fetching the cover. */
 const COLOURS = ['text', 'cover', 'style'];
 let currentColours = COLOURS.includes(store.get(KEY.colours)) ? store.get(KEY.colours) : 'text';
-const album = { want: '', palette: null, state: 'none', blocks: null };   // state: none (no cover), loading, ready, failed
+const album = { want: '', palette: null, state: 'none' };   // state: none (no cover), loading, ready, failed
 const albumMemo = new Map(Object.entries(store.json(KEY.albumCache) || {}));
 let albumSet = {};   // the properties album colours put on <html>, so they can be taken off again
 /* "Cover background" mode: the full palette for one cover, from its pixels (RGBA, any size; 48 x 48 is used). */
@@ -3851,47 +2062,22 @@ function paletteFromPixels(px) {
   const bubbleL = dark ? 0.09 : -0.06;
   let bubble = lchRgb(rgbToLab(bg)[0] + bubbleL, chroma, hue);
   if (contrast(fg, bubble) < 4.8) bubble = bg;
-  const blocks = [{ bg: hex(bg), fg: hex(cur) }];
-  if (acc && contrast(onCur, cur) >= 4.5 && cur !== fg) blocks.push({ bg: hex(cur), fg: hex(onCur) });
-  blocks.push({ bg: hex(fg), fg: hex(bg) });
   return {
     dark,
     bg: hex(bg), glow: hex(glow), fg: hex(fg), cur: hex(cur), onCur: hex(onCur),
     ctx: hex(fade(4)), ctxFar: hex(fade(3.4)), dim: hex(fade(5.2)),
     acc2: hex(acc2 ? fit(acc2, 4.6) : fg), bubble: hex(bubble),
-    paper: hex(lchRgb(0.97, Math.min(chroma, 0.03), hue)),
     mark: (acc || !dom.grey) ? hex(lchRgb(0.88, Math.min((acc || dom).C, 0.16), (acc || dom).h)) : '#FFE45C',
-    blocks,
   };
 }
-/* "All from cover" mode: what each style takes when the background comes from the cover too. Most styles
-   take every colour. Styles whose current line sits on its own painted card (Sticker, Label maker, Sticky notes, Comic, Flipboard, Slant, Receipt) keep that card and their letters
-   and take the background (and neighbouring lines where those sit on it). Night keeps its own dim colours. */
+/* "All from cover" mode: what each style takes when the background comes from the cover too. */
 function coverVars(style, p) {
-  if (style === 'night') return null;
   const base = { '--bg': p.bg, '--fg': p.fg, '--surface': `radial-gradient(95% 85% at 18% 12%, ${p.glow}, transparent 72%)`,
-    '--surface-pos': '0 0', '--fs-fg': p.fg, '--accent': p.cur };
+    '--surface-pos': '0 0' };
   const near = { '--ctx': p.ctx, '--ctx-far': p.ctxFar, '--ctx-shadow': 'none' };
-  const text = { ...near, '--cur': p.cur, '--cur-shadow': 'none', '--unsung': p.ctx, '--lit': p.cur, '--unlit': p.dim,
-    '--row2': p.fg, '--w2': p.fg, '--w3': p.acc2, '--e1': p.cur, '--e2': p.fg, '--e3': p.cur,
-    '--echo-edge': p.bg, '--dim': p.dim };   // Echo's edge round the letters is the background colour
+  const text = { ...near, '--cur': p.cur, '--cur-shadow': 'none', '--lit': p.cur, '--unlit': p.dim };
   switch (style) {
-    case 'comic': case 'flipboard': case 'stickynotes': case 'block': return base;
-    case 'sticker': case 'labelmaker': case 'slant': return { ...base, ...near };   // Slant keeps its amber band and ink letters
-    case 'receipt': return base;   // the paper and its print stay as they are
-    case 'highlighter': return { '--bg': p.paper, '--surface': 'none', '--mark': p.mark };   // ink on tinted paper
-    case 'chat': return { ...base, '--ctx': p.fg, '--ctx-far': p.ctxFar, '--bubble': p.bubble, '--bubble-cur': p.cur, '--cur': p.onCur };
-    case 'duo': return { ...text, '--bg': p.bg, '--duo-bg': p.bg, '--duo-fs': p.fg };   // the next-line panel stays white
-    case 'caption': return { ...base, ...near, '--cur': p.fg, '--lit': p.cur, '--stroke': p.dark ? '#000000' : '#FBFBFA' };
-    case 'haze': return { ...base, ...text, '--ctx-far': p.ctx, '--haze-glow': 'transparent' };
-    case 'instant': return { ...base, ...near };   // the white frame and its ink stay
-    case 'overprint': return { '--bg': p.paper, '--ink2': p.mark };   // paper tinted by the cover (multiplied inks need paper), a pale second ink
-    case 'rewind': { const t = { ...base, ...text, '--osd': p.fg }; delete t['--cur-shadow']; delete t['--ctx-shadow']; return t; }   // on the cover's own colours the thin far lines need the 4:1 colour and no glow
-    case 'teletext': return { ...base, ...text, '--tt-prev': p.ctx, '--tt-head': p.fg, '--tt-song': p.fg };   // the header readable on the cover's colour
-    case 'chrome': return p.dark ? { ...base, ...text }   // dark metal on a pale cover, with no white glint
-      : { ...base, ...text, '--chrome-hi': p.fg, '--chrome-mid': p.fg, '--chrome-glint': 'transparent' };
-    case 'mixtape': return { ...base, ...near };   // the card, its band and its ink stay
-    // Special: the pictures in the lyrics' own colours, on a flat background
+    // The pictures in the lyrics' own colours, on a flat background
     case 'afterglow': return { ...base, ...near, '--surface': 'none', '--cur': p.fg, '--ico': p.cur, '--clock': p.ctx };
     case 'rebus':
     case 'score': case 'tuner':   // and the two in its look (special8.js)
@@ -3959,7 +2145,7 @@ function solidBlock(g, bg) {
   return contrast(WHITE, c) >= 4.6 ? { bg: hex(c), ink: '#FFFFFF' } : { bg: hex(fitTo({ ...g, L }, 5.5, [INK], true)), ink: INK_HEX };
 }
 /* Colours painted over a style's background that lyrics can sit on, so the text is fitted against them too. */
-const SURFACES = { aurora: ['#1E555C', '#762638', '#16464E'], karaoke: ['#2E1A35'], typewriter: ['#E2D8C0'], notebook: ['#B7C6E4'], haze: ['#3B2D58', '#1D4650'], rewind: ['#151A36', '#2A2E4A'], chrome: ['#191E38'], source: ['#1F222C'] };   // Source: the highlighted row. Rewind: the top of its picture and its scanline glow
+const SURFACES = { source: ['#1F222C'] };   // Source: the highlighted row
 const INK_HEX = '#0D0B0A';
 const rgbOf = (v) => {   // any CSS colour to [r, g, b]
   const x = document.createElement('canvas').getContext('2d');
@@ -3968,19 +2154,14 @@ const rgbOf = (v) => {   // any CSS colour to [r, g, b]
   if (f[0] === '#') return [1, 3, 5].map((i) => parseInt(f.slice(i, i + 2), 16));
   return f.match(/[\d.]+/g).slice(0, 3).map(Number);
 };
-/* What album colours change in each style: the lyric colours, never the background. Styles whose current line
-   sits on its own card get the card in the cover's colour instead (Sticky notes, Highlighter's marker, Chat's
-   bubble, Label maker's tape, Slant's band) or dark letters in it (Sticker, Receipt); Comic is left alone; Night keeps its own. */
+/* What album colours change in each style: the lyric colours, never the background. */
 function albumVars(style, cc, from = root) {
-  if (style === 'night' || style === 'comic') return null;
   const own = (k) => rgbOf(getComputedStyle(from).getPropertyValue(k));
   const bg = own('--bg');
   const behind = [bg, ...(SURFACES[style] || []).map(rgbOf)];
   const p = textPalette(cc, behind);
   const near = { '--ctx': p.ctx, '--ctx-far': p.ctxFar, '--ctx-shadow': 'none' };
-  const text = { ...near, '--cur': p.cur, '--accent': p.cur, '--cur-shadow': 'none', '--unsung': p.unsung, '--lit': p.cur,
-    '--unlit': p.dim, '--dim': p.dim, '--row2': p.alt, '--w2': p.alt, '--w3': p.fg, '--e1': p.cur, '--e2': p.alt, '--e3': p.cur };
-  const card = (g) => hex(fitTo(g || cc.main, 7, [INK], true));   // pale, for ink letters
+  const text = { ...near, '--cur': p.cur, '--cur-shadow': 'none', '--lit': p.cur, '--unlit': p.dim };
   const deeper = () => {   // Rebus's and Sleeve's pictures: a deeper shade of the words' colour, as strong
     const [L, a, b] = rgbToLab(rgbOf(p.cur)), deep = (k) => labToRgbLinear([L * k, a, b]).map(gam8);
     let k = 0.74;
@@ -3988,40 +2169,7 @@ function albumVars(style, cc, from = root) {
     return hex(deep(k));
   };
   switch (style) {
-    case 'neon': case 'terminal': case 'led': {   // a glow in its own colour, which lifts what is behind the letters a little
-      const glow = hex(fitTo(cc.main, 5.6, behind, relLum(bg) < 0.2));
-      return { ...text, '--cur': glow, '--lit': glow, '--e1': glow, '--cur-shadow': `0 0 0.3em ${glow}4D` };
-    }
-    case 'sticker': return { ...near, '--cur': hex(fitTo(cc.main, 7, [WHITE], false)) };
-    case 'labelmaker': return { ...near, '--tape': hex(fitTo(cc.main, 7, [WHITE], false)) };
-    case 'slant': return { ...near, '--band': card(cc.main) };   // the band in a pale cover colour, ink letters
-    case 'receipt': return { '--cur': hex(fitTo(cc.main, 7, [WHITE], false)) };   // printed in a deep cover colour on the white paper
-    case 'stickynotes': return { '--note-a': card(cc.main), '--note-b': card(cc.alt), '--note-c': card(cc.third || cc.alt) };
-    case 'highlighter': return { '--mark': card(cc.main) };
-    case 'chat': return { '--bubble-cur': card(cc.main) };
-    case 'flipboard': {
-      const q = textPalette(cc, [own('--cell'), own('--board')]);
-      return { ...near, '--cur': q.cur };
-    }
-    case 'duo': {   // the current line's panel is ink whatever the background
-      const q = textPalette(cc, [INK]);
-      return { '--cur': q.cur, '--ctx': q.ctx, '--ctx-far': q.ctxFar };
-    }
-    case 'block': return {};   // blockColours()
-    case 'caption': return { ...near, '--cur': p.fg, '--lit': p.cur };   // plain words near white, the sung word in the cover's colour
-    case 'instant': return { ...near, '--cur': hex(fitTo(cc.main, 7, [WHITE], false)) };   // written in a deep cover colour on the white strip
-    case 'overprint': {   // the main ink in the cover's colour (deep enough for the paper), the second pass in a light one,
-      const g = cc.alt || cc.main;   // light enough that the main ink keeps 4.5:1 where the two meet
-      return { ...text, '--ink2': hex(fitTo(g, 4.6, [rgbOf(p.cur)], true)) };
-    }
-    case 'rewind': { const t = { ...text }; delete t['--cur-shadow']; delete t['--ctx-shadow']; return t; }   // keeps its red and blue edges
-    case 'teletext': return { ...text, '--tt-prev': p.ctx };   // the header and its blocks keep teletext's own colours
-    case 'mixtape': {   // written in a deep cover colour on the card; the band in the cover's colour under pale lettering
-      const paper = own('--paper');
-      return { ...near, '--cur': hex(fitTo(cc.main, 7, [paper], false)), '--paper-ctx': hex(fitTo(cc.alt || cc.main, 4.6, [paper], false)),
-        '--mx-band': hex(fitTo(cc.main, 5, [WHITE], false)) };
-    }
-    // Special, as the recordings colour them. Afterglow: near-white words, the cover in the pictures.
+    // As the recordings colour them. Afterglow: near-white words, the cover in the pictures.
     // Rebus: everything in the cover's main colour. Late texts: the bubbles on the right and the pins in it.
     case 'afterglow': case 'rebus': case 'latetexts':
     case 'score': case 'tuner': {   // the two in Rebus's look
@@ -4082,13 +2230,6 @@ function albumVars(style, cc, from = root) {
     default: return text;
   }
 }
-/* Colour block's screens in the cover's colours: pale main with ink, deep main with white, pale second with ink. */
-function albumBlocks(cc) {
-  const pale = (g) => hex(fitTo(g, 7, [INK], true));
-  const b = [{ bg: pale(cc.main), fg: INK_HEX }, { bg: hex(fitTo(cc.main, 7, [WHITE], false)), fg: '#FBFBFA' }];
-  if (cc.alt) b.push({ bg: pale(cc.alt), fg: INK_HEX });
-  return b;
-}
 /* ---------- Your styles (20 Dec 2026, backlog S6) ----------
    A style made in Style > Your styles (mystyles.js): one of the styles for its layout and movement, a background
    colour, a lyrics colour and a font. Kept on this device (lyricsScreen.myStyles, at most 12). It is on while
@@ -4096,16 +2237,15 @@ function albumBlocks(cc) {
    that puts another style on for a song leaves it off for that song. Picking a style card or a Colours choice turns it
    off. Its colours go through the same per-style rules as "All from cover" (coverVars), from a palette made here, so
    every style keeps its checked contrast: the lyrics colour moves lighter or darker only as far as the current line
-   needs for 4.8:1 (more under Dim), the background only as far as body text needs for 6:1. Night can't be a base
-   (it keeps its own dim colours). Here, not in mystyles.js, so the first paint of a visit is already in it. */
+   needs for 4.8:1 (more under Dim), the background only as far as body text needs for 6:1. Here, not in mystyles.js, so the first paint of a visit is already in it. */
 const MY = { list: 'lyricsScreen.myStyles', on: 'lyricsScreen.myStyle', max: 12 };
 const HEX6 = /^#[0-9A-F]{6}$/i;
-const myOk = (d) => !!d && typeof d === 'object' && Object.hasOwn(STYLES, d.base) && d.base !== 'night' && HEX6.test(d.bg) && HEX6.test(d.ink);
+const myOk = (d) => !!d && typeof d === 'object' && Object.hasOwn(STYLES, d.base) && HEX6.test(d.bg) && HEX6.test(d.ink);
 let myCast = null;   // the TV: the phone's own style, from the cast settings
 function myStyles() {
   const v = store.json(MY.list);
   if (!Array.isArray(v)) return [];
-  return v.map((d) => (d && Object.hasOwn(GONE_STYLES, d.base) ? { ...d, base: 'ink' } : d))   // made from a style that has gone: its colours and font stay, on Ink
+  return v.map((d) => (d && Object.hasOwn(GONE_STYLES, d.base) ? { ...d, base: DEFAULT_STYLE } : d))   // made from a style that has gone: its colours and font stay, on the opening style
     .filter((d) => myOk(d) && typeof d.id === 'string').slice(0, MY.max);
 }
 function myOn() {
@@ -4130,24 +2270,21 @@ function myPalette(bgHex, inkHex) {
   const onCur = contrast(INK, cur) >= contrast(WHITE, cur) ? INK : WHITE;
   let bubble = lchRgb(rgbToLab(bg)[0] + (dark ? 0.09 : -0.06), Math.min(B.C, 0.18), B.h);
   if (contrast(fg, bubble) < 4.8) bubble = bg;
-  const blocks = [{ bg: hex(bg), fg: hex(cur) }];
-  if (contrast(onCur, cur) >= 4.5 && hex(cur) !== hex(fg)) blocks.push({ bg: hex(cur), fg: hex(onCur) });
-  blocks.push({ bg: hex(fg), fg: hex(bg) });
   return {
     dark, bg: hex(bg), glow: hex(bg), fg: hex(fg), cur: hex(cur), onCur: hex(onCur),
     ctx: hex(fadeTo(cur, 4, behind)), ctxFar: hex(fadeTo(cur, 3.4, behind)), dim: hex(fadeTo(fg, 5.2, behind)),
     acc2: hex(fadeTo(cur, 4.6, behind)), bubble: hex(bubble),
-    paper: hex(lchRgb(0.97, Math.min(B.C, 0.03), B.h)), mark: hex(lchRgb(0.88, Math.min(K.C, 0.16), K.h)), blocks,
+    mark: hex(lchRgb(0.88, Math.min(K.C, 0.16), K.h)),
     moved: { bg: hex(bg) !== bgHex.toUpperCase(), ink: hex(cur) !== inkHex.toUpperCase() },
   };
 }
-const albumOn = () => currentColours !== 'style' && !!album.palette && currentStyle !== 'night' && (currentColours === 'cover' || currentStyle !== 'comic');
+const albumOn = () => currentColours !== 'style' && !!album.palette;
 /* What a style takes from the cover, or from a style of your own (S6), which comes first. `from`: where to read the style's own
    background; Medley asks for its next styles while another one is on screen. */
 function coloursFor(style, from = root) {
   const mine = myOn();
-  if (mine) return coverVars(style, myPalette(mine.bg, mine.ink)) || {};
-  return (albumOn() && (currentColours === 'cover' ? coverVars(style, album.palette.full) : albumVars(style, album.palette, from))) || {};
+  if (mine) return coverVars(style, myPalette(mine.bg, mine.ink));
+  return !albumOn() ? {} : currentColours === 'cover' ? coverVars(style, album.palette.full) : albumVars(style, album.palette, from);
 }
 let coloursGen = 0;   // counts every change of cover, colours or style: what Medley worked out before it no longer holds
 function applyAlbum(next) {   // next: the same cover and choices, Medley's next line in another style: { set, bg }
@@ -4156,8 +2293,6 @@ function applyAlbum(next) {   // next: the same cover and choices, Medley's next
   if (!next) {
     coloursGen++;
     root.classList.remove('album');
-    album.blocks = currentStyle !== 'block' ? null : mine ? myPalette(mine.bg, mine.ink).blocks
-      : albumOn() ? (currentColours === 'cover' ? album.palette.full.blocks : albumBlocks(album.palette)) : null;
   }
   albumSet = next ? next.set : coloursFor(shownStyle());
   for (const [k, v] of Object.entries(albumSet)) root.style.setProperty(k, v);
@@ -4169,14 +2304,13 @@ function applyAlbum(next) {   // next: the same cover and choices, Medley's next
   glassTone(bg);
 }
 /* The colour of a message on the empty screen ("Nothing playing on Spotify", "No lyrics found"). It is the neighbouring
-   lines' colour, which is meant for large lyrics (about 4:1) and in some styles only for a note, a bubble or a receipt:
-   on the bare background Receipt's message could not be seen at all (22 Dec). So the same colour, less see-through,
-   until it has 4.8:1; plain paper or ink, faded, if it can't. Night stays dim on purpose. */
+   lines' colour, which is meant for large lyrics (about 4:1) and in some styles only for a bubble or a card. So the same colour, less see-through,
+   until it has 4.8:1; plain paper or ink, faded, if it can't. */
 function messageColour(bg) {
   const behind = rgbOf(bg), el = $('message');
   root.style.removeProperty('--msg');
   const own = getComputedStyle(el).color, n = /^rgba?\(/.test(own) ? own.match(/[\d.]+/g).map(Number) : null;
-  if (!n || currentStyle === 'night') return own;
+  if (!n) return own;
   for (let a = n[3] ?? 1; ; a = Math.min(1, a + 0.02)) {
     const c = n.slice(0, 3).map((v, i) => Math.round(v * a + behind[i] * (1 - a)));
     if (contrast(c, behind) >= 4.8) return hex(c);
@@ -4184,19 +2318,12 @@ function messageColour(bg) {
   }
   return hex(fadeTo(contrast(WHITE, behind) >= contrast(INK, behind) ? WHITE : INK, 7, [behind]));
 }
-/* resetStage takes off the full-screen button colour Colour block sets per block; this puts album's back. */
-function restoreFsFg() {
-  if (albumSet['--fs-fg']) root.style.setProperty('--fs-fg', albumSet['--fs-fg']);
-  else root.style.removeProperty('--fs-fg');
-}
-const blockColours = () => ((myOn() || albumOn()) && album.blocks) || BLOCKS;
 function setPalette(p, state) {
   album.state = state;
   if (JSON.stringify(p) === JSON.stringify(album.palette)) { markColours(); markChooser(); return; }
   album.palette = p;
   applyAlbum();
   markChooser();   // the summary line says whether cover colours are in use
-  if (currentStyle === 'block') invalidate();   // its colours are set by the layout
   render();
 }
 function rememberPalette(url, p) {
@@ -4232,7 +2359,7 @@ function albumColours(item) {
   img.src = url;
 }
 /* The Colours switch at the top of the Styles tab. What each choice does is behind its info button; the line under the
-   switch says why the choice doesn't show here (a style that keeps its own colours, a song with no cover). */
+   switch says why the choice doesn't show here (a song with no cover). */
 function markColours() {
   const mine = myOn();
   document.querySelectorAll('#styleSheet [data-pick-colours]').forEach((b) => b.setAttribute('aria-pressed', String(!mine && b.dataset.pickColours === currentColours)));
@@ -4247,8 +2374,6 @@ function markColours() {
   sw.hidden = !sw.childElementCount;
   hint.textContent = mine ? `“${mine.name || 'Your style'}” uses its own colours. Pick one of these to go back to the cover’s or the style’s.`
     : currentColours === 'style' ? ''
-    : currentStyle === 'night' ? 'Night always uses its own dim colours.'
-    : currentStyle === 'comic' && currentColours === 'text' ? 'Comic keeps its own colours here. Pick All from cover to colour it too.'
     : !p && album.state !== 'loading' && player.trackId ? 'This song has no cover, so you’re seeing the style’s own colours.' : '';
   const own = currentColours !== 'text' ? ''
     : currentStyle === 'afterglow' ? ' Afterglow keeps its words near white, and its pictures take the cover’s colours.'
@@ -4305,30 +2430,15 @@ function applyStyle() {
 
 /* ---------- Style chooser ---------- */
 const SAMPLE = ['and the city lights go low', 'Sing it back to me', 'under a silver sky'];
-/* Some previews need their sample split into words or letters, or copied for an echo. */
+/* Most previews need their sample split into words. */
 function decorateTile(art, kind) {
   const c = art.querySelector('.c');
   const text = c.textContent;
   const span = (cls, t) => { const e = document.createElement('span'); e.className = cls; e.textContent = t; return e; };
-  if (kind === 'bounce' || kind === 'labelmaker') {
-    c.textContent = '';
-    text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
-  } else if (kind === 'flipboard') {
-    c.textContent = '';
-    text.split(' ').forEach((w, i) => {   // words stay whole when the preview wraps
-      if (i) c.appendChild(span('k', ''));
-      const g = span('kw', '');
-      [...w].forEach((ch) => g.appendChild(span('k', ch)));
-      c.appendChild(g);
-    });
-  } else if (kind === 'stack' || kind === 'medley') {
+  if (kind === 'medley') {
     c.textContent = '';
     ['Sing it', 'back', 'to me'].forEach((t) => c.appendChild(span('r', t)));
-  } else if (kind === 'highlighter') {
-    c.textContent = '';
-    c.appendChild(span('m', text));
-  } else if (kind === 'focus' || kind === 'underline' || kind === 'caption' || kind === 'swell' || kind === 'mixtape' || kind === 'afterglow' || kind === 'rebus' || kind === 'source' || kind === 'mixedtype' || kind === 'sleeve'
-    || ['lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'reactions', 'island', 'keycaps', 'cells', 'redstring', 'mappins', 'envelopes', 'score', 'tuner', 'checklist', 'timeline', 'poll', 'picker', 'phonecall', 'boardingpass', 'swatches', 'dictionary', 'glide', 'widgets', 'countdown', 'storyboard', 'mixer', 'kanban', 'slides', 'ereader', 'whiteboard', 'quiz'].includes(kind)) {
+  } else if (['afterglow', 'rebus', 'source', 'mixedtype', 'sleeve', 'lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'reactions', 'island', 'keycaps', 'cells', 'redstring', 'mappins', 'envelopes', 'score', 'tuner', 'checklist', 'timeline', 'poll', 'picker', 'phonecall', 'boardingpass', 'swatches', 'dictionary', 'glide', 'widgets', 'countdown', 'storyboard', 'mixer', 'kanban', 'slides', 'ereader', 'whiteboard', 'quiz'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
@@ -4337,19 +2447,6 @@ function decorateTile(art, kind) {
       const p = art.querySelector('.p'), words = p.textContent.split(' ').slice(-3);
       p.replaceChildren(words.slice(0, -1).join(' ') + ' ', span('m', words[words.length - 1]));
     }
-  } else if (kind === 'wavy') {
-    c.textContent = '';
-    let n = 0;
-    text.split(' ').forEach((w, i) => {
-      if (i) c.append(' ');
-      const g = span('w', '');
-      [...w].forEach((ch) => { const l = span('l', ch); l.style.translate = `0 ${(Math.sin(n++ * 0.62) * 0.065).toFixed(3)}em`; g.appendChild(l); });
-      c.appendChild(g);
-    });
-  } else if (kind === 'echo') {
-    c.textContent = '';
-    [3, 2, 1].forEach((k) => c.appendChild(span('e e' + k, text)));
-    c.appendChild(span('m', text));
   }
 }
 /* A card: the button that chooses (a preview and the name) and, beside it, the favourite star. */
@@ -4430,6 +2527,7 @@ function renderJumps(kind) {
     : FONT_GROUPS.map((g) => [g, Object.values(FONTS).filter((x) => x.group === g).length]);
   const used = window.usedJump?.(kind);   // "Most used" (foundations.js), when there is one
   const items = (favs[kind].length ? [['Favourites', favs[kind].length, 'fav']] : []).concat(used ? [used] : [], groups.map(([g, n]) => [g, n, slug(g)]));
+  bar.hidden = items.length < 2;   // one group and nothing else: nowhere to jump to
   const row = document.createElement('div'); row.className = 'jumps-row';
   bar.replaceChildren(row);
   row.append(...items.map(([label, n, key]) => {
@@ -4629,7 +2727,6 @@ $('styleSheet').addEventListener('click', (e) => {
     currentScale = Number(b.dataset.pickScale); store.set(KEY.scale, String(currentScale));
   } else if (b.dataset.pickColours) {
     currentColours = b.dataset.pickColours; store.set(KEY.colours, currentColours); store.del(MY.on);
-    invalidate();   // Colour block draws its colours in the layout
   } else return;
   applyStyle();
 });
