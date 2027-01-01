@@ -103,11 +103,20 @@
       o.picture(pic(o), midOf(o), b.t - 1.35 * p, 2.1 * p, v('--k0', '#FFD95C')); const name = fitted(o, o.spec.artist || '♪', b.w * 0.6, 0.5 * p, 700); const w = x.measureText(name).width; rect(o, b.l + 0.8 * p, b.t - 0.44 * p, w + 0.7 * p, 0.88 * p, 0.12 * p, v('--edge', '#F5F5FF')); put(o, name, b.l + 1.15 * p, b.t + 0.18 * p, 0.5 * p, 700, face);
       const l = b.r - 1.2 * p, t = b.b - 0.72 * p; x.fillStyle = v('--k0', '#FFD95C'); x.beginPath(); x.moveTo(l, t); x.lineTo(l + 0.5 * p, t); x.lineTo(l + 0.25 * p, t + 0.34 * p); x.fill(); o.say();
     }, { lead: 1.1 }),
-    stairs: look([0, 0, 0.6], (o) => {
-      const { x, p, v, rows, area, W, H } = o, n = rows.length, wide = Math.max(...rows.map((r) => r.w), 0), step = n > 1 ? clampN((area.w - wide) / (n - 1), 0, 1.3 * p) : 0;
-      rows.forEach((r, i) => { const l = area.l + i * step - 0.1 * p, t = r.bl + 0.42 * p; x.fillStyle = v('--step', '#171C25'); x.fillRect(l, t, W - l, (i === n - 1 ? 0.9 : o.st.look.lead * 1.02) * p); rect(o, l, t, W - l, 0.08 * p, 0, v('--k0', '#5CC8FF')); });
-      x.fillStyle = o.cur; rows.forEach((r, i) => r.words.forEach((q) => x.fillText(q.word, q.l - r.l + area.l + i * step, r.bl)));
-    }, { lead: 1.7 }),
+    stairs: look([1.1, 0, 0.5], (o) => {
+      const { x, p, v, rows, area } = o, n = rows.length, lead = o.st.look.lead * p, pad = 0.42 * p, wide = Math.max(...rows.map((r) => r.w), 0), dx = n > 1 ? clampN((area.w - wide - 2 * pad) / (n - 1), 0, 0.5 * p) : 0.4 * p;
+      if (!n) return;
+      const S = Math.max(wide + 2 * pad, area.w - dx * (n - 1)), h = 1.34 * p, d = lead - h, X = (i) => area.l + dx * i, Y = (i) => rows[i].bl - 1.02 * p, fill = (c, pts) => { x.fillStyle = c; x.beginPath(); pts.forEach(([a, b]) => x.lineTo(a, b)); x.fill(); };
+      const foot = Y(n - 1) + h, deep = (i) => (i ? Y(i) - Y(i - 1) - h : d), edge = rows.flatMap((_, i) => [[X(i) - dx, Y(i) - deep(i)], [X(i), Y(i)]]); fill(o.mix(v('--off', '#161B31'), 46, v('--bg', '#0A0C16')), [...edge, [X(n - 1), foot], [X(0) - dx, foot]]);
+      rows.forEach((r, i) => {
+        const a = X(i), t = Y(i), c = v('--s' + (i % 5), '#2F3B8C'), g = v('--h' + (i % 5), '#9DB0FF');
+        fill(o.mix(c, 74, g), [[a - dx, t - deep(i)], [a - dx + S, t - deep(i)], [a + S, t], [a, t]]); rect(o, a, t, S, h, 0, c); rect(o, a, t, S, 0.06 * p, 0, g);
+      });
+      x.fillStyle = o.cur; rows.forEach((r, i) => r.words.forEach((q) => x.fillText(q.word, q.l - r.l + X(i) + pad, r.bl)));
+      const { HEAD, SIT, faceOf } = window.spKit.cat, k = (d * 1.04) / 90, draw = (path, c, w) => { const q = new Path2D(path); if (w) { x.strokeStyle = c; x.lineWidth = w; x.stroke(q); } else { x.fillStyle = c; x.fill(q); } }, cat = v('--cat', '#FFE8C7');
+      x.save(); x.translate(X(n - 1) + S - dx * 0.5 - 112 * k, Y(n - 1) - d * 0.1 - 90 * k); x.scale(k, k); x.lineCap = 'round';
+      draw(SIT.tail, cat, 7); draw(SIT.body, cat); x.save(); x.translate(-24, 2); draw(HEAD, cat); x.restore(); draw(SIT.dark, v('--cat-2', '#DDB487'), 2.6); draw(faceOf(-24, 2).d, v('--eye', '#2A2038')); x.restore();
+    }, { lead: 2.1 }),
     scan: look([0, 5, 0], (o) => {
       const { x, p, v } = o, z = 3.7 * p, cx = midOf(o), t = top(o) - 0.9 * p - z, l = cx - z / 2, k = v('--k0', '#4FD1C5'), e = 0.34 * p, a = 0.8 * p, code = o.spec.title && o.spec.title === player.item?.name ? songCode() : null;
       for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const px = cx + sx * (z / 2 + e), py = t + z / 2 + sy * (z / 2 + e); line(o, [[px - sx * a, py], [px, py], [px, py - sy * a]], k, 0.1 * p); }

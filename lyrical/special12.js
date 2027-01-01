@@ -8,7 +8,7 @@
    - Record: a record that turns beside the line, its picture on the label, and the arm as far in as the song is.
    - Inventory: the pictures the song has sung so far, kept in the slots at the foot.
    - Dialogue: a role-playing game's box: who is speaking, and what they say, while the picture stands in the scene above.
-   - Stairs: a step down for every phrase.
+   - Stairs: a flight of steps at night. Each lights up in a colour of its own as its phrase is sung, and a cat comes down them.
 
    Everything runs on the song clock, only opacity, transform and one-off changes of colour are animated, and with reduced
    motion, battery saver or untimed lyrics the finished line is shown, still. Looks, clocks and tiles in special12.css. */
@@ -244,32 +244,73 @@
   }
 
   /* ---------- Stairs ---------- */
+  /* The cat, in a box of 120 by 90 with its paws on the lower edge. On four legs it has parts (the legs swing), sitting it is one drawing. */
+  const HEAD = 'M84 15L87 2C87.400 0.600 89 0.300 90 1.200L97.500 8C99.800 7.600 102.200 7.600 104.500 8L112 1.200C113 0.300 114.600 0.600 115 2L118 15C119.500 18 120 21 119.500 24C118 33 111 37.500 101 37.500C91 37.500 84 33 82.500 24C82 21 82.500 18 84 15Z';
+  const SIT = { tail: 'M44 84C26 90 14 82 20 70', body: 'M62 34C50 40 38 56 38 72C38 82 42 88 52 88H88C91 88 92 84 89 82.500L84 81C88 68 90 52 86 36Z', dark: 'M54 88C66 88 70 76 62 67M44 54l9 3M40.500 63l9 2.500M74 13v6M70 13.500l1.400 4.500M78 13.500l-1.400 4.500' };
+  const WALK = { tail: 'M27 45C14 42 10 31 13 18', body: 'M24 50C24 38 33 34 46 35C60 36.500 70 37 80 33C90 30 97 38 96 49C95 60 88 66 76 66C62 66 54 63 42 65C30 67 24 61 24 50Z', dark: 'M44 36v9M54 37v8M64 37v8M100 11v6M96 11.500l1.400 4.500M104 11.500l-1.400 4.500' };
+  const faceOf = (dx, dy) => ({ d: `M${95 + dx} ${18.5 + dy}a2.500 2.500 0 1 0 .01 0zM${108 + dx} ${18.5 + dy}a2.500 2.500 0 1 0 .01 0zM${99.5 + dx} ${26 + dy}h4l-2 2.500z`, class: 'eye' });
+  const catBody = (k, dx, dy, face) => drawing('0 0 120 90', { d: k.tail, class: 'tail' }, { d: k.body }, { d: HEAD, transform: `translate(${dx} ${dy})` }, { d: k.dark, class: 'dark' }, faceOf(dx + face, dy));
+  window.spKit.cat = { HEAD, SIT, faceOf };   // for the lyric card (special14.js)
+  function catOf() {
+    const leg = (cls) => el('i', 'leg ' + cls), legs = ['far back', 'far front', 'back', 'front'].map(leg), walk = el('i', 'walk'), sit = el('i', 'sit'), flip = el('i', 'flip'), cat = deco('div', 'sr-cat', flip);
+    walk.append(legs[0], legs[1], catBody(WALK, 0, 0, 3), legs[2], legs[3]); sit.append(catBody(SIT, -24, 2, 0)); flip.append(walk, sit);
+    return Object.assign(cat, { legs, walk, sit, flip });
+  }
   function buildStairs(view) {
-    const { cur, toks, text, rtl, fx, box, tall, short, size } = surface(view, 'stairs'), g = room(1, 1), { W, H } = g, w = place(view), steps = split(toks, { target: tall ? 11 : 13, max: tall ? 18 : 22, most: 4, runs: tall ? 5 : short ? 3 : 4 }), n = steps.length;
-    box.append(cur);
+    const { cur, toks, text, rtl, fx, box, tall, short, size } = surface(view, 'stairs'), g = room(1, 1), { W, H } = g, steps = split(toks, { target: tall ? 11 : 15, max: tall ? 18 : 24, most: 5, runs: tall ? 5 : short ? 3 : 4 }), n = steps.length;
+    const A = g.bottom - g.top, R = Math.min(A / n, H * (tall ? 0.17 : 0.27)), d = R * 0.42, h = R - d, dx = W * (tall ? 0.045 : 0.06), S = tall ? W * 0.93 - dx * (n - 1) : W * 0.62, x0 = (W - S - dx * (n - 1)) / 2, y0 = g.top + (A - R * n) / 2 + d;
+    const X = (i) => x0 + dx * i, Y = (i) => y0 + R * i, scene = deco('div', 'sr-d'), all = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, focusable: 'false', class: 'sr-all' }), poly = (cls, pts) => all.append(svgEl('path', { class: cls, d: 'M' + pts.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z' }));
+    // The whole flight, from the top of the screen to the foot of it: the side first, then a tread and a riser for each step, each in front of the one above.
+    const a = -Math.ceil(y0 / R) - 1, b = n + Math.ceil((H - Y(n - 1)) / R), edge = [];
+    for (let i = a; i <= b; i++) edge.push([X(i), Y(i)], [X(i), Y(i) + h]);
+    poly('side', [...edge, [X(b), H + R], [X(a), H + R]]);
+    for (let i = a; i <= b; i++) {
+      poly('tread', [[X(i - 1), Y(i) - d], [X(i - 1) + S, Y(i) - d], [X(i) + S, Y(i)], [X(i), Y(i)]]);
+      poly('riser', [[X(i), Y(i)], [X(i) + S, Y(i)], [X(i) + S, Y(i) + h], [X(i), Y(i) + h]]);
+    }
+    const from = Y(0) - d, to = Y(n - 1) + h; all.style.maskImage = `linear-gradient(transparent ${px(Math.max(0, g.top - R * 0.3))}, #000 ${px(Math.max(g.top, from) + 1)}, #000 ${px(to)}, rgba(0, 0, 0, 0.3) ${px(H)})`;
+    scene.append(all);
     steps.forEach((p, i) => {
-      const r = el('span', 'sr-s'), words = el('span', 'sr-t'), tread = deco('i', 'sr-e'), on = el('i'), pics = p.filter((t) => t.pic);
-      tread.append(on); write(words, p, false); r.append(words); if (!text) words.dataset.song = songName();
-      if (pics.length) { p.art = icon(pics[0].pic.id, 'sr-i'); p.key = pics[0]; r.append(p.art); }
+      const lit = el('i', 'sr-l'), tread = el('i', 't'), words = el('span', 'sr-t');
+      lit.style.cssText = `left:${px(X(i - 1))};top:${px(Y(i) - d)};width:${px(S + dx)};height:${px(R)};--dx:${px(dx)};--d:${px(d)};--s:var(--s${i % 5});--h:var(--h${i % 5})`;
+      tread.style.clipPath = `polygon(0 0, ${px(S)} 0, ${px(S + dx)} 100%, ${px(dx)} 100%)`; lit.append(tread, el('i', 'r')); scene.append(lit);
+      const line = el('span'); words.append(line); write(line, p); if (!text) line.dataset.song = songName();
+      words.style.cssText = `top:${px(Y(i))};height:${px(h)};${rtl ? 'right' : 'left'}:${px(X(i) + S * 0.035)}`;
       if (i) cur.append(' ');
-      r.append(tread); cur.append(r); Object.assign(p, { r, words, on });
+      cur.append(words); Object.assign(p, { lit, line });
     });
-    markBacking('stairs');
-    const side = W * (tall ? 0.05 : 0.055), D = W - side, A = g.bottom - g.top, top = g.top + (short ? 0 : A * 0.04), step = (A - (short ? 0 : A * 0.08)) / n, ahead = tall ? Math.min(W * 0.1, (W * 0.34) / Math.max(1, n - 1)) : n > 1 ? (D - side) * (n === 2 ? 0.36 : n === 3 ? 0.27 : 0.215) : 0;
-    const row = Math.min(step, H * (tall ? 0.15 : 0.215)), y0 = Math.max(top - row * 0.3, top + (A * (short ? 1 : 0.92) - row * n) / 2 - row * 0.34), cap = Math.min(row * 0.58, H * 0.108, W * (tall ? 0.092 : 0.056)) * size;
-    cur.style.setProperty('--row', px(row));
-    steps.forEach((p, i) => { p.x = side + ahead * i; p.r.style.cssText = `top:${px(y0 + row * i)};height:${px(row)};${rtl ? 'right' : 'left'}:${px(p.x)};width:${px(W - p.x)}`; });
-    const wide = (p) => p.words.offsetWidth + (p.art ? p.art.offsetWidth * 1.3 : 0);
-    largest((z) => { cur.style.fontSize = px(z); }, () => steps.every((p) => p.x + wide(p) <= W - side * 0.5) && steps[0].words.offsetHeight <= row * 0.98, cap, 13);
-    if (!text) { steps[0].on.style.opacity = 0; return; }
-    const X = (k) => `translateX(${((rtl ? 1 : -1) * 100 * (1 - k)).toFixed(1)}%)`;
-    if (!fx) return;
+    const cat = catOf(), ch = d * 1.04, cw = ch * 4 / 3; cat.style.cssText = `width:${px(cw)};height:${px(ch)}`;
+    if (rtl) scene.style.transform = 'scaleX(-1)';
+    const front = deco('div', 'sr-d', cat); front.style.transform = scene.style.transform;
+    box.append(scene, cur, front); markBacking('stairs');
+    largest((z) => { cur.style.fontSize = px(z); }, () => steps.every((p) => p.line.offsetWidth <= S * 0.93) && steps[0].line.offsetHeight <= h, Math.min(h * 0.66, H * 0.115, W * (tall ? 0.125 : 0.062)) * size, 13);
+
+    /* The cat follows the light: a step lights up, the cat comes down to it, and walks along it to and fro. It comes down only once the next phrase has begun, so it is never in front of a word that is being sung. */
+    const way = (i) => (i % 2 ? -1 : 1), end = (i) => X(i) + S * (i % 2 ? 0.12 : 0.88), at = (i, x, up = 0) => `translate(${px(x - cw / 2 - dx * 0.1)}, ${px(Y(i) - d * 0.1 - ch - up)})`;
+    if (!text) steps[0].lit.style.opacity = 0;
+    if (!fx) { cat.walk.style.opacity = 0; cat.style.transform = at(n - 1, end(n - 1)); cat.flip.style.transform = `scaleX(${way(n - 1)})`; return; }
     light(toks, fx);
-    steps.forEach((p, i) => {
-      const at = p[0].at, end = steps[i + 1]?.[0].at ?? Math.min(fx.dur, p.at(-1).next);
-      track(p.on, [{ at, transform: X(0), easing: 'cubic-bezier(0.3, 0.4, 0.5, 1)' }, { at: Math.max(at + 1, Math.min(end, at + 620)), transform: X(1) }], fx.start);
-      if (p.art) { const k = p.key, ms = clamped(k, 300); turn(p.art, 'var(--unlit)', 'var(--k0)', k.at, fx.start); timeline.add(p.art, [{ transform: 'none', easing: 'ease-out' }, { transform: 'translateY(-26%)', offset: 0.45, easing: 'ease-in' }, { transform: 'none' }], { delay: k.at, duration: ms }, fx.start); }
-    });
+    const begins = (i) => (i ? steps[i][0].at : 0), go = [], pose = [{ at: 0, opacity: 1, easing: 'step-end' }], face = [], swing = cat.legs.map(() => []), legs = (t, v) => swing.forEach((f, k) => f.push({ at: t, transform: `rotate(${v[k]}deg)` })), STAND = [0, 0, 0, 0];
+    let x = X(0) + S * 0.28 - dx;   // where it stood before, on the step above
+    for (let i = 0; i < n; i++) {
+      const t0 = begins(i), t1 = i < n - 1 ? begins(i + 1) : fx.dur, L = Math.min(360, (t1 - t0) * 0.4), land = t0 + L, last = i === n - 1, free = (t1 - land) * (last ? 0.9 : 1), need = Math.abs(end(i) - x - dx), can = free * (last ? 0.0055 : 0.0032) * cw;
+      const far = Math.min(need, can), goes = far > cw * 0.3 || last, xs = last ? end(i) - way(i) * far : x + dx, x1 = goes ? xs + way(i) * far : xs, walk = goes ? Math.min(free, far / cw / 0.0016) : 0;
+      face.push({ at: t0, transform: `scaleX(${way(i)})`, easing: 'step-end' });
+      pose.push({ at: t0, opacity: 1, easing: 'step-end' });
+      for (let k = 0; k <= 8; k++) { const u = k / 8; go.push({ at: t0 + L * u, transform: at(i, x + (xs - x) * u, R * (1 - u) + R * 1.1 * u * (1 - u)) }); }   // a step down, in an arc
+      legs(t0, STAND); legs(t0 + L * 0.25, [32, -34, 40, -42]); legs(t0 + L * 0.7, [30, -38, 38, -32]); legs(land, STAND);
+      if (walk) {
+        const m = Math.max(2, Math.round(far / cw / 0.84) * 2);
+        for (let k = 1; k < m; k++) { const q = k % 2 ? 21 : -21; legs(land + (walk * k) / m, [q, -q, -q, q]); }
+        legs(land + walk, STAND); go.push({ at: land + walk, transform: at(i, x1) });
+      }
+      if (last || free - walk > 420) pose.push({ at: land + walk, opacity: 0, easing: 'step-end' });   // it sits down to wait
+      x = x1;
+      if (!last) { go.push({ at: t1, transform: at(i, x) }); legs(t1, STAND); }
+    }
+    track(cat, go, fx.start); track(cat.flip, face.length > 1 ? face : [...face, { ...face[0], at: 1 }], fx.start); swing.forEach((f, k) => track(cat.legs[k], f, fx.start));
+    track(cat.walk, pose, fx.start); track(cat.sit, pose.map((f) => ({ ...f, opacity: 1 - f.opacity })), fx.start);
+    steps.forEach((p, i) => show(p.lit, i ? begins(i) : 0, fx, 200));
   }
 
   Object.assign(LAYOUTS, { magazine: buildMagazine, clapper: buildClapper, bookstack: buildBookStack, nighttrain: buildNightTrain, metronome: buildMetronome, record: buildRecord, inventory: buildInventory, dialogue: buildDialogue, stairs: buildStairs });
@@ -280,4 +321,9 @@
   art('metronome', (a) => { const s = drawing('0 0 62 76', { d: 'M18 3h26l15 70H3z', class: 'a' }, { d: 'M21 14h20l7 42H14z', class: 'b' }, { d: 'M31 58L19 6', class: 'l' }); s.append(svgEl('rect', { x: 15, y: 14, width: 16, height: 16, rx: 4, transform: 'rotate(-13 23 22)' }), svgEl('circle', { cx: 31, cy: 58, r: 4 })); a.prepend(hold('', s)); });
   art('inventory', (a) => a.append(hold('', ...['key', 'flower', 'cloud', '', ''].map((id) => hold(id === 'cloud' ? 'on' : '', ...(WORD_ICONS[id] ? [pic(id)] : []))))));
   art('dialogue', (a) => a.prepend(hold('', pic('cloud'))));
+  art('stairs', (a) => {
+    const step = (i, on) => { const x = 14 + i * 12, y = 13 + i * 31; return [{ d: `M${x - 12} ${y - 11}h150l12 11h-150z`, class: on ? 'tl' : 't' }, { d: `M${x} ${y}h150v20h-150z`, class: on ? 'rl' : 'r' }]; }, s = drawing('0 0 206 100', { d: 'M2 2L14 13v20l12 11v20l12 11v25H2z', class: 'sd' }, ...step(0, true), ...step(1, true), ...step(2)), c = catBody(SIT, -24, 2, 0);
+    s.setAttribute('preserveAspectRatio', 'xMinYMin slice');
+    c.setAttribute('class', 'cat'); a.prepend(hold('', s, c));
+  });
 })();

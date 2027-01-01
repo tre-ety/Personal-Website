@@ -5,7 +5,7 @@
    drawn again when they arrive. Bump a file's version here and in sw.js. */
 (() => {
   'use strict';
-  const CSS = ['special11.css?v=1', 'special12.css?v=1', 'special13.css?v=1'], JS = ['special11.js?v=1', 'special12.js?v=1', 'special13.js?v=1', 'special14.js?v=1'], at = (f) => '/lyrical/' + f;
+  const CSS = ['special11.css?v=1', 'special12.css?v=2', 'special13.css?v=1'], JS = ['special11.js?v=1', 'special12.js?v=2', 'special13.js?v=1', 'special14.js?v=2'], at = (f) => '/lyrical/' + f;
   const missing = () => { const s = STYLES[currentStyle]; return s.mix || !LAYOUTS[s.layout]; };
   const last = [...document.head.querySelectorAll('link[rel="stylesheet"]')].pop();   // theirs go after it, in order
   const sheet = (f) => Object.assign(document.createElement('link'), { rel: 'stylesheet', href: at(f) });
