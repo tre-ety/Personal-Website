@@ -5,19 +5,20 @@
    - The styles are whatever the Special group holds, so one added to or taken out of it joins or leaves by itself.
    - They are dealt like cards: all of them once, in an order of the song's own, before any comes back. The order comes from the
      song, so a line looks the same each time it is played, after a jump back, and on the TV.
-   - The past four styles are never among the next four (Miguel, 1 Jan 2027), so any eight styles in a row are all different. This
-     comes before every other rule here. deal() sees to it within a song, choruses too; fresh() checks each new line against what
+   - The past ten styles are never among the next ten (Miguel, 1 Jan 2027; four until that evening), so any twenty styles in a row
+     are all different. This comes before every other rule here. deal() sees to it within a song, choruses too; fresh() checks each new line against what
      was really on screen, for the next song, a jump ahead and lines that went by behind a dialog. The one exception is a jump
      back: a line you have already seen keeps its style.
-   - A line that comes back (a chorus) comes back in the style it had, unless that style was one of the last seven.
+   - A line that comes back (a chorus) comes back in the style it had, unless that style was one of the last nineteen: a
+     chorus that is back within twenty lines has other styles.
    - A style stays at least HOLD ms: lines sung faster than that share one, so that a quick verse can still be read.
    - Nothing changes style while the lyrics are dragged to read ahead or behind an open dialog.
    How a style is put on: `worn`, shownStyle() and shownFont() in lyrical.js. All the grounds are dark, so a change of style is never a flash of light: keep that so when a Special style is added. */
 (() => {
   'use strict';
   const HOLD = 1800;
-  const GAP = 7;   // how many other styles come before one is back: the past four and the next four, less itself
-  const gapOf = (all) => Math.min(GAP, all.length - 1);   // with fewer than eight styles, as many as there are
+  const GAP = 19;   // how many other styles come before one is back: the past ten and the next ten, less itself
+  const gapOf = (all) => Math.min(GAP, all.length - 1);   // with fewer than twenty styles, as many as there are
   const parts = () => Object.keys(STYLES).filter((id) => STYLES[id].group === 'Special' && !STYLES[id].mix && LAYOUTS[STYLES[id].layout]);
   // Rebus is about its pictures, so it waits for a line that has one.
   const suits = (id, text) => id !== 'rebus' || text.split(/\s+/).some((w) => window.spKit?.pictureFor(w, true));
@@ -65,6 +66,10 @@
     const all = parts();
     if (dealt.track !== player.trackId) Object.assign(dealt, { lines: null, track: player.trackId, far: -1, swaps: new Map() });
     if (dealt.lines !== lines || dealt.all !== all.join()) {
+      if (dealt.lines === lines) {   // more styles have arrived (later.js): the lines already seen, and the one on screen to its end, stay as they were
+        let end = dealt.far + 1; while (end && end < lines.length && dealt.list[end] === dealt.list[dealt.far]) end++;
+        dealt.list.slice(0, end).forEach((id, j) => dealt.swaps.set(j, id));
+      }
       Object.assign(dealt, { lines, all: all.join(), list: all.length ? deal(lines, player.trackId || '', all) : [] });
       dealt.swaps.forEach((id, j) => { if (j < lines.length && all.includes(id)) dealt.list[j] = id; });
       new Set(all.map((id) => STYLES[id].font)).forEach(warmFont);   // here before their line is
