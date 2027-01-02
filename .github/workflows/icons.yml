@@ -43,9 +43,12 @@ jobs:
             # The installed Lyrical app caches icon-192.png: bump its cache so it fetches the new one.
             n=$(grep -o "lyrical-shell-v[0-9]*" lyrical/sw.js | grep -o "[0-9]*$")
             sed -i "s/lyrical-shell-v$n/lyrical-shell-v$((n+1))/" lyrical/sw.js
+            # An installed app only takes a new icon when its address changes (Chrome 144 onwards), so move ?v= too.
+            i=$(grep -o "icon-192.png?v=[0-9]*" lyrical/manifest.webmanifest | grep -o "[0-9]*$")
+            sed -i -E "s/\.(png|svg)\?v=$i\b/.\1?v=$((i+1))/g" lyrical/manifest.webmanifest lyrical/sw.js lyrical/index.html
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/favicon.svg assets/mark favicon.ico assets/apple-touch-icon.png og-image.png lyrical/icon-192.png lyrical/icon-512.png lyrical/icon-maskable-512.png lyrical/shortcut-*.png lyrical/site-tokens.css lyrical/sw.js
+          git add assets/favicon.svg assets/mark favicon.ico assets/apple-touch-icon.png og-image.png lyrical/icon.svg lyrical/icon-192.png lyrical/icon-512.png lyrical/icon-maskable-512.png lyrical/shortcut-*.png lyrical/site-tokens.css lyrical/sw.js lyrical/manifest.webmanifest lyrical/index.html
           git commit -m "Icons and Lyrical tokens regenerated from shared.css"
           git pull --rebase origin main && git push origin HEAD:main
