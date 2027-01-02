@@ -189,11 +189,12 @@
   /* ---------- Artboard ---------- */
   const BARE = ['#F2A65A', '#E0647A', '#C86BD9', '#5B8DEF', '#3E8E9E'];   // for a song without a cover
   const TYPE = { d: 'M5 8V5h14v3M12 5v14M9 19h6' }, PHOTO = { d: 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5M15.5 9.5h.01' }, ARROW = 'M5 2.5l14.2 11-6.7.8 3.9 7.1-3.1 1.7-3.9-7.2L5 20.6z';
-  /* The cover's colours as they are, and which of them letters on this ground can have: 5:1, or the nearest shade that has it. */
+  /* The cover's colours as they are, and the shade of each that letters on this ground can have: 5:1 at least. The main word
+     takes a vivid one in turn: in a dull one it would look as if it were still to come. */
   function picks(box) {
     const own = getComputedStyle(box), x = Object.assign(el('canvas'), { width: 1, height: 1 }).getContext('2d'); x.fillStyle = own.getPropertyValue('--bg').trim() || '#000'; x.fillRect(0, 0, 1, 1);
     const ground = [...x.getImageData(0, 0, 1, 1).data].slice(0, 3), light = relLum(ground) < 0.2, list = album.palette?.chips?.length ? album.palette.chips : BARE;
-    return list.map((c) => { const rgb = rgbOf(c), far = contrast(rgb, ground), [L, a, b] = rgbToLab(rgb); return { c, far, ink: far >= 5 ? c : hex(fitTo({ L, C: Math.hypot(a, b), h: Math.atan2(b, a) }, 5, [ground], light)) }; });
+    return list.map((c) => { const rgb = rgbOf(c), far = contrast(rgb, ground), [L, a, b] = rgbToLab(rgb), C = Math.hypot(a, b); return { c, far, C, ink: far >= 5 ? c : hex(fitTo({ L, C, h: Math.atan2(b, a) }, 5.5, [ground], light)) }; });
   }
   function buildArtboard(view) {
     const { cur, toks, text, rtl, fx, box, tall, short, size } = surface(view, 'artboard'), g = room(1, 1), { W, H } = g, w = place(view), z = clampN(Math.min(H * 0.021, W * 0.04), 13, 24), wide = !tall && !short;
@@ -201,13 +202,13 @@
     const side = wide ? clampN(W * 0.205, 190, 440) : 0, L = wide ? side + W * 0.042 : W * 0.06, gap = z * 0.45, foot = tall ? z * 9.6 : 0;
     const S = Math.round(short ? Math.min(H * 0.5, W * 0.25) : tall ? Math.min(W * 0.62, H * 0.3) : Math.min(H * 0.46, W * 0.27)), t = short ? z * 6.2 : tall ? g.top + z * 2.9 : (H - S) / 2 - z * 0.2;
     /* The artboard: its name above it, as such a program has it, and the colours picked from it. */
-    const name = credit('left ab-t'), chips = picks(box), n = chips.length, can = chips.map((q, i) => i).filter((i) => chips[i].far >= 2.8), pool = can.length ? can : [chips.reduce((m, q, i) => (q.far > chips[m].far ? i : m), 0)], k = pool[Math.max(0, w.n - 1) % pool.length];
+    const name = credit('left ab-t'), chips = picks(box), n = chips.length, any = (ok) => chips.map((q, i) => i).filter((i) => ok(chips[i])), vivid = any((q) => q.C >= 0.085 && q.far >= 2.8), pale = any((q) => q.far >= 8), pool = vivid.length ? vivid : pale.length ? pale : [chips.reduce((m, q, i) => (q.far > chips[m].far ? i : m), 0)], k = pool[Math.max(0, w.n - 1) % pool.length];
     name.style.cssText = `left:${px(L)};width:${px(tall ? W - L * 2 : S)};bottom:${px(H - t + z * 0.55)};font-size:${px(z)}`;
     const down = tall, each = (S - gap * 4) / 5, cw = down ? z * 1.9 : each, ch = down ? each : Math.min(each, z * 2.1), spot = (i) => (down ? [L + S + z * 1.1, t + i * (each + gap)] : [L + i * (each + gap), t + S + z * 0.95]), hexes = down ? W - L - S - z * 1.1 - cw > z * 4.9 : each > z * 3.45;
     const pal = chips.map((q, i) => { const e = at(deco('i', 'ab-c'), ...spot(i), cw, ch); e.style.background = q.c; return e; }), ring = at(deco('i', 'ab-o'), ...spot(k), cw, ch);
     box.append(name, sleeve(L, t, S), ...pal, ring);
     if (hexes) chips.forEach((q, i) => { const e = label('ab-x' + (i === k ? ' on' : ''), q.c.toUpperCase()), [x, y] = spot(i); e.style.cssText = down ? `left:${px(x + cw + z * 0.55)};top:${px(y)};height:${px(ch)};font-size:${px(z * 0.82)}` : `left:${px(x)};width:${px(cw)};top:${px(y + ch + z * 0.35)};font-size:${px(Math.max(12, z * 0.76))}`; box.append(e); });
-    box.style.setProperty('--k0', chips[k].ink);
+    box.style.setProperty('--k0', vivid.length || pale.length ? chips[k].ink : 'var(--cur)');
     /* The layers: the lines of the song, the one being sung selected. */
     let slide = null, page = 0, row = 0; const rh = z * 2.15, head = deco('div', 'ab-h', label('', 'Layers'), ...nowIn('ab-n'));
     if (short) { head.replaceChildren(...nowIn('ab-n')); head.style.cssText = `left:${px(L)};top:${px(z * 1.3)};font-size:${px(z)}`; box.append(head); }
