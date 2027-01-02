@@ -365,8 +365,12 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 41, date: '2 January 2027', items: [
+    { title: 'New style: Artboard', text: 'The song’s cover is open in a design program. Five colours are picked from it, the line sits in a selected text box beside it, and its main word takes one of those colours. The lines of the song are the layers.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Long exposure is gone', text: 'A screen that was using it now opens in Sleeve. A style of your own made from it keeps its colours and font. There are 85 styles, as before.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 40, date: '2 January 2027', items: [
-    { title: 'Three new styles: Street map, Rain radar and Long exposure', text: 'Street map: the line is written along the streets of a town, and the route lights up under each word as it is sung. Rain radar: rain blows over a map of Britain and Ireland, and the line’s pictures land on the towns it reaches. Long exposure: the cover’s own colours are drawn out behind the words, further with each one.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Two new styles: Street map and Rain radar', text: 'Street map: the line is written along the streets of a town, and the route lights up under each word as it is sung. Rain radar: rain blows over a map of Britain and Ireland, and the line’s pictures land on the towns it reaches.', go: 'style', sec: 'grp-style-special' },
     { title: 'Drone show, Arena and Letter board are gone', text: 'A screen that was using one of these three now opens in Sleeve. A style of your own made from one keeps its colours and font. There are 85 styles, as before.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 39, date: '2 January 2027', items: [

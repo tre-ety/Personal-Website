@@ -1,5 +1,5 @@
-/* Lyrical: five Special styles in the manner of Sleeve (2 Jan 2027, Miguel: "Five more styles like sleeve as well"; Long exposure
-   took the place of Letter board on the same day).
+/* Lyrical: five Special styles in the manner of Sleeve (2 Jan 2027, Miguel: "Five more styles like sleeve as well"; Artboard took
+   the place of Letter board and then Long exposure on the same day).
 
    In each, the song's own cover comes first, on a dark, quiet ground, and the words have a place of their own beside it.
 
@@ -7,7 +7,7 @@
    - Gatefold: a record's sleeve, opened: the cover on the left and the words printed on the page beside it, liner notes below.
    - Tracklist: an album page. Every line is a track, and the one being sung is the row that plays.
    - Waveform: the whole song as a waveform, made from where its words are, filling up under the cover and the words.
-   - Long exposure: the colours along the cover's edge drawn out into streaks of light behind the words, further with each.
+   - Artboard: the cover open in a design program, its colours picked from it, and the line in a text box beside it.
 
    Spotify's rules for a cover (coverImage() in lyrical.js) hold in all five: it is shown whole, square and still, with small
    round corners, and nothing ever passes over it. Backlight and Waveform move their words as Sleeve does (phraseFlow in
@@ -186,70 +186,81 @@
     words(view, 'waveform', area, Math.max(15, Math.min(H * (short ? 0.13 : 0.1), area.w * 0.125, area.h * 0.42) * size), 'left');
   }
 
-  /* ---------- Long exposure ---------- */
-  const SIDE = 24, BARE = ['#F2A65A', '#E0647A', '#C86BD9', '#5B8DEF', '#3E8E9E'];   // for a song without a cover
-  /* The colours along the edge of the cover that faces the words, and the most vivid one of each row behind it, as OKLab. A row
-     with no light of its own takes one of the cover's other colours. */
-  function edgeOf(foot) {
-    const P = album.palette, list = P?.[foot ? 'foot' : 'side'], rest = [P?.main, P?.alt, P?.third].filter(Boolean), lab = (c) => rgbToLab(rgbOf(c));
-    if (!list) return [BARE.map(lab), BARE.map(lab)];
-    const own = (from) => Array.from({ length: SIDE }, (_, i) => lab('#' + list.slice((from + i) * 6, (from + i) * 6 + 6)));
-    return [own(0), own(SIDE).map((c, i) => {
-      const k = clampN((0.34 - c[0]) / 0.14, 0, 1); if (!k || !rest.length) return c;
-      const g = rest[Math.min(rest.length - 1, Math.floor((i / SIDE) * rest.length))], L = clampN(g.L, 0.45, 0.66);
-      return [c[0] + (L - c[0]) * k, c[1] + (g.C * Math.cos(g.h) - c[1]) * k, c[2] + (g.C * Math.sin(g.h) - c[2]) * k];
-    })];
+  /* ---------- Artboard ---------- */
+  const BARE = ['#F2A65A', '#E0647A', '#C86BD9', '#5B8DEF', '#3E8E9E'];   // for a song without a cover
+  const TYPE = { d: 'M5 8V5h14v3M12 5v14M9 19h6' }, PHOTO = { d: 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5M15.5 9.5h.01' }, ARROW = 'M5 2.5l14.2 11-6.7.8 3.9 7.1-3.1 1.7-3.9-7.2L5 20.6z';
+  /* The cover's colours as they are, and which of them letters on this ground can have: 5:1, or the nearest shade that has it. */
+  function picks(box) {
+    const own = getComputedStyle(box), x = Object.assign(el('canvas'), { width: 1, height: 1 }).getContext('2d'); x.fillStyle = own.getPropertyValue('--bg').trim() || '#000'; x.fillRect(0, 0, 1, 1);
+    const ground = [...x.getImageData(0, 0, 1, 1).data].slice(0, 3), light = relLum(ground) < 0.2, list = album.palette?.chips?.length ? album.palette.chips : BARE;
+    return list.map((c) => { const rgb = rgbOf(c), far = contrast(rgb, ground), [L, a, b] = rgbToLab(rgb); return { c, far, ink: far >= 5 ? c : hex(fitTo({ L, C: Math.hypot(a, b), h: Math.atan2(b, a) }, 5, [ground], light)) }; });
   }
-  /* Those colours drawn out from the edge, each a streak of its own length, as a small picture that is shown large. By the cover
-     they are the edge's own; behind the words, from `words` on, they are the vivid ones, none lighter than the words need it to
-     be (or darker, where the words are dark). */
-  function streaks([edge, vivid], { words: from, fg, unlit, bg, down, seed }) {
-    const N = 120, M = 160, cv = el('canvas'), x = (cv.width = down ? M : N, cv.height = down ? N : M, cv.getContext('2d')), im = x.createImageData(cv.width, cv.height), d = dice(seed), toss = (n) => Array.from({ length: n + 2 }, d), sets = [[toss(9), 9], [toss(28), 28], [toss(80), 80]];
-    const ground = rgbToLab(rgbOf(bg))[0], pale = rgbToLab(rgbOf(fg))[0] < ground, cap = pale ? Math.min(0.84, ground) : Math.max(0.43, ground), dim = relLum(rgbOf(unlit)) + 0.05, lim = pale ? dim * 4.3 - 0.05 : dim / 4.3 - 0.05, rgb = (v) => labToRgbLinear(v).map(gam8), mix = (list, p) => { const q = p * (list.length - 1), i = Math.floor(q), a = list[i], b = list[Math.min(list.length - 1, i + 1)]; return Array.isArray(a) ? a.map((v, k) => v + (b[k] - v) * (q - i)) : a + (b - a) * (q - i); };
-    for (let j = 0; j < M; j++) {
-      const p = j / M, [wide, mid, fine] = sets.map(([l, n]) => mix(l.slice(0, n + 1), p)), bright = clampN(wide * 0.45 + mid * 0.4 + fine * 0.35 - 0.1, 0, 1), c = mix(edge, p), e = mix(vivid, p), C = Math.hypot(e[1], e[2]), more = C > 0.02 ? Math.min(1.25, 0.2 / C) : 1;
-      let L = pale ? Math.max(e[0], cap) + (0.97 - Math.max(e[0], cap)) * (1 - bright) : Math.min(Math.max(e[0], 0.3), cap) * (0.56 + 0.44 * bright); const own = rgb(c); let calm = rgb([L, e[1] * more, e[2] * more]); while (pale ? relLum(calm) < lim && L < 1 : relLum(calm) > lim && L > 0) { L += pale ? 0.01 : -0.01; calm = rgb([L, e[1] * more, e[2] * more]); }   // the words still to come can be read on it
-      const len = 0.58 + 0.42 * clampN(wide * 0.5 + mid * 0.35 + fine * 0.3, 0, 1), rim = clampN((Math.min(j, M - 1 - j) + 1) / 4, 0, 1);
-      for (let i = 0; i < N; i++) {
-        const k = i / (N - 1), m = clampN(k / from, 0, 1), o = (down ? i * M + j : j * N + i) * 4, f = clampN((1 - k / len) / 0.72, 0, 1);
-        for (let q = 0; q < 3; q++) im.data[o + q] = own[q] + (calm[q] - own[q]) * m;
-        im.data[o + 3] = 255 * rim * f * f * (3 - 2 * f);
-      }
+  function buildArtboard(view) {
+    const { cur, toks, text, rtl, fx, box, tall, short, size } = surface(view, 'artboard'), g = room(1, 1), { W, H } = g, w = place(view), z = clampN(Math.min(H * 0.021, W * 0.04), 13, 24), wide = !tall && !short;
+    box.dir = 'ltr'; if (rtl) cur.dir = 'rtl';   // the program stays as it is round a line that runs the other way
+    const side = wide ? clampN(W * 0.205, 190, 440) : 0, L = wide ? side + W * 0.042 : W * 0.06, gap = z * 0.45, foot = tall ? z * 9.6 : 0;
+    const S = Math.round(short ? Math.min(H * 0.5, W * 0.25) : tall ? Math.min(W * 0.62, H * 0.3) : Math.min(H * 0.46, W * 0.27)), t = short ? z * 6.2 : tall ? g.top + z * 2.9 : (H - S) / 2 - z * 0.2;
+    /* The artboard: its name above it, as such a program has it, and the colours picked from it. */
+    const name = credit('left ab-t'), chips = picks(box), n = chips.length, can = chips.map((q, i) => i).filter((i) => chips[i].far >= 2.8), pool = can.length ? can : [chips.reduce((m, q, i) => (q.far > chips[m].far ? i : m), 0)], k = pool[Math.max(0, w.n - 1) % pool.length];
+    name.style.cssText = `left:${px(L)};width:${px(tall ? W - L * 2 : S)};bottom:${px(H - t + z * 0.55)};font-size:${px(z)}`;
+    const down = tall, each = (S - gap * 4) / 5, cw = down ? z * 1.9 : each, ch = down ? each : Math.min(each, z * 2.1), spot = (i) => (down ? [L + S + z * 1.1, t + i * (each + gap)] : [L + i * (each + gap), t + S + z * 0.95]), hexes = down ? W - L - S - z * 1.1 - cw > z * 4.9 : each > z * 3.45;
+    const pal = chips.map((q, i) => { const e = at(deco('i', 'ab-c'), ...spot(i), cw, ch); e.style.background = q.c; return e; }), ring = at(deco('i', 'ab-o'), ...spot(k), cw, ch);
+    box.append(name, sleeve(L, t, S), ...pal, ring);
+    if (hexes) chips.forEach((q, i) => { const e = label('ab-x' + (i === k ? ' on' : ''), q.c.toUpperCase()), [x, y] = spot(i); e.style.cssText = down ? `left:${px(x + cw + z * 0.55)};top:${px(y)};height:${px(ch)};font-size:${px(z * 0.82)}` : `left:${px(x)};width:${px(cw)};top:${px(y + ch + z * 0.35)};font-size:${px(Math.max(12, z * 0.76))}`; box.append(e); });
+    box.style.setProperty('--k0', chips[k].ink);
+    /* The layers: the lines of the song, the one being sung selected. */
+    let slide = null, page = 0, row = 0; const rh = z * 2.15, head = deco('div', 'ab-h', label('', 'Layers'), ...nowIn('ab-n'));
+    if (short) { head.replaceChildren(...nowIn('ab-n')); head.style.cssText = `left:${px(L)};top:${px(z * 1.3)};font-size:${px(z)}`; box.append(head); }
+    else {
+      const panel = deco('div', 'ab-p'), list = el('div', 'ab-l'), all = view.lines.map((q, i) => ({ text: q.text, i })).filter((q) => q.text && q.text !== '\u266A');
+      at(panel, 0, tall ? H - foot : 0, tall ? W : side, tall ? foot : H); panel.classList.add(tall ? 'foot' : 'side'); head.style.cssText = `font-size:${px(z)};height:${px(rh)}`;
+      const top = tall ? H - foot + z * 0.4 : z * 1.2, from0 = top + rh + z * 0.3, many = tall ? 3 : Math.max(3, Math.floor((H - from0 - rh * 2.1) / rh)), now = Math.max(0, all.findLastIndex((q) => q.i <= view.idx)), from = tall ? clampN(now - 1, 0, Math.max(0, all.length - many)) : Math.floor(now / many) * many, shown = all.slice(from, from + many);
+      head.style.top = px(top); head.style.width = px(tall ? W : side); page = from; row = now - from;
+      at(list, 0, from0, tall ? W : side, rh * many); list.style.fontSize = px(z); const bar = deco('i', 'ab-s'); bar.style.cssText = `top:${px(row * rh)};height:${px(rh)}`; if (text) list.append(bar);
+      shown.forEach((q) => { const e = el('div', 'ab-r'), l = lineOf(q.text); e.style.height = px(rh); if (text && q.i === all[now]?.i) e.classList.add('on'); e.append(deco('i', 'ab-i', drawing('0 0 24 24', TYPE)), l); list.append(e); });
+      box.append(panel, head, list); slide = text ? bar : null;
+      if (!tall) { const base = deco('div', 'ab-r ab-b', deco('i', 'ab-i', drawing('0 0 24 24', PHOTO)), label('', songName())); base.style.cssText = `top:${px(from0 + rh * shown.length + z * 0.3)};height:${px(rh)};width:${px(side)};font-size:${px(z)}`; box.append(base); }
     }
-    x.putImageData(im, 0, 0); return cv;
-  }
-  const SHORT = 0.42;   // how far the light reaches before a line is sung
-  function buildLongExposure(view) {
-    const { cur, toks, text, rtl, fx, box, tall, short, size } = surface(view, 'longexposure'), g = room(1, 1), { W, H } = g, z = clampN(H * 0.021, 12, 22);
-    const S = Math.round(short ? Math.min(H * 0.56, W * 0.28) : tall ? Math.min(W * 0.66, H * 0.34) : Math.min(H * 0.56, W * 0.35)), l = tall ? (W - S) / 2 : W * 0.06, t = tall ? Math.max(g.top, H * 0.1) : (H - S) / 2 - (short ? z * 0.9 : z * 0.4), name = credit(tall ? 'middle' : 'left');
-    name.style.cssText = tall ? `left:${px(W * 0.06)};width:${px(W * 0.88)};bottom:${px(H * 0.035)};font-size:${px(z)}` : `left:${px(l)};width:${px(S * 1.06)};top:${px(t + S + z * 0.9)};font-size:${px(z)}`;
-    /* The words' place, and the light that runs behind them: gone before the edge of the screen. */
-    const gap = tall ? H * 0.045 : W * 0.06, L = tall ? W * 0.06 : l + S + gap, T = tall ? t + S + gap : Math.max(g.top, H * 0.12), w = tall ? W * 0.88 : W * 0.95 - L, h = tall ? H * 0.965 - z * 3.6 - T : Math.min(H * 0.94, 2 * (t + S / 2) - T) - T;
-    const reach = tall ? H * 0.93 - t - S : W * 0.97 - l - S, ink = getComputedStyle(box), cv = streaks(edgeOf(tall), { words: (gap * 0.9) / reach, fg: ink.getPropertyValue('--fg').trim(), unlit: ink.getPropertyValue('--unlit').trim(), bg: ink.getPropertyValue('--bg').trim(), down: tall, seed: songSeed() + 1 }), beam = deco('i', 'le-b', cv);
-    if (tall) { at(beam, l, t + S - 1, S, reach); beam.classList.add('down'); } else at(beam, l + S - 1, t, reach, S);
-    box.append(beam, sleeve(l, t, S), name, cur); if (tall) box.classList.add('tall');
-    write(cur, toks, true); markBacking('longexposure'); if (!text) cur.dataset.song = songName();
-    Object.assign(cur.style, { left: px(L), width: px(w) }); whole(cur, toks, 16);
-    largest((q) => { cur.style.fontSize = px(q); }, () => cur.offsetHeight <= h && within(cur, toks), Math.min(H * (short ? 0.2 : 0.145), w * (tall ? 0.145 : 0.125)) * size, 15);
-    cur.style.top = px(T + (h - cur.offsetHeight) * (tall ? 0.42 : 0.5));
-    const far = (k) => (tall ? `scaleY(${k.toFixed(4)})` : `scaleX(${k.toFixed(4)})`), was = fx && follows('longexposure', view); beam.style.transform = far(text ? 1 : SHORT);
+    /* The text box, drawn round the words, its size below it and the pointer at its corner. */
+    write(cur, toks, true); box.append(cur); markBacking('artboard'); if (!text) cur.dataset.song = songName();
+    const x0 = Math.round(tall ? L : L + S + W * (short ? 0.055 : 0.044)), y0 = tall ? t + S + z * 1.6 : short ? z * 3.4 : g.top * 0.9, wd = Math.floor(W * (tall ? 0.94 : short ? 0.945 : 0.965) - x0 - z), ht = (tall ? H - foot : short ? H : H * 0.95) - z * 3.2 - y0, padX = 0.24, padY = 0.1;
+    Object.assign(cur.style, { left: px(x0), maxWidth: px(wd) }); whole(cur, toks, 16); let run = 0; if (toks.some((q) => (run = q.glue ? run + q.n : q.n) > 20)) cur.style.overflowWrap = 'anywhere';   // a very long word comes in parts
+    const best = text && toks.length > 1 ? keyWord(toks.map((q) => q)) : null, fits = () => { const m = parseFloat(cur.style.fontSize); return cur.offsetHeight + m * padY * 2 <= ht && cur.scrollWidth <= cur.clientWidth + 1 && toks.every((q) => q.el.offsetWidth <= wd - m * padX * 2); };
+    const f = largest((q) => { cur.style.fontSize = px(q); cur.style.padding = `${px(q * padY)} ${px(q * padX)}`; cur.style.width = 'auto'; }, fits, Math.min(H * (short ? 0.17 : 0.12), wd * (tall ? 0.145 : 0.14)) * size, 15);
+    if (best) best.el.style.color = 'var(--k0)';
+    /* As wide as its longest row, which a balanced text does not say by itself. */
+    const rowsOf = () => toks.reduce((out, q) => {   // where each row of words is, and how far it has come after each word
+      [...q.el.getClientRects()].forEach((e, k) => { let m = out.find((y) => Math.abs(y.b - e.bottom) < f * 0.5); if (!m) out.push((m = { l: 1e9, r: -1e9, b: e.bottom, steps: [] })); const i = q.ico && !k ? q.ico.getBoundingClientRect() : e; m.l = Math.min(m.l, e.left, i.left); m.r = Math.max(m.r, e.right, i.right); m.b = Math.max(m.b, e.bottom); m.steps.push({ q, l: e.left, r: e.right }); });
+      return out;
+    }, []), rows = text ? rowsOf() : [], o = cur.getBoundingClientRect();
+    const inner = text && rows.length ? Math.max(...rows.map((q) => q.r)) - Math.min(...rows.map((q) => q.l)) : 0, rw = Math.round(inner ? Math.min(wd, Math.ceil(inner + f * padX * 2 + 1)) : Math.min(wd, o.width + 1)); cur.style.width = px(rw);
+    const r = { l: rtl && text ? x0 + wd - rw : x0, w: rw, h: cur.offsetHeight }; r.t = Math.round(wide ? clampN(t + S / 2 - r.h / 2, y0, y0 + Math.max(0, ht - r.h)) : y0 + Math.max(0, (ht - r.h) * (tall ? 0.4 : 0.5))); cur.style.left = px(r.l); cur.style.top = px(r.t);
+    const edge = (x, y, a, b) => at(deco('i', 'ab-e'), x, y, a, b), line = Math.max(2, Math.round(z * 0.1)), d = Math.round(z * 0.28) * 2, grip = (x, y) => at(deco('i', 'ab-g'), x - d / 2, y - d / 2, d, d), R = r.l + r.w, B = r.t + r.h;
+    const size2 = deco('div', 'ab-z', label('', `${Math.round(r.w)} \u00D7 ${Math.round(r.h)}`)), arrow = at(deco('i', 'ab-a', drawing('0 0 24 24', ARROW)), R + d * 0.1, B + d * 0.1, z * 1.55, z * 1.55); size2.style.cssText = `left:${px(r.l + r.w / 2)};top:${px(B + z * 0.75)};font-size:${px(Math.max(13, z * 0.86))}`;
+    const parts = [[edge(r.l, r.t - line / 2, r.w, line), 0, 0, 1, 0], [edge(r.l, B - line / 2, r.w, line), 0, 1, 1, 0], [edge(r.l - line / 2, r.t, line, r.h), 0, 0, 0, 1], [edge(R - line / 2, r.t, line, r.h), 1, 0, 0, 1], [grip(r.l, r.t), 0, 0], [grip(R, r.t), 1, 0], [grip(r.l, B), 0, 1], [grip(R, B), 1, 1], [size2, 0.5, 1], [arrow, 1, 1]];   // what it is, which corner it goes with, and how it grows
+    box.append(...parts.map((q) => q[0]));
     if (!text) return;
-    keep('longexposure', view, {});
-    if (!fx) return;
-    /* It draws back as a line starts, and reaches a little further with every word. */
-    const all = toks.reduce((s, q) => s + q.n + 1, 0), back = was ? Math.min(420, fx.dur * 0.3, Math.max(60, toks[0].at + 120)) : 0, keys = was ? [{ at: 0, v: [1], ease: (k) => 1 - (1 - k) ** 2 }, { at: back, v: [SHORT] }] : [{ at: 0, v: [SHORT] }]; let sum = 0;
-    toks.forEach((q) => {
-      const a = Math.max(q.at, back + 1), last = keys[keys.length - 1], end = Math.min(fx.dur, a + clampN(q.next - q.at, 120, 520)); sum += q.n + 1;
-      if (end <= last.at + 40) return; if (a > last.at + 40) keys.push({ at: a, v: [...last.v], ease: (k) => 1 - (1 - k) ** 2 }); else last.ease = (k) => 1 - (1 - k) ** 2;
-      keys.push({ at: end, v: [SHORT + (1 - SHORT) * (sum / all)] });
+    const was = fx && follows('artboard', view); keep('artboard', view, { r, k, page, row, n });
+    /* The line under each row of words, as such a program draws it under a text, as far as it has been sung. */
+    const c = box.getBoundingClientRect(), thin = Math.max(1.5, f * 0.045);
+    rowsOf().forEach((m) => {
+      const e = at(deco('i', 'ab-u'), m.l - c.left, m.b - c.top - thin, m.r - m.l, thin), far = (q) => clampN(rtl ? (m.r - q.l) / (m.r - m.l) : (q.r - m.l) / (m.r - m.l), 0, 1); box.append(e); if (!fx) return;
+      e.style.transformOrigin = rtl ? '100% 50%' : '0 50%'; const keys = [{ at: 0, transform: 'scaleX(0)' }]; let done = 0;
+      m.steps.forEach((y, i) => { const a = Math.max(y.q.at, keys[keys.length - 1].at + 1), b = Math.min(fx.dur, a + clampN(y.q.next - y.q.at, 60, 420)), to = i === m.steps.length - 1 ? 1 : Math.max(done, far(y)); if (b <= a) return; keys.push({ at: a, transform: `scaleX(${done.toFixed(4)})`, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)' }, { at: b, transform: `scaleX(${to.toFixed(4)})` }); done = to; });
+      track(e, keys, fx.start);
     });
-    keys[keys.length - 1].v = [1]; film(beam, keys, ([k]) => ({ transform: far(k) }), fx);
-    sing(toks, fx);
-    /* A word leaves a trail of its own for a moment. */
-    toks.forEach((q) => { const e = label('le-g', q.text), end = Math.min(fx.dur, q.at + 360); if (end - q.at < 60) return; q.el.append(e); timeline.add(e, [{ opacity: 0.5, transform: `translateX(${rtl ? 0.42 : -0.42}em)` }, { opacity: 0, transform: 'none' }], { delay: q.at, duration: end - q.at, easing: 'ease-out', fill: 'forwards' }, fx.start); });
+    if (!fx) return;
+    sing(toks.filter((q) => q !== best), fx);
+    if (best) { turn(best.el, 'var(--unlit)', 'var(--k0)', best.at, fx.start); if (best.ico) { turn(best.ico, 'var(--unlit)', 'var(--k0)', best.at, fx.start); pop(best.ico, best.at, best.next, fx, 0.88); } pop(ring, Math.max(1, best.at), best.next, fx, 1); }
+    if (!was) return;
+    const ms = Math.min(460, fx.dur * 0.5), go = (e, from, time = ms) => timeline.add(e, [{ transform: from }, { transform: e === size2 ? 'translate(-50%, 0) scale(1)' : 'translate(0px, 0px) scale(1, 1)' }], { duration: time, easing: 'cubic-bezier(0.3, 0.8, 0.25, 1)' }, fx.start), o2 = was.r;
+    parts.forEach(([e, a, b, sx, sy]) => { const x = o2.l + o2.w * a - (r.l + r.w * a), y = o2.t + o2.h * b - (r.t + r.h * b); go(e, e === size2 ? `translate(calc(-50% + ${px(x)}), ${px(y)}) scale(1)` : `translate(${px(x)}, ${px(y)}) scale(${sx ? (o2.w / r.w).toFixed(4) : 1}, ${sy ? (o2.h / r.h).toFixed(4) : 1})`); });
+    if (was.n === n && was.k !== k) { const [a, b] = spot(was.k), [x, y] = spot(k); go(ring, `translate(${px(a - x)}, ${px(b - y)}) scale(1, 1)`); }
+    if (slide && was.page === page && was.row !== row) go(slide, `translate(0px, ${px((was.row - row) * rh)}) scale(1, 1)`, Math.min(260, ms));
+    arrive(cur, { opacity: 0, transform: 'none' }, fx, 300);
   }
 
-  Object.assign(LAYOUTS, { backlight: buildBacklight, gatefold: buildGatefold, tracklist: buildTracklist, waveform: buildWaveform, longexposure: buildLongExposure });
+  Object.assign(LAYOUTS, { backlight: buildBacklight, gatefold: buildGatefold, tracklist: buildTracklist, waveform: buildWaveform, artboard: buildArtboard });
 
   /* ---------- Tiles in the Style panel ---------- */
   const { art, hold } = window.spKit.eleventh;
@@ -259,7 +270,7 @@
   art('gatefold', (a) => { const c = a.querySelector('.c'); a.prepend(hold('cv')); c?.append(hold('l', hold(''), hold(''), hold(''), hold(''))); c?.lastElementChild.previousElementSibling?.classList.add('key'); });
   art('tracklist', (a) => { a.prepend(hold('h', hold('cv'), hold('t', hold(''), hold('')))); a.querySelector('.c')?.prepend(hold('e', hold(''), hold(''), hold(''))); });
   art('waveform', (a) => { const l = levels(36, 5), s = drawing('0 0 144 24', { d: ups(l, 0, 15, 4, 24, 22), class: 'on' }, { d: ups(l, 15, 36, 4, 24, 22) }); a.prepend(hold('cv')); a.append(hold('wf', s)); });
-  art('longexposure', (a) => a.prepend(hold('b'), hold('cv')));
+  art('artboard', (a) => { a.prepend(hold('cv'), hold('o', ...['#F2A65A', '#E0647A', '#2F4F66'].map((c) => { const e = hold(''); e.style.background = c; return e; }))); a.querySelector('.c')?.append(hold('g'), hold('g'), hold('g'), hold('g')); });
 
   /* ---------- Lyric cards (drawn by share.js, see special5.js; the helpers are special10.js's) ---------- */
   const { put, rect, dot, panel, look } = window.spKit.tenth, { stroke, fitted, clip } = window.spKit.fifteenth, CENTRE = { align: 'center' };
@@ -293,9 +304,10 @@
       o.x.save(); run(0, now, k, true); run(now, n, off, true); run(0, now, o.mix(k, 40, o.bg), false); run(now, n, o.mix(off, 40, o.bg), false); o.x.restore();
       st.plan.pics.slice(0, 3).forEach((id, i, all) => { const cx = area.l + gap * now * ((i + 0.7) / all.length), z = 0.42 * p; dot(o, cx, y, z + 0.07 * p, o.bg); dot(o, cx, y, z, k); o.picture(id, cx, y, z * 1.2, v('--k-ink', '#210B02')); }); o.say();
     }),
-    longexposure: look([0, 5.2, 0], (o) => {
-      const { x, p, v, rows, area } = o, z = 4.2 * p, l = area.l, t = rows[0].top - 5 * p, wide = o.W - l - z - 0.4 * p, cv = streaks(edgeOf(false), { words: 0.9, fg: v('--fg', '#FFFFFF'), unlit: v('--unlit', '#C2C2CB'), bg: o.bg, seed: o.st.plan.seed });
-      x.save(); x.imageSmoothingEnabled = true; x.drawImage(cv, l + z - 1, t, wide, z); x.restore(); coverAt(o, l, t, z); o.say();
+    artboard: look([0.5, 5.9, 1.3], (o) => {
+      const { x, p, v, rows } = o, b = { l: Math.min(...rows.map((q) => q.l)) - 0.5 * p, t: rows[0].top - 0.22 * p, r: Math.max(...rows.map((q) => q.l + q.w)) + 0.5 * p, b: o.bottom + 0.3 * p }, z = 4.3 * p, l = o.area.l, t = rows[0].top - 5.3 * p, list = (!myOn() && album.palette?.chips) || BARE, e = (z - 0.6 * p) / 5, sel = v('--sel', '#4C9DFF');
+      coverAt(o, l, t, z); list.forEach((c, i) => rect(o, l + z + 0.45 * p, t + i * (e + 0.15 * p), 1.1 * p, e, 0.1 * p, c));
+      x.strokeStyle = sel; x.lineWidth = 0.07 * p; x.strokeRect(b.l, b.t, b.r - b.l, b.b - b.t); [[b.l, b.t], [b.r, b.t], [b.l, b.b], [b.r, b.b]].forEach(([a, c]) => { rect(o, a - 0.2 * p, c - 0.2 * p, 0.4 * p, 0.4 * p, 0, sel); rect(o, a - 0.13 * p, c - 0.13 * p, 0.26 * p, 0.26 * p, 0, '#FFFFFF'); }); o.say();
     }),
   };
 })();

@@ -1888,13 +1888,13 @@ const STYLES = {
               sample: ['', 'under the sky', ''] },
   waveform: { name: 'Waveform', group: 'Special', font: 'poppins', layout: 'waveform', tile: 'waveform',
               sample: ['', 'under the sky', ''] },
-  longexposure: { name: 'Long exposure', group: 'Special', font: 'bricolage', layout: 'longexposure', tile: 'longexposure',
+  artboard: { name: 'Artboard', group: 'Special', font: 'bricolage', layout: 'artboard', tile: 'artboard',
               sample: ['', 'under the sky', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
 // The day each style came, for Sort by > Newest first. A new style's id goes at the top, under its day; one that is missing counts as the newest.
 const ADDED = {
-  '2027-01-02': 'streetmap rainradar longexposure backlight gatefold tracklist waveform nightdrive flightmap trailrun redacted departures videocall thermostat cinema',
+  '2027-01-02': 'artboard streetmap rainradar backlight gatefold tracklist waveform nightdrive flightmap trailrun redacted departures videocall thermostat cinema',
   '2027-01-01': 'calendar browser captcha wallet dashboard postcard piechart news magazine clapper bookstack nighttrain record inventory dialogue scan venn pulse streak wordcloud morse daylight moon planets',
   '2026-12-30': 'mappins score tuner glide checklist timeline poll picker phonecall boardingpass swatches dictionary widgets countdown storyboard mixer kanban slides ereader whiteboard quiz',
   '2026-12-25': 'lockscreen voicenote suggested cursors capsules autofocus gallery shopsigns medley switches wayfinding richtext metro peek reactions island keycaps cells redstring',
@@ -1907,7 +1907,7 @@ const GONE_STYLES = { slab: 'Slab', carousel: 'Carousel', concertina: 'Concertin
   coldwindow: 'Cold window', corner: 'Corner', wordsearch: 'Word search', blueprint: 'Blueprint', starmap: 'Star map', static: 'Static',
   singles: 'Singles', singalong: 'Sing-along', stories: 'Stories', lanterns: 'Lanterns',
   jackpot: 'Jackpot', faceup: 'Face up', marbles: 'Marbles', loupe: 'Loupe', tickets: 'Tickets', doodles: 'Doodles', envelopes: 'Envelopes',
-  arena: 'Arena', droneshow: 'Drone show', letterboard: 'Letter board',
+  arena: 'Arena', droneshow: 'Drone show', letterboard: 'Letter board', longexposure: 'Long exposure',
   // Classic, Calm, Bold and Playful
   ink: 'Ink', amber: 'Amber', paper: 'Paper', spotlight: 'Spotlight', subtitle: 'Subtitle', songbook: 'Songbook', notebook: 'Notebook', aurora: 'Aurora', night: 'Night',
   credits: 'Credits', typewriter: 'Typewriter', haze: 'Haze', solo: 'Solo', poster: 'Poster', contrast: 'High Contrast', outline: 'Outline', duo: 'Duo', flash: 'Flash',
@@ -2077,16 +2077,16 @@ function coverEdges(px, p) {
     return hex(lchRgb(Math.min(0.82, Math.max(0.6, g.L)), Math.min(0.19, g.C * 1.35), g.h));
   });
 }
-/* For Long exposure: the colours down the right edge of the cover (or along its foot), 24 of them, as they are; and after
-   them the most vivid colour of each of those 24 rows (or columns). */
-function edgeColours(px, foot) {
-  const n = Math.sqrt(px.length / 4), each = n / 24, edge = [], vivid = [], mean = (l) => hex([0, 1, 2].map((m) => Math.round(l.reduce((t, c) => t + c[m], 0) / l.length))).slice(1);
-  for (let k = 0; k < 24; k++) {
-    const row = [];
-    for (let i = Math.floor(k * each); i < (k + 1) * each; i++) for (let j = 0; j < n; j++) { const q = ((foot ? n - 1 - j : i) * n + (foot ? i : n - 1 - j)) * 4, c = [px[q], px[q + 1], px[q + 2]]; row.push(Object.assign(c, { j, lively: (Math.max(...c) - Math.min(...c)) * (0.4 + Math.max(...c) / 255) })); }
-    edge.push(mean(row.filter((c) => c.j > 0 && c.j < 3))); vivid.push(mean(row.sort((p, q) => q.lively - p.lively).slice(0, Math.round(n / 6))));
+/* For Artboard: up to five colours of the cover as a design program picks them: each a good share of it, and none close to another. */
+function coverChips(px) {
+  const bins = new Map();
+  for (let i = 0; i < px.length; i += 4) {
+    const c = [px[i], px[i + 1], px[i + 2]], k = c.map((v) => v >> 5).join(), g = bins.get(k) || { n: 0, c: [0, 0, 0] };
+    g.n++; c.forEach((v, m) => { g.c[m] += v; }); bins.set(k, g);
   }
-  return edge.join('') + vivid.join('');
+  const all = px.length / 4, list = [...bins.values()].map((g) => { const c = g.c.map((v) => Math.round(v / g.n)), lab = rgbToLab(c); return { c, lab, w: Math.sqrt(g.n / all) * (0.35 + Math.min(1, Math.hypot(lab[1], lab[2]) / 0.16)) }; }).filter((g) => g.w > 0.016).sort((x, y) => y.w - x.w);
+  const out = []; for (const least of [0.16, 0.1]) for (const g of list) if (out.length < 5 && out.every((o) => Math.hypot(...o.lab.map((v, m) => v - g.lab[m])) > least)) out.push(g);
+  return out.map((g) => hex(g.c));
 }
 /* A colour of this hue moved lighter (on a dark background) or darker (on a light one) until it has `target`
    contrast with everything in `behind`; plain light or dark if even that fails. */
@@ -2255,7 +2255,7 @@ function coverVars(style, p) {
     case 'magazine': case 'clapper': case 'bookstack': case 'nighttrain': case 'record': case 'inventory': case 'dialogue': case 'scan':
     case 'venn': case 'pulse': case 'streak': case 'wordcloud': case 'morse': case 'daylight': case 'moon': case 'planets':
     case 'nightdrive': case 'flightmap': case 'streetmap': case 'rainradar': case 'trailrun': case 'redacted': case 'departures': case 'videocall': case 'thermostat':
-    case 'backlight': case 'gatefold': case 'tracklist': case 'waveform': case 'longexposure': {
+    case 'backlight': case 'gatefold': case 'tracklist': case 'waveform': case 'artboard': {
       // Those of 1 and 2 Jan 2027 (special11.js to special16.js), by the same rule. A cover that is nearly white or nearly
       // black has no room left to recede into, so there a panel takes a little of the letters' colour instead.
       const lum = relLum(rgbOf(p.bg)), ends = lum > 0.6 || lum < 0.012, to = (k, c = p.fg) => `color-mix(in oklab, ${p.bg} ${k}%, ${c})`;
@@ -2299,6 +2299,7 @@ function coverVars(style, p) {
         gatefold: { '--page': away(80), '--k0': p.cur },
         tracklist: { '--head': away(66), '--row': away(74) },
         waveform: { '--off': to(66), '--chip': away(64) },
+        artboard: { '--sel': p.cur, '--on-sel': p.bg, '--panel': away(82), '--seam': to(82), '--row': to(80, p.cur) },
         thermostat: { '--cold': to(46, p.acc2), '--hot': p.cur, '--off': to(72), '--face': away(86), '--rim': away(62), '--rim-2': away(92), '--ember': away(44) },
       }[style] };
     }
@@ -2399,7 +2400,7 @@ function albumVars(style, cc, from = root) {
     case 'magazine': case 'clapper': case 'bookstack': case 'nighttrain': case 'record': case 'inventory': case 'dialogue': case 'scan':
     case 'venn': case 'pulse': case 'streak': case 'wordcloud': case 'morse': case 'daylight': case 'moon': case 'planets':
     case 'nightdrive': case 'flightmap': case 'streetmap': case 'rainradar': case 'trailrun': case 'redacted': case 'departures': case 'videocall': case 'thermostat':
-    case 'backlight': case 'gatefold': case 'tracklist': case 'waveform': case 'longexposure': {
+    case 'backlight': case 'gatefold': case 'tracklist': case 'waveform': case 'artboard': {
       // Those of 1 and 2 Jan 2027 (special11.js to special16.js): the same, each panel that has a colour in a deep shade of the cover's
       const a = cc.main, b = cc.alt || { ...a, L: 0.9, C: a.C * 0.45 }, c = cc.third || cc.alt || { ...a, L: 0.95, C: a.C * 0.2 }, lit = (g) => hex(fitTo(g, 7, [INK], true));
       const tint = (g, L, C) => hex(lchRgb(L, Math.min(g.C, C), g.h)), under = (g, k, on, L = 1) => hex(fitTo({ ...g, L: Math.min(g.L, L) }, k, [on], false)), row = (pre, list) => Object.fromEntries(list.map((v, i) => [`--${pre}${i}`, v]));
@@ -2551,7 +2552,7 @@ function albumColours(item) {
   const known = albumMemo.get(url);
   const kept = known && known.v === PALETTE_V ? known : null;
   if (kept) setPalette(kept, 'ready');
-  if (kept?.edge && kept.side) return;   // one saved before Backlight and Long exposure came lacks its edges: shown at once, and the cover is read again for them
+  if (kept?.edge && kept.chips) return;   // one saved before Backlight and Artboard came lacks their colours: shown at once, and the cover is read again for them
   if (!kept) album.state = 'loading';
   const img = new Image();
   img.crossOrigin = 'anonymous';   // Spotify's image server allows it, so the pixels can be read
@@ -2565,7 +2566,7 @@ function albumColours(item) {
       const px = x.getImageData(0, 0, 48, 48).data;
       p = coverColours(px);
       if (p) p.full = paletteFromPixels(px);   // for "All from cover"
-      if (p) Object.assign(p, { edge: coverEdges(px, p), side: edgeColours(px), foot: edgeColours(px, true) });   // for Backlight and Long exposure
+      if (p) Object.assign(p, { edge: coverEdges(px, p), chips: coverChips(px) });   // for Backlight and Artboard
     } catch { p = null; }   // a cover that cannot be read
     if (p) { p.v = PALETTE_V; rememberPalette(url, p); }
     setPalette(p || kept, p || kept ? 'ready' : 'failed');
@@ -2654,7 +2655,7 @@ function decorateTile(art, kind) {
     c.textContent = '';
     ['Sing it', 'back', 'to me'].forEach((t) => c.appendChild(span('r', t)));
   } else if (['afterglow', 'rebus', 'source', 'mixedtype', 'sleeve', 'lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'reactions', 'island', 'keycaps', 'cells', 'redstring', 'mappins', 'score', 'tuner', 'checklist', 'timeline', 'poll', 'picker', 'phonecall', 'boardingpass', 'swatches', 'dictionary', 'glide', 'widgets', 'countdown', 'storyboard', 'mixer', 'kanban', 'slides', 'ereader', 'whiteboard', 'quiz',
-      'calendar', 'cinema', 'browser', 'captcha', 'wallet', 'dashboard', 'postcard', 'piechart', 'news', 'magazine', 'clapper', 'bookstack', 'nighttrain', 'record', 'inventory', 'dialogue', 'scan', 'venn', 'pulse', 'streak', 'wordcloud', 'morse', 'daylight', 'moon', 'planets', 'nightdrive', 'flightmap', 'streetmap', 'rainradar', 'trailrun', 'redacted', 'departures', 'videocall', 'thermostat', 'backlight', 'gatefold', 'tracklist', 'waveform', 'letterboard'].includes(kind)) {
+      'calendar', 'cinema', 'browser', 'captcha', 'wallet', 'dashboard', 'postcard', 'piechart', 'news', 'magazine', 'clapper', 'bookstack', 'nighttrain', 'record', 'inventory', 'dialogue', 'scan', 'venn', 'pulse', 'streak', 'wordcloud', 'morse', 'daylight', 'moon', 'planets', 'nightdrive', 'flightmap', 'streetmap', 'rainradar', 'trailrun', 'redacted', 'departures', 'videocall', 'thermostat', 'backlight', 'gatefold', 'tracklist', 'waveform', 'artboard'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
