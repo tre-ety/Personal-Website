@@ -4,11 +4,11 @@
    that light up as they are sung. What is new is where things stand:
 
    - Calendar: the line's phrases are the day's events, and the red line of the hour comes down through them. It says the time.
-   - Post: the line is a post with its picture attached, in a thread between the last line and the next.
+   - Cinema: the line in changeable letters on the board over the doors. Its rows and its bulbs light up as it is sung.
    - Browser: the lines are tabs; the one being sung is the page that is open, and it loads as it is sung.
    - Picture check: "select all squares that match": the line's words are found among the squares as they are sung.
    - Wallet: every line is a card; the one being sung is at the front.
-   - Word bank: the line's words lie mixed up at the foot, and fly to their places.
+   - Washing line: every phrase hangs on the line on something of its own, and a bird hops along with the words.
    - Dashboard: a car's instruments: the pace of the singing, how far the song has come, and the pictures as warning lights.
    - Postcard: the line written on the back of a card, its picture on the stamp, the time in the postmark.
    - Pie chart: how much of the line's time each phrase takes.
@@ -75,49 +75,52 @@
     if (was) arrive(body.firstElementChild === cur ? cur : body, { opacity: 0.3, transform: `translateY(${px(s * 2.4)})` }, fx);
   }
 
-  /* ---------- Post ---------- */
-  const ACTS = {
-    reply: ['M20.500 11.500a8 8 0 0 1-11.700 7.100L4 20l1.400-4.600A8 8 0 1 1 20.500 11.500z'],
-    again: ['M4.500 10.500v-1a3 3 0 0 1 3-3h10', 'M14.800 3.600l2.900 2.900-2.900 2.900', 'M19.500 13.500v1a3 3 0 0 1-3 3h-10', 'M9.200 20.400l-2.900-2.900 2.900-2.900'],
-    like: ['M12 20S4 15.200 4 9.400A4.400 4.400 0 0 1 12 6.900a4.400 4.400 0 0 1 8 2.500C20 15.200 12 20 12 20z'],
-  };
-  function buildPost(view) {
-    const { cur, toks, text, fx, box, tall, short, size } = surface(view, 'post'), g = room(tall ? 0.92 : 0.72, 1), { W, H } = g, w = place(view), wide = Math.min(g.bw, H * 1.2);
-    const cap = Math.min(H * (short ? 0.11 : 0.082), W * (tall ? 0.088 : 0.05)) * size, s = clampN(Math.min(cap * 0.46, H * 0.036), 13, 28);
-    box.style.cssText = `width:${px(wide)};top:${px(g.mid)};font-size:${px(s)}`;
-    const face = (cls, t) => { const e = deco('span', 'po-a ' + cls); e.append(...(t ? [t] : [label('', initial())])); return e; };
-    const other = (l, cls) => { const r = el('div', 'po-o ' + cls), t = l.text.split(/\s+/).map((x) => pictureFor(x, true)).find(Boolean); r.append(face('', t && icon(t.id, 'po-p')), lineOf(l.text)); return r; };
-    const row = el('div', 'po-r'), main = el('div', 'po-m'), likes = el('span', 's9-turns'), heart = deco('span', 'po-k like');
-    const all = view.lines.filter((l) => l.text && l.text === text).length, act = (k, n) => { const e = deco('span', 'po-k ' + k); e.append(drawing('0 0 24 24', ...ACTS[k]), n); return e; };
-    const on = drawing('0 0 24 24', ...ACTS.like), off = drawing('0 0 24 24', ...ACTS.like); on.setAttribute('class', 'on'); off.setAttribute('class', 'off');
-    const two = el('i', 'po-y'), lit = el('i', 'po-on'); lit.append(on); two.append(off, lit); heart.append(two, likes);
-    const media = el('div', 'po-v'), pics = toks.some((t) => t.pic) || !text ? faces(media, text ? el('i') : note(), toks) : null;
-    if (text && pics) { pics[1].at = 0; pics.shift().e.remove(); }   // the first picture is there from the start: a post comes with it
-    media.setAttribute('aria-hidden', 'true');
-    main.append(deco('div', 'po-h', label('po-n', artist() || songName()), label('po-t', text && view.synced ? mins(w.start) : '')), cur);
-    if (pics && !(short && text)) main.append(media);
-    main.append(deco('div', 'po-f', act('reply', label('', w.after.length)), act('again', label('', Math.max(0, all - 1))), heart));
-    row.append(face('me'), main);
-    if (text && w.before[0] && !short) box.append(other(w.before[0], 'up'));
-    box.append(row);
-    if (w.after[0] && !short) box.append(other(w.after[0], 'down'));
-    if (!text) cur.dataset.song = songName();
-    write(cur, toks, false); markBacking('post');
-    const most = g.bottom - g.top;
-    media.style.height = px(0);
-    const spare = most - (box.offsetHeight - cur.offsetHeight), wish = pics && media.isConnected ? clampN(H * (tall ? 0.24 : 0.26), 60, main.clientWidth * 0.5) : 0;
-    fillFit(cur, main.clientWidth, Math.max(50, spare - wish * 0.6 - s), cap, 15);
-    const high = Math.min(wish, spare - cur.offsetHeight - s * 0.7);
-    if (high > 44) media.style.height = px(high); else media.remove();
-    if (pics) turns(pics, fx, true);
-    turns(tell(likes, text ? [[0, '0'], ...toks.map((t, i) => [t.at, String(i + 1)])] : [[0, '0']]), fx);
-    if (!text) { lit.style.opacity = 0; return; }
-    const was = fx && follows('post', view); keep('post', view, {});
+  /* ---------- Cinema ---------- */
+  function buildCinema(view) {
+    const { cur, toks, text, rtl, fx, box, tall, short, size } = surface(view, 'cinema'), g = room(1, 1), { W, H } = g, w = place(view), A = g.bottom - g.top, way = rtl ? -1 : 1;
+    const rows = split(toks, { target: tall ? 12 : 18, max: tall ? 18 : 27, most: 6, runs: tall ? 5 : 3 }), n = rows.length;
+
+    /* The front of the house: the sign with the film's name up the side (across the top on a tall screen), the board, and the doors below it between two posters. */
+    const ground = g.bottom, hall = short ? 0 : A * (tall ? 0.25 : 0.27), under = short ? 0 : H * 0.03, edge = clampN(Math.min(W, H) * 0.032, 12, 34), blade = tall ? H * 0.07 : Math.min(W * 0.085, H * 0.13), wide = (tall ? W * 0.9 : Math.min(W * 0.78, H * 1.3)) * Math.min(1, 0.9 + currentScale * 0.1), space = ground - hall - under - g.top - (tall ? blade + H * 0.012 : short ? 0 : H * 0.03), deep = Math.min(space, H * (tall ? 0.37 : short ? 0.5 : 0.35) * Math.min(1.1, currentScale) + edge * 2), left = tall ? (W - wide) / 2 : (W - wide - blade * 0.8) / 2 + blade * 0.8, foot = short ? g.top + (A + deep) / 2 : ground - hall - under - (space - deep) * 0.35, top = foot - deep;
+    const dw = hall * (tall ? 0.8 : 1.24), at = (e, l, t, x, y) => { e.style.cssText = `left:${px(rtl ? W - l - x : l)};top:${px(t)};width:${px(x)};height:${px(y)}`; return e; }, house = deco('div', 'ci-d'), bulbs = [], row = (t) => { const r = el('i', 'ci-r'), on = el('i', 'on'), q = el('i', 'q'); on.append(q); r.append(on); at(r, left + edge * 0.3, t, wide - edge * 0.6, edge); bulbs.push({ on, q }); return r; };
+    const sign = deco('div', 'ci-s' + (tall ? ' across' : ''), label('ci-n', songName())), name = sign.firstChild, face = at(deco('div', 'ci-f'), left, top, wide, deep); box.style.setProperty('--b', px(edge));
+    if (tall) at(sign, W * 0.14, top - blade + 1, W * 0.72, blade); else { const up = short ? 0 : H * 0.03, down = short ? 0 : under + hall * 0.5; at(sign, left - blade * 0.86, top - up, blade, deep + up + down); }
+    if (!short) {
+      const wallTop = top - (tall ? blade * 0.5 : H * 0.014), doors = at(el('i', 'ci-o'), W / 2 - dw / 2 + (tall ? 0 : blade * 0.4), ground - hall * 0.86, dw, hall * 0.86);
+      for (let i = 0; i < 4; i++) doors.append(el('i'));
+      house.append(at(el('i', 'ci-w'), left + wide * 0.025, wallTop, wide * 0.95, ground - wallTop), at(el('i', 'ci-u'), left, foot, wide, under), doors, at(el('i', 'ci-g'), 0, ground, W, Math.max(2, H * 0.004)));
+    }
+    house.append(sign, face, row(top), row(foot - edge));
+    at(cur, left + edge, top + edge, wide - edge * 2, deep - edge * 2); box.append(house, cur);
+    rows.forEach((p, i) => { const r = el('span', 'ci-l'), on = deco('i', 'ci-on'), line = el('span', 'ci-t'); write(line, p, false); if (!text) line.dataset.song = songName(); r.append(on, line); if (i) cur.append(' '); cur.append(r); Object.assign(p, { r, on, line }); });
+    markBacking('cinema');
+    const high = (deep - edge * 2) / n, most = Math.min(high * 0.84, H * (tall ? 0.1 : 0.17), W * 0.2) * size;
+    largest((z) => { cur.style.fontSize = px(z); }, () => rows.every((p) => p.line.offsetWidth <= (wide - edge * 2) * 0.94) && rows[0].line.offsetHeight <= high, most, 12);
+    name.style.fontSize = px(blade * 0.62);
+    if (tall) cutTo(name, blade * 0.66, 12);
+    else { sign.classList.toggle('turned', [...songName()].length > 13 || !/^[\p{L}\p{N}\p{P}\p{Zs}]*$/u.test(songName()) || /[\u0590-\u08FF]/.test(songName())); largest((z) => { name.style.fontSize = px(z); }, () => name.scrollHeight <= name.clientHeight + 1 && name.scrollWidth <= name.clientWidth + 1, blade * 0.68, 9); }
+
+    /* A poster each side of the doors for the line's pictures. */
+    const pics = toks.filter((t) => t.pic), cases = [];
+    if (!short) {
+      const k = Math.max(2, pics.length), ph = hall * 0.66, pw = Math.min(ph * 0.72, (wide * 0.95 - dw) / (k + (k % 2)) - W * 0.012), half = Math.ceil(k / 2), mid = W / 2 + (tall ? 0 : blade * 0.4), step = ((wide * 0.95 - dw) / 2) / half;
+      for (let i = 0; i < k; i++) {
+        const side = i < half ? -1 : 1, j = i < half ? half - 1 - i : i - half, c = mid + side * (dw / 2 + step * (j + 0.5)), e = at(el('i', 'ci-p'), c - pw / 2, ground - hall * 0.82, pw, ph), t = pics[i];
+        e.append(icon(t ? t.pic.id : 'music-notes', 'ci-i')); if (t) { t.lit = el('i', 'on'); t.lit.append(icon(t.pic.id, 'ci-i')); e.append(t.lit); } house.append(e); cases.push(e);
+      }
+    }
+    const total = toks.length, X = (v) => `translateX(${((v - 1) * way * 100).toFixed(2)}%)`, back = (v) => `translateX(${((1 - v) * way * 100).toFixed(2)}%)`;
+    if (!text) { bulbs.forEach((b) => { b.on.style.opacity = 0; }); return; }
+    const was = fx && follows('cinema', view); keep('cinema', view, {});
     if (!fx) return;
-    light(toks, fx);
-    const first = toks.find((t) => t.pic); if (first && media.isConnected) turn(media, 'var(--unlit)', 'var(--k0)', first.at, fx.start);
-    const last = toks[toks.length - 1]; show(lit, last.at, fx); pop(lit, last.at, fx.dur, fx, 0.5);
-    if (was) { const up = box.querySelector('.up'); arrive(box, { opacity: 0.4, transform: `translateY(${px((up?.offsetHeight || s * 3) * 0.9)})` }, fx); }
+    const count = Math.max(1, Math.round((wide - edge * 0.6) / edge)), lit = (i) => Math.max(1, Math.round((count * (i + 1)) / total)) / count;
+    for (const b of bulbs) { const f = (fn) => [{ at: 0, transform: fn(0), easing: 'step-end' }, ...toks.map((t, i) => ({ at: Math.max(1, t.at), transform: fn(lit(i)), easing: 'step-end' })), { at: Math.max(fx.dur, toks[total - 1].at + 2), transform: fn(1) }]; track(b.on, f(X), fx.start); track(b.q, f(back), fx.start); }
+    rows.forEach((p, i) => {
+      show(p.on, p[0].at, fx, 140);
+      p.forEach((t, k) => track(t.el, [{ at: 0, color: 'var(--unlit)', easing: 'step-end' }, { at: Math.max(1, p[0].at), color: k ? 'var(--soon)' : 'var(--cur)', easing: 'step-end' }, ...(k ? [{ at: Math.max(2, t.at), color: 'var(--cur)', easing: 'step-end' }] : []), { at: Math.max(fx.dur, t.at + 1), color: 'var(--cur)' }], fx.start));
+      if (was) arrive(p.line, { opacity: 0, transform: `translateX(${px((i % 2 ? -1 : 1) * wide * 0.06)})` }, fx, 300);   // the letters are slid in along their rails
+    });
+    pics.forEach((t) => { if (t.lit) { show(t.lit, t.at, fx, 90); pop(t.lit.firstChild, t.at, t.next, fx, 0.75); } });
   }
 
   /* ---------- Browser ---------- */
@@ -219,28 +222,83 @@
     cards.forEach((c) => timeline.add(c, [{ transform: `translateY(${px(c === main ? high : strip)})` }, { transform: 'none' }], o, fx.start));
   }
 
-  /* ---------- Word bank ---------- */
-  function buildWordBank(view) {
-    const { cur, toks, text, fx, box, tall, short, size } = surface(view, 'wordbank'), g = room(tall ? 0.9 : 0.8, 0.96), wide = Math.min(g.bw, g.H * 1.5), bank = deco('div', 'wk-b'), seed = seedOf(text);
-    box.style.cssText = `width:${px(wide)};top:${px(g.mid)}`;
-    if (!text) cur.dataset.song = songName();
-    toks.forEach((t, i) => { if (i && !t.glue) cur.append(' '); t.el = el('span', 's9-w wk-s', t.text); t.set = deco('i', 'wk-on'); if (text) t.el.append(t.set); cur.append(t.el); });
-    box.append(cur, bank); markBacking('wordbank');
-    const list = text ? toks.map((t, i) => [t, hash(seed, i + 3)]).sort((a, b) => a[1] - b[1]).map(([t]) => t) : [];
-    list.forEach((t) => { const hole = el('i', 'wk-h'), c = el('i', 'wk-c'); if (t.pic) c.append(icon(t.pic.id, 'wk-i')); c.append(label('', t.text)); hole.append(c); bank.append(hole); t.chip = c; });
-    const cap = Math.min(g.H * 0.105, g.W * (tall ? 0.1 : 0.062)) * size;
-    whole(cur, toks, 14);
-    largest((z) => { box.style.fontSize = px(z); }, () => box.offsetHeight <= g.bh && inside(cur) && inside(bank) && toks.every((t) => t.el.offsetWidth <= wide + 1), cap, short ? 13 : 15);
-    if (!text) { bank.remove(); return; }
-    list.forEach((t) => { t.chip.style.opacity = 0; });
-    if (!fx) return;
-    const S = box.getBoundingClientRect(), at = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-    light(toks.map((t) => ({ ...t, ico: null })), fx);
-    toks.forEach((t) => {
-      const a = at(t.chip), b = at(t.el), x = b[0] - a[0], y = b[1] - a[1], ms = clamped(t, 300), from = Math.max(0, t.at - Math.min(120, t.at)), land = Math.min(fx.dur - 1, from + ms);
-      track(t.chip, [{ at: from, opacity: 1, transform: 'none', easing: 'cubic-bezier(0.3, 0.6, 0.25, 1)' }, { at: land, opacity: 1, transform: `translate(${px(x)}, ${px(y)})`, easing: 'step-end' }, { at: land + 1, opacity: 0, transform: `translate(${px(x)}, ${px(y)})` }], fx.start);
-      show(t.set, land, fx);
+  /* ---------- Washing line ---------- */
+  /* What hangs there, drawn to the size its words need: in px, from the line it is pegged to. */
+  const CLOTHS = {
+    shirt: (w, h) => { const s = Math.min(w * 0.13, h * 0.2), a = s, b = w - s, k = Math.min(w * 0.13, 60), y = Math.min(h * 0.34, w * 0.26); return `M${w / 2 - k} 0Q${w / 2} ${k * 0.95} ${w / 2 + k} 0L${b - s * 0.1} ${h * 0.03}Q${b + s * 0.2} ${h * 0.05} ${w} ${y}L${w - s * 0.95} ${y * 1.3}L${b} ${y * 1.02}V${h - 3}Q${w / 2} ${h + 4} ${a} ${h - 3}V${y * 1.02}L${s * 0.95} ${y * 1.3}L0 ${y}Q${a - s * 0.2} ${h * 0.05} ${a + s * 0.1} ${h * 0.03}z`; },
+    towel: (w, h) => `M0 0H${w}L${w - 2} ${h}H2z`,
+    sheet: (w, h) => { const n = 4, q = w / n; return `M0 0H${w}V${h - q * 0.07}${Array.from({ length: n }, () => `q${-q / 2} ${q * 0.15} ${-q} 0`).join('')}z`; },
+  };
+  const BIRD = ['M12 34C4 30 1 22 2 15L14 24C17 12 28 5 39 8C47 10 51 16 51 22L60 25L50 28C47 38 36 43 26 41C20 40 15 38 12 34z', { d: 'M17 26C24 21 33 22 38 28C32 36 22 36 17 26z', class: 'w' }, { d: 'M43 17.500a2 2 0 1 0 .01 0z', class: 'e' }, { d: 'M27 41v8M34 41v8', class: 'f' }];
+  window.spKit.wash = { CLOTHS, BIRD };   // for the lyric card (special14.js)
+  const FRAME = 1000 / 24;
+  function buildWashing(view) {
+    const { cur, toks, text, rtl, fx, box, tall, short, size } = surface(view, 'washing'), g = room(1, 1), { W, H } = g, seed = seedOf(text || songName()), way = rtl ? -1 : 1;
+    const parts = split(toks, { target: tall ? 13 : 12, max: tall ? 20 : 19, most: 4, runs: tall ? 4 : short ? 4 : 6 }), n = parts.length, rows = tall ? n : n > 4 || (n > 3 && !short) ? 2 : 1, per = Math.ceil(n / rows);
+    const A = g.bottom - g.top, R = A / rows, sag = Math.min(R * 0.07, W * 0.02), lean = (j) => (j % 2 ? -1 : 1) * Math.min(R * 0.04, W * 0.016), y0 = (j) => g.top + R * j + R * (rows > 1 ? 0.06 : 0.1) + (short ? 0 : H * 0.012), ropeY = (j, x) => { const k = x / W; return y0(j) + lean(j) * (k - 0.5) * 2 + sag * 4 * k * (1 - k); }, slope = (j, x) => (Math.atan((lean(j) * 2 + sag * 4 * (1 - (2 * x) / W)) / W) * 180) / Math.PI;
+    const scene = deco('div', 'ws-d'), art = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, focusable: 'false' }), add = (cls, d) => art.append(svgEl('path', { class: cls, d }));
+
+    /* The houses behind: roofs against the night, a few windows still lit. */
+    let roofs = '', panes = ''; const u = Math.min(W, H * 1.3) * 0.1;
+    for (let x = -u * hash(seed, 1), i = 0; x < W; i++) {
+      const wide = u * (1.1 + hash(seed, i + 10) * 1.1), high = u * (0.9 + hash(seed, i + 30) * 1.3), t = H - high, peak = hash(seed, i + 50) > 0.45 ? u * 0.5 : 0, c = x + wide * (0.2 + hash(seed, i + 70) * 0.3);
+      roofs += `M${x} ${H}V${t}${peak ? `L${x + wide / 2} ${t - peak}L${x + wide} ${t}` : `H${x + wide}`}V${H}zM${c} ${t + u * 0.1}v${-u * (peak ? 0.62 : 0.3)}h${u * 0.16}v${u * (peak ? 0.62 : 0.3)}z`;
+      for (let k = 0; k < 2; k++) if (hash(seed, i * 3 + k + 90) > 0.5) panes += `M${x + wide * (0.24 + k * 0.34)} ${t + high * (0.28 + 0.2 * hash(seed, i + k))}h${u * 0.15}v${u * 0.2}h${-u * 0.15}z`;
+      x += wide;
+    }
+    add('rf', roofs); add('pn', panes);
+    for (let j = 0; j < rows; j++) { const p = Array.from({ length: 25 }, (_, i) => { const x = W * (-0.02 + (1.04 * i) / 24); return `${x.toFixed(1)} ${ropeY(j, x).toFixed(1)}`; }); add('rp', 'M' + p.join('L')); }
+    scene.append(art); box.append(scene, cur);
+
+    /* A cloth for every phrase. All the words are one size, the largest at which each phrase fits its own. */
+    const kinds = ['shirt', 'towel', 'sheet'], gap = W * (tall ? 0.06 : 0.026), cell = (W * (tall ? 0.9 : 0.95) - gap * (per - 1)) / per, room4 = R * (rows > 1 ? 0.8 : 0.74) - sag;
+    parts.forEach((p, i) => {
+      const e = el('span', 'ws-c'), body = el('span', 'ws-t'), t = p.find((q) => q.pic), j = Math.floor(i / per), kind = kinds[(seed + i) % 3]; p.kind = kind;
+      e.style.cssText = `--c:var(--c${(seed + i) % 5});--u:var(--u${(seed + i) % 5})`;
+      if (t && !short) { p.ico = icon(t.pic.id, 'ws-i'); p.key = t; body.append(p.ico); }
+      const line = el('span', 'ws-l'); write(line, p, false); if (!text) line.dataset.song = songName();
+      body.append(line); e.append(body); if (i) cur.append(' '); cur.append(e); Object.assign(p, { e, body, line, j });
     });
+    markBacking('washing'); whole(cur, toks, 15);
+    const wide = tall ? Math.min(cell, W * 0.8) : Math.min(cell, H * 0.62), inner = (p) => wide * (p.kind === 'shirt' ? 0.64 : 0.86);
+    parts.forEach((p) => { p.line.style.maxWidth = px(inner(p)); });
+    const z = largest((v) => { cur.style.fontSize = px(v); }, () => parts.every((p) => p.body.offsetHeight <= room4 * 0.8 && p.line.scrollWidth <= inner(p) + 1 && p.every((t) => t.el.offsetWidth <= inner(p) + 1)), Math.min(H * (tall ? 0.07 : 0.1), W * (tall ? 0.125 : 0.066)) * size, 13);
+    parts.forEach((p, i) => {
+      const count = Math.min(per, n - p.j * per), k = i % per, x0 = tall ? W / 2 + (n > 1 ? (i % 2 ? 1 : -1) * way * (W * 0.47 - wide / 2) * 0.72 : 0) : W / 2 + way * (k - (count - 1) / 2) * Math.min((wide + gap) * 1.22, count > 1 ? (W * 0.93 - wide) / (count - 1) : W), high = clampN(p.body.offsetHeight + z * (p.kind === 'shirt' ? 1.5 : 1.25), wide * (tall ? 0.42 : p.kind === 'shirt' ? 0.86 : 0.74), room4), y = ropeY(p.j, x0);
+      p.x = x0; p.w = wide; p.y = y;
+      p.e.style.cssText += `;left:${px(x0 - wide / 2)};top:${px(y)};width:${px(wide)};height:${px(high)};rotate:${slope(p.j, x0).toFixed(2)}deg`;
+      const cloth = (cls) => { const s = drawing(`0 0 ${wide.toFixed(1)} ${high.toFixed(1)}`, { d: CLOTHS[p.kind](wide, high), class: 'cl' }, ...(p.kind === 'towel' ? [{ d: `M0 ${high - wide * 0.1}H${wide}M0 ${high - wide * 0.055}H${wide}`, class: 'st' }] : p.kind === 'sheet' ? [{ d: `M0 ${wide * 0.05}H${wide}`, class: 'st' }] : [])); s.setAttribute('class', cls); return s; }, pegs = drawing(`0 0 ${wide.toFixed(1)} 40`, ...(p.kind === 'shirt' ? [0.25, 0.75] : [0.05, 0.95]).map((q) => ({ d: `M${(wide * q - 3.5).toFixed(1)} 0h7v${(H * 0.03).toFixed(1)}h-7z`, class: 'pg' })));
+      pegs.setAttribute('class', 'ws-p'); pegs.style.cssText = `height:40px;top:${px(-H * 0.012)}`; pegs.style.width = px(wide);
+      if (p.kind === 'towel') p.body.style.top = px(-wide * 0.045);   // clear of its stripes
+      p.e.prepend(cloth('ws-s')); p.e.append(pegs);
+    });
+
+    /* A bird goes along the line with the words: a hop for each, and over to the next cloth when its phrase begins. */
+    const bz = Math.min(H * 0.062, W * 0.1), bird = deco('i', 'ws-b', drawing('0 0 62 50', ...BIRD)); bird.style.cssText = `width:${px(bz * 1.24)};height:${px(bz)}`;
+    const spot = (p, k) => { const x = p.x + way * p.w * (p.length > 1 ? 0.3 * ((2 * k) / (p.length - 1) - 1) : 0); return [x, ropeY(p.j, x)]; }, put = ([x, y], up = 0) => `translate(${px(x - bz * 0.62)}, ${px(y - bz * 0.97 - up)}) scaleX(${way})`;
+    box.append(bird);
+    const end = parts[n - 1], home = spot(end, end.length - 1);
+    bird.style.transform = put(home);
+    if (!text) { parts[0].e.classList.add('off'); return; }
+    const was = fx && follows('washing', view); keep('washing', view, {});
+    if (!fx) return;
+    const hops = []; let now = [spot(parts[0], 0)[0] - way * parts[0].w * 0.2, 0]; now[1] = ropeY(0, now[0]);
+    hops.push({ at: 0, transform: put(now) });
+    parts.forEach((p, i) => {
+      p.forEach((t, k) => {
+        const to = spot(p, k), far = Math.hypot(to[0] - now[0], to[1] - now[1]), from = Math.max(hops.at(-1).at, t.at - Math.min(90, t.at / 2)), ms = Math.max(1, Math.min(k || !i ? 240 : 420, t.next - from - 10)), up = k || !i ? bz * 0.7 : Math.min(bz * 1.6, far * 0.3);
+        hops.push({ at: from, transform: put(now) }); for (let q = 1; q <= 6; q++) { const v = q / 6; hops.push({ at: from + ms * v, transform: put([now[0] + (to[0] - now[0]) * v, now[1] + (to[1] - now[1]) * v], up * 4 * v * (1 - v)) }); } now = to;
+        track(t.el, [{ at: 0, color: 'var(--unlit)', easing: 'step-end' }, { at: Math.max(1, k ? p[0].at : t.at), color: k ? 'var(--u)' : 'var(--cur)', easing: 'step-end' }, ...(k ? [{ at: Math.max(2, t.at), color: 'var(--cur)', easing: 'step-end' }] : []), { at: Math.max(fx.dur, t.at + 1), color: 'var(--cur)' }], fx.start);
+      });
+      const at = p[0].at, side = i % 2 ? -1 : 1, from = Math.round(at / FRAME) * FRAME, ms = Math.max(1, Math.min(1250, fx.dur - from)), steps = Math.max(1, Math.round(ms / FRAME));
+      // The cloth itself changes colour, in four steps: a second cloth faded in over it would be one more large layer to draw.
+      p.e.querySelectorAll('.ws-s path').forEach((q) => { const [a, b, k] = q.matches('.cl') ? ['--dry', '--c', 'fill'] : ['--dry-2', '--hem', 'stroke']; track(q, [{ at: 0, [k]: `var(${a})`, easing: 'step-end' }, { at: Math.max(1, at), [k]: `var(${a})`, easing: 'steps(4)' }, { at: Math.max(2, at + 160), [k]: `var(${b})` }], fx.start); });
+      // The breeze, at 24 pictures a second and all the cloths on the same ones: they are large and turned, the dearest thing here to draw.
+      timeline.add(p.e, Array.from({ length: steps + 1 }, (_, q) => ({ transform: `rotate(${(2.6 * side * Math.exp((-2.5 * q) / steps) * Math.sin((4 * Math.PI * q) / steps)).toFixed(2)}deg)`, easing: 'step-end' })), { delay: from, duration: ms }, fx.start);
+      if (p.ico) { turn(p.ico, 'var(--unlit)', 'var(--k0)', p.key.at, fx.start); pop(p.ico, p.key.at, p.key.next, fx, 0.8); }
+    });
+    track(bird, hops, fx.start);
+    if (was) arrive(cur, { opacity: 0, transform: `translateX(${px(way * W * 0.16)})` }, fx, 460);   // the next wash is pulled out along the line
   }
 
   /* ---------- Dashboard ---------- */
@@ -366,17 +424,17 @@
     arrive(cur, { opacity: 0, transform: `translateY(${px(t * 0.5)})` }, fx, 240);
   }
 
-  Object.assign(LAYOUTS, { calendar: buildCalendar, post: buildPost, browser: buildBrowser, captcha: buildCheck, wallet: buildWallet, wordbank: buildWordBank, dashboard: buildDashboard, postcard: buildPostcard, piechart: buildPie, news: buildNews });
-  window.spKit.eleventh = { initial, cutTo, during, arrive, slugOf, wedge, gauge, ACTS, NAV, LOCK, SQUARES };
+  Object.assign(LAYOUTS, { calendar: buildCalendar, cinema: buildCinema, browser: buildBrowser, captcha: buildCheck, wallet: buildWallet, washing: buildWashing, dashboard: buildDashboard, postcard: buildPostcard, piechart: buildPie, news: buildNews });
+  window.spKit.eleventh = { initial, cutTo, during, arrive, slugOf, wedge, gauge, NAV, LOCK, SQUARES };
 
   /* ---------- Pictures in the Style panel ---------- */
   const art = (kind, fn) => document.querySelectorAll(`[data-pick-style="${kind}"] .tile-art`).forEach((a) => { if (!a.querySelector(':scope > i, svg')) fn(a, a.querySelector('.c')); });
   const pic = (id) => icon(id, 't9-i'), hold = (cls, ...kids) => { const e = el('i', cls); e.append(...kids); return e; }, last = (c) => c?.lastElementChild?.textContent || '';
   const line9 = (d, cls) => { const s = drawing('0 0 24 24', d); if (cls) s.setAttribute('class', cls); return s; };
-  art('post', (a) => { a.prepend(hold('', pic('cloud'))); a.append(hold('', line9('M4 5h16v11H11l-4 4v-4H4z'), line9('M12 20S4 15 4 9.500A4.200 4.200 0 0 1 12 7.500a4.200 4.200 0 0 1 8 2C20 15 12 20 12 20z', 'on'), line9('M12 15V4m-4 4 4-4 4 4M5 13v6h14v-6'))); });
+  art('cinema', (a) => a.prepend(hold('')));
   art('browser', (a) => a.prepend(hold('', hold(''), hold(''))));
   art('captcha', (a) => a.append(hold('', ...['key', 'cloud', 'flower', 'cloud', 'door', 'cloud', 'snowflake', 'key', 'flower'].map((id) => hold(id === 'cloud' ? 'on' : '', WORD_ICONS[id] ? pic(id) : hold(''))))));
-  art('wordbank', (a, c) => { const h = hold(''); h.dataset.t = last(c); a.append(h); });
+  art('washing', (a) => a.prepend(hold('', drawing('0 0 62 50', ...BIRD))));
   art('dashboard', (a) => { const s = drawing('0 0 120 64', 'M8 58A52 52 0 0 1 15 32M22 23A52 52 0 0 1 40 10M50 7A52 52 0 0 1 70 7M80 10A52 52 0 0 1 98 23M105 32A52 52 0 0 1 112 58', 'M60 56L86 24'); s.append(svgEl('circle', { cx: 60, cy: 56, r: 6 })); a.prepend(hold('', s)); });
   art('postcard', (a) => a.append(hold('', pic('cloud'))));
   Object.assign(window.spKit.eleventh, { art, pic, hold, last });

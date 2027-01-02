@@ -17,10 +17,10 @@
     ['special8.js?v=2', 'special8.css?v=1', 'score tuner'],
     ['special9.js?v=2', 'special9.css?v=1', 'checklist timeline poll picker phonecall boardingpass swatches dictionary glide widgets countdown storyboard'],
     ['special10.js?v=3', '', 'mixer kanban slides ereader whiteboard quiz'],   // their looks are in special9.css
-    ['special11.js?v=1', 'special11.css?v=1', 'calendar post browser captcha wallet wordbank dashboard postcard piechart news'],
-    ['special12.js?v=2', 'special12.css?v=2', 'magazine clapper bookstack nighttrain metronome record inventory dialogue stairs'],
+    ['special11.js?v=2', 'special11.css?v=2', 'calendar cinema browser captcha wallet washing dashboard postcard piechart news'],
+    ['special12.js?v=3', 'special12.css?v=3', 'magazine clapper bookstack nighttrain lighthouse record inventory dialogue stairs'],
     ['special13.js?v=1', 'special13.css?v=1', 'scan venn pulse streak wordcloud morse daylight moon planets garden'],
-    ['special14.js?v=2', '', 'medley'],   // the lyric cards of the three before it; and Medley wears them all
+    ['special14.js?v=3', '', 'medley'],   // the lyric cards of the three before it; and Medley wears them all
   ], at = (f) => '/lyrical/' + f;
   const SHEETS = ['special4', 'special5', 'special6', 'special7', 'special8', 'special9', 'special11', 'special12', 'special13'].map((n) => FILES.find((f) => f[1].startsWith(n + '.'))[1]);   // in the order of their rules
 

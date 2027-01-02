@@ -4,7 +4,7 @@
    - Clapperboard: scene, take and the line on the slate; the sticks come down as it starts.
    - Book stack: a book for every phrase, pulled out of the pile as it is sung.
    - Night train: a window for every word, lit as it is sung, with the line's pictures looking out.
-   - Metronome: the arm swings over on every word.
+   - Lighthouse: the beam goes from word to word as they are sung, and the line's pictures sail past below it.
    - Record: a record that turns beside the line, its picture on the label, and the arm as far in as the song is.
    - Inventory: the pictures the song has sung so far, kept in the slots at the foot.
    - Dialogue: a role-playing game's box: who is speaking, and what they say, while the picture stands in the scene above.
@@ -141,27 +141,60 @@
     });
   }
 
-  /* ---------- Metronome ---------- */
-  function buildMetronome(view) {
-    const { cur, toks, text, rtl, fx, box, tall, short, size } = surface(view, 'metronome'), g = room(tall ? 0.9 : 0.88, 0.94), { W, H } = g, w = place(view), D = tall ? Math.min(g.bw * 0.72, g.bh * 0.44) : Math.min(g.bh * 0.86, g.bw * 0.4);
-    const body = deco('div', 'me-b'), arm = el('i', 'me-a'), bob = el('span', 'me-o'), pics = faces(bob, note(), toks), read = el('span', 'me-r s9-turns');
-    if (tall) box.classList.add('tall');
-    box.style.cssText = `top:${px(g.mid)};--d:${px(D)};width:${px(g.bw)}`;
-    body.append(drawing('0 0 100 100', { class: 'me-case', d: 'M37 8h26a4 4 0 0 1 3.900 3l16.600 78a5 5 0 0 1-4.900 6H21.400a5 5 0 0 1-4.900-6L33.100 11A4 4 0 0 1 37 8z' }, { class: 'me-face', d: 'M41 18h18l11 52H30z' }, { class: 'me-ticks', d: Array.from({ length: 9 }, (_, i) => `M${i % 2 ? 46 : 43} ${24 + i * 5.2}h${i % 2 ? 8 : 14}`).join('') }), el('i', 'me-p'));
-    arm.append(el('i', 'me-s'), bob); body.append(arm, read);
+  /* ---------- Lighthouse ---------- */
+  /* The tower in a box of 120 by 320, its lamp at 60, 47 and its foot at 308; a boat in a box of 100, its picture on the sail. */
+  const TOWER = (() => {
+    const L = (y) => 42 - (y - 68) * 0.062, band = (a, b) => `M${L(a).toFixed(1)} ${a}H${(120 - L(a)).toFixed(1)}L${(120 - L(b)).toFixed(1)} ${b}H${L(b).toFixed(1)}z`;
+    return [{ d: band(68, 308), class: 'w' }, { d: band(116, 164) + band(212, 260), class: 'r' }, { d: 'M74 68H78L92.900 308H78z', class: 's' }, { d: 'M56.500 86h7v12h-7zM56.500 182h7v12h-7zM52 308v-20a8 8 0 0 1 16 0v20z', class: 'd' },
+      { d: 'M46 35h28v27H46z', class: 'l' }, { d: 'M55.300 35v27M64.700 35v27', class: 'm' }, { d: 'M42 37C42 25 50 18 60 15C70 18 78 25 78 37zM58.700 6h2.600v12h-2.600zM35 60h50v9H35zM35 50h2v10h-2zM83 50h2v10h-2z', class: 'g' }];
+  })();
+  const ROCK = 'M0 90C12 66 40 60 64 52C76 32 96 24 118 24H188C212 26 222 44 246 53C274 62 290 72 300 90z';
+  const BOAT = { hull: 'M7 75H93L81 94H21z', mast: 'M48.500 4h3v72h-3zM51 4l15 4.500-15 4.500z', sail: 'M19 15H79C87 32 87 50 79 67H19C27 50 27 32 19 15z' };
+  window.spKit.sea = { TOWER, ROCK, BOAT };   // for the lyric card (special14.js)
+  function buildLighthouse(view) {
+    const { cur, toks, text, rtl, fx, box, tall, short, size } = surface(view, 'lighthouse'), g = room(1, 1), { W, H } = g, w = place(view), seed = seedOf(text || songName());
+    const sea = H * (tall ? 0.85 : 0.81), lx = W * (tall ? 0.24 : 0.125), ly = tall ? H * 0.655 : g.top + (sea - g.top) * (short ? 0.34 : 0.3), u = (sea - H * 0.012 - ly) / 261, x0 = tall ? W * 0.065 : lx + 62 * u + W * 0.045, x1 = W * (tall ? 0.935 : 0.96), low = tall ? ly - 50 * u - H * 0.025 : sea - H * 0.055;
+    const scene = deco('div', 'lh-d'), at = (e, l, t, wide, high) => { e.style.cssText = `left:${px(l)};top:${px(t)};width:${px(wide)};height:${px(high)}`; return e; }, beam = el('i', 'lh-b'), far = Math.hypot(x1 - lx, Math.max(ly - g.top, low - ly)) * 1.04;
+    if (rtl) scene.style.transform = 'scaleX(-1)';
     if (!text) cur.dataset.song = songName();
-    box.append(body, cur); write(cur, toks, false); markBacking('metronome');
-    fillFit(cur, tall ? g.bw : g.bw - D * 1.1, tall ? g.bh - D * 1.14 : g.bh * 0.8, Math.min(H * 0.108, W * (tall ? 0.09 : 0.06)) * size, 15);
-    const gap = (i) => Math.max(140, toks[i].next - toks[i].at), rate = text && view.synced ? toks.map((_, i) => String(clampN(Math.round(60000 / gap(i)), 20, 300))) : [];
-    turns(tell(read, rate.length ? [[0, rate[0]], ...toks.slice(1).map((t, i) => [t.at, rate[i + 1]])] : [[0, '']]), fx);
-    turns(pics, fx, false);
-    const R = (d) => `rotate(${d}deg)`, lean = 24;
-    arm.style.transform = R(text ? (toks.length % 2 ? lean : -lean) : 0);
+    box.append(scene, cur); write(cur, toks, false); markBacking('lighthouse');
+    fillFit(cur, x1 - x0, low - g.top, Math.min(H * (short ? 0.17 : 0.125), W * (tall ? 0.128 : 0.072)) * size, 15);
+    cur.style.cssText += `;${rtl ? 'right' : 'left'}:${px(x0 + Math.max(0, x1 - x0 - cur.offsetWidth) * (tall ? 0 : 0.36))};top:${px((g.top + low) / 2)}`;
+
+    /* The sea: the horizon, its waves, a steamer as far across as the song has come, and a boat for each of the line's pictures. */
+    const S = box.getBoundingClientRect(), r = cur.getBoundingClientRect(), boxOf = (e) => { const q = e.getBoundingClientRect(), x = (q.left + q.right) / 2 - S.left; return { x: rtl ? W - x : x, y: (q.top + q.bottom) / 2 - S.top }; };
+    const sky = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, focusable: 'false' }), deep = H - sea; let stars = '', waves = '', glint = '';
+    for (let i = 0; i < 34; i++) { const x = hash(seed, i) * W, y = g.top * 0.5 + hash(seed, i + 50) * (sea - g.top * 0.5) * 0.92, z = 0.8 + hash(seed, i + 90) * 0.9; if (x < r.left - S.left - 8 || x > r.right - S.left + 8 || y < r.top - S.top - 8 || y > r.bottom - S.top + 8) stars += `M${x.toFixed(1)} ${y.toFixed(1)}a${z.toFixed(1)} ${z.toFixed(1)} 0 1 0 .01 0z`; }
+    for (let j = 0; j < 6; j++) {
+      const y = sea + deep * [0.1, 0.24, 0.4, 0.57, 0.75, 0.93][j], q = H * (0.011 + j * 0.0028), n = Math.ceil(W / (q * 13)) + 1;
+      for (let i = 0; i < n; i++) { const x = (i + hash(j + 3, i) * 0.7 - 0.3) * q * 13; waves += `M${x.toFixed(1)} ${y.toFixed(1)}q${q.toFixed(1)} ${(-q * 0.62).toFixed(1)} ${(q * 2).toFixed(1)} 0t${(q * 2).toFixed(1)} 0`; }
+      const b = (34 - j * 3.5) * u * 0.5; glint += `M${(lx - b + (j % 2 ? 7 : -5) * u * 0.5).toFixed(1)} ${(y + q * 0.5).toFixed(1)}h${(b * 2).toFixed(1)}`;
+    }
+    sky.append(svgEl('path', { d: stars, class: 'st' })); const water = svgEl('svg', { viewBox: `0 ${sea} ${W} ${deep}`, focusable: 'false' }); water.append(svgEl('path', { d: waves, class: 'wv' }), svgEl('path', { d: glint, class: 'gl' }));
+    const sw = H * (short ? 0.09 : 0.066), ship = at(el('i', 'lh-s'), x0 + (x1 - x0 - sw) * (w.of ? w.n / w.of : 0.5), sea - sw * 0.4, sw, sw * 0.44); ship.append(drawing('0 0 60 26', 'M1 14h58l-7 12H7zM13 14V8h26v6zM22 8V1h6v7z', { d: 'M17 10h3v2h-3zM23 10h3v2h-3zM29 10h3v2h-3z', class: 'k' }));
+    const pane = at(el('i', 'lh-w'), 0, sea, W, deep), glow = at(el('i', 'lh-g'), lx - 62 * u, ly - 62 * u, 124 * u, 124 * u), rock = at(el('i', 'lh-r'), lx - 86 * u, sea - 24 * u, 172 * u, 51 * u), tower = at(el('i', 'lh-t'), lx - 60 * u, ly - 47 * u, 120 * u, 320 * u);
+    pane.append(water); rock.append(drawing('0 0 300 90', ROCK)); tower.append(drawing('0 0 120 320', ...TOWER)); at(beam, lx, ly - far * 0.16, far, far * 0.32);
+    scene.append(sky, glow, beam, ship, pane, rock, tower);
+    const z = Math.min(H * (tall ? 0.105 : 0.165), W * 0.2), fleet = toks.filter((t) => t.pic); let free = lx + (tall ? 60 : 96) * u;
+    fleet.map((t) => ({ t, x: boxOf(t.el).x })).sort((a, b) => a.x - b.x).forEach((b, i, all) => {
+      const x = clampN(b.x, free + z * 0.5, W - z * 0.6 - z * 1.08 * (all.length - 1 - i)), y = sea + deep * (i % 2 ? 0.62 : 0.34), o = at(el('i', 'lh-o'), x - z / 2, y - z * 0.94, z, z), on = el('i', 'on'); free = x + z * 0.56;
+      on.append(drawing('0 0 100 100', { d: BOAT.sail, class: 'sl' }), icon(b.t.pic.id, 'lh-i')); o.append(drawing('0 0 100 100', { d: BOAT.mast, class: 'ms' }, { d: BOAT.hull, class: 'hl' }, { d: BOAT.sail, class: 'sl' }), icon(b.t.pic.id, 'lh-i'), on); scene.append(o);
+      b.t.boat = o; b.t.on = on;
+    });
+
+    const aim = (t) => { const c = boxOf(t.el); return (Math.atan2(c.y - ly, c.x - lx) * 180) / Math.PI; }, R = (d) => `rotate(${d.toFixed(2)}deg)`, rest = tall ? -58 : -14, ends = text ? aim(toks[toks.length - 1]) : rest;
+    const was = fx && follows('lighthouse', view); keep('lighthouse', view, { deg: ends });
+    beam.style.transform = R(ends);
     if (!text || !fx) return;
-    light(toks, fx);
-    const f = [{ at: 0, transform: R(-lean), easing: 'ease-in-out' }];
-    toks.forEach((t, i) => { const to = i % 2 ? -lean : lean, from = i ? toks[i - 1].at : 0; if (t.at - from > 700) f.push({ at: t.at - 520, transform: R(-to), easing: 'ease-in-out' }); f.push({ at: Math.max(1, t.at), transform: R(to), easing: 'ease-in-out' }); });   // it reaches the side as the word is sung, and waits there through a pause
-    track(arm, f, fx.start);
+    const f = [{ at: 0, transform: R(was ? was.deg : rest), easing: 'ease-in-out' }]; let now = was ? was.deg : rest;
+    toks.forEach((t, i) => {   // the beam goes over to a word just before it is sung, and waits on it
+      const to = aim(t), from = i ? toks[i - 1].at : 0, a = Math.max(from + (t.at - from) * 0.45, t.at - 190), b = Math.min(t.at + 70, (t.at + t.next) / 2);
+      f.push({ at: a, transform: R(now), easing: 'cubic-bezier(0.4, 0, 0.3, 1)' }, { at: Math.max(a + 1, b), transform: R(to) }); now = to;
+      turn(t.el, 'var(--unlit)', 'var(--k0)', t.at, fx.start); turn(t.el, 'var(--k0)', 'var(--cur)', Math.min(t.next, fx.dur - 1), fx.start, true);
+      if (t.boat) { const ms = Math.max(1, Math.min(1500, fx.dur - t.at)); show(t.on, t.at, fx, 160); timeline.add(t.boat, [0, -5, 4, -2.4, 1.2, 0].map((d) => ({ transform: R(d), easing: 'ease-in-out' })), { delay: t.at, duration: ms }, fx.start); }
+    });
+    track(beam, f, fx.start);
+    if (was) arrive(cur, { opacity: 0, transform: 'none' }, fx, 180);
   }
 
   /* ---------- Record ---------- */
@@ -313,12 +346,12 @@
     steps.forEach((p, i) => show(p.lit, i ? begins(i) : 0, fx, 200));
   }
 
-  Object.assign(LAYOUTS, { magazine: buildMagazine, clapper: buildClapper, bookstack: buildBookStack, nighttrain: buildNightTrain, metronome: buildMetronome, record: buildRecord, inventory: buildInventory, dialogue: buildDialogue, stairs: buildStairs });
+  Object.assign(LAYOUTS, { magazine: buildMagazine, clapper: buildClapper, bookstack: buildBookStack, nighttrain: buildNightTrain, lighthouse: buildLighthouse, record: buildRecord, inventory: buildInventory, dialogue: buildDialogue, stairs: buildStairs });
 
   /* ---------- Pictures in the Style panel ---------- */
   const { art, pic, hold, last } = window.spKit.eleventh;
   art('magazine', (a) => a.append(hold('', pic('cloud'))));
-  art('metronome', (a) => { const s = drawing('0 0 62 76', { d: 'M18 3h26l15 70H3z', class: 'a' }, { d: 'M21 14h20l7 42H14z', class: 'b' }, { d: 'M31 58L19 6', class: 'l' }); s.append(svgEl('rect', { x: 15, y: 14, width: 16, height: 16, rx: 4, transform: 'rotate(-13 23 22)' }), svgEl('circle', { cx: 31, cy: 58, r: 4 })); a.prepend(hold('', s)); });
+  art('lighthouse', (a) => a.prepend(hold('b'), hold('t', drawing('0 0 120 320', ...TOWER))));
   art('inventory', (a) => a.append(hold('', ...['key', 'flower', 'cloud', '', ''].map((id) => hold(id === 'cloud' ? 'on' : '', ...(WORD_ICONS[id] ? [pic(id)] : []))))));
   art('dialogue', (a) => a.prepend(hold('', pic('cloud'))));
   art('stairs', (a) => {

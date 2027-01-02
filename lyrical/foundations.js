@@ -349,6 +349,11 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 36, date: '2 January 2027', items: [
+    { title: 'Three new Special styles: Lighthouse, Washing line and Cinema', text: 'Lighthouse turns its beam from word to word, and the line’s pictures sail past on boats. Washing line pegs each phrase up on something of its own, with a bird that hops along with the words. Cinema puts the line on the board over the doors, and its bulbs light as it is sung.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Medley stays longer', text: 'Each style now keeps for three or four lines, at random, before the next one comes. It was one line.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Metronome, Word bank and Post are gone', text: 'The three new styles have taken their places. A screen that was using one of them now opens in Sleeve. A style of your own made from one keeps its colours and font.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 35, date: '1 January 2027, evening', items: [
     { title: 'Twenty-nine new Special styles, 75 in all', text: 'Each has a layout of its own. From a screen: Calendar, Post, Browser, Picture check, Wallet, Word bank, Dashboard, Streak, Scan and News. On paper and in the room: Postcard, Magazine, Book stack, Clapperboard, Record, Metronome and Pie chart. From a game: Inventory, Dialogue and Stairs. In the sky: Daylight, Moon, Planets and Night train. From a lesson: Venn diagram, Pulse, Word cloud and Morse. In Garden a flower grows for every word. Medley uses all of them too.', go: 'style', sec: 'grp-style-special' },
     { title: 'Envelopes is gone', text: 'Garden has taken its place. A screen that was using Envelopes now opens in Sleeve. A style of your own made from it keeps its colours and font.', go: 'style', sec: 'grp-style-special' },
@@ -416,7 +421,7 @@ const NEWS = [   // newest first; a new release takes the next v and opens the s
     { title: 'Cold window is gone', text: 'A screen that was using it now opens in Ink. Song rules and presets that used it are ignored.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 15, date: '25 December 2026, late', items: [
-    { title: 'Medley mixes all the Special styles', text: 'Each line appears in a different Special style, and a chorus keeps the style it had. Every song has its own order. Mixed type is still there, unchanged.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Medley mixes all the Special styles', text: 'The lines of a song appear in one Special style after another, three or four lines in each. Every song has its own order. Mixed type is still there, unchanged.', go: 'style', sec: 'grp-style-special' },
   ] },
   { v: 14, date: '25 December 2026, late', items: [
     { title: 'Favourites go with your Spotify account', text: 'Starred styles and fonts are now saved to the account you sign in with. You’ll find them on every device, and anyone else who signs in has their own. The ones you had on each device have been put together.', go: 'settings', sec: 'acTitle' },

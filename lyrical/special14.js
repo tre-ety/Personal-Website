@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const { hash, clampN } = window.spKit, { weak } = window.spKit.fifth, { BARS } = window.spKit.ninth;
-  const { wordsOf, put, rect, dot, strokeOf, panel, look } = window.spKit.tenth, { ACTS } = window.spKit.eleventh, { CODE, BLOOMS, LEAF, songCode } = window.spKit.thirteenth;
+  const { wordsOf, put, rect, dot, strokeOf, panel, look } = window.spKit.tenth, { BIRD } = window.spKit.wash, { TOWER, ROCK, BOAT } = window.spKit.sea, { CODE, BLOOMS, LEAF, songCode } = window.spKit.thirteenth;
   const TAU = Math.PI * 2, CENTRE = { align: 'center' };
   const pic = (o, other = 'music-notes') => o.st.plan.pics[0] || other, first = (o, i) => o.B.rows[i].first;
   const clip = (o, l, t, w, h, r, fn) => { const { x } = o; x.save(); o.roundRect(x, l, t, w, h, r); x.clip(); fn(x); x.restore(); };
@@ -19,12 +19,13 @@
       rect(o, area.l, b.t - 0.4 * p, area.w, 0.03 * p, 0, rule); rect(o, area.l, b.b + 0.4 * p, area.w, 0.05 * p, 0, hour); dot(o, area.l, b.b + 0.425 * p, 0.17 * p, hour);
       clip(o, b.l, b.t, b.w, b.h, 0.24 * p, () => rect(o, b.l, b.t, 0.18 * p, b.h, 0, k)); o.say();
     }),
-    post: look([0, 1.9, 1.5], (o) => {
-      const { p, v, area, bottom } = o, k = v('--k0', '#FF5C8A'), r = 0.66 * p, cy = top(o) - 1.1 * p, y = bottom + 0.62 * p, z = 0.72 * p, ctx = v('--ctx', '#9A9DAA');
-      dot(o, area.l + r, cy, r, k); o.picture(pic(o), area.l + r, cy, 0.8 * p, v('--k-ink', '#26040F'));
-      o.x.textBaseline = 'middle'; put(o, fitted(o, o.spec.artist, area.w - 2 * p, 0.56 * p, 700), area.l + 1.66 * p, cy, 0.56 * p, 700, o.cur); o.x.textBaseline = 'alphabetic';
-      ['reply', 'again', 'like'].forEach((n, i) => { const d = ACTS[n], l = area.l + i * 2.1 * p; if (n === 'like') d.forEach((q) => o.path(q, l, y, z, 24, k)); strokeOf(o, d, l, y, z, 24, n === 'like' ? k : ctx, 1.9); }); o.say();
-    }),
+    cinema: look([1.1, 2.9, 2.1], (o) => {
+      const { x, p, v } = o, red = v('--frame', '#9E2A2B'), dark = v('--frame-2', '#6D1B20'), k = v('--k0', '#FFD476'), b = panel(o, 1.5, 1.5, red, 0.2), u = 0.58 * p, n = Math.round(b.w / u), ink = v('--on-frame', '#FFE9C4'), title = (o.spec.title || '').toLocaleUpperCase();
+      if (title) { const name = fitted(o, title, b.w * 0.7, 0.62 * p, 700), wide = x.measureText(name).width + 1.1 * p; rect(o, midOf(o) - wide / 2, b.t - 1.06 * p, wide, 1.1 * p, 0.12 * p, red); put(o, name, midOf(o), b.t - 0.3 * p, 0.62 * p, 700, ink, 'center'); }
+      rect(o, b.l + 0.6 * p, b.t + 0.6 * p, b.w - 1.2 * p, b.h - 1.2 * p, 0, v('--lit', '#F3E0B2'));
+      for (let i = 0; i < n; i++) for (const y of [b.t + 0.3 * p, b.b - 0.3 * p]) dot(o, b.l + (b.w * (i + 0.5)) / n, y, 0.13 * p, k);
+      x.fillStyle = dark; x.beginPath(); [[b.l, b.b - 1], [b.r, b.b - 1], [b.r - 0.5 * p, b.b + 0.42 * p], [b.l + 0.5 * p, b.b + 0.42 * p]].forEach(([a, q]) => x.lineTo(a, q)); x.fill(); o.say();
+    }, CENTRE),
     browser: look([0.8, 2.9, 0.8], (o) => {
       const { p, v } = o, b = panel(o, 2.9, 0.8, v('--page', '#171920'), 0.3), ctx = v('--ctx', '#A0A3AF'), k = v('--k0', '#5CC8FF');
       clip(o, b.l, b.t, b.w, b.h, 0.3 * p, () => { rect(o, b.l, b.t, b.w, 0.96 * p, 0, v('--strip', '#24262E')); rect(o, b.l + 0.3 * p, b.t + 0.2 * p, 4.2 * p, 1.2 * p, 0.2 * p, v('--page', '#171920')); });
@@ -39,10 +40,12 @@
       const { p, v, area } = o, t = top(o) - 1 * p, h = o.bottom + 0.9 * p - t; [2, 1, 0].forEach((i) => rect(o, area.l, t - i * 0.62 * p, area.w, h, 0.42 * p, v('--c' + i, ['#2B3A80', '#1E5247', '#6E2A45'][i])));
       o.picture(pic(o), area.l + area.w - 0.9 * p, t + 0.8 * p, 0.86 * p, v('--k0', '#FFD37A')); o.say();
     }),
-    wordbank: look([0, 0, 0], (o) => {
-      const { p, v, st } = o, key = st.plan.key?.text, rule = v('--rule', '#2A3034'); let done = false;
-      wordsOf(o).forEach((q) => { if (!done && q.word === key) { done = true; const l = q.l - 0.14 * p, t = q.bl - o.cap - 0.3 * p, h = o.cap + 0.62 * p; rect(o, l, t, q.w + 0.28 * p, h, 0.24 * p, v('--k0', '#7FD858')); rect(o, l + 0.05 * p, t + 0.05 * p, q.w + 0.18 * p, h - 0.1 * p, 0.2 * p, v('--chip', '#1C2124')); } else rect(o, q.l, q.bl + 0.3 * p, q.w, 0.06 * p, 0, rule); }); o.say();
-    }, { lead: 1.62 }),
+    washing: look([1, 1.6, 1.7], (o) => {
+      const { x, p, v, st, W } = o, c = v('--c' + (st.plan.seed % 5), '#35509E'), b = panel(o, 1.3, 1.6, c, 0.04), rope = v('--rope', '#6B7592'), y = b.t + 0.05 * p, z = 1.15 * p;
+      x.strokeStyle = v('--u' + (st.plan.seed % 5), '#BCCAF2'); x.lineWidth = 0.07 * p; x.globalAlpha = 0.5; for (const q of [0.46, 0.78]) { x.beginPath(); x.moveTo(b.l, b.b - q * p); x.lineTo(b.r, b.b - q * p); x.stroke(); } x.globalAlpha = 1;
+      line(o, [[0, y - 0.5 * p], [b.l, y], [b.r, y], [W, y - 0.5 * p]], rope, 0.08 * p); for (const l of [b.l + 0.5 * p, b.r - 0.7 * p]) rect(o, l, y - 0.22 * p, 0.2 * p, 0.66 * p, 0.05 * p, v('--peg', '#D9B98A'));
+      const l = b.r - 3.1 * p, t = y - z * 0.97; o.path(BIRD[0], l, t, z, 50, v('--bird', '#F2C14E')); o.path(BIRD[1].d, l, t, z, 50, v('--bird-2', '#C98F24')); o.path(BIRD[2].d, l, t, z, 50, v('--eye', '#2A1C05')); strokeOf(o, BIRD[3].d, l, t, z, 50, v('--bird-2', '#C98F24'), 2.4); o.say();
+    }),
     dashboard: look([0, 4, 0], (o) => {
       const { p, v } = o, cx = midOf(o), r = 2.5 * p, cy = top(o) - 1 * p, a0 = Math.PI * 1.04, a1 = Math.PI * 1.96, hand = v('--hand', '#FF4D3D');
       for (let i = 0; i <= 24; i++) { const a = a0 + ((a1 - a0) * i) / 24, big = i % 4 === 0, q = r * (big ? 0.84 : 0.91); line(o, [[cx + Math.cos(a) * r, cy + Math.sin(a) * r], [cx + Math.cos(a) * q, cy + Math.sin(a) * q]], big ? v('--major', '#C9CCD6') : v('--tick', '#4A4E59'), (big ? 0.08 : 0.045) * p); }
@@ -84,11 +87,13 @@
       clip(o, b.l, b.t, b.w, b.h, 0.36 * p, () => rect(o, b.l, b.b - 0.2 * p, b.w, 0.2 * p, 0, v('--stripe', '#C8503C'))); [b.l + 1.4 * p, b.l + 2.2 * p, b.r - 1.4 * p, b.r - 2.2 * p].forEach((cx) => dot(o, cx, b.b + 0.16 * p, 0.28 * p, rail)); rect(o, 0, b.b + 0.44 * p, W, 0.08 * p, 0, rail);
       for (let i = 0; i < n; i++) { const l = b.l + 0.6 * p + i * (z + gap); rect(o, l, b.t + 0.5 * p, z, 1.3 * p, 0.18 * p, k); if (st.plan.pics[i]) o.picture(st.plan.pics[i], l + z / 2, b.t + 1.2 * p, 1 * p, v('--k-ink', '#3A2606')); } o.say();
     }),
-    metronome: look([0, 4.8, 0], (o) => {
-      const { x, p, v } = o, cx = midOf(o), b = top(o) - 0.8 * p, t = b - 3.8 * p, k = v('--k0', '#F0B45A'), poly = (pts, c) => { x.fillStyle = x.strokeStyle = c; x.lineWidth = 0.2 * p; x.lineJoin = 'round'; x.beginPath(); pts.forEach(([a, q]) => x.lineTo(cx + a * p, t + q * p)); x.closePath(); x.fill(); x.stroke(); };
-      poly([[-0.72, 0.1], [0.72, 0.1], [1.5, 3.7], [-1.5, 3.7]], v('--case', '#2B211A')); poly([[-0.5, 0.5], [0.5, 0.5], [0.92, 2.6], [-0.92, 2.6]], v('--case-2', '#171210'));
-      x.save(); x.translate(cx, t + 2.7 * p); x.rotate(-0.3); rect(o, -0.045 * p, -2.9 * p, 0.09 * p, 2.9 * p, 0.05 * p, o.cur); rect(o, -0.46 * p, -2.3 * p, 0.92 * p, 0.92 * p, 0.2 * p, k); o.picture(pic(o), 0, -1.84 * p, 0.62 * p, v('--k-ink', '#2A1A05')); x.restore(); dot(o, cx, t + 2.7 * p, 0.15 * p, o.cur); o.say();
-    }, CENTRE),
+    lighthouse: look([0, 6.2, 0], (o) => {
+      const { x, p, v, W, area } = o, sea = top(o) - 1.9 * p, foot = top(o) - 0.95 * p, h = 4.1 * p, u = h / 261, lx = area.l + 1.1 * p, ly = sea - h, k = v('--beam', '#FFDF9C'), far = W - lx - 0.3 * p, fill = { w: v('--tower', '#DDD5C4'), r: v('--band', '#B23A30'), d: v('--iron', '#2A3350'), g: v('--iron', '#2A3350'), l: k };
+      const g = x.createLinearGradient(lx, 0, lx + far, 0); g.addColorStop(0, k); g.addColorStop(1, 'transparent'); x.save(); x.globalAlpha = 0.34; x.fillStyle = g; x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx + far, ly - 0.2 * p); x.lineTo(lx + far, ly + 2 * p); x.fill(); x.restore();
+      rect(o, 0, sea, W, foot - sea, 0, v('--sea', '#12203F')); o.path(ROCK, lx - 1.35 * p, sea - 0.42 * p, 2.7 * p, 300, v('--rock', '#1C2236'));
+      for (const q of TOWER) if (fill[q.class]) o.path(q.d, lx - 60 * u, ly - 47 * u, 120 * u, 120, fill[q.class]);
+      (o.st.plan.pics.length ? o.st.plan.pics.slice(0, 2) : ['music-notes']).forEach((id, i) => { const z = 1.9 * p, l = lx + (2.7 + i * 2.7) * p, t = sea - z * 0.72 + (i % 2) * 0.2 * p; for (const [d, c] of [[BOAT.mast, v('--unlit', '#8F9AB8')], [BOAT.hull, v('--band', '#B23A30')], [BOAT.sail, v('--sail', '#F6EBD3')]]) o.path(d, l, t, z, 100, c); o.picture(id, l + z * 0.51, t + z * 0.41, z * 0.4, v('--k-ink', '#1B2136')); }); o.say();
+    }),
     record: look([0, 5.2, 0], (o) => {
       const { x, p, v, W } = o, R = Math.min(W * 0.36, 3.4 * p), cy = top(o) - 0.6 * p - R * 0.46, cx = W * 0.5; x.save(); x.beginPath(); x.rect(0, 0, W, top(o) - 0.5 * p); x.clip();
       dot(o, cx, cy, R, v('--disc', '#17171B')); for (let r = R * 0.44; r < R * 0.96; r += R * 0.045) arc(o, cx, cy, r, 0, TAU, v('--groove', '#26262C'), R * 0.008); dot(o, cx, cy, R * 0.36, v('--k0', '#FF8A5C')); o.picture(pic(o), cx, cy, R * 0.36, v('--k-ink', '#2A0E03'));

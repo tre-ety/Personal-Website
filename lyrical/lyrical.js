@@ -1813,15 +1813,15 @@ const STYLES = {
   // The twenty-eight that make seventy-five (1 Jan 2027; special11.js to special13.js)
   calendar: { name: 'Calendar', group: 'Special', font: 'inter', layout: 'calendar', tile: 'calendar',
               sample: ['', 'under the sky', ''] },
-  post: { name: 'Post', group: 'Special', font: 'inter', layout: 'post', tile: 'post',
-              sample: ['We danced', 'under the sky', 'till morning'] },
+  cinema: { name: 'Cinema', group: 'Special', font: 'bebas', layout: 'cinema', tile: 'cinema',
+              sample: ['', 'under the sky', ''] },
   browser: { name: 'Browser', group: 'Special', font: 'inter', layout: 'browser', tile: 'browser',
               sample: ['We danced', 'under the sky', 'till morning'] },
   captcha: { name: 'Picture check', group: 'Special', font: 'inter', layout: 'captcha', tile: 'captcha',
               sample: ['', 'under the sky', ''] },
   wallet: { name: 'Wallet', group: 'Special', font: 'inter', layout: 'wallet', tile: 'wallet',
               sample: ['We danced', 'under the sky', 'till morning'] },
-  wordbank: { name: 'Word bank', group: 'Special', font: 'inter', layout: 'wordbank', tile: 'wordbank',
+  washing: { name: 'Washing line', group: 'Special', font: 'fredoka', layout: 'washing', tile: 'washing',
               sample: ['', 'under the sky', ''] },
   dashboard: { name: 'Dashboard', group: 'Special', font: 'spacegrotesk', layout: 'dashboard', tile: 'dashboard',
               sample: ['', 'under the sky', ''] },
@@ -1839,7 +1839,7 @@ const STYLES = {
               sample: ['', 'under the sky', ''] },
   nighttrain: { name: 'Night train', group: 'Special', font: 'inter', layout: 'nighttrain', tile: 'nighttrain',
               sample: ['', 'under the sky', ''] },
-  metronome: { name: 'Metronome', group: 'Special', font: 'bricolage', layout: 'metronome', tile: 'metronome',
+  lighthouse: { name: 'Lighthouse', group: 'Special', font: 'fraunces', layout: 'lighthouse', tile: 'lighthouse',
               sample: ['', 'under the sky', ''] },
   record: { name: 'Record', group: 'Special', font: 'bricolage', layout: 'record', tile: 'record',
               sample: ['', 'under the sky', ''] },
@@ -1885,7 +1885,9 @@ const GONE_STYLES = { slab: 'Slab', carousel: 'Carousel', concertina: 'Concertin
   headline: 'Headline', caption: 'Caption', swell: 'Swell', led: 'LED', horizon: 'Horizon', chrome: 'Chrome', karaoke: 'Karaoke', arcade: 'Arcade', retro: 'Retro',
   terminal: 'Terminal', chat: 'Chat', sticker: 'Sticker', comic: 'Comic', bounce: 'Bounce', flipboard: 'Flipboard', labelmaker: 'Label maker', echo: 'Echo',
   stickynotes: 'Sticky notes', receipt: 'Receipt', wavy: 'Wavy', stamp: 'Stamp', instant: 'Instant', rewind: 'Rewind', overprint: 'Overprint', teletext: 'Teletext',
-  mixtape: 'Mixtape', cover: 'Cover' };
+  mixtape: 'Mixtape', cover: 'Cover',
+  // Three of the twenty-nine of 1 Jan 2027, replaced a day later
+  metronome: 'Metronome', wordbank: 'Word bank', post: 'Post' };
 const SCALES = [0.85, 1, 1.15, 1.3];
 // Google Fonts families for each choice; Bricolage is already loaded by the page head.
 // `group` sets where the font appears in the chooser; the CSS for each key is under [data-font].
@@ -2194,8 +2196,8 @@ function coverVars(style, p) {
         swatches: { '--cur': '#17171B', '--unlit': '#6B6B74', '--k0': '#F1EFEA', '--k-ink': '#17171B', '--off': '#DDDAD2', ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => swatch[i % 5]).flatMap(([c, ink], i) => [[`--s${i}`, c], [`--i${i}`, ink]])) },
       }[style] };
     }
-    case 'calendar': case 'post': case 'browser': case 'captcha': case 'wallet': case 'wordbank': case 'dashboard': case 'postcard': case 'piechart': case 'news':
-    case 'magazine': case 'clapper': case 'bookstack': case 'nighttrain': case 'metronome': case 'record': case 'inventory': case 'dialogue': case 'stairs': case 'scan':
+    case 'calendar': case 'cinema': case 'browser': case 'captcha': case 'wallet': case 'washing': case 'dashboard': case 'postcard': case 'piechart': case 'news':
+    case 'magazine': case 'clapper': case 'bookstack': case 'nighttrain': case 'lighthouse': case 'record': case 'inventory': case 'dialogue': case 'stairs': case 'scan':
     case 'venn': case 'pulse': case 'streak': case 'wordcloud': case 'morse': case 'daylight': case 'moon': case 'planets': case 'garden': {
       // The twenty-nine of 1 Jan 2027 (special11.js to special13.js), by the same rule. A cover that is nearly white or nearly
       // black has no room left to recede into, so there a panel takes a little of the letters' colour instead.
@@ -2205,11 +2207,11 @@ function coverVars(style, p) {
       const row = (pre, list) => Object.fromEntries(list.map((c, i) => [`--${pre}${i}`, c])), deep = p.dark ? p.bg : p.fg;
       return { ...own, ...{
         calendar: { '--ev': away(58), '--hour': p.cur, '--on-hour': p.bg },
-        post: { '--face': away(56) },
+        cinema: { '--lit': '#F3E0B2', '--cur': '#1C1408', '--unlit': '#A89A7C', '--k0': '#FFD476', '--ctx': '#A79F92', '--ctx-far': '#928A7E', '--frame': ends ? to(60, p.cur) : away(54), '--frame-2': away(38), '--on-frame': p.fg, '--bulb': to(66), '--wall': away(86), '--door': away(46), '--pane': to(34, p.cur), '--case': away(70), '--pavement': to(80) },
         browser: { '--page': away(84), '--strip': away(60), '--field': away(56) },
         captcha: { '--k0': away(58), '--k-ink': p.fg, '--sq': away(78), '--on-sq': p.ctx, '--lit-sq': p.fg, '--on-lit': p.bg },
         wallet: row('c', [46, 62, 76, 54, 69].map(away)),
-        wordbank: { '--chip': away(64), '--hole': away(82) },
+        washing: { ...row('c', [46, 60, 72, 54, 66].map(away)), ...row('u', Array(5).fill(p.ctx)), '--rope': to(52), '--peg': to(30, p.cur), '--roof': away(88), '--pane': to(50, p.cur), '--bird': p.cur, '--bird-2': to(38, p.cur), '--eye': p.bg },
         dashboard: { '--tick': to(62), '--major': p.ctx, '--hand': p.cur, '--lamp': to(76), '--clk': to(88) },
         postcard: { '--cur': '#2A2420', '--unlit': '#7C7062', '--k0': deep, '--k-ink': '#FFFFFF' },
         piechart: { '--k0': p.fg, ...row('p', [p.cur, p.acc2, p.fg, to(42, p.cur), to(42, p.acc2)]) },
@@ -2218,7 +2220,7 @@ function coverVars(style, p) {
         clapper: { '--slate': away(64), '--stick': p.fg, '--stick-2': away(38) },
         bookstack: { ...row('c', [46, 62, 76, 54, 69].map(away)), '--off': away(84), '--shelf': to(72) },
         nighttrain: { '--car': away(60), '--pane': away(28), '--rail': to(66), '--stripe': p.cur },
-        metronome: { '--case': away(58), '--case-2': away(38), '--tick': to(56) },
+        lighthouse: { '--beam': p.cur, '--sea': away(74), '--sea-2': away(60), '--wave': to(78), '--star': to(56), '--tower': to(14), '--band': to(44, p.cur), '--iron': away(44), '--rock': away(52), '--sail': p.fg, '--sail-off': to(74) },
         record: { '--disc': away(52), '--groove': away(74), '--arm': p.ctx },
         inventory: { '--slot': away(62), '--sel': p.fg },
         dialogue: { '--panel': away(60), '--edge': p.fg, '--floor': to(76) },
@@ -2327,8 +2329,8 @@ function albumVars(style, cc, from = root) {
       }[style];
       return { '--k0': lit(a), '--k1': lit(b), '--k2': lit(c), '--k-ink': INK_HEX, ...(more ? more() : {}) };
     }
-    case 'calendar': case 'post': case 'browser': case 'captcha': case 'wallet': case 'wordbank': case 'dashboard': case 'postcard': case 'piechart': case 'news':
-    case 'magazine': case 'clapper': case 'bookstack': case 'nighttrain': case 'metronome': case 'record': case 'inventory': case 'dialogue': case 'stairs': case 'scan':
+    case 'calendar': case 'cinema': case 'browser': case 'captcha': case 'wallet': case 'washing': case 'dashboard': case 'postcard': case 'piechart': case 'news':
+    case 'magazine': case 'clapper': case 'bookstack': case 'nighttrain': case 'lighthouse': case 'record': case 'inventory': case 'dialogue': case 'stairs': case 'scan':
     case 'venn': case 'pulse': case 'streak': case 'wordcloud': case 'morse': case 'daylight': case 'moon': case 'planets': case 'garden': {
       // The twenty-nine of 1 Jan 2027 (special11.js to special13.js): the same, each panel that has a colour in a deep shade of the cover's
       const a = cc.main, b = cc.alt || { ...a, L: 0.9, C: a.C * 0.45 }, c = cc.third || cc.alt || { ...a, L: 0.95, C: a.C * 0.2 }, lit = (g) => hex(fitTo(g, 7, [INK], true));
@@ -2336,6 +2338,9 @@ function albumVars(style, cc, from = root) {
       const quiet = (k, panel) => hex(fadeTo(own('--cur'), k, [rgbOf(panel)])), spines = () => row('c', [[a, 0.36], [b, 0.39], [c, 0.34], [a, 0.43], [b, 0.32]].map(([g, L]) => tint(g, L, 0.085)));
       const more = {
         calendar: () => ({ '--hour': lit(a), '--on-hour': INK_HEX }),
+        cinema: () => ({ '--k0': lit(b), '--frame': tint(a, 0.42, 0.13), '--frame-2': tint(a, 0.31, 0.1), '--on-frame': '#FFFFFF', '--lit': tint(a, 0.91, 0.05), '--pane': tint(b, 0.72, 0.11) }),
+        washing: () => ({ ...row('c', [[a, 0.4], [b, 0.41], [c, 0.38], [a, 0.45], [b, 0.35]].map(([g, L]) => tint(g, L, 0.115))), ...row('u', [a, b, c, a, b].map((g) => tint(g, 0.85, 0.045))), '--bird': lit(b), '--bird-2': tint(b, 0.62, 0.13) }),
+        lighthouse: () => ({ '--k0': lit(a), '--beam': tint(a, 0.9, 0.09), '--band': tint(a, 0.52, 0.16) }),
         captcha: () => { const back = hex(fitTo({ ...a, L: Math.min(a.L, 0.42), C: Math.min(a.C, 0.13) }, 8, [WHITE], false)); return { '--k0': back, '--k-ink': '#FFFFFF', '--unlit': quiet(4.3, back), '--ctx': quiet(6, back), '--ctx-far': quiet(4.6, back), '--on-lit': under(a, 6, own('--lit-sq')) }; },
         wallet: spines,
         dashboard: () => ({ '--hand': lit(a), '--k0': lit(b) }),
@@ -2569,7 +2574,7 @@ function decorateTile(art, kind) {
     c.textContent = '';
     ['Sing it', 'back', 'to me'].forEach((t) => c.appendChild(span('r', t)));
   } else if (['afterglow', 'rebus', 'source', 'mixedtype', 'sleeve', 'lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'reactions', 'island', 'keycaps', 'cells', 'redstring', 'mappins', 'score', 'tuner', 'checklist', 'timeline', 'poll', 'picker', 'phonecall', 'boardingpass', 'swatches', 'dictionary', 'glide', 'widgets', 'countdown', 'storyboard', 'mixer', 'kanban', 'slides', 'ereader', 'whiteboard', 'quiz',
-      'calendar', 'post', 'browser', 'captcha', 'wallet', 'wordbank', 'dashboard', 'postcard', 'piechart', 'news', 'magazine', 'clapper', 'bookstack', 'nighttrain', 'metronome', 'record', 'inventory', 'dialogue', 'stairs', 'scan', 'venn', 'pulse', 'streak', 'wordcloud', 'morse', 'daylight', 'moon', 'planets', 'garden'].includes(kind)) {
+      'calendar', 'cinema', 'browser', 'captcha', 'wallet', 'washing', 'dashboard', 'postcard', 'piechart', 'news', 'magazine', 'clapper', 'bookstack', 'nighttrain', 'lighthouse', 'record', 'inventory', 'dialogue', 'stairs', 'scan', 'venn', 'pulse', 'streak', 'wordcloud', 'morse', 'daylight', 'moon', 'planets', 'garden'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
