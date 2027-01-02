@@ -484,5 +484,4 @@
 
   Object.assign(LAYOUTS, { checklist: buildChecklist, timeline: buildTimeline, poll: buildPoll, picker: buildPicker, phonecall: buildPhoneCall, boardingpass: buildBoardingPass, swatches: buildSwatches, dictionary: buildDictionary, glide: buildGlide, widgets: buildWidgets, countdown: buildCountdown, storyboard: buildStoryboard });
   window.spKit.ninth = { px, EASY, inner, drawing, deco, label, mins, place, songName, artist, surface, write, light, pop, show, turns, tell, faces, note, largest, inside, within, whole, ring, lineOf, TICK, VIEW, KEYS, BARS, PHONE };
-  invalidate();   // in case a line was drawn before this file arrived
 })();

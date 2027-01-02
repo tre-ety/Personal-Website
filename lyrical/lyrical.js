@@ -807,6 +807,9 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let stillMode = false;
 const noMotion = () => reducedMotion.matches || stillMode;
 function invalidate() { layoutGen++; renderedKey = ''; }
+/* A style's file has just run: if the line on screen had to do with plain words, it is drawn in its style now. Nothing else
+   is drawn again (each of them used to call invalidate(), and opening built the first line up to eight times). */
+function styleHere() { if (builtKey.endsWith('/plain')) render(); }
 /* Behind an open dialog the lyrics change line by line but nothing moves (24 Dec): a dialog is glass, and with movement
    behind it its blur was worked out again on every frame (Afterglow without a graphics chip: 23 fps, now 58). Closing
    the dialog draws the line again, moving from where the song is. */
@@ -1328,7 +1331,7 @@ function render() {
   const view = currentView();
   const style = STYLES[shownStyle()];
   const song = [currentStyle, player.trackId, L.kind, layoutGen].join('|') + '|';
-  const base = song + shownStyle();
+  const base = song + shownStyle() + (LAYOUTS[style.layout] ? '' : '/plain');   // drawn again once the style's own file is here
   const key = base + '|' + view.idx;
   scheduleNextLine(view);
   if (key === renderedKey) { timeline.sync(); return; }
@@ -2806,6 +2809,7 @@ function openChooser() {
   closeSong(); closeFind(); closeMorePanels();
   document.dispatchEvent(new Event('lyrical:chooser'));   // foundations.js refreshes "Most used" first
   Object.keys(FONTS).forEach(warmFont);   // so every preview and font button shows its own typeface
+  window.lateStyles?.();   // later.js: the previews' looks, if they are not here yet
   hideHud();
   $('styleSheet').hidden = false;
   root.classList.add('show-cursor', 'panel-open');

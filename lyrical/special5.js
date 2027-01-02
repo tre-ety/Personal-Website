@@ -413,5 +413,4 @@
   const before = (c, n) => c.lastElementChild?.before(n, ' ');
   art('switches', (c) => { const s = CONTROLS.switch('cloud'); s.dataset.kind = 'switch'; before(c, s); });
   art('wayfinding', (c) => { const a = el('span', 'wf-p'); a.append(icon('cloud', 'wf-ico')); before(c, a); });
-  invalidate();   // in case a line was drawn before this file arrived
 })();

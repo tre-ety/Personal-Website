@@ -527,5 +527,4 @@
   art('keycaps', (c, w) => { w.prepend(icon('cloud', 'kc-ico')); });
   art('cells', (c, w) => { w.prepend(icon('cloud', 'cl-ico')); });
   art('redstring', (c, w) => { const p = el('span', 'rs-ph'), i = el('span', 'rs-in'); i.append(icon('cloud', 'rs-ico')); p.append(i, el('i', 'rs-pin')); w.before(p); });
-  invalidate();   // in case a line was drawn before this file arrived
 })();

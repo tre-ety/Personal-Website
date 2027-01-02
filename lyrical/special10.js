@@ -405,5 +405,4 @@
   art('slides', (a, c) => c.append(pic('cloud')));
   art('whiteboard', (a, c) => c.lastElementChild?.append(hold('', drawing('0 0 100 60', 'M14 34C8 12 40 4 62 6S98 24 90 40 48 58 28 54 6 34 18 20'))));
   art('quiz', (a) => a.append(hold('', hold(''), hold(''), hold(''), hold(''))));
-  invalidate();   // in case a line was drawn before this file arrived
 })();

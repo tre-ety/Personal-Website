@@ -370,5 +370,5 @@
   Object.assign(window.spKit, { EASE, RTL, begin, chop, room, evenRows, rowWidth, ink, lineFont, writeRow, breakRow, turn, boxIn, needFonts });   // for special3.js and special4.js
   Object.assign(LAYOUTS, { mixedtype: buildMixed, sleeve: buildSleeve });
   window.spKit.source = buildSource;   // special4.js switches it on: it needs special5.js's helpers, and a line may be drawn before that file arrives
-  invalidate();   // in case a line was drawn before this file arrived
+  styleHere();
 })();

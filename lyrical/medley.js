@@ -138,5 +138,5 @@
     if (worn && STYLES[worn] && (view.reading || behindDialog())) return;
     wear(fresh(L.lines, view.idx));
   };
-  invalidate();   // in case a line was drawn before this file arrived
+  styleHere();
 })();

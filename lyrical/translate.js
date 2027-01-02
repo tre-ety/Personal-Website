@@ -317,7 +317,7 @@ function trTick() {
   if (key !== tr.barKey) {
     tr.barKey = key; tr.shown = '';
     const h = (show ? bar.offsetHeight : 0) + 'px';
-    if (root.style.getPropertyValue('--tr-h') !== h) { root.style.setProperty('--tr-h', h); syncShape(); invalidate(); }
+    if ((root.style.getPropertyValue('--tr-h') || '0px') !== h) { root.style.setProperty('--tr-h', h); syncShape(); invalidate(); }
   }
   if (show) {
     const open = STYLES[shownStyle()]?.group === 'Special';

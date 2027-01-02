@@ -326,7 +326,7 @@ function breakTick() {
   if (key !== brk.key) {
     brk.key = key;
     const h = (show ? bar.offsetHeight : 0) + 'px';
-    if (root.style.getPropertyValue('--brk-h') !== h) { root.style.setProperty('--brk-h', h); syncShape(); invalidate(); }
+    if ((root.style.getPropertyValue('--brk-h') || '0px') !== h) { root.style.setProperty('--brk-h', h); syncShape(); invalidate(); }
   }
 }
 

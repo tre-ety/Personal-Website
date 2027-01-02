@@ -250,5 +250,4 @@
     w.classList.add('s7-star'); way.append(el('i', 'mp-stop'), el('i', 'mp-way'), mapPin(null)); tilt.append(streetMap(1200)); c.before(tilt); c.prepend(way);
     if (!c.querySelector('svg')) c.append(hide(svgEl('svg', { width: 0, height: 0 })));   // done
   });
-  invalidate();   // in case a line was drawn before this file arrived
 })();

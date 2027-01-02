@@ -127,5 +127,4 @@
     if (!c.querySelector('svg')) c.append(svgEl('svg', { width: 0, height: 0 }));
   });
   window.spKit.tick();
-  invalidate();   // in case a line was drawn before this file arrived
 })();

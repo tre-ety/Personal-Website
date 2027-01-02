@@ -81,7 +81,6 @@
   });
   document.addEventListener('visibilitychange', tick);
   tick();
-  invalidate();   // a line may have been drawn before this file arrived, without the clock some layouts hold
 
   function CLOCK_CSS() { return `
   #now {

@@ -808,5 +808,4 @@
   art('suggested', (c) => { c.prepend(icon('music-notes', 'su-p')); });
   art('gallery', (c) => { const p = el('span', 'ga-p'), on = el('i', 'ga-on'); on.append(icon('music-notes', 'ga-ico')); p.append(on); c.prepend(p); });
   art('shopsigns', (c) => { c.lastElementChild?.prepend(icon('cloud', 'sh-ico')); });
-  invalidate();   // in case a line was drawn before this file arrived
 })();

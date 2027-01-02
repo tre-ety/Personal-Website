@@ -698,5 +698,5 @@
 
   Object.assign(LAYOUTS, { afterglow: buildAfterglow, latetexts: buildTexts, rebus: buildRebus });
   tick();
-  invalidate();   // in case a line was drawn before this file arrived
+  styleHere();
 })();
