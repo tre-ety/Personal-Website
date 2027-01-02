@@ -63,6 +63,7 @@ const KEY = {
   scale: 'lyricsScreen.scale',
   favStyles: 'lyricsScreen.favStyles',   // favourites, oldest first
   favFonts: 'lyricsScreen.favFonts',
+  styleSort: 'lyricsScreen.styleSort',   // the order of the styles in the Style panel (SORTS)
   colours: 'lyricsScreen.colourMode',   // 'text' (default: lyrics from the cover), 'cover' (background too) or 'style'
   albumCache: 'lyricsScreen.albumColours',   // palettes of the last 80 covers, by cover URL
   castApp: 'lyricsScreen.castAppId',   // a Cast App ID set on this device with ?castapp= (else CAST_APP_ID)
@@ -1871,6 +1872,14 @@ const STYLES = {
               sample: ['', 'under the sky', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
+// The day each style came, for Sort by > Newest first. A new style's id goes at the top, under its day; one that is missing counts as the newest.
+const ADDED = {
+  '2027-01-02': 'lighthouse washing cinema',
+  '2027-01-01': 'calendar browser captcha wallet dashboard postcard piechart news magazine clapper bookstack nighttrain record inventory dialogue stairs scan venn pulse streak wordcloud morse daylight moon planets garden',
+  '2026-12-30': 'mappins score tuner glide checklist timeline poll picker phonecall boardingpass swatches dictionary widgets countdown storyboard mixer kanban slides ereader whiteboard quiz',
+  '2026-12-25': 'lockscreen voicenote suggested cursors capsules autofocus gallery shopsigns medley switches wayfinding richtext metro peek reactions island keycaps cells redstring',
+  '2026-12-24': 'afterglow latetexts rebus source mixedtype sleeve',
+};
 // Styles taken out on Miguel's say: Special ones (nine on 25 Dec 2026, five on 29 Dec, ten on 30 Dec) and, on 1 Jan 2027, all 53 in
 // Classic, Calm, Bold and Playful (their code is in the repo at 1d05d91). Only their names are kept, for past stats (wrapped.js) and
 // for what a device had saved in them (tidyLook, myStyles). Never use these ids again.
@@ -2637,6 +2646,44 @@ function loadFavs(key, known) {
   return list;
 }
 const favs = { style: loadFavs(KEY.favStyles, STYLES), font: loadFavs(KEY.favFonts, FONTS) };
+/* Sort by (2 Jan 2027, Miguel: "add a sorty by button for the styles"): the order of the cards in the Styles tab, the
+   Favourites row too, kept on this device. Nothing else follows it: Medley, the "Start from" list and the shuffle keep to STYLES. */
+const SORTS = { standard: 'Sort by', az: 'A to Z', new: 'Newest', used: 'Most used' };   // and what the button then says
+let styleSort = Object.hasOwn(SORTS, store.get(KEY.styleSort) || '') ? store.get(KEY.styleSort) : 'standard';
+function sortStyles(ids) {
+  const day = (id) => Object.keys(ADDED).find((d) => ADDED[d].split(' ').includes(id)) || '9999';
+  const use = window.styleUse || (() => 0);   // seconds on screen (foundations.js, which is not here yet when the panel is built)
+  const by = {
+    az: (a, b) => STYLES[a].name.localeCompare(STYLES[b].name, 'en'),
+    new: (a, b) => day(b).localeCompare(day(a)),
+    used: (a, b) => use(b) - use(a),
+  }[styleSort];
+  return by ? [...ids].sort(by) : [...ids];   // equals stay as they were
+}
+// The cards already there change places.
+function orderStyles() {
+  for (const group of GROUPS) {
+    const grid = $('grp-style-' + slug(group))?.nextElementSibling;
+    if (!grid) continue;
+    const cards = [...grid.children], idOf = (c) => c.firstElementChild.dataset.pickStyle;
+    const ids = sortStyles(Object.keys(STYLES).filter((id) => STYLES[id].group === group));
+    if (!ids.every((id, i) => idOf(cards[i]) === id)) grid.append(...ids.map((id) => cards.find((c) => idOf(c) === id)));
+  }
+  $('styleSort').value = styleSort;
+  $('styleSortNow').textContent = SORTS[styleSort];
+}
+$('styleSort').addEventListener('change', (e) => {
+  styleSort = e.target.value;
+  store.set(KEY.styleSort, styleSort);
+  orderStyles(); renderFavs('style');
+  window.usedRefresh?.();   // foundations.js: "Most used", the chips and the marks
+  $('grp-style-' + slug(GROUPS[0])).scrollIntoView({ block: 'start' });   // the new order, from its start
+});
+$('styleSort').addEventListener('keydown', (e) => {   // Escape closes the list of choices, not the panel behind it too
+  let open = false;
+  try { open = e.currentTarget.matches(':open'); } catch { /* an older browser: its list takes the key itself */ }
+  if (e.key === 'Escape' && open) e.stopPropagation();
+});
 /* The Favourites row at the top of the Style or Font section; not shown when empty. */
 function renderFavs(kind) {
   const host = kind === 'style' ? $('styleGroups') : $('fontGroups');
@@ -2649,7 +2696,7 @@ function renderFavs(kind) {
   h.textContent = 'Favourites';
   const grid = document.createElement('div');
   grid.className = kind === 'style' ? 'tiles' : 'tiles fonts';
-  for (const id of favs[kind]) grid.appendChild(kind === 'style' ? styleCard(id) : fontCard(id));
+  for (const id of kind === 'style' ? sortStyles(favs.style) : favs.font) grid.appendChild(kind === 'style' ? styleCard(id) : fontCard(id));
   block.append(h, grid);
   host.prepend(block);
   renderJumps(kind);
@@ -2743,6 +2790,7 @@ function buildChooser() {
     for (const id of ids) grid.appendChild(styleCard(id));
     groups.append(grid);
   }
+  orderStyles();
   for (const group of FONT_GROUPS) {
     const keys = Object.keys(FONTS).filter((k) => FONTS[k].group === group);
     const grid = document.createElement('div');

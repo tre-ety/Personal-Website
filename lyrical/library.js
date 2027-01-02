@@ -26,7 +26,7 @@ const LIB = {
 const LIB_MAX_LINES = 300;
 const HISTORY_FRESH_MS = 60 * 1000;
 // H3: what a backup holds (settings only). Anything not listed here never leaves the device.
-const BACKUP_KEYS = ['style', 'font', 'scale', 'colourMode', 'favStyles', 'favFonts', 'offsetMs', 'trackOffsets', 'translate',
+const BACKUP_KEYS = ['style', 'font', 'scale', 'colourMode', 'favStyles', 'favFonts', 'styleSort', 'offsetMs', 'trackOffsets', 'translate',
   'translateTo', 'backing', 'lyricsPicks', 'usage', 'cardFormat', 'styleRules', 'shuffleStars', 'presets', 'clock', 'dim',
   'burnIn', 'spacing', 'batterySaver', 'saveTo', 'swipe', 'savedLines', 'edits', 'myStyles', 'myStyle', 'wrapped'].map((k) => 'lyricsScreen.' + k);
 const SWIPE_MIN_PX = 90, SWIPE_EDGE_PX = 28, SWIPE_MAX_MS = 700;

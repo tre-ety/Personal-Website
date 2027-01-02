@@ -887,6 +887,35 @@
   }
   .jumps-bar button[aria-current="true"] { background: var(--site-ink); color: var(--site-bg); box-shadow: none; }
   .jumps-bar .n { font-weight: 500; color: inherit; opacity: 0.94; }
+  /* Sort by (2 Jan 2027): beside the style chips, so it is there however far down the list. The browser's own list of
+     choices, see-through over a button drawn like the chips; where the browser can, the list is drawn in Lyrical's look too. */
+  .jumps-bar.has-sort { display: flex; align-items: center; gap: 8px; padding-right: 16px; }
+  .has-sort > nav { flex: 1; min-width: 0; }
+  .sort-by { position: relative; flex: none; margin-left: auto; }
+  .sort-face {
+    display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 8px 16px 8px 13px; border-radius: var(--site-radius-pill);
+    box-shadow: inset 0 0 0 1px var(--site-line-strong); color: var(--site-ink); font-size: 15px; line-height: 1.2; white-space: nowrap; pointer-events: none;
+  }
+  .sort-face b { font-weight: 600; }
+  .sort-face svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #styleSort { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font: inherit; font-size: 16px; cursor: pointer; }
+  #styleSort:active + .sort-face { background: var(--g-press); }
+  @media (hover: hover) { #styleSort:hover:not(:active) + .sort-face { background: var(--site-panel); } }
+  #styleSort:focus-visible + .sort-face { outline: 2px solid var(--site-lead-ink); outline-offset: 2px; }
+  @supports (appearance: base-select) {
+    #styleSort, #styleSort::picker(select) { appearance: base-select; }
+    #styleSort::picker(select) {
+      position-area: block-end span-inline-start; margin: 8px 0; padding: 6px; border: 0; border-radius: 24px;
+      background: var(--g-base); color: var(--g-ink); font-size: 16px;
+      box-shadow: 0 0 0 1px var(--site-line-2), 0 8px 28px color-mix(in srgb, var(--raw-ink) 42%, transparent);
+    }
+    #styleSort option { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px 0 14px; border-radius: 18px; cursor: pointer; }
+    #styleSort option::checkmark { content: ""; flex: none; width: 13px; height: 7px; margin: -4px 2px 0 0; border: solid currentColor; border-width: 0 0 2.5px 2.5px; rotate: -45deg; }
+    #styleSort option:checked { font-weight: 600; }
+    #styleSort option:is(:hover, :focus-visible):not(:disabled) { background: var(--site-panel-2); outline: none; }
+    #styleSort option:focus-visible { box-shadow: inset 0 0 0 2px var(--site-lead-ink); }
+    #styleSort option:disabled { opacity: 0.55; cursor: default; }
+  }
   /* group headings: name and count, clear of the sticky chips when jumped to */
   #styleSheet .grp {
     display: flex; align-items: baseline; gap: 8px; scroll-margin-top: 76px;
@@ -1229,7 +1258,18 @@
           <p class="hint" id="colourHint"></p>
           <p id="colourTip" hidden></p>
         </div>
-        <nav class="jumps-bar" aria-label="Style groups" id="styleJumps"></nav>
+        <div class="jumps-bar has-sort">
+          <nav aria-label="Style groups" id="styleJumps"></nav>
+          <div class="sort-by">
+            <select id="styleSort" aria-label="Sort by">
+              <option value="standard">Standard</option>
+              <option value="az">A to Z</option>
+              <option value="new">Newest first</option>
+              <option value="used">Most used</option>
+            </select>
+            <span class="sort-face" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14m0 0-4-4m4 4 4-4M16 19V5m0 0-4 4m4-4 4 4"/></svg><b id="styleSortNow">Sort by</b></span>
+          </div>
+        </div>
         <div id="styleGroups"></div>
       </section>
       <section id="panel-fonts" class="tab-panel" role="tabpanel" aria-labelledby="tab-fonts" hidden>
@@ -1352,7 +1392,7 @@
 
 <script src="/lyrical/timing.js?v=2"></script>
 <script src="/lyrical/limit.js?v=2"></script>
-<script src="/lyrical/lyrical.js?v=71"></script>
+<script src="/lyrical/lyrical.js?v=72"></script>
 <script src="/lyrical/info.js?v=1"></script>
 <script src="/lyrical/filipino.js?v=2"></script>
 <script src="/lyrical/word-icons.js?v=2"></script>
@@ -1362,7 +1402,7 @@
 <script src="/lyrical/special3.js?v=4"></script>
 <script src="/lyrical/later.js?v=4"></script>
 <script src="/lyrical/medley.js?v=6"></script>
-<script src="/lyrical/foundations.js?v=41"></script>
+<script src="/lyrical/foundations.js?v=42"></script>
 <script src="/lyrical/translate.js?v=8"></script>
 <script src="/lyrical/specks.js?v=3"></script>
 <script src="/lyrical/stats.js?v=1"></script>
@@ -1371,7 +1411,7 @@
 <script src="/lyrical/explore.js?v=8"></script>
 <script src="/lyrical/tap.js?v=1"></script>
 <script src="/lyrical/looks.js?v=7"></script>
-<script src="/lyrical/library.js?v=7"></script>
+<script src="/lyrical/library.js?v=8"></script>
 <script src="/lyrical/edit.js?v=3"></script>
 <script src="/lyrical/mystyles.js?v=5"></script>
 <script src="/lyrical/pip.js?v=3"></script>

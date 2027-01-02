@@ -224,10 +224,28 @@ function spent(s) {
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
 }
 const sinceText = () => new Date(usage.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+// A card's time on screen, after its name
+function usedTime(c, s) {
+  const t = document.createElement('span');
+  t.className = 'used-t'; t.textContent = ' ' + spent(s);
+  c.querySelector('.tile-name')?.append(t);
+}
+// Sort by > Most used puts every style in this order with its time, so the row of six would only say it twice.
+const sortedByUse = (kind) => kind === 'style' && styleSort === 'used';
+window.styleUse = (id) => usage.styles[id] || 0;
 function usedRender(kind) {
   const host = kind === 'style' ? $('styleGroups') : $('fontGroups');
   host.querySelector(':scope > .used-block')?.remove();
-  const top = topUsed(kind), never = untried(kind);
+  if (kind === 'style') {
+    orderStyles();
+    $('styleSort').querySelector('[value="used"]').disabled = !Object.keys(usage.styles).length;
+    host.querySelectorAll(':scope > .tiles .used-t').forEach((t) => t.remove());
+    if (sortedByUse(kind)) for (const c of host.querySelectorAll(':scope > .tiles > .card')) {
+      const s = window.styleUse(c.firstElementChild.dataset.pickStyle);
+      if (s >= 30) usedTime(c, s);
+    }
+  }
+  const top = sortedByUse(kind) ? [] : topUsed(kind), never = untried(kind);
   if (!top.length && !never.length) return;
   const block = document.createElement('div');
   block.className = 'used-block';
@@ -239,9 +257,7 @@ function usedRender(kind) {
     grid.className = kind === 'style' ? 'tiles' : 'tiles fonts';
     for (const id of top) {
       const c = kind === 'style' ? styleCard(id) : fontCard(id);
-      const t = document.createElement('span');
-      t.className = 'used-t'; t.textContent = ' · ' + spent(usageOf(kind)[id]);
-      c.querySelector('.tile-name')?.append(t);
+      usedTime(c, usageOf(kind)[id]);
       grid.append(c);
     }
     block.append(grid);
@@ -264,7 +280,7 @@ function usedRender(kind) {
   const fav = host.querySelector(':scope > .fav-block');
   if (fav) fav.after(block); else host.prepend(block);
 }
-window.usedJump = (kind) => { const n = topUsed(kind).length; return n ? ['Most used', n, 'used'] : null; };
+window.usedJump = (kind) => { const n = sortedByUse(kind) ? 0 : topUsed(kind).length; return n ? ['Most used', n, 'used'] : null; };
 function usedRefresh() {
   for (const kind of ['style', 'font']) { usedRender(kind); renderJumps(kind); }
   markChooser();
@@ -349,6 +365,9 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 37, date: '2 January 2027', items: [
+    { title: 'Sort the styles', text: 'Sort by, above the styles, puts them A to Z, newest first or most used first. Your favourites stay at the top and follow the same order. Lyrical remembers the choice on this device.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 36, date: '2 January 2027', items: [
     { title: 'Three new Special styles: Lighthouse, Washing line and Cinema', text: 'Lighthouse turns its beam from word to word, and the line’s pictures sail past on boats. Washing line pegs each phrase up on something of its own, with a bird that hops along with the words. Cinema puts the line on the board over the doors, and its bulbs light as it is sung.', go: 'style', sec: 'grp-style-special' },
     { title: 'Medley stays longer', text: 'Each style now keeps for three or four lines, at random, before the next one comes. It was one line.', go: 'style', sec: 'grp-style-special' },
@@ -635,7 +654,9 @@ const FND_CSS = `
 
   /* F2: Most used and Not tried yet, at the top of Styles and Fonts */
   #styleSheet .used-block .grp { color: var(--site-lead-ink); }
-  .tile-name .used-t { font-weight: 400; color: var(--site-muted); }
+  .tile-name:has(.used-t) { flex-wrap: wrap; align-content: center; row-gap: 0; }   /* the time in one piece: under the name where a narrow card has no room beside it */
+  .tile-name .used-t { font-weight: 400; color: var(--site-muted); white-space: nowrap; }
+  .tile[aria-pressed="true"] .used-t { color: inherit; }   /* the pale grey can't be read on the teal of the style in use */
   .untried { display: flex; flex-wrap: wrap; gap: 8px; }
   .untried button {
     min-height: 44px; padding: 0 14px; border-radius: var(--site-radius-pill); background: var(--site-panel); color: var(--site-ink);
