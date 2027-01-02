@@ -1,6 +1,6 @@
 /* Lyrical: Medley, the Special style that goes through all the others (25 Dec 2026; Miguel: "a mixture of all current special
    styles", and "make that a different mixed style, keep current one": Mixed type is another style and stays as it was).
-   Every line is drawn in another Special style: its layout, movement, font, colours, background and clock.
+   Every three or four lines are drawn in another Special style: its layout, movement, font, colours, background and clock.
 
    - The styles are whatever the Special group holds, so one added to or taken out of it joins or leaves by itself.
    - They are dealt like cards: all of them once, in an order of the song's own, before any comes back. The order comes from the
@@ -9,14 +9,17 @@
      are all different. This comes before every other rule here. deal() sees to it within a song, choruses too; fresh() checks each new line against what
      was really on screen, for the next song, a jump ahead and lines that went by behind a dialog. The one exception is a jump
      back: a line you have already seen keeps its style.
-   - A line that comes back (a chorus) comes back in the style it had, unless that style was one of the last nineteen: a
-     chorus that is back within twenty lines has other styles.
-   - A style stays at least HOLD ms: lines sung faster than that share one, so that a quick verse can still be read.
+   - A style stays for three or four lines, which of the two being chance (Miguel, 2 Jan 2027), but the same each time the song
+     is played. A break does not count as a line, and never changes the style.
+   - A line that comes back (a chorus) and begins a new style gets the one it had, unless that was one of the last nineteen:
+     so only in a song of some seventy lines or more.
+   - A style stays at least HOLD ms, so that a very quick verse can still be read.
    - Nothing changes style while the lyrics are dragged to read ahead or behind an open dialog.
    How a style is put on: `worn`, shownStyle() and shownFont() in lyrical.js. All the grounds are dark, so a change of style is never a flash of light: keep that so when a Special style is added. */
 (() => {
   'use strict';
   const HOLD = 1800;
+  const STAY = [3, 4];   // how many lines a style is kept for: one or the other, at random (Miguel, 2 Jan 2027; one line until then)
   const GAP = 19;   // how many other styles come before one is back: the past ten and the next ten, less itself
   const gapOf = (all) => Math.min(GAP, all.length - 1);   // with fewer than twenty styles, as many as there are
   const parts = () => Object.keys(STYLES).filter((id) => STYLES[id].group === 'Special' && !STYLES[id].mix && LAYOUTS[STYLES[id].layout]);
@@ -31,8 +34,8 @@
   }
   /* The style of every line of a song. */
   function deal(lines, seed, all) {
-    const roll = dice(seed), out = [], had = new Map();
-    let deck = [], last = '', since = -Infinity;
+    const roll = dice(seed), stay = dice(seed + ' stay'), out = [], had = new Map();
+    let deck = [], last = '', since = -Infinity, left = 0;   // left: lines this style still has
     const recent = [];   // the styles dealt so far, the newest first
     const tooSoon = (id) => recent.slice(0, gapOf(all)).includes(id);
     const draw = (text) => {
@@ -50,10 +53,10 @@
     };
     lines.forEach((line, i) => {
       const words = plain(line.text || '');
-      if (last && (!line.text || line.t - since < HOLD)) { out.push(last); return; }   // a break, or too soon
+      if (last && (!line.text || --left > 0 || line.t - since < HOLD)) { out.push(last); return; }   // a break, its next line, or too soon
       const before = had.get(words), id = before && !tooSoon(before) ? before : draw(line.text || '');
       if (words && !before) had.set(words, id);
-      if (line.text) since = line.t;
+      if (line.text) { since = line.t; left = STAY[Math.floor(stay() * STAY.length)]; }
       out.push(last = id);
       recent.unshift(id);
     });
