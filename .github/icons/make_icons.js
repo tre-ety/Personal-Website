@@ -63,14 +63,16 @@ const brandSvgs = {
   `  <rect width="100" height="100" rx="22" fill="${T.paper}"/>\n  <g transform="translate(50 50) scale(.755)" fill="none" stroke="${T.teal}" stroke-width="3.5">\n    <circle r="60.5"/>\n    <g transform="translate(-6 -15)" stroke-width="6">\n      <circle cy="-22" r="4.5" stroke-width="3.5"/>\n      <path d="M-26 30V44A13 13 0 0 0 0 44V6C0-16 20-16 22 22M22 22C24-16 44-16 44 6V22"/>\n    </g>\n  </g>\n</svg>\n`,
 };
 // Rule (Jio, 12 Dec 2026): backgrounds are always neutral (paper, or ink for dark variants); the accent is on the mark.
-// Lyrical: three lyric lines, the current one strongest. rx=0 => full-bleed (maskable/apple).
+// Lyrical: opening quote marks joined by a beam, so they are two music notes as well (2 Jan 2027, in place of three
+// centred lines, which read as an align button). On ink, because Lyrical's own screen is dark and the installed app
+// opens on ink (background_color in the manifest). One path, one colour; it stays inside the maskable safe circle.
+// rx=0 => full-bleed (maskable/apple).
+const LYRICAL = 'M120 320V210A78 78 0 0 1 198 132H372A20 20 0 0 1 372 172H346A38 38 0 0 0 308 210V262A62 62 0 1 1 268 320V210A78 78 0 0 1 277.9 172H198A38 38 0 0 0 160 210V262A62 62 0 1 1 120 320Z';
 const lyrical = (rx) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-<rect width="512" height="512" rx="${rx}" fill="${T.paper}"/>
-<g stroke-linecap="round" fill="none"><path d="M178 164H334" stroke="${T.teal}" stroke-opacity=".4" stroke-width="36"/>
-<path d="M132 256H380" stroke="${T.teal}" stroke-width="60"/>
-<path d="M154 348H358" stroke="${T.teal}" stroke-opacity=".4" stroke-width="36"/></g></svg>`;
+<rect width="512" height="512" rx="${rx}" fill="${T.ink}"/>
+<path fill="${T.tealLight}" d="${LYRICAL}"/></svg>`;
 // Lyrical's home-screen shortcuts (manifest.webmanifest): one glyph each, so they can be told apart (25 Dec 2026; all
-// four used to show the app icon). The glyphs are the ones on Lyrical's own buttons, on its 24-unit grid. The paper is a
+// four used to show the app icon). The glyphs are the ones on Lyrical's own buttons, on its 24-unit grid. The ground is a
 // circle, not the app icon's square: Android puts a shortcut's icon inside a white circle of its own, where a square
 // showed as a faint box and left the glyph tiny (seen on Android 16).
 const SHORTCUTS = {
@@ -80,8 +82,8 @@ const SHORTCUTS = {
   settings: 'M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.4a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z',
 };
 const shortcut = (d) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-<circle cx="256" cy="256" r="256" fill="${T.paper}"/>
-<path transform="translate(46 46) scale(17.5)" fill="${T.teal}" d="${d}"/></svg>`;
+<circle cx="256" cy="256" r="256" fill="${T.ink}"/>
+<path transform="translate(46 46) scale(17.5)" fill="${T.tealLight}" d="${d}"/></svg>`;
 const fontCss = ['core','latin','latin-ext','latin-rest'].map(n=>`@font-face{font-family:B;src:url(data:font/woff2;base64,${fs.readFileSync(path.resolve(site,'assets/fonts/bricolage-grotesque-'+n+'.woff2')).toString('base64')});font-weight:200 800;font-stretch:75% 100%}`).join('');
 const og = `<html><head><style>${fontCss}
 *{margin:0;box-sizing:border-box}body{width:1200px;height:630px;background:${S.paper};font-family:B;color:${S.ink};position:relative;overflow:hidden}
@@ -118,6 +120,7 @@ function writeIco(pngs, out) { // PNG-in-ICO, sizes 16/32/48
   const fav = [];
   for (const s of [16,32,48]) { const f = path.join(require('os').tmpdir(), `fav-${s}.png`); await shot(svgAt(favicon(),s,s),s,s,f,true); fav.push([s, fs.readFileSync(f)]); }
   writeIco(fav, path.join(site,'favicon.ico'));
+  fs.writeFileSync(path.join(site,'lyrical/icon.svg'), lyrical(112) + '\n');   // Lyrical's browser tab
   await shot(svgAt(lyrical(112),192,192),192,192,path.join(site,'lyrical/icon-192.png'),true);
   await shot(svgAt(lyrical(112),512,512),512,512,path.join(site,'lyrical/icon-512.png'),true);
   await shot(svgAt(lyrical(0),512,512),512,512,path.join(site,'lyrical/icon-maskable-512.png'));
