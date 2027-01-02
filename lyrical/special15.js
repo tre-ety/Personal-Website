@@ -1,12 +1,13 @@
 /* Lyrical: five Special styles in the manner of Map pins (2 Jan 2027, Miguel: "give me five more styles similar to Map pins").
+   Street map and Rain radar took the places of Drone show and Arena on the same day ("Replace arena and drone show").
 
    Each is a real view that the line moves through, in the dark, with the words set in it, a slow camera and one light that
    answers the word being sung.
 
    - Night drive: an empty motorway at night. Road signs with the line's pictures come up and go by as their words are sung.
    - Flight map: the map on an aeroplane's screen. Every line is a flight between two real cities, its pictures on the way.
-   - Drone show: a hundred drones over dark water fly into the shape of each word's picture.
-   - Arena: a concert from the back of the hall. The line is on the big screen, and the phones in the crowd light up with it.
+   - Street map: the line is written along the streets of a town, and the route lights up under each word.
+   - Rain radar: rain blows over a map of Britain and Ireland, and the line's pictures land on the towns it reaches.
    - Trail run: a run drawn over a relief map, as a running app plays it back, with the climb of the whole song below.
 
    As in the other files: everything runs on the song clock, only opacity, transform and one-off changes of colour are
@@ -19,8 +20,8 @@
   'use strict';
   const { el, svgEl, track, clampN, room, turn, icon } = window.spKit;
   const { seedOf, follows, keep, hide } = window.spKit.fifth;
-  const { px, EASY, drawing, deco, label, mins, place, songName, artist, surface, write, light, pop, show, turns } = window.spKit.ninth;
-  const { shot, isWide, film, glide, FRAME } = window.spKit.seventh;
+  const { px, drawing, deco, label, mins, place, songName, artist, surface, write, light, pop, show, turns, largest, lineOf } = window.spKit.ninth;
+  const { shot, film, FRAME } = window.spKit.seventh;
   const at = (e, l, t, w, h) => { e.style.cssText = `left:${px(l)};top:${px(t)};width:${px(w)};height:${px(h)}`; return e; };
   const scene = (w, h, cls) => svgEl('svg', { viewBox: `0 0 ${w} ${h}`, focusable: 'false', class: cls, 'aria-hidden': 'true' });
   const dots = (list) => list.map(([x, y]) => `M${x.toFixed(1)} ${y.toFixed(1)}h0`).join('');
@@ -53,6 +54,8 @@
     const list = Array.from({ length: n }, (_, i) => svgEl('path', { d: `M${on(i / n)}L${on((i + 0.5) / n)}L${on((i + 1) / n)}` })); s.append(...list);
     return { show: (on) => list.forEach((e) => { e.style.color = on ? 'var(--k0)' : 'transparent'; }), play: (T, fx) => list.forEach((e, i) => turn(e, 'transparent', 'var(--k0)', (T * (i + 0.55)) / n, fx.start)) };
   }
+  const lump = (x, y, s) => { const k = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return k - Math.floor(k); }, ease = (t) => t * t * (3 - 2 * t);
+  function noise(x, y, s) { const i = Math.floor(x), j = Math.floor(y), u = ease(x - i), v = ease(y - j), a = lump(i, j, s), b = lump(i + 1, j, s), c = lump(i, j + 1, s), d = lump(i + 1, j + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
   const slowly = (k) => 1 - (1 - k) ** 4;   // fast, then a long way to rest
 
   /* ---------- Night drive ---------- */
@@ -205,113 +208,185 @@
     film(over, keys, ([k]) => ({ transform: `translateX(${px((Q[0] - P[0]) * (1 - k))})` }), fx);
   }
 
-  /* ---------- Drone show ---------- */
-  const shapes = new Map(), FREE = {   // what they fly in a line without a picture
-    heart: (i, n) => { const a = (i / n) * 2 * Math.PI; return [(16 * Math.sin(a) ** 3) / 34, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 34 - 0.07]; },
-    sphere: (i, n) => { const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [(Math.cos(a) * r) / 2.1, (y * 0.94 + Math.sin(a) * r * 0.3) / 2.1]; },
-    helix: (i, n) => { const k = i % 2, p = (i - k) / (n - 2), a = p * 4 * Math.PI + k * Math.PI; return [(p - 0.5) * 1.5, Math.sin(a) * 0.27]; },
-    star: (i, n) => { const p = (i / n) * 10, k = Math.floor(p), at5 = (j) => { const r = j % 2 ? 0.22 : 0.52, a = (j * Math.PI) / 5 - Math.PI / 2; return [Math.cos(a) * r, Math.sin(a) * r]; }, [a, b] = [at5(k), at5(k + 1)]; return [a[0] + (b[0] - a[0]) * (p - k), a[1] + (b[1] - a[1]) * (p - k) + 0.04]; },
-  };
-  function shapeOf(id, n) {   // n places along the outline of a picture, in a box one wide with its middle at 0
-    const key = id + n;
-    if (!shapes.has(key)) {
-      if (FREE[id]) shapes.set(key, Array.from({ length: n }, (_, i) => FREE[id](i, n)));
-      else { const p = svgEl('path', { d: WORD_ICONS[id][3] }), L = p.getTotalLength(); shapes.set(key, Array.from({ length: n }, (_, i) => { const q = p.getPointAtLength(((i + 0.5) / n) * L); return [q.x / 256 - 0.5, q.y / 256 - 0.5]; })); }
+  /* ---------- Street map ----------
+     One town for the whole song, in units of the distance between two of its main streets, which is the distance between two
+     rows of words. u goes along the streets and v across them; every street follows the same gentle bend. Each line is a place
+     in that town, so the map moves on to it, and in or out to the size of its words. */
+  const chance = (a, b, k) => { let h = Math.imul(a + 7919, 374761393) ^ Math.imul(b + 104729, 668265263) ^ Math.imul(k + 31, 2147483629); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };   // the same answer for the same corner
+  function townOf(seed, tall) {
+    const tilt = (seed % 2 ? 1 : -1) * (tall ? 0.045 : 0.06 + (seed % 5) * 0.008), q = (seed % 63) / 10, s = seed % 9973;
+    const bend = (u) => tilt * u + 0.15 * Math.sin(u * 0.66 + q) + 0.02 * Math.sin(u * 1.7 + q * 2), lean = (u) => tilt + 0.099 * Math.cos(u * 0.66 + q) + 0.034 * Math.cos(u * 1.7 + q * 2);
+    const side = (v) => -tilt * v + 0.16 * Math.sin(v * 0.52 + q), cross = (m) => m * 2.9 + chance(m, 0, s) * 0.9;   // the avenues across
+    return { s, tilt, bend, lean, side, cross };
+  }
+  /* The streets in sight of any of the cameras, as `at` puts them on the screen. */
+  function streets(town, at, P, [u0, u1, v0, v1], W, H) {
+    const { s, bend, side, cross } = town, e = scene(W, H, 'sm-g'), xy = (u, v) => at(u, v + bend(u)).map((n) => n.toFixed(1)).join(' '), run = (a, b, f, d) => { const n = Math.max(1, Math.ceil(Math.abs(b - a) / d)); return Array.from({ length: n + 1 }, (_, i) => `${i ? 'L' : 'M'}${f(a + ((b - a) * i) / n)}`).join(''); };
+    const along = (v, a, b) => run(a, b, (u) => xy(u, v), 0.3), over = (c, a, b) => run(a, b, (v) => xy(c + side(v), v), 0.3), big = [], mid = [], small = [], green = [], water = [], pale = [];
+    const r0 = Math.floor(v0) - 1, r1 = Math.ceil(v1) + 1, m0 = Math.floor((u0 - Math.abs(side(v0)) - Math.abs(side(v1))) / 2.9) - 1, m1 = Math.ceil((u1 + Math.abs(side(v0)) + Math.abs(side(v1))) / 2.9) + 1;
+    for (let v = r0; v <= r1; v++) big.push(along(v, u0 - 0.5, u1 + 0.5));
+    for (let m = m0; m <= m1; m++) {
+      const c = cross(m), d = cross(m + 1); mid.push(over(c, r0, r1));
+      if (((m % 4) + 4) % 4 === 1) { const q = c + (d - c) * 0.5; water.push(run(r0, r1, (v) => xy(q + 0.7 * Math.sin(v * 0.42 + s), v), 0.3)); }
+      for (let v = r0; v < r1; v++) {
+        const a = (k) => c + (d - c) * k + side(v + 0.5), k = chance(m, v, s), cell = (p, q, lo, hi) => `${run(p, q, (u) => xy(u + side(lo) - side(v + 0.5), lo), 0.4)}${run(q, p, (u) => xy(u + side(hi) - side(v + 0.5), hi), 0.4).replace('M', 'L')}Z`;
+        if (k < 0.13) { green.push(cell(a(0), a(1), v, v + 1)); continue; }
+        if (k > 0.8) pale.push(cell(a(0.34), a(0.67), v, v + 1));
+        [0.34, 0.67].forEach((n, i) => { if (chance(m * 3 + i, v, s + 1) < 0.78) small.push(run(v, v + 1, (w) => xy(c + (d - c) * n + side(w), w), 0.5)); });
+        if (chance(m, v, s + 2) < 0.5) small.push(along(v + 0.5, a(chance(m, v, s + 3) < 0.5 ? 0 : 0.34), a(1)));
+      }
     }
-    return shapes.get(key);
+    const put = (list, cls, w) => svgEl('path', { d: list.join(''), class: cls, ...(w ? { 'stroke-width': (w * P).toFixed(1) } : {}) });
+    e.append(put(pale, 'b'), put(green, 'g'), put(water, 'w', 0.62), put(small, 's', 0.06), put(mid, 'm', 0.14), put(big, 'm', 0.2));
+    return e;
   }
-  function pairUp(from, to, d) {   // for each drone the nearest place nobody has taken
-    const order = from.map((_, i) => i).sort(() => d() - 0.5), free = to.slice(), out = [];
-    for (const i of order) { let b = 0, m = 1e9; free.forEach(([x, y], j) => { const k = (x - from[i][0]) ** 2 + (y - from[i][1]) ** 2; if (k < m) { m = k; b = j; } }); out[i] = free.splice(b, 1)[0]; }
-    return out;
-  }
-  const shore = (W, H, y, seed) => { const d = dice(seed), s = scene(W, H, 'ds-shore'), on = Array.from({ length: Math.round(W / 16) }, () => [d() * W, y - 1.5 - d() ** 3 * H * 0.02]); s.append(svgEl('path', { d: dots(on), class: 'ds-c' }), svgEl('path', { d: on.filter((_, i) => i % 2).map(([x]) => `M${x.toFixed(1)} ${(y + H * 0.012).toFixed(1)}v${(H * (0.012 + d() * 0.03)).toFixed(1)}`).join(''), class: 'ds-r' })); return s; };
-  function buildDroneShow(view) {
-    const { cur, toks, text, fx, box, tall, short, size } = surface(view, 'droneshow'), g = room(tall ? 0.9 : 0.84, 1), { W, H } = g, n = short ? 76 : 104, d = dice(seedOf(text) + 3), sea = H * (short ? 0.93 : 0.9);
-    const high = (sea - g.top) * (short ? 0.46 : 0.56), D = Math.min(high * 0.98, W * (tall ? 0.78 : 0.5)), cx = W / 2, cy = g.top + high * 0.5 - (short ? 20 : 0), put = (list) => list.map(([x, y]) => [cx + x * D, cy + y * D]);
-    const glow = deco('i', 'ds-g'), pool = deco('i', 'ds-p'), sky = deco('div', 'ds-s'), list = [];
-    glow.style.cssText = `left:${px(cx)};top:${px(cy)};--d:${px(D * 1.9)}`; pool.style.cssText = `left:${px(cx)};top:${px(sea)};--d:${px(Math.min(W * 0.9, D * 1.7))};height:${px(H - sea)}`;
-    box.append(shore(W, H, sea, songSeed()), deco('i', 'ds-sea'), glow, pool, sky, cur); box.style.setProperty('--sea', px(sea)); box.style.setProperty('--r', px(clampN(D * 0.021, 4.5, 9)));
-    write(cur, toks, false); markBacking('droneshow');
+  const TURN = 'M7 20V13.500Q7 9 11.500 9H19M14.500 4.500L19 9l-4.500 4.500';
+  function buildStreetMap(view) {
+    const { cur, toks, text, fx, box, tall, short, size } = surface(view, 'streetmap'), g = room(tall ? 0.9 : 0.86, 1), { W, H } = g, w = place(view), n = Math.max(0, view.idx), town = townOf(songSeed(), tall), { bend, lean } = town;
+    const z = clampN(H * 0.027, 13, 24), next = w.after[0]?.text, deep = z * (short ? 2.3 : tall && next ? 5.2 : 3.4), foot = g.bottom - deep, U = n * 1.9 + Math.sin(n * 2.1) * 1.3, R = n * 3;
+    box.append(cur); write(cur, toks, false); markBacking('streetmap');
     if (!text) cur.dataset.song = songName();
-    const t0 = g.top + high + H * 0.02; seat(cur, (W - g.bw) / 2, t0, g.bw, sea - H * 0.02 - t0, Math.min(H * 0.105, W * (tall ? 0.11 : 0.066)) * size);
-    /* Where they fly: into each word's picture, in place by the time it is sung. */
-    const pics = toks.filter((t) => t.pic), kinds = Object.keys(FREE), flights = [];
-    pics.forEach((t) => { t.el.classList.add('s15-star'); const f = flights[flights.length - 1], up = fx ? Math.max(f ? f.end + 420 : 0, t.at - 620) : 0; if (fx && f && t.at - f.t < 1150) return; flights.push({ id: t.pic.id, t: fx ? t.at : 0, up, end: up + 760 }); });
-    if (!flights.length) flights.push({ id: text ? kinds[seedOf(text) % kinds.length] : 'heart', t: 0, up: 0, end: 1100 });
-    const was = text && fx ? follows('droneshow', view) : null, places = [was?.at || Array.from({ length: n }, (_, i) => [cx + (((i % 23) / 22) - 0.5) * Math.min(W * 0.8, D * 1.5), sea - 3 - Math.floor(i / 23) * 7])];
-    const use = fx ? flights : flights.slice(-1);
-    use.forEach((f) => places.push(pairUp(places[places.length - 1], put(shapeOf(f.id, n)), d)));
-    const end = places[places.length - 1];
-    for (let i = 0; i < n; i++) { const e = el('i', 'ds-d'); e.style.transform = `translate(${px(end[i][0])}, ${px(end[i][1])})`; sky.append(e); list.push(e); }
-    if (!text) return;
-    keep('droneshow', view, { at: end });
-    if (!fx) return;
-    toks.forEach((t) => turn(t.el, 'var(--unlit)', t.pic ? 'var(--k0)' : 'var(--cur)', t.at, fx.start));
-    list.forEach((e, i) => {
-      const f = [{ at: 0, transform: `translate(${px(places[0][i][0])}, ${px(places[0][i][1])})` }], wait = d() * 160;
-      use.forEach((q, j) => { const T = (k) => `translate(${px(places[k][i][0])}, ${px(places[k][i][1])})`; f.push({ at: q.up + wait, transform: T(j), easing: 'cubic-bezier(0.45, 0, 0.2, 1)' }, { at: Math.min(q.end + wait, fx.dur), transform: T(j + 1) }); });
-      track(e, f, fx.start);
+    /* The words, as large as the bend of their streets leaves room for. */
+    const room4 = foot - g.top - z * 0.8, parts = text ? toks.map((t) => t.el) : [cur]; let l = 0;
+    cur.style.top = '0'; cur.style.overflowWrap = 'normal';   // a word stays in one piece, on one street
+    let P = 0, seats = [];
+    const lay = (f) => {
+      const wide = Math.min(g.bw, W - f * 1.9 - 12); l = (W - wide) / 2;   // room for the round ends of the streets
+      cur.style.fontSize = px(f); cur.style.left = px(l); cur.style.width = px(wide); P = parseFloat(getComputedStyle(cur).lineHeight) || f * 2;
+      if (!text) { cur.style.width = 'max-content'; cur.style.maxWidth = px(wide); l = (W - cur.offsetWidth) / 2; cur.style.left = px(l); }   // a break: the song's name
+      let row = -1, last = -1e9;
+      seats = parts.map((e) => { const own = e === cur, x = own ? W / 2 : l + e.offsetLeft + e.offsetWidth / 2, y = own ? 0 : e.offsetTop; if (y > last + P * 0.5) { row += 1; last = y; } const u = U + (x - W / 2) / P; return { e, row, x, w: e.offsetWidth, mid: y + e.offsetHeight / 2, u, k: bend(u) - bend(U), a: Math.atan(lean(u)) }; });
+    };
+    const ends = () => [Math.min(...seats.map((q) => q.row + q.k)) - (short ? 0.42 : 0.72), Math.max(...seats.map((q) => q.row + q.k)) + 0.42];
+    const f = largest(lay, () => { const [a, b] = ends(); return (b - a) * P <= room4 && cur.scrollWidth <= cur.clientWidth + 1; }, Math.min(H * (short ? 0.16 : 0.12), W * (tall ? 0.115 : 0.074)) * size, 13);
+    lay(f);
+    const [hi, lo] = ends(), cy = g.top + (room4 - (lo - hi) * P) / 2 - hi * P, cam = { U, C: R + bend(U), P, y: cy };   // where row 0's street is at the middle of the screen
+    const through = (c) => (u, v) => [W / 2 + (u - c.U) * c.P, c.y + (v - c.C) * c.P], at = through(cam);
+    seats.forEach((q) => { q.y = cy + (q.row + q.k) * P; if (q.e !== cur) q.e.style.transform = `translateY(${px(q.y - q.mid)}) rotate(${q.a.toFixed(4)}rad)`; else { cur.style.top = px(q.y - q.mid); cur.style.transform = `rotate(${q.a.toFixed(4)}rad)`; } });
+
+    /* The map under it: of this line's place, and of the way there from the line before. */
+    const was = fx && follows('streetmap', view), views = was ? [cam, was.cam] : [cam], seen = views.map((c) => { const a = c.U - W / 2 / c.P, b = c.U + W / 2 / c.P, y0 = c.C - c.y / c.P, y1 = c.C + (H - c.y) / c.P, ks = Array.from({ length: 9 }, (_, i) => bend(a + ((b - a) * i) / 8)); return [a, b, y0 - Math.max(...ks), y1 - Math.min(...ks)]; });
+    const reach = [Math.min(...seen.map((q) => q[0])), Math.max(...seen.map((q) => q[1])), Math.min(...seen.map((q) => q[2])), Math.max(...seen.map((q) => q[3]))], ground = deco('div', 'sm-m', streets(town, at, P, reach, W, H)), BAND = 0.67;
+    /* A stretch of a street in the colour of the route, from x a to x b of a row. */
+    const on = (c, r) => (x) => { const u = c.U + (x - W / 2) / c.P, [a, b] = at(u, c.C - bend(c.U) + r + bend(u)); return `${a.toFixed(1)} ${b.toFixed(1)}`; }, strip = (p, a, b) => { const m = Math.max(2, Math.ceil(Math.abs(b - a) / (P * 0.2))); return 'M' + Array.from({ length: m + 1 }, (_, i) => p(a + ((b - a) * i) / m)).join('L'); };
+    const rows = []; seats.forEach((q) => { const r = (rows[q.row] ??= { a: 1e9, b: -1e9 }); r.a = Math.min(r.a, q.x - q.w / 2); r.b = Math.max(r.b, q.x + q.w / 2); });
+    const pad = f * 0.2, way = scene(W, H, 'sm-r'), lit = scene(W, H, 'sm-r on'); way.append(svgEl('path', { d: rows.map((r, i) => strip(on(cam, i), r.a - pad, r.b + pad)).join(''), 'stroke-width': P * BAND, class: 'e' }), svgEl('path', { d: rows.map((r, i) => strip(on(cam, i), r.a - pad, r.b + pad)).join(''), 'stroke-width': P * BAND - Math.max(3, f * 0.07) }));
+    for (const e of [way, lit]) e.style.setProperty('--w', px(P * BAND - Math.max(3, f * 0.07)));
+    if (was) { const old = scene(W, H, 'sm-r'), k = P / was.cam.P; old.append(svgEl('path', { d: was.rows.map((r, i) => strip(on(was.cam, i), r.a, r.b)).join(''), 'stroke-width': was.cam.P * BAND * k })); ground.append(old); timeline.add(old, [{ opacity: 1 }, { opacity: 0 }], { duration: Math.min(450, fx.dur) }, fx.start); }
+    box.prepend(ground, deco('i', 'sm-far'), hide(way), hide(lit));
+
+    /* At the foot: where it goes next, the time, and how long it still takes. */
+    const bar = el('div', 'sm-b' + (tall ? ' tall' : '')), left4 = player.durationMs && view.synced ? mins(left(view)) : '', times = deco('span', 'sm-v', ...nowIn('sm-n'), ...(left4 ? [label('sm-k', left4 + ' to go')] : []));
+    if (next && !short) bar.append(deco('i', 'sm-a', drawing('0 0 24 24', TURN)), lineOf(next, 'sm-t')); else if (!short) bar.append(label('sm-t', songName()));
+    bar.append(times); bar.style.cssText = `top:${px(foot)};height:${px(deep)};font-size:${px(z)}`; box.append(bar);
+    if (!text) { way.style.opacity = 0.7; return; }
+
+    /* The street under each word lights up bit by bit as it is sung. */
+    const many = Math.max(1, Math.ceil(seats.reduce((a, q) => a + q.w, 0) / (P * 0.17) / 90));   // at most some ninety bits
+    toks.forEach((t, i) => {
+      const q = seats[i], r = rows[q.row], first = !i || seats[i - 1].row !== q.row, end = i === toks.length - 1 || seats[i + 1].row !== q.row, rtl = seats[i + 1] && !end ? seats[i + 1].x < q.x : !first && seats[i - 1].x > q.x;
+      let a = first ? (rtl ? r.b + pad : r.a - pad) : (rtl ? (q.x + q.w / 2 + seats[i - 1].x - seats[i - 1].w / 2) / 2 : (q.x - q.w / 2 + seats[i - 1].x + seats[i - 1].w / 2) / 2), b = end ? (rtl ? r.a - pad : r.b + pad) : (rtl ? (q.x - q.w / 2 + seats[i + 1].x + seats[i + 1].w / 2) / 2 : (q.x + q.w / 2 + seats[i + 1].x - seats[i + 1].w / 2) / 2);
+      const m = Math.max(1, Math.round(Math.abs(b - a) / (P * 0.17 * many))), long = fx ? Math.min(t.next - t.at, 900) : 0, p = on(cam, q.row);
+      for (let k = 0; k < m; k++) { const e = svgEl('path', { d: strip(p, a + ((b - a) * k) / m, a + ((b - a) * (k + 1)) / m + (end && k === m - 1 ? 0 : Math.sign(b - a) * 1.5)), class: (first && !k) || (end && k === m - 1) ? 'end' : '' }); lit.append(e); if (fx) turn(e, 'transparent', 'var(--k0)', t.at + (long * k) / m, fx.start); }
+      if (fx) turn(t.el, 'var(--unlit)', 'var(--cur)', t.at, fx.start);
     });
-    for (const e of [glow, pool]) {   // and the light of it, in the sky and on the water
-      const f = [{ at: 0, opacity: was ? 0.5 : 0 }];
-      use.forEach((q, j) => { const t = Math.max(q.t, q.up + 300), next = use[j + 1]; f.push({ at: t, opacity: 0.35 }, { at: Math.min(t + 420, fx.dur), opacity: 1 }); if (next) f.push({ at: Math.max(t + 430, next.up), opacity: 1 }, { at: Math.max(t + 440, next.up + 300), opacity: 0.35 }); });
-      track(e, f, fx.start);
+    /* A place on the map for each picture, at the side of the street over its word. */
+    const D = f * 0.84; toks.forEach((t, i) => {
+      if (!t.pic) return; const q = seats[i], e = deco('i', 'sm-p', icon(t.pic.id, 'sm-i')), up = P * BAND * 0.5 + D * 0.34;
+      e.style.cssText = `left:${px(q.x + Math.sin(q.a) * up)};top:${px(q.y - Math.cos(q.a) * up)};--d:${px(D)}`; box.append(e);
+      if (!fx) return; turn(e, 'var(--chip)', 'var(--k1)', t.at, fx.start); turn(e.firstChild, 'var(--unlit)', 'var(--k-ink)', t.at, fx.start); pop(e, t.at, t.next, fx, 0.8);
+    });
+    keep('streetmap', view, { cam, rows: rows.map((r) => ({ a: r.a - pad, b: r.b + pad })) });
+    if (!fx) return;
+    show(way, 0, fx, 140);
+    if (was) {
+      const o = was.cam, to = (k) => { const P1 = o.P * (P / o.P) ** k, s = P1 / P, c = { U: o.U + (U - o.U) * k, C: o.C + (cam.C - o.C) * k, y: o.y + (cy - o.y) * k }; return { transform: `translate(${px(W / 2 + (U - c.U) * P1 - (s * W) / 2)}, ${px(c.y + (cam.C - c.C) * P1 - s * cy)}) scale(${s.toFixed(4)})` }; };
+      film(ground, [{ at: 0, v: [0], ease: slowly }, { at: Math.min(1300, fx.dur * 0.7), v: [1] }], ([k]) => to(k), fx);
     }
   }
 
-  /* ---------- Arena ---------- */
-  function crowdOf(W, H, top, groups, seed, many) {   // rows of people from behind, larger towards you; `groups` shares of phones held up
-    const s = scene(W, H, 'ar-crowd'), d = dice(seed), rows = 9, lamps = [], heads = [];
-    for (let r = 0; r < rows; r++) {
-      const k = r / (rows - 1), R = H * (0.011 + 0.03 * k ** 1.5), y = top + (H - top) * (0.06 + 0.84 * k ** 1.35), step = R * 2.7;
-      let p = ''; for (let x = -R * d() * 2; x < W + R; x += step * (0.86 + d() * 0.3)) {
-        const v = y + (d() - 0.5) * R * 0.9, q = R * (0.9 + d() * 0.2);
-        p += `M${(x - q).toFixed(1)} ${v.toFixed(1)}a${q.toFixed(1)} ${(q * 1.16).toFixed(1)} 0 1 1 ${(q * 2).toFixed(1)} 0a${q.toFixed(1)} ${(q * 1.2).toFixed(1)} 0 0 1 ${(-q * 0.55).toFixed(1)} ${q.toFixed(1)}c${(q * 1.1).toFixed(1)} ${(q * 0.3).toFixed(1)} ${(q * 1.5).toFixed(1)} ${q.toFixed(1)} ${(q * 1.5).toFixed(1)} ${(q * 2.4).toFixed(1)}V${H + 9}h${(-q * 3.9).toFixed(1)}V${(v + q * 3.4).toFixed(1)}c0 ${(-q * 1.4).toFixed(1)} ${(q * 0.4).toFixed(1)} ${(-q * 2.1).toFixed(1)} ${(q * 1.5).toFixed(1)} ${(-q * 2.4).toFixed(1)}z`;
-        if (d() < many * (0.62 - k * 0.2)) { const a = x + (d() < 0.5 ? -1 : 1) * q * 1.3, b = v - q * (2.2 + d()); lamps.push([a, b, Math.max(1.3, R * 0.15), r]); p += `M${(a - q * 0.2).toFixed(1)} ${(b + q * 0.3).toFixed(1)}h${(q * 0.42).toFixed(1)}l${(q * 0.2).toFixed(1)} ${(q * 3.4).toFixed(1)}h${(-q * 0.8).toFixed(1)}z`; }
-      }
-      heads.push(svgEl('path', { d: p, class: 'ar-h', style: `--r:${Math.round(k * 100)}%` }));
+  /* ---------- Rain radar ----------
+     Britain, Ireland and the coast across the water (Natural Earth, public domain), in twentieths of a degree of longitude from
+     14 W and 62.5 N, in Mercator's projection. */
+  const COAST = 'M531 263l0 4-5 3-2 4 4 3 0 3-6 4-1 13-4 1-4-14-7-1-3-4 1-5-4-9 6-1 4-7 3 0 1 1 0 7 2 1 3-7-2-3 7-5 8 2zM493 269l3 10 0 7-3 3-4 0-9-4-3-7 0-6 9-3 4 2zM218 162l0 4-2 4-16 13-1 4 4 2-6 9 15-5 7 1 19-1 5 3 1 5-4 8-5 15-7 11-14 7 8-1 5 3 0 2-2 2-5 0-7 6-9-2 4 3 11 2 4-3 5 0 9 5 10 11 8 31 12 7 11 13-2 3 6 14-7-4-8 0 7 1 11 12 2 6-6 9 5 3 2-1 3-4 10 0 7 2 5 5 2 9-3 12-4 4-3 0 1 4-2 2-5 0-4 2 3 1 0 4-10 4 3-1 3 3 4 1 10 0 0 6-7 4-2 4-4 0-11 5-8-2-12 2-12-4 1 2-3 3-11 0 2 3-2 1-6-1-2 1-7-3-4 0-8 2-6 12-2 1-8-5-11 3-5 4-2 4-3 0-4-2-3 1-1-2 6-4 9-9 6-7 2-7 4-1 2-5 7-2 14 1 14-17-17 11-5-1-7-5-7 0 3-3-6-2-4 0-6 4-5-4-2-5 1-2 20-11 4-8-2-2 0-11-12 4 9-11 9-6 7-1 3 0 4 3-1-5 2-1 3 4 3 0-3-1-3-6 2-7-2-1 0-5 3-2 1-6 0-1-6 2-8-12-1-3 3-8 4-4 4-2-10 0-8 6-4 0-2-2-5 3-6-3-2 5-3-2-2-8 2 0 7-18-4-7 1-6 1-3 4 0-5-4 1-4-3 5-6 5 1-6 2-5-6 7 1 6-4 16-1 2-3 0 1-10 4-7-2 0 0-9 4-16 4-9-9 8-4-1-2-5-4 0 8-6-2-2 5-7 1-5-5-7 4-4-2-1-1-4 3-8 9 0-5-7 1-6 7-1-2-5 2-7 4 0 2 2 4-2 1 2 24-5 4 1zM136 289l3-1 2-4 10-2 6 1 9 14 0 2-4 2 0 2 6-1 3 6-1 2-3-4 0 6 2 0-1 4-5 1-3 6-4-1 1 2-4 1 4 14 2 22-3 13-5 6 3 3-5 2-5 0-2 1-1-3-1 3-11 2-2 4-4 1-4 4-7-2 1 5-9 5-10 3-3-1-8 1 7-6-12 2 10-9-10 4-5-1-1-2 10-9-10 0 1-2 4-3 8 1-3-5 5-4 17-5-4-2-3 4-8-1-7 3 8-7 2-4-1-2 3-5 7-3-4-2-7 1-2-4-6 0 2-2-6 0 1-2-1-3 8-2-4-1 0-3 6-2 0-3-6 1 1-8-2 0-1-3-2 1 0-2 2-3 9-1 5 1 3 3 3-3 9 2-1-4 7-5 2-5-6 1-6-2 7-8 0-4 3-5 10-1 0-2 2 0 2 4-2 5 3-2 0-7 4-2-1-2 1 0 7 4-4 4zM600 0l0 603-22 0-7-8-3-2-2 1-4 9-7 0-2-3-3-11 6-4-3-4-4 2-5-2-3 4-11 5-1 0 1-2-5 3-1 5 5 7-273 0 2-15 5 4 3 9 3 2-5-13-8-7 0-2 3 1-2-16-5-1-8-5-6-11 2-5-4-3 2-3 7 1-4-3-11 0-1-2 2-2-2-2-4 0-1-3-5 0-2-2-6 0-9-4-8 0-3-4-5-2 7-4-5-4 7 0-3-2-6 0 0-5 3-3 10-2 7 0 5-4 4 0 5 1 6 8 5-4 7 1 2 1 2-3 2 2 8-1-3-4-1-12-4-9-1-6 12 0 2 9 20 3 11-5-5-2 1-6 8-5 13-4 3-3 4-5 0-15 3-6 14-5 20-10 9 1 6-1-4-2-4 1-4-1-3-3 6-2 8 5 3-1-6-4 4 0-5-6 2-4 9-13 5-21 3 2 3-2 6-5 4-5 10-5 15-1 3 4 5 1-3-3 3-9 9-2 7 0 3 5-1 3 2 1 3-6 3 3 0 4 1-13 1-3 6 2 6-1 8 8 4 2-3-2-7-8-6-3-2-2 0-9-2-2-3 1 0-4 6-2 0-3-5-8-3-12 2-1 0-6-1-3-9-7 1-13-2-6 1-17 8 2 2 2 5-8 3-3 3 4 1-11-3-2-2 1-5 11-6 2-4-3 1-4 6-9 17-2 10-16 6-1 7-4-3 4 1 14-4 9 0 14 4 3 7 0 2 3-1 3-1 3-5 3-3-3-2 1-3 14-6 1 2 3-8 9 1 8-4 8 5 1 1 7 3 1 2 4 1 3-4 4 6-1 1 3 3-1 8 4 5-2 1 3-1 4-4 3 1 3 11 2 8-7 6-1 10-10 9 2 2 4 6 5 6 0 4 12 13 5-1-6-12-2-2-8 8 6 3 0 32-11 0-69-3 4-4-3-19 2 1 4-4-1-7 8 0 4 3 7-3 5-8-2-10 3-8-2 1-12-10-19 5 2 2-1-3-7 4 0 1-2 0-4-4-2-6-9-5-11-2-9-2 1-1-9-3-2-1-9-3-1-2-5 0-8-4-1-2-24 1-4 2 0 2 2 0-1-1-2-10-3-4-8-1-15-1 3 0 4-3 3 1 10-5 10-2-1-5 3-4-6-2 0 3 4-1 2-7 4 2 2-2 2-23 23-14 5-9 0-2-5-2 0-1 3-3-1-1-1 3-4-1-1-5 0-14-10-4-8 1-10 1-1 10 5 5-5-5 2-4-5 1-4 0-4 9-10-17 10-4 5-4 0 0-2 2-14 4-6 6 3 2-3 7-4-7 1-2-3 6-8 2-6 7-7 1 2 0 8 3-11 6-4-13 4-4 3-5 11-4 3-4 7-7 7-1-7 2-10 6 0 4-2-8-3-3-10 10-10-8 5-3-3-2-16 2-2 8 1 10-2 8 1 8-3 3 4 2 4 0-5 11-5-4-1-1-3 2-6-2 3-1 8-3 1-10-2-1-4-2 6-2 1-6-2-15 3-5-3-2-3 0-8 7-2-8-9 1-8 9 0 11 5 9-1 6-3-12 1-14-4-4 0-2-1-1-3 1-5 2-2 2 2 4-7 7-4 4 3 10-3 2-3-11 3 1-4zM192 319l-4 4-4-1 2-5 5-6 2 5zM178 275l-5-1-1-5 2-3 3 1zM164 243l-10 2 0-2 2-1 1-4-3-3 0-2 4-1 3 4 4 2zM157 258l2 8-5 3 0-6-4 3 1-4zM161 262l-2 0 0-3 3-3-1-1 0-1 4-3zM259 83l-2-3 1-5 2 1zM254 82l0 3 1-1 2 3 2-1-5 23-1-1 1-10 0-2-4 1-3-4 6-2-2-6-2-1 4-5 1 0zM264 71l-1 5-1 0 0-5zM217 151l-3 1-2-5 3 0zM196 348l3 0-1 2-5 4-4-4 0-4 5-1zM219 142l5 2 0 3-8-1-1-3-2 2 0-4 2-3 4 2zM148 30l-1 1-5-5 5 1zM146 45l-4-4-1-4 4 3zM136 16l3 2-1 1-6-1 0-3zM147 12l0 5-4-1 2 8-5-7-3-8 4-1zM225 136l-1 1-1-3-4-4 1 0zM152 10l-1 4-2-1 0-7zM156 168l-3 7-4 3 3 1 0 2-11 10-1 0-2-2 5-4-4-3 1-2-2-2 0-3 2-2 2 2 3 0-1-5 11-7zM157 200l0 7 10 3-6 7-1 0-1-6-5 0-3-4-5-1-1-3 3-3 0-2 4-1 1-3 2 1zM136 194l2 2-2 3-6-2 1-2zM135 215l-3-1 0-9 3 0zM582 290l-8-3 1-7 8 5zM554 312l0 3-4-2-2 3-4-2 0-8 3-5 1 0 2 3 3 2-1 3zM507 294l8 3 0 5-6 1-8-5 0-5 4-1zM481 294l-5 0 0-6 4 3zM492 263l-1 0 0-8 2 5zM506 311l-3 0-3-2 1-2 4 1zM446 298l0-4 3-5-1 5 5 0-6 2zM259 433l-4 4-6-3 5-3zM573 603l-4-3 2-3 5 6zM359 400l2 3-2 0-5-2zM379 60l-3 0 1-5 2 2zM382 92l0 4-3-2 0-8z';
+  const onMap = (la, lo) => [(lo + 14) * 20, (merc(la) - merc(62.5)) * 20];
+  const TOWNS = [['London', 51.51, -0.13, 1], ['Plymouth', 50.37, -4.14], ['Cardiff', 51.48, -3.18, 1], ['Birmingham', 52.48, -1.9], ['Norwich', 52.63, 1.3], ['Manchester', 53.48, -2.24, 1], ['Newcastle', 54.98, -1.61], ['Edinburgh', 55.95, -3.19, 1], ['Inverness', 57.48, -4.22], ['Aberdeen', 57.15, -2.09], ['Belfast', 54.6, -5.93, 1], ['Dublin', 53.35, -6.26]];
+  const STEP = 250, LEVELS = [0.5, 0.57, 0.64, 0.71, 0.78];
+  /* The rain: two fields of squares that blow over from the west, a front and the showers behind it, one a square every STEP
+     and the other half as fast. Each column is worked out once and kept for the lines after it. */
+  let sky = { key: '' };
+  function column(layer, i, rows, s) {
+    const key = `${s}/${rows}`; if (sky.key !== key) sky = { key, cols: [new Map(), new Map()] };
+    const kept = sky.cols[layer]; let c = kept.get(i); if (c) return c;
+    if (kept.size > 1200) kept.clear();
+    c = new Uint8Array(rows); kept.set(i, c);
+    const q = 64 / rows;   // as large on a small screen as on a large one
+    for (let j = 0; j < rows; j++) {
+      const x = i * q, y = j * q, rough = noise(x * 0.085, y * 0.1, s + layer) * 0.62 + noise(x * 0.21, y * 0.24, s + 3) * 0.26 + noise(x * 0.52, y * 0.55, s + 7) * 0.12;
+      const way = (((x + y * 0.55 + noise(0, y * 0.07, s) * 22) % 118) + 118) % 118 - 59, v = layer ? rough * 1.02 - 0.06 : rough * 0.66 + 0.4 * Math.exp(-(way * way) / 190);
+      c[j] = LEVELS.filter((l) => v > l).length;
     }
-    const ball = ([x, y, r], k) => `M${(x - r * k).toFixed(1)} ${y.toFixed(1)}a${(r * k).toFixed(1)} ${(r * k).toFixed(1)} 0 1 0 ${(r * k * 2).toFixed(1)} 0a${(r * k).toFixed(1)} ${(r * k).toFixed(1)} 0 1 0 ${(-r * k * 2).toFixed(1)} 0z`;
-    const lit = Array.from({ length: groups }, () => []); lamps.sort(() => d() - 0.5).forEach((l, i) => lit[i % groups].push(l));
-    const sets = lit.map((l) => { const e = svgEl('g', { class: 'ar-l' }); e.append(svgEl('path', { d: l.map((q) => ball(q, 4.4)).join(''), class: 'halo' }), svgEl('path', { d: l.map((q) => ball(q, 1)).join('') })); return e; });
-    s.append(...heads, ...sets);
-    return Object.assign(s, { sets });
+    return c;
   }
-  function beamsOf(W, y) {   // from the lights over the stage
-    const s = scene(W, y, 'ar-beams'), n = ++names, defs = svgEl('defs', {});
-    defs.append(grad('linearGradient', 'ar-b' + n, { x1: 0, x2: 0, y1: 0, y2: y }, [[0, 'var(--beam)', 0.5], [1, 'var(--beam)', 0]])); s.append(defs);
-    for (const [a, b] of [[0.2, 0.02], [0.34, 0.24], [0.66, 0.76], [0.8, 0.98]]) s.append(svgEl('path', { d: `M${(a * W - 3).toFixed(1)} 0h6L${(b * W + W * 0.07).toFixed(1)} ${y.toFixed(1)}h${(-W * 0.14).toFixed(1)}Z`, fill: `url(#ar-b${n})` }));
-    return s;
+  /* The colours of the rain as numbers. A canvas works out any kind of colour the style sheet may hold. */
+  function shades(box) {
+    const own = getComputedStyle(box), cv = el('canvas'), x = (cv.width = LEVELS.length, cv.height = 1, cv.getContext('2d', { willReadFrequently: true }));
+    LEVELS.forEach((_, i) => { x.fillStyle = '#2B86D9'; x.fillStyle = own.getPropertyValue('--r' + i).trim(); x.fillRect(i, 0, 1, 1); });
+    const d = x.getImageData(0, 0, LEVELS.length, 1).data; return LEVELS.map((_, i) => [...d.slice(i * 4, i * 4 + 3)]);
   }
-  function buildArena(view) {
-    const { cur, toks, text, fx, box, tall, short, size } = surface(view, 'arena'), g = room(1, 1), { W, H } = g, grow = Math.min(1.12, 0.88 + currentScale * 0.12);
-    const wide = (tall ? W * 0.94 : Math.min(W * 0.6, H * 1.2)) * (tall ? 1 : grow), deep = (tall ? H * 0.33 : short ? H * 0.5 : H * 0.43) * grow, sw = tall ? W * 0.3 : Math.min(W * 0.15, H * 0.26), sh = tall ? H * 0.13 : deep * 0.78, top = g.top + (tall ? sh + H * 0.018 : 0), stand = top + deep, y = stand + H * (short ? 0.02 : 0.05);
-    const pad = Math.min(wide, deep) * 0.08, wall = at(deco('i', 'ar-s'), (W - wide) / 2, top, wide, deep), cams = [], pics = toks.filter((t) => t.pic);
-    for (const side of tall ? [0] : [-1, 1]) {
-      const c = deco('i', 'ar-v' + (side ? '' : ' mid')), x = side ? W / 2 + side * (wide / 2 + sw / 2 + W * 0.018) - sw / 2 : (W - sw) / 2;
-      at(c, x, side ? top + (deep - sh) * 0.3 : g.top, sw, sh); if (side) c.style.transform = `perspective(${px(W)}) rotateY(${side * -24}deg)`;
-      c.list = [{ e: icon('music-notes', 'ar-i'), at: 0 }, ...pics.map((t) => ({ e: icon(t.pic.id, 'ar-i'), at: t.at }))]; c.append(...c.list.map((q) => q.e)); cams.push(c);
-    }
-    const crowd = deco('div', 'ar-c', crowdOf(W, H - y, H * 0.05, clampN(toks.length, 1, 24), songSeed(), tall ? 0.55 : 0.42)), stageAt = at(deco('i', 'ar-f'), W / 2 - wide * 0.62, stand, wide * 1.24, y - stand + H * 0.05);
-    at(crowd, 0, y, W, H - y); box.append(deco('i', 'ar-glow'), hide(beamsOf(W, stand)), stageAt, ...cams, wall, cur, crowd); box.style.setProperty('--y', px(top + deep * 0.6)); if (isWide(view)) box.classList.add('wide');
-    write(cur, toks, false); markBacking('arena');
+  const blown = (layer, t) => Math.floor(t / (STEP * (layer + 1)));   // how many squares it has come by then
+  function buildRainRadar(view) {
+    const { cur, toks, text, fx, box, tall, short, size } = surface(view, 'rainradar'), g = room(tall ? 0.9 : 0.5, 1), { W, H } = g, s = songSeed() % 97, z = clampN(H * 0.026, 13, 24);
+    const [cx, cy] = onMap(54.45, -2.7), k = Math.min((H * (tall ? 0.42 : 0.84)) / 303, (W * (tall ? 0.86 : 0.33)) / 168), X0 = W * (tall ? 0.52 : 0.735), Y0 = tall ? g.top + H * 0.2 : H * 0.475, at = (x, y) => [X0 + (x - cx) * k, Y0 + (y - cy) * k];
+    const map = (cls) => { const e = scene(W, H, cls); e.append(svgEl('path', { d: COAST, transform: `translate(${(X0 - cx * k).toFixed(1)} ${(Y0 - cy * k).toFixed(1)}) scale(${k.toFixed(3)})`, 'vector-effect': 'non-scaling-stroke' })); return e; };
+    const foot = g.bottom - z * (short ? 2.5 : 3.2), most = STEP * 200, dur = Math.min(fx ? fx.dur : 0, most), start = view.lines[view.idx]?.t ?? 0, t0 = fx || !text || !view.synced ? start : start + Math.min(lineWindow(view.lines, view.idx).dur || 0, most), t1 = t0 + dur;   // still: as it is at the end of the line
+
+    /* The rain, drawn one dot a square and shown that much larger. */
+    const C = Math.round(clampN(Math.min(H * 0.0145, W * 0.02), 6, 15)), rows = Math.ceil(H / C), cols = Math.ceil(W / C), rgb = shades(box);
+    const wet = (x, y, t) => Math.max(...[0, 1].map((l) => column(l, Math.floor(x / C) - blown(l, t), rows, s)[clampN(Math.floor(y / C), 0, rows - 1)])), rain = deco('div', 'rr-r');
+    [1, 0].forEach((l) => {
+      const a = blown(l, t0), b = blown(l, t1), n = cols + b - a, cv = el('canvas'), x = (cv.width = n, cv.height = rows, cv.getContext('2d')), im = x.createImageData(n, rows), T = (m) => `translateX(${px((m - b) * C)})`;
+      for (let i = 0; i < n; i++) { const c = column(l, i - b, rows, s); for (let j = 0; j < rows; j++) if (c[j]) { const o = (j * n + i) * 4, [r, v, u] = rgb[c[j] - 1]; im.data[o] = r; im.data[o + 1] = v; im.data[o + 2] = u; im.data[o + 3] = 255; } }
+      x.putImageData(im, 0, 0); cv.style.cssText = `width:${px(n * C)};height:${px(rows * C)};transform:${T(b)}`; rain.append(cv);
+      if (fx && b > a) { const S = STEP * (l + 1), first = S - (t0 % S); track(cv, Array.from({ length: b - a + 1 }, (_, m) => ({ at: m ? Math.min(dur, first + (m - 1) * S) : 0, transform: T(a + m), easing: 'step-end' })), fx.start); }
+    });
+    box.append(hide(map('rr-land')), rain, hide(map('rr-coast')), deco('i', 'rr-far' + (tall ? ' tall' : '')), cur);
+
+    /* Towns. The pictures of the line go to those it rains on as their words are sung, as far as there is room. */
+    const D = clampN(Math.min(H * 0.072, W * 0.11), 28, 62), small = k * 303 < 420, spots = TOWNS.map(([name, la, lo, big]) => { const [x, y] = at(...onMap(la, lo)); return { name, x, y, big }; }).filter((q) => q.y > g.top * 0.9 && q.y < foot - z && (tall || q.x > W * 0.53)), used = [], y0 = tall ? Y0 + k * 154 : g.top, low = tall ? y0 : foot;   // the words start at y0
+    const pins = toks.filter((t) => t.pic); pins.forEach((t) => {
+      const free = spots.filter((q) => !used.includes(q) && q.y + D * 0.5 + z * 1.3 < low && used.every((o) => Math.abs(o.y - q.y) > D * 1.42 || Math.abs(o.x - q.x) > Math.max(D * 1.5, z * 4.6))), when = t0 + (fx ? t.at : 0), best = free.map((q, i) => [wet(q.x, q.y, when) + lump(i, t.at % 97, s) * 0.5, q]).sort((a, b) => b[0] - a[0])[0]?.[1];
+      if (best) { used.push(best); best.t = t; }
+    });
+    spots.forEach((q) => {
+      const long = z * 0.6 * (q.name.length + 1), west = small && q.x < X0, near = !q.t && used.some((o) => Math.abs(o.y + D * 0.2 - q.y) < D * 0.72 + z * 0.5 && o.x > q.x - D - (west ? long : 0) && o.x < q.x + (west ? 0 : long) + D * 0.8); if (near || (small && !q.big && !q.t) || (!q.t && q.y + z * 0.7 > low)) return;   // no room for its name
+      const e = deco('i', 'rr-t' + (q.t ? ' has' : west ? ' west' : ''), el('i', 'rr-d'), label('rr-n', q.name)); e.style.cssText = `left:${px(q.x)};top:${px(q.y)};font-size:${px(z * (small ? 0.84 : 0.8))};--d:${px(D)}`; box.append(e);
+      if (!q.t) return;
+      const t = q.t, p = el('i', 'rr-p'), ico = icon(t.pic.id, 'rr-i'); p.append(ico); e.prepend(p);
+      if (!fx) return; turn(p, 'var(--chip)', 'var(--k0)', t.at, fx.start); turn(ico, 'var(--unlit)', 'var(--k-ink)', t.at, fx.start); pop(p, t.at, t.next, fx, 0.84);
+    });
+
+    /* The words, over open water. */
+    write(cur, toks, false); markBacking('rainradar'); pins.forEach((t) => t.el.classList.add('s15-star'));
     if (!text) cur.dataset.song = songName();
-    seat(cur, (W - wide) / 2 + pad, top + pad * 0.7, wide - pad * 2, deep - pad * 1.4, Math.min(H * (short ? 0.16 : 0.12), W * (tall ? 0.125 : 0.07)) * size);
-    const sets = crowd.firstChild.sets, [from, to] = shot(view), swing = (ms) => 1.03 - 0.03 * Math.cos((ms / 26000) * 2 * Math.PI), S = ([k]) => ({ transform: `scale(${k.toFixed(4)})` });   // the camera goes in, and out again, over some 26 s of singing
-    crowd.style.transform = S([swing(to)]).transform;
-    cams.forEach((c) => turns(text ? c.list : c.list.slice(0, 1), fx));
-    if (!text) { sets.forEach((e) => { e.style.color = 'var(--off)'; }); return; }
-    toks.forEach((t) => { if (t.pic) t.el.classList.add('s15-star'); });
+    cur.classList.toggle('mid', tall);
+    const l0 = tall ? (W - g.bw) / 2 : Math.max(W * 0.055, 20);
+    seat(cur, l0, y0, tall ? g.bw : Math.min(g.bw, W * 0.53 - l0), foot - z * 0.6 - y0, Math.min(H * (short ? 0.19 : 0.13), W * (tall ? 0.118 : 0.066)) * size);
+
+    /* The bar at the foot: how far the song is, with the time of day on its handle, and what the colours mean. */
+    const all = player.durationMs || 0, edge = Math.max(W * 0.055, 20), key = short || tall ? 0 : z * 13, len = W - edge * 2 - key, f = (t) => (all && view.synced ? clampN(t / all, 0, 1) : 0), bar = deco('div', 'rr-b'), knob = el('i', 'rr-k'), fill = el('i', 'rr-f'), rail = el('i', 'rr-l');
+    const pos = (t) => `translateX(${px(len * f(t))})`, grow = (t) => `scaleX(${Math.max(0.0001, f(t)).toFixed(5)})`, tag = el('i', 'rr-c');
+    tag.append(...nowIn('rr-w')); rail.append(fill); bar.append(rail, knob, tag);
+    if (key) bar.append(deco('span', 'rr-y', label('', 'Light'), ...LEVELS.map((_, i) => { const e = el('i'); e.style.background = `var(--r${i})`; return e; }), label('', 'Heavy')));
+    bar.style.cssText = `left:${px(edge)};right:${px(edge)};top:${px(foot)};font-size:${px(z)};--len:${px(len)}`; box.append(bar);
+    knob.style.transform = pos(t1); fill.style.transform = grow(t1);
+    const half = z * 2.1, tagAt = (t) => `translateX(${px(clampN(len * f(t), half, Math.max(half, len - half)))})`; tag.style.transform = tagAt(t1);
     if (!fx) return;
+    const easing = `steps(${Math.max(2, Math.round(dur / STEP))}, jump-none)`; [[knob, pos], [fill, grow], [tag, tagAt]].forEach(([e, p]) => track(e, [{ at: 0, transform: p(t0), easing }, { at: dur, transform: p(t1) }], fx.start));
     toks.forEach((t) => turn(t.el, 'var(--unlit)', t.pic ? 'var(--k0)' : 'var(--cur)', t.at, fx.start));
-    sets.forEach((e, i) => turn(e, 'var(--off)', 'var(--lamp)', toks[Math.floor((i * toks.length) / sets.length)].at, fx.start));
-    glide(crowd, [swing(from), swing((from + to) / 2), swing(to)], S, fx, FRAME * 2);   // so little at a time that half as often looks the same
   }
 
   /* ---------- Trail run ---------- */
-  const lump = (x, y, s) => { const k = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return k - Math.floor(k); }, ease = (t) => t * t * (3 - 2 * t);
-  function noise(x, y, s) { const i = Math.floor(x), j = Math.floor(y), u = ease(x - i), v = ease(y - j), a = lump(i, j, s), b = lump(i + 1, j, s), c = lump(i, j + 1, s), d = lump(i + 1, j + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
   const hill = (x, z, s) => (noise(x * 2.3, z * 2.2, s) * 0.8 + noise(x * 5.1 + 9, z * 4.9, s) * 0.2 - 0.5) * 1.3 + 0.5;   // 0 to 1; x: lines sung, z: how far from you
   const trail = (x, s) => 0.3 + 0.34 * noise(x * 1.6, 3.7, s + 5) + 0.06 * noise(x * 6, 8.1, s);
   /* Contour lines of the land from x0 to x1, each drawn as high as it is, so that the hills stand up. */
@@ -378,19 +453,19 @@
     if (was) { const gone = spot(x(1))[0] - spot(x(0))[0]; for (const e of [ground, route]) film(e, [{ at: 0, v: [1], ease: slowly }, { at: Math.min(1400, fx.dur * 0.7), v: [0] }], ([k]) => ({ transform: `translateX(${px(gone * k)})` }), fx); }
   }
 
-  Object.assign(LAYOUTS, { nightdrive: buildNightDrive, flightmap: buildFlightMap, droneshow: buildDroneShow, arena: buildArena, trailrun: buildTrailRun });
+  Object.assign(LAYOUTS, { nightdrive: buildNightDrive, flightmap: buildFlightMap, streetmap: buildStreetMap, rainradar: buildRainRadar, trailrun: buildTrailRun });
 
   /* ---------- Tiles in the Style panel ---------- */
   const { art, pic, hold } = window.spKit.eleventh;
   const sheet = (w, h, ...list) => drawing(`0 0 ${w} ${h}`, ...list);
   art('nightdrive', (a) => a.prepend(hold('', sheet(207, 100, { d: 'M0 62H207V100H0z', class: 'ln' }, { d: 'M98 62h5L168 100H14z', class: 'rd' }, { d: 'M100.500 66l.6 5h1.300l-1.100-5zM102 75l1.600 8h3l-3-8zM105 88l3.500 12h6L109.500 88z', class: 'mk' })), hold('s', pic('star'))));
   art('flightmap', (a) => a.prepend(hold('', sheet(207, 50, { d: 'M26 40Q100-14 181 34', class: 'way' }, { d: 'M26 40Q76 4 122 11', class: 'on' })), hold('p', drawing('-32 -32 64 64', PLANE))));
-  art('droneshow', (a) => a.prepend(hold('', sheet(100, 100, dots(shapeOf('star', 34).map(([x, y]) => [50 + x * 90, 50 + y * 90]))))));
-  art('arena', (a) => { a.prepend(hold('b')); a.append(hold('h', sheet(207, 26, dots(Array.from({ length: 30 }, (_, i) => [i * 7.2 + (i % 3), 13 + ((i * 5) % 4) * 1.6]))), sheet(207, 26, dots([[26, 8], [61, 5], [97, 9], [133, 6], [176, 8]])))); });
+  art('streetmap', (a) => a.prepend(hold('', sheet(207, 110, { d: 'M0 6H30V34H0z M142 60H207V96H142z', class: 'g' }, { d: 'M178-4Q160 50 196 114', class: 'w' }, { d: 'M28-4L42 114M66-4L80 114M148-4L160 114', class: 's' }, { d: 'M0 40Q104 42 207 18M0 92Q104 92 207 68M104-4L118 114', class: 'm' }, { d: 'M34 39Q90 38 124 31', class: 'r on' }, { d: 'M36 90Q100 88 142 79', class: 'r' })), hold('b', pic('star'))));
+  art('rainradar', (a) => a.prepend(hold('m', sheet(170, 300, { d: COAST, transform: 'translate(-148 -72)' })), hold('r', sheet(92, 92, { d: 'M12 27h18M6 33h30M12 39h24M30 45h18M36 51h18M42 57h24M54 63h18', class: 'a' }, { d: 'M18 33h12M24 39h12M36 51h12M54 57h12', class: 'e' }, { d: 'M24 33h6M42 51h6', class: 'f' }))));
   art('trailrun', (a) => a.append(hold('', sheet(207, 40, { d: 'M0 40V30L24 24 48 27 78 12 104 17 128 8 150 22 180 18 207 26V40z', class: 'off' }, { d: 'M0 40V30L24 24 48 27 78 12 104 17 118 12V40z', class: 'on' })), hold('k')));
 
   /* ---------- Lyric cards (drawn by share.js, see special5.js; the helpers are special10.js's) ---------- */
-  const { put, rect, dot, strokeOf, panel, look } = window.spKit.tenth, TAU = Math.PI * 2, CENTRE = { align: 'center' };
+  const { put, rect, dot, look } = window.spKit.tenth, TAU = Math.PI * 2, CENTRE = { align: 'center' };
   const stroke = (o, d, c, w, dash) => { const { x } = o; x.save(); x.strokeStyle = c; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; if (dash) x.setLineDash(dash); x.stroke(new Path2D(d)); x.restore(); };
   const fitted = (o, s, wide, z, w) => { o.UI(z, w); return o.cut(s || '', wide); };   // cut to a width in the lettering it will be in
   const clip = (o, l, t, w, h, r, fn) => { const { x } = o; x.save(); o.roundRect(x, l, t, w, h, r); x.clip(); fn(x); x.restore(); };
@@ -413,16 +488,24 @@
       pics(o, 2).forEach((id, i, all) => { const [a, b] = q(all.length > 1 ? [0.16, 0.42][i] : 0.34), z = 0.86 * p; rect(o, a - 0.02 * p, b - 0.7 * p, 0.04 * p, 0.7 * p, 0, k); dot(o, a, b - 1 * p, z / 2, k); o.picture(id, a, b - 1 * p, z * 0.6, v('--k-ink', '#241703')); });
       x.save(); x.translate(cx, cy); x.rotate(Math.atan2(ay - cy, ax - cx)); x.scale(0.021 * p, 0.021 * p); x.strokeStyle = o.bg; x.lineWidth = 7; x.fillStyle = o.cur; const plane = new Path2D(PLANE); x.stroke(plane); x.fill(plane); x.restore(); o.say();
     }),
-    droneshow: look([0, 5.2, 0], (o) => {
-      const { p, v, W } = o, cy = o.rows[0].top - 2.9 * p, z = 4 * p, halo = o.mix(v('--halo', '#38B6F0'), 30, 'transparent'), c = v('--dot', '#E8FAFF'), list = shapeOf(pics(o, 1)[0], 84).map(([a, b]) => [W / 2 + a * z, cy + b * z]);
-      list.forEach(([a, b]) => dot(o, a, b, 0.1 * p, halo)); list.forEach(([a, b]) => dot(o, a, b, 0.045 * p, c)); o.say();
-    }, { align: 'center', ground: ({ x, W, H, v, mix, bg, radial }) => { const g = v('--deep', '#0B1830'); if (g !== bg) radial(x, W, H, 0.5, 1, 0.9, 0.5, [[0, g], [1, mix(g, 0, 'transparent')]]); } }),
-    arena: look([0.9, 0.9, 2.5], (o) => {
-      const { x, p, v, W, bottom, st } = o, b = panel(o, 0.9, 0.9, v('--panel', '#2A1458'), 0.16), t = b.b + 0.5 * p, d = dice(st.plan.seed);
-      clip(o, b.l, b.t, b.w, b.h, 0.16 * p, () => { const g = x.createLinearGradient(b.l, b.t, b.r, b.b); g.addColorStop(0, v('--panel-2', '#4A1D6E')); g.addColorStop(0.7, v('--panel', '#2A1458')); x.fillStyle = g; x.fillRect(b.l, b.t, b.w, b.h); x.fillStyle = 'rgba(0, 0, 0, 0.12)'; for (let l = b.l; l < b.r; l += 0.11 * p) x.fillRect(l, b.t, 0.02 * p, b.h); for (let y = b.t; y < b.b; y += 0.11 * p) x.fillRect(b.l, y, b.w, 0.02 * p); });
-      for (let row = 0; row < 3; row++) { const r = (0.3 + row * 0.1) * p, n = Math.ceil(W / (r * 2.1)), c = o.mix(v('--head', '#0B0812'), 28 + row * 32, v('--head-2', '#2A1C45')); for (let i = 0; i <= n; i++) { const cx = (i + d() * 0.4) * r * 2.1, cy = t + row * 0.5 * p + d() * 0.16 * p; dot(o, cx, cy, r * 0.56, c); rect(o, cx - r, cy + r * 0.5, r * 2, b.b + 2.3 * p - cy - r * 0.5, r * 0.7, c); if (d() > 0.74) { dot(o, cx + r, cy - 0.24 * p, 0.17 * p, o.mix(v('--lamp', '#F2F6FF'), 16, 'transparent')); dot(o, cx + r, cy - 0.24 * p, 0.06 * p, v('--lamp', '#F2F6FF')); } } }
-      const fade = x.createLinearGradient(0, t, 0, b.b + 2.3 * p); fade.addColorStop(0, o.mix(o.bg, 0.4, 'transparent')); fade.addColorStop(1, o.bg); x.fillStyle = fade; x.fillRect(0, t, W, b.b + 2.34 * p - t); o.say();
-    }, CENTRE),
+    streetmap: look([1.5, 1, 1.5], (o) => {
+      const { x, p, v, W, rows, bottom } = o, t = rows[0].top - 1.7 * p, h = bottom + 1.6 * p - t, mid = t + h / 2, road = v('--road', '#2D3A4D'), street = v('--street', '#232E3E'), k = v('--k0', '#2563EB');
+      x.save(); o.roundRect(x, 0, t, W, h, 0); x.clip(); rect(o, 0, t, W, h, 0, v('--land', '#10161F')); x.translate(W / 2, mid); x.rotate(-0.055); x.translate(-W / 2, -mid);
+      const across = (y, c, w) => stroke(o, `M${-W * 0.1} ${y}Q${W * 0.3} ${y + 0.4 * p} ${W * 0.55} ${y}T${W * 1.1} ${y}`, c, w), down = (l, c, w) => stroke(o, `M${l} ${t - 3 * p}Q${l + 0.5 * p} ${mid} ${l - 0.2 * p} ${t + h + 3 * p}`, c, w);
+      stroke(o, `M${W * 0.8} ${t - 3 * p}Q${W * 0.68} ${mid} ${W * 0.86} ${t + h + 3 * p}`, v('--water', '#0F2A45'), 1.1 * p); [0.2, 0.34, 0.62, 0.95].forEach((q) => down(W * q, street, 0.12 * p)); for (let y = t - p; y < t + h + p; y += 1.9 * p) across(y + 0.95 * p, street, 0.12 * p), across(y, road, 0.32 * p); [0.08, 0.48, 0.76].forEach((q) => down(W * q, road, 0.28 * p));
+      rows.forEach((r) => { const y = r.bl - o.cap / 2; rect(o, r.l - 0.6 * p, y - 0.74 * p, r.w + 1.2 * p, 1.48 * p, 0.74 * p, v('--case', '#0A0E15')); rect(o, r.l - 0.54 * p, y - 0.68 * p, r.w + 1.08 * p, 1.36 * p, 0.68 * p, k); });
+      o.say('#FFFFFF'); const r = rows[rows.length - 1], a = r.l + r.w * 0.82, b = r.bl + 0.95 * p; dot(o, a, b, 0.52 * p, v('--case', '#0A0E15')); dot(o, a, b, 0.45 * p, v('--k1', '#FFC04D')); o.picture(pics(o, 1)[0], a, b, 0.58 * p, v('--k-ink', '#241600')); x.restore();
+      const g = x.createLinearGradient(0, t - 2, 0, t + h + 2); [[0, 1], [0.16, 0], [0.84, 0], [1, 1]].forEach(([q, a2]) => g.addColorStop(q, a2 ? o.bg : o.mix(o.bg, 0.4, 'transparent'))); x.fillStyle = g; x.fillRect(0, t - 2, W, 1.3 * p); x.fillRect(0, t + h - 1.2 * p, W, 1.3 * p);
+    }, { align: 'center', lead: 1.86 }),
+    rainradar: look([0, 0, 6.4], (o) => {
+      const { x, p, v, W, bottom, st } = o, t = bottom + 0.6 * p, h = 5.9 * p, q = h / 292, [cx, cy] = onMap(54.5, -2.7), at = (a, b) => [W * 0.56 + (a - cx) * q, t + h * 0.48 + (b - cy) * q], s = st.plan.seed % 97, c = 0.17 * p, land = new Path2D(), [l0, t0] = at(0, 0);
+      land.addPath(new Path2D(COAST), new DOMMatrix([q, 0, 0, q, l0, t0])); x.save(); x.beginPath(); x.rect(0, t, W, h); x.clip(); x.fillStyle = v('--land', '#1B2634'); x.fill(land);
+      const shade = LEVELS.map((_, i) => o.mix(v('--r' + i, ['#1F4E9E', '#2B86D9', '#2FAE7A', '#F2C230', '#F0792B'][i]), 84, 'transparent')), J = Math.ceil(h / c), cell = Array.from({ length: Math.ceil(W / c) }, (_, i) => column(0, i + 8, 64, s));
+      cell.forEach((col, i) => { for (let j = 0; j < J; j++) { const n = col[Math.floor((j / J) * 64)]; if (n) { x.fillStyle = shade[n - 1]; x.fillRect(Math.round(i * c), Math.round(t + j * c), Math.round((i + 1) * c) - Math.round(i * c), Math.round(t + (j + 1) * c) - Math.round(t + j * c)); } } });
+      x.strokeStyle = v('--coast', '#7F93AB'); x.lineWidth = Math.max(1, 0.03 * p); x.stroke(land);
+      const edge = (a, b, l, y, w, k) => { const g = x.createLinearGradient(...a, ...b); g.addColorStop(0, o.bg); g.addColorStop(1, o.mix(o.bg, 0.4, 'transparent')); x.fillStyle = g; x.fillRect(l, y, w, k); }; edge([0, t], [0, t + 1.1 * p], 0, t, W, 1.1 * p); edge([0, t + h], [0, t + h - 1.1 * p], 0, t + h - 1.1 * p, W, 1.1 * p); edge([0, 0], [W * 0.2, 0], 0, t, W * 0.2, h); edge([W, 0], [W * 0.84, 0], W * 0.84, t, W * 0.16, h); x.restore();
+      pics(o, 2).forEach((id, i) => { const [, la, lo] = TOWNS[[5, 7][i]], [a, b] = at(...onMap(la, lo)); dot(o, a, b, 0.56 * p, o.bg); dot(o, a, b, 0.48 * p, v('--k0', '#FFD15C')); o.picture(id, a, b, 0.6 * p, v('--k-ink', '#241900')); }); o.say();
+    }),
     trailrun: look([0, 0, 3.9], (o) => {
       const { x, p, v, st, W, area, bottom } = o, h = 1.5 * p, t = bottom + 2 * p, n = 40, f = (i) => t + h * (1 - (0.34 + 0.3 * Math.sin(i * 0.21 + (st.plan.seed % 7)) + 0.14 * Math.sin(i * 0.53 + 1))), X = (i) => area.l + (area.w * i) / n, k = v('--k0', '#FF8A3D'), now = Math.round(n * 0.68);
       const shape = (to, c) => { x.fillStyle = c; x.beginPath(); x.moveTo(X(0), t + h); for (let i = 0; i <= to; i++) x.lineTo(X(i), f(i)); x.lineTo(X(to), t + h); x.fill(); };

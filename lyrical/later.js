@@ -20,9 +20,9 @@
     ['special11.js?v=3', 'special11.css?v=3', 'calendar cinema browser captcha wallet dashboard postcard piechart news'],
     ['special12.js?v=4', 'special12.css?v=4', 'magazine clapper bookstack nighttrain record inventory dialogue'],
     ['special13.js?v=2', 'special13.css?v=2', 'scan venn pulse streak wordcloud morse daylight moon planets'],
-    ['special15.js?v=1', 'special15.css?v=1', 'nightdrive flightmap droneshow arena trailrun'],
+    ['special15.js?v=2', 'special15.css?v=2', 'nightdrive flightmap streetmap rainradar trailrun'],
     ['special16.js?v=1', 'special16.css?v=1', 'redacted departures videocall thermostat'],
-    ['special17.js?v=1', 'special17.css?v=1', 'backlight gatefold tracklist waveform letterboard'],
+    ['special17.js?v=2', 'special17.css?v=2', 'backlight gatefold tracklist waveform longexposure'],
     ['special14.js?v=4', '', 'medley'],   // the lyric cards of special11 to special13; and Medley wears them all
   ], at = (f) => '/lyrical/' + f;
   const SHEETS = ['special4', 'special5', 'special6', 'special7', 'special8', 'special9', 'special11', 'special12', 'special13', 'special15', 'special16', 'special17'].map((n) => FILES.find((f) => f[1].startsWith(n + '.'))[1]);   // in the order of their rules

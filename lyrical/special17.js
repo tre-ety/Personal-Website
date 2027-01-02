@@ -1,4 +1,5 @@
-/* Lyrical: five Special styles in the manner of Sleeve (2 Jan 2027, Miguel: "Five more styles like sleeve as well").
+/* Lyrical: five Special styles in the manner of Sleeve (2 Jan 2027, Miguel: "Five more styles like sleeve as well"; Long exposure
+   took the place of Letter board on the same day).
 
    In each, the song's own cover comes first, on a dark, quiet ground, and the words have a place of their own beside it.
 
@@ -6,7 +7,7 @@
    - Gatefold: a record's sleeve, opened: the cover on the left and the words printed on the page beside it, liner notes below.
    - Tracklist: an album page. Every line is a track, and the one being sung is the row that plays.
    - Waveform: the whole song as a waveform, made from where its words are, filling up under the cover and the words.
-   - Letter board: the cover on a shelf beside a black felt board, on which the line is put up letter by letter.
+   - Long exposure: the colours along the cover's edge drawn out into streaks of light behind the words, further with each.
 
    Spotify's rules for a cover (coverImage() in lyrical.js) hold in all five: it is shown whole, square and still, with small
    round corners, and nothing ever passes over it. Backlight and Waveform move their words as Sleeve does (phraseFlow in
@@ -18,8 +19,8 @@
    coverVars/albumVars (lyrical.js); looks, clocks and tiles in special17.css; lyric cards at the end. */
 (() => {
   'use strict';
-  const { el, svgEl, track, clampN, room, turn, icon, moving, wordsOf, phraseFlow, pictureFor, keyWord, faint, JOINED } = window.spKit;
-  const { seedOf, follows, keep, hide } = window.spKit.fifth;
+  const { el, svgEl, track, clampN, room, turn, icon, moving, wordsOf, phraseFlow, pictureFor, keyWord, faint } = window.spKit;
+  const { seedOf, follows, keep } = window.spKit.fifth;
   const { px, drawing, deco, label, mins, place, songName, surface, write, pop, largest, within, whole, lineOf } = window.spKit.ninth;
   const { arrive } = window.spKit.eleventh;
   const { film, FRAME } = window.spKit.seventh;
@@ -185,57 +186,80 @@
     words(view, 'waveform', area, Math.max(15, Math.min(H * (short ? 0.13 : 0.1), area.w * 0.125, area.h * 0.42) * size), 'left');
   }
 
-  /* ---------- Letter board ---------- */
-  function buildLetterboard(view) {
-    const { cur, toks, text, fx, box, tall, short, size } = surface(view, 'letterboard'), g = room(1, 1), { W, H } = g, z = clampN(H * 0.021, 12, 22), name = credit('left');
-    const ledge = tall ? H * 0.93 : short ? H * 0.84 : H * 0.855, S = Math.round(short ? Math.min(H * 0.52, W * 0.26) : tall ? Math.min(W * 0.46, H * 0.235) : Math.min(H * 0.48, W * 0.33)), l = tall ? W * 0.06 : W * 0.065, t = ledge - S;
-    const frame = clampN(Math.min(W, H) * 0.017, 8, 20), pitch = Math.max(7, Math.round(H * (short ? 0.02 : 0.0135))), bl = tall ? W * 0.05 : l + S + W * 0.045, bw = (tall ? W * 0.95 : Math.min(W * 0.94, short ? W - 80 : W)) - bl, room2 = tall ? t - z * 2.2 - g.top : ledge - (short ? 12 : Math.max(g.top, H * 0.13)), rows = Math.floor((room2 - frame * 2) / pitch), bh = rows * pitch + frame * 2, bt = tall ? g.top + (room2 - bh) / 2 : ledge - bh;
-    const board = el('div', 'fb-b'), felt = el('div', 'fb-f'), shelf = deco('i', 'fb-s');
-    at(board, bl, bt, bw, bh); board.style.setProperty('--w', px(frame)); board.style.setProperty('--y', px(pitch)); at(shelf, 0, ledge, W, clampN(H * 0.02, 8, 22));
-    name.style.cssText = tall ? `left:${px(l + S + W * 0.05)};width:${px(W * 0.9 - l - S)};bottom:${px(H - ledge + z)};font-size:${px(z)}` : `left:${px(l)};width:${px(short ? W * 0.6 : S * 1.5)};top:${px(ledge + (short ? 14 : H * 0.042))};font-size:${px(z)}`;
-    const time = deco('div', 'fb-t', ...nowIn('fb-n')); time.style.fontSize = px(pitch * (short ? 1.9 : 2.1));
-    felt.append(time, cur); board.append(felt); box.append(shelf, sleeve(l, t, S), board, name); if (tall) box.classList.add('tall');
-    const d = dice(songSeed() + view.idx * 7), best = text && toks.length > 1 ? keyWord([...toks]) : null;
-    /* Letter by letter, each a little out of true, but for writing whose letters are joined. */
-    toks.forEach((q, i) => {
-      if (i && !q.glue) cur.append(' ');
-      q.el = el('span', 'fb-w' + (q === best ? ' key' : ''));
-      if (q.pic) { const p = icon(q.pic.id, 'fb-i'); q.el.append(p); }
-      const parts = !text || JOINED.test(q.text) ? [q.text] : graphemes(q.text);
-      for (const c of parts) { const e = el('b', 'fb-l', c); if (parts.length > 1) { e.style.rotate = ((d() - 0.5) * 2.6).toFixed(2) + 'deg'; e.style.translate = `0 ${((d() - 0.5) * 0.035).toFixed(3)}em`; } q.el.append(e); }
-      cur.append(q.el); q.parts = [...q.el.children];
-    });
-    markBacking('letterboard'); if (!text) cur.dataset.song = songName(); whole(cur, toks, 16);
-    /* Rows stand in the grooves, so a row is a whole number of them high. */
-    const lead = Math.max(1.3, parseFloat(getComputedStyle(root).getPropertyValue('--line-leading')) || 1), keepFree = short ? 1 : 4, most = Math.min(H * (short ? 0.17 : 0.125), bw * (tall ? 0.15 : 0.125)) * size * (text ? 1 : 1.3);
-    let k = Math.max(2, Math.floor((most * lead) / pitch));
-    for (; k > 2; k--) { cur.style.fontSize = px((k * pitch) / lead); cur.style.lineHeight = px(k * pitch); if (cur.offsetHeight <= (rows - keepFree * 2) * pitch && within(cur, toks)) break; }
-    if (k <= 2) { cur.style.overflowWrap = 'anywhere'; cur.style.fontSize = px(Math.max(13, (2 * pitch) / lead)); cur.style.lineHeight = px(2 * pitch); }
-    cur.style.top = px(Math.max(0, Math.round((rows - Math.round(cur.offsetHeight / pitch)) / 2 - (short ? 0 : 1))) * pitch);
-    if (!text) return;
-    const was = fx && follows('letterboard', view); keep('letterboard', view, { old: cur, toks });
-    if (!fx) return;
-    if (was?.old) {   // the letters of the line before come off in no order
-      const old = was.old, off = dice(view.idx + 3); old.classList.remove('current'); old.classList.add('fb-o'); old.setAttribute('aria-hidden', 'true'); felt.prepend(old);
-      was.toks.forEach((q) => q.parts.forEach((e) => { const a = off() * 130; track(e, [{ at: 0, opacity: 1, transform: 'none' }, { at: a, opacity: 1, transform: 'none', easing: 'ease-in' }, { at: a + 110, opacity: 0, transform: 'translateY(0.22em)' }, { at: Math.max(fx.dur, a + 111), opacity: 0, transform: 'translateY(0.22em)' }], fx.start); }));
+  /* ---------- Long exposure ---------- */
+  const SIDE = 24, BARE = ['#F2A65A', '#E0647A', '#C86BD9', '#5B8DEF', '#3E8E9E'];   // for a song without a cover
+  /* The colours along the edge of the cover that faces the words, and the most vivid one of each row behind it, as OKLab. A row
+     with no light of its own takes one of the cover's other colours. */
+  function edgeOf(foot) {
+    const P = album.palette, list = P?.[foot ? 'foot' : 'side'], rest = [P?.main, P?.alt, P?.third].filter(Boolean), lab = (c) => rgbToLab(rgbOf(c));
+    if (!list) return [BARE.map(lab), BARE.map(lab)];
+    const own = (from) => Array.from({ length: SIDE }, (_, i) => lab('#' + list.slice((from + i) * 6, (from + i) * 6 + 6)));
+    return [own(0), own(SIDE).map((c, i) => {
+      const k = clampN((0.34 - c[0]) / 0.14, 0, 1); if (!k || !rest.length) return c;
+      const g = rest[Math.min(rest.length - 1, Math.floor((i / SIDE) * rest.length))], L = clampN(g.L, 0.45, 0.66);
+      return [c[0] + (L - c[0]) * k, c[1] + (g.C * Math.cos(g.h) - c[1]) * k, c[2] + (g.C * Math.sin(g.h) - c[2]) * k];
+    })];
+  }
+  /* Those colours drawn out from the edge, each a streak of its own length, as a small picture that is shown large. By the cover
+     they are the edge's own; behind the words, from `words` on, they are the vivid ones, none lighter than the words need it to
+     be (or darker, where the words are dark). */
+  function streaks([edge, vivid], { words: from, fg, unlit, bg, down, seed }) {
+    const N = 120, M = 160, cv = el('canvas'), x = (cv.width = down ? M : N, cv.height = down ? N : M, cv.getContext('2d')), im = x.createImageData(cv.width, cv.height), d = dice(seed), toss = (n) => Array.from({ length: n + 2 }, d), sets = [[toss(9), 9], [toss(28), 28], [toss(80), 80]];
+    const ground = rgbToLab(rgbOf(bg))[0], pale = rgbToLab(rgbOf(fg))[0] < ground, cap = pale ? Math.min(0.84, ground) : Math.max(0.43, ground), dim = relLum(rgbOf(unlit)) + 0.05, lim = pale ? dim * 4.3 - 0.05 : dim / 4.3 - 0.05, rgb = (v) => labToRgbLinear(v).map(gam8), mix = (list, p) => { const q = p * (list.length - 1), i = Math.floor(q), a = list[i], b = list[Math.min(list.length - 1, i + 1)]; return Array.isArray(a) ? a.map((v, k) => v + (b[k] - v) * (q - i)) : a + (b - a) * (q - i); };
+    for (let j = 0; j < M; j++) {
+      const p = j / M, [wide, mid, fine] = sets.map(([l, n]) => mix(l.slice(0, n + 1), p)), bright = clampN(wide * 0.45 + mid * 0.4 + fine * 0.35 - 0.1, 0, 1), c = mix(edge, p), e = mix(vivid, p), C = Math.hypot(e[1], e[2]), more = C > 0.02 ? Math.min(1.25, 0.2 / C) : 1;
+      let L = pale ? Math.max(e[0], cap) + (0.97 - Math.max(e[0], cap)) * (1 - bright) : Math.min(Math.max(e[0], 0.3), cap) * (0.56 + 0.44 * bright); const own = rgb(c); let calm = rgb([L, e[1] * more, e[2] * more]); while (pale ? relLum(calm) < lim && L < 1 : relLum(calm) > lim && L > 0) { L += pale ? 0.01 : -0.01; calm = rgb([L, e[1] * more, e[2] * more]); }   // the words still to come can be read on it
+      const len = 0.58 + 0.42 * clampN(wide * 0.5 + mid * 0.35 + fine * 0.3, 0, 1), rim = clampN((Math.min(j, M - 1 - j) + 1) / 4, 0, 1);
+      for (let i = 0; i < N; i++) {
+        const k = i / (N - 1), m = clampN(k / from, 0, 1), o = (down ? i * M + j : j * N + i) * 4, f = clampN((1 - k / len) / 0.72, 0, 1);
+        for (let q = 0; q < 3; q++) im.data[o + q] = own[q] + (calm[q] - own[q]) * m;
+        im.data[o + 3] = 255 * rim * f * f * (3 - 2 * f);
+      }
     }
+    x.putImageData(im, 0, 0); return cv;
+  }
+  const SHORT = 0.42;   // how far the light reaches before a line is sung
+  function buildLongExposure(view) {
+    const { cur, toks, text, rtl, fx, box, tall, short, size } = surface(view, 'longexposure'), g = room(1, 1), { W, H } = g, z = clampN(H * 0.021, 12, 22);
+    const S = Math.round(short ? Math.min(H * 0.56, W * 0.28) : tall ? Math.min(W * 0.66, H * 0.34) : Math.min(H * 0.56, W * 0.35)), l = tall ? (W - S) / 2 : W * 0.06, t = tall ? Math.max(g.top, H * 0.1) : (H - S) / 2 - (short ? z * 0.9 : z * 0.4), name = credit(tall ? 'middle' : 'left');
+    name.style.cssText = tall ? `left:${px(W * 0.06)};width:${px(W * 0.88)};bottom:${px(H * 0.035)};font-size:${px(z)}` : `left:${px(l)};width:${px(S * 1.06)};top:${px(t + S + z * 0.9)};font-size:${px(z)}`;
+    /* The words' place, and the light that runs behind them: gone before the edge of the screen. */
+    const gap = tall ? H * 0.045 : W * 0.06, L = tall ? W * 0.06 : l + S + gap, T = tall ? t + S + gap : Math.max(g.top, H * 0.12), w = tall ? W * 0.88 : W * 0.95 - L, h = tall ? H * 0.965 - z * 3.6 - T : Math.min(H * 0.94, 2 * (t + S / 2) - T) - T;
+    const reach = tall ? H * 0.93 - t - S : W * 0.97 - l - S, ink = getComputedStyle(box), cv = streaks(edgeOf(tall), { words: (gap * 0.9) / reach, fg: ink.getPropertyValue('--fg').trim(), unlit: ink.getPropertyValue('--unlit').trim(), bg: ink.getPropertyValue('--bg').trim(), down: tall, seed: songSeed() + 1 }), beam = deco('i', 'le-b', cv);
+    if (tall) { at(beam, l, t + S - 1, S, reach); beam.classList.add('down'); } else at(beam, l + S - 1, t, reach, S);
+    box.append(beam, sleeve(l, t, S), name, cur); if (tall) box.classList.add('tall');
+    write(cur, toks, true); markBacking('longexposure'); if (!text) cur.dataset.song = songName();
+    Object.assign(cur.style, { left: px(L), width: px(w) }); whole(cur, toks, 16);
+    largest((q) => { cur.style.fontSize = px(q); }, () => cur.offsetHeight <= h && within(cur, toks), Math.min(H * (short ? 0.2 : 0.145), w * (tall ? 0.145 : 0.125)) * size, 15);
+    cur.style.top = px(T + (h - cur.offsetHeight) * (tall ? 0.42 : 0.5));
+    const far = (k) => (tall ? `scaleY(${k.toFixed(4)})` : `scaleX(${k.toFixed(4)})`), was = fx && follows('longexposure', view); beam.style.transform = far(text ? 1 : SHORT);
+    if (!text) return;
+    keep('longexposure', view, {});
+    if (!fx) return;
+    /* It draws back as a line starts, and reaches a little further with every word. */
+    const all = toks.reduce((s, q) => s + q.n + 1, 0), back = was ? Math.min(420, fx.dur * 0.3, Math.max(60, toks[0].at + 120)) : 0, keys = was ? [{ at: 0, v: [1], ease: (k) => 1 - (1 - k) ** 2 }, { at: back, v: [SHORT] }] : [{ at: 0, v: [SHORT] }]; let sum = 0;
     toks.forEach((q) => {
-      const from = was && q.at < 110 ? 110 : q.at, span = clampN((q.next - from) * 0.62, 1, 420), step = span / q.parts.length;
-      q.parts.forEach((e, i) => { const a = clampN(from + i * step, 1, fx.dur - 2), b = Math.min(fx.dur, a + 120); track(e, [{ at: 0, opacity: 0, transform: 'translateY(-0.2em)' }, { at: a, opacity: 0, transform: 'translateY(-0.2em)', easing: 'ease-out' }, { at: Math.max(a + 1, b), opacity: 1, transform: 'none' }], fx.start); });
+      const a = Math.max(q.at, back + 1), last = keys[keys.length - 1], end = Math.min(fx.dur, a + clampN(q.next - q.at, 120, 520)); sum += q.n + 1;
+      if (end <= last.at + 40) return; if (a > last.at + 40) keys.push({ at: a, v: [...last.v], ease: (k) => 1 - (1 - k) ** 2 }); else last.ease = (k) => 1 - (1 - k) ** 2;
+      keys.push({ at: end, v: [SHORT + (1 - SHORT) * (sum / all)] });
     });
+    keys[keys.length - 1].v = [1]; film(beam, keys, ([k]) => ({ transform: far(k) }), fx);
+    sing(toks, fx);
+    /* A word leaves a trail of its own for a moment. */
+    toks.forEach((q) => { const e = label('le-g', q.text), end = Math.min(fx.dur, q.at + 360); if (end - q.at < 60) return; q.el.append(e); timeline.add(e, [{ opacity: 0.5, transform: `translateX(${rtl ? 0.42 : -0.42}em)` }, { opacity: 0, transform: 'none' }], { delay: q.at, duration: end - q.at, easing: 'ease-out', fill: 'forwards' }, fx.start); });
   }
 
-  Object.assign(LAYOUTS, { backlight: buildBacklight, gatefold: buildGatefold, tracklist: buildTracklist, waveform: buildWaveform, letterboard: buildLetterboard });
+  Object.assign(LAYOUTS, { backlight: buildBacklight, gatefold: buildGatefold, tracklist: buildTracklist, waveform: buildWaveform, longexposure: buildLongExposure });
 
   /* ---------- Tiles in the Style panel ---------- */
-  const { art, pic, hold } = window.spKit.eleventh;
+  const { art, hold } = window.spKit.eleventh;
   const levels = (n, seed) => { const d = dice(seed); return Array.from({ length: n }, (_, i) => clampN((0.3 + 0.5 * Math.abs(Math.sin(i * 0.23 + 0.6))) * (0.6 + d() * 0.6), 0.12, 1)); };
   const ups = (list, from, to, gap, base, h) => { let d = ''; for (let i = from; i < to; i++) d += `M${((i + 0.5) * gap).toFixed(1)} ${base}v${(-list[i] * h).toFixed(1)}`; return d; };
   art('backlight', (a) => a.prepend(hold('g', hold('cv'))));
   art('gatefold', (a) => { const c = a.querySelector('.c'); a.prepend(hold('cv')); c?.append(hold('l', hold(''), hold(''), hold(''), hold(''))); c?.lastElementChild.previousElementSibling?.classList.add('key'); });
   art('tracklist', (a) => { a.prepend(hold('h', hold('cv'), hold('t', hold(''), hold('')))); a.querySelector('.c')?.prepend(hold('e', hold(''), hold(''), hold(''))); });
   art('waveform', (a) => { const l = levels(36, 5), s = drawing('0 0 144 24', { d: ups(l, 0, 15, 4, 24, 22), class: 'on' }, { d: ups(l, 15, 36, 4, 24, 22) }); a.prepend(hold('cv')); a.append(hold('wf', s)); });
-  art('letterboard', (a) => a.prepend(hold('s'), hold('cv')));
+  art('longexposure', (a) => a.prepend(hold('b'), hold('cv')));
 
   /* ---------- Lyric cards (drawn by share.js, see special5.js; the helpers are special10.js's) ---------- */
   const { put, rect, dot, panel, look } = window.spKit.tenth, { stroke, fitted, clip } = window.spKit.fifteenth, CENTRE = { align: 'center' };
@@ -269,9 +293,9 @@
       o.x.save(); run(0, now, k, true); run(now, n, off, true); run(0, now, o.mix(k, 40, o.bg), false); run(now, n, o.mix(off, 40, o.bg), false); o.x.restore();
       st.plan.pics.slice(0, 3).forEach((id, i, all) => { const cx = area.l + gap * now * ((i + 0.7) / all.length), z = 0.42 * p; dot(o, cx, y, z + 0.07 * p, o.bg); dot(o, cx, y, z, k); o.picture(id, cx, y, z * 1.2, v('--k-ink', '#210B02')); }); o.say();
     }),
-    letterboard: look([0.9, 1.1, 1.1], (o) => {
-      const { x, p, v } = o, b = panel(o, 1.1, 1.1, v('--wood', '#A87B4C'), 0.1), e = 0.24 * p, step = o.B.rowH / 6;
-      clip(o, b.l + e, b.t + e, b.w - e * 2, b.h - e * 2, 0.03 * p, () => { x.fillStyle = v('--felt', '#0B0B0C'); x.fillRect(b.l, b.t, b.w, b.h); for (let y = b.t + e; y < b.b; y += step) { x.fillStyle = v('--groove', '#000000'); x.fillRect(b.l, y + step * 0.66, b.w, step * 0.22); x.fillStyle = v('--edge', '#1F1F21'); x.fillRect(b.l, y + step * 0.88, b.w, step * 0.12); } }); o.say();
-    }, { align: 'center', lead: 1.34 }),
+    longexposure: look([0, 5.2, 0], (o) => {
+      const { x, p, v, rows, area } = o, z = 4.2 * p, l = area.l, t = rows[0].top - 5 * p, wide = o.W - l - z - 0.4 * p, cv = streaks(edgeOf(false), { words: 0.9, fg: v('--fg', '#FFFFFF'), unlit: v('--unlit', '#C2C2CB'), bg: o.bg, seed: o.st.plan.seed });
+      x.save(); x.imageSmoothingEnabled = true; x.drawImage(cv, l + z - 1, t, wide, z); x.restore(); coverAt(o, l, t, z); o.say();
+    }),
   };
 })();

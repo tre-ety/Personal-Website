@@ -1866,9 +1866,9 @@ const STYLES = {
               sample: ['', 'under the sky', ''] },
   flightmap: { name: 'Flight map', group: 'Special', font: 'inter', layout: 'flightmap', tile: 'flightmap',
               sample: ['', 'under the sky', ''] },
-  droneshow: { name: 'Drone show', group: 'Special', font: 'spacegrotesk', layout: 'droneshow', tile: 'droneshow',
+  streetmap: { name: 'Street map', group: 'Special', font: 'poppins', layout: 'streetmap', tile: 'streetmap',
               sample: ['', 'under the sky', ''] },
-  arena: { name: 'Arena', group: 'Special', font: 'archivoblack', layout: 'arena', tile: 'arena',
+  rainradar: { name: 'Rain radar', group: 'Special', font: 'inter', layout: 'rainradar', tile: 'rainradar',
               sample: ['', 'under the sky', ''] },
   trailrun: { name: 'Trail run', group: 'Special', font: 'poppins', layout: 'trailrun', tile: 'trailrun',
               sample: ['', 'under the sky', ''] },
@@ -1888,13 +1888,13 @@ const STYLES = {
               sample: ['', 'under the sky', ''] },
   waveform: { name: 'Waveform', group: 'Special', font: 'poppins', layout: 'waveform', tile: 'waveform',
               sample: ['', 'under the sky', ''] },
-  letterboard: { name: 'Letter board', group: 'Special', font: 'oswald', layout: 'letterboard', tile: 'letterboard',
+  longexposure: { name: 'Long exposure', group: 'Special', font: 'bricolage', layout: 'longexposure', tile: 'longexposure',
               sample: ['', 'under the sky', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
 // The day each style came, for Sort by > Newest first. A new style's id goes at the top, under its day; one that is missing counts as the newest.
 const ADDED = {
-  '2027-01-02': 'backlight gatefold tracklist waveform letterboard nightdrive flightmap droneshow arena trailrun redacted departures videocall thermostat cinema',
+  '2027-01-02': 'streetmap rainradar longexposure backlight gatefold tracklist waveform nightdrive flightmap trailrun redacted departures videocall thermostat cinema',
   '2027-01-01': 'calendar browser captcha wallet dashboard postcard piechart news magazine clapper bookstack nighttrain record inventory dialogue scan venn pulse streak wordcloud morse daylight moon planets',
   '2026-12-30': 'mappins score tuner glide checklist timeline poll picker phonecall boardingpass swatches dictionary widgets countdown storyboard mixer kanban slides ereader whiteboard quiz',
   '2026-12-25': 'lockscreen voicenote suggested cursors capsules autofocus gallery shopsigns medley switches wayfinding richtext metro peek reactions island keycaps cells redstring',
@@ -1907,6 +1907,7 @@ const GONE_STYLES = { slab: 'Slab', carousel: 'Carousel', concertina: 'Concertin
   coldwindow: 'Cold window', corner: 'Corner', wordsearch: 'Word search', blueprint: 'Blueprint', starmap: 'Star map', static: 'Static',
   singles: 'Singles', singalong: 'Sing-along', stories: 'Stories', lanterns: 'Lanterns',
   jackpot: 'Jackpot', faceup: 'Face up', marbles: 'Marbles', loupe: 'Loupe', tickets: 'Tickets', doodles: 'Doodles', envelopes: 'Envelopes',
+  arena: 'Arena', droneshow: 'Drone show', letterboard: 'Letter board',
   // Classic, Calm, Bold and Playful
   ink: 'Ink', amber: 'Amber', paper: 'Paper', spotlight: 'Spotlight', subtitle: 'Subtitle', songbook: 'Songbook', notebook: 'Notebook', aurora: 'Aurora', night: 'Night',
   credits: 'Credits', typewriter: 'Typewriter', haze: 'Haze', solo: 'Solo', poster: 'Poster', contrast: 'High Contrast', outline: 'Outline', duo: 'Duo', flash: 'Flash',
@@ -2076,6 +2077,17 @@ function coverEdges(px, p) {
     return hex(lchRgb(Math.min(0.82, Math.max(0.6, g.L)), Math.min(0.19, g.C * 1.35), g.h));
   });
 }
+/* For Long exposure: the colours down the right edge of the cover (or along its foot), 24 of them, as they are; and after
+   them the most vivid colour of each of those 24 rows (or columns). */
+function edgeColours(px, foot) {
+  const n = Math.sqrt(px.length / 4), each = n / 24, edge = [], vivid = [], mean = (l) => hex([0, 1, 2].map((m) => Math.round(l.reduce((t, c) => t + c[m], 0) / l.length))).slice(1);
+  for (let k = 0; k < 24; k++) {
+    const row = [];
+    for (let i = Math.floor(k * each); i < (k + 1) * each; i++) for (let j = 0; j < n; j++) { const q = ((foot ? n - 1 - j : i) * n + (foot ? i : n - 1 - j)) * 4, c = [px[q], px[q + 1], px[q + 2]]; row.push(Object.assign(c, { j, lively: (Math.max(...c) - Math.min(...c)) * (0.4 + Math.max(...c) / 255) })); }
+    edge.push(mean(row.filter((c) => c.j > 0 && c.j < 3))); vivid.push(mean(row.sort((p, q) => q.lively - p.lively).slice(0, Math.round(n / 6))));
+  }
+  return edge.join('') + vivid.join('');
+}
 /* A colour of this hue moved lighter (on a dark background) or darker (on a light one) until it has `target`
    contrast with everything in `behind`; plain light or dark if even that fails. */
 function fitTo(g, target, behind, light) {
@@ -2242,8 +2254,8 @@ function coverVars(style, p) {
     case 'calendar': case 'cinema': case 'browser': case 'captcha': case 'wallet': case 'dashboard': case 'postcard': case 'piechart': case 'news':
     case 'magazine': case 'clapper': case 'bookstack': case 'nighttrain': case 'record': case 'inventory': case 'dialogue': case 'scan':
     case 'venn': case 'pulse': case 'streak': case 'wordcloud': case 'morse': case 'daylight': case 'moon': case 'planets':
-    case 'nightdrive': case 'flightmap': case 'droneshow': case 'arena': case 'trailrun': case 'redacted': case 'departures': case 'videocall': case 'thermostat':
-    case 'backlight': case 'gatefold': case 'tracklist': case 'waveform': case 'letterboard': {
+    case 'nightdrive': case 'flightmap': case 'streetmap': case 'rainradar': case 'trailrun': case 'redacted': case 'departures': case 'videocall': case 'thermostat':
+    case 'backlight': case 'gatefold': case 'tracklist': case 'waveform': case 'longexposure': {
       // Those of 1 and 2 Jan 2027 (special11.js to special16.js), by the same rule. A cover that is nearly white or nearly
       // black has no room left to recede into, so there a panel takes a little of the letters' colour instead.
       const lum = relLum(rgbOf(p.bg)), ends = lum > 0.6 || lum < 0.012, to = (k, c = p.fg) => `color-mix(in oklab, ${p.bg} ${k}%, ${c})`;
@@ -2277,8 +2289,8 @@ function coverVars(style, p) {
         planets: { '--sun': p.cur, '--orbit': to(88), '--off': to(84), ...row('p', [p.acc2, p.fg, p.cur, to(36, p.acc2), to(36, p.cur)]) },
         nightdrive: { '--glow': to(70, p.cur), '--land': away(92), '--road': away(78), '--road-2': away(64), '--mark': p.fg, '--lamp': p.cur, ...row('s', [p.cur, p.acc2, p.cur]), '--on-s': p.bg, '--post': to(50), '--dash': away(84) },
         flightmap: { '--land': to(72), '--city': p.cur, '--chip': away(66), '--strip': away(72), '--rule': to(80), '--route': to(50) },
-        droneshow: { '--dot': p.fg, '--halo': p.cur, '--deep': to(86, p.cur), '--sea': away(82), '--shore': to(36) },
-        arena: { '--panel': away(66), '--panel-2': away(56), '--beam': to(50, p.cur), '--hall': to(88, p.cur), '--off': to(70), '--lamp': p.fg, '--head': away(36), '--head-2': away(68) },
+        streetmap: { '--k0': away(24), '--k1': p.cur, '--way': away(72), '--unlit': ends ? to(26) : p.dim, '--case': p.bg, '--chip': away(56), '--land': p.bg, '--block': away(88), '--green': away(78), '--water': away(66), '--street': to(88), '--road': to(80), '--card': away(60), '--on-card': p.fg },
+        rainradar: { '--land': to(86), '--coast': to(44), '--chip': away(56), '--rail': to(74), '--bubble': p.fg, '--on-bubble': p.bg, ...row('r', [to(78, p.acc2), to(60, p.acc2), to(44, p.acc2), to(36, p.cur), p.cur]) },
         trailrun: { '--rise': to(40), '--chip': away(64), '--route': to(56), '--prof': to(82) },
         redacted: { '--fg': '#1B1815', '--cur': '#1B1815', '--unlit': '#1B1815', '--k0': '#A3261F' },
         departures: { '--row': away(86), '--now': away(66), '--logo': away(54), '--go': p.cur },
@@ -2287,7 +2299,6 @@ function coverVars(style, p) {
         gatefold: { '--page': away(80), '--k0': p.cur },
         tracklist: { '--head': away(66), '--row': away(74) },
         waveform: { '--off': to(66), '--chip': away(64) },
-        letterboard: { '--felt': away(62), '--groove': away(40), '--edge': away(72), '--wood': to(56), '--wood-2': to(70), '--wall': p.bg, '--drop': p.dark ? 'rgba(0, 0, 0, 0.75)' : 'transparent' },
         thermostat: { '--cold': to(46, p.acc2), '--hot': p.cur, '--off': to(72), '--face': away(86), '--rim': away(62), '--rim-2': away(92), '--ember': away(44) },
       }[style] };
     }
@@ -2387,8 +2398,8 @@ function albumVars(style, cc, from = root) {
     case 'calendar': case 'cinema': case 'browser': case 'captcha': case 'wallet': case 'dashboard': case 'postcard': case 'piechart': case 'news':
     case 'magazine': case 'clapper': case 'bookstack': case 'nighttrain': case 'record': case 'inventory': case 'dialogue': case 'scan':
     case 'venn': case 'pulse': case 'streak': case 'wordcloud': case 'morse': case 'daylight': case 'moon': case 'planets':
-    case 'nightdrive': case 'flightmap': case 'droneshow': case 'arena': case 'trailrun': case 'redacted': case 'departures': case 'videocall': case 'thermostat':
-    case 'backlight': case 'gatefold': case 'tracklist': case 'waveform': case 'letterboard': {
+    case 'nightdrive': case 'flightmap': case 'streetmap': case 'rainradar': case 'trailrun': case 'redacted': case 'departures': case 'videocall': case 'thermostat':
+    case 'backlight': case 'gatefold': case 'tracklist': case 'waveform': case 'longexposure': {
       // Those of 1 and 2 Jan 2027 (special11.js to special16.js): the same, each panel that has a colour in a deep shade of the cover's
       const a = cc.main, b = cc.alt || { ...a, L: 0.9, C: a.C * 0.45 }, c = cc.third || cc.alt || { ...a, L: 0.95, C: a.C * 0.2 }, lit = (g) => hex(fitTo(g, 7, [INK], true));
       const tint = (g, L, C) => hex(lchRgb(L, Math.min(g.C, C), g.h)), under = (g, k, on, L = 1) => hex(fitTo({ ...g, L: Math.min(g.L, L) }, k, [on], false)), row = (pre, list) => Object.fromEntries(list.map((v, i) => [`--${pre}${i}`, v]));
@@ -2414,8 +2425,8 @@ function albumVars(style, cc, from = root) {
         planets: () => ({ '--sun': lit(a), ...row('p', [lit(b), lit(c), tint(a, 0.68, 0.14), tint(b, 0.66, 0.13), lit(a)]) }),
         nightdrive: () => ({ '--glow': tint(a, 0.4, 0.07), '--lamp': tint(b, 0.86, 0.1), ...row('s', [a, b, c].map((g) => under(g, 4.6, WHITE, 0.52))) }),
         flightmap: () => ({ '--land': tint(a, 0.41, 0.06), '--city': tint(b, 0.9, 0.08) }),
-        droneshow: () => ({ '--dot': tint(a, 0.96, 0.03), '--halo': tint(a, 0.7, 0.16), '--deep': tint(a, 0.23, 0.05), '--shore': tint(b, 0.8, 0.1) }),
-        arena: () => { const wall = tint(a, 0.34, 0.13); return { '--k0': lit(b), '--panel': tint(a, 0.27, 0.11), '--panel-2': wall, '--beam': tint(a, 0.56, 0.17), '--hall': tint(a, 0.23, 0.07), '--head-2': tint(a, 0.27, 0.05), '--off': tint(a, 0.3, 0.03), '--unlit': quiet(4.4, wall), '--ctx': quiet(5, wall), '--ctx-far': quiet(4.4, wall) }; },
+        streetmap: () => ({ '--k0': under(a, 4.8, WHITE, 0.56), '--k1': lit(b), '--way': tint(a, 0.33, 0.06), '--unlit': quiet(5.4, tint(a, 0.33, 0.06)) }),
+        rainradar: () => ({ '--land': tint(a, 0.27, 0.03) }),
         trailrun: () => ({ '--rise': tint(b, 0.6, 0.06), '--chip': tint(b, 0.28, 0.02) }),
         redacted: () => ({ '--k0': under(a, 5, own('--card')), '--hi': tint(b, 0.88, 0.13) }),
         departures: () => ({ '--go': lit(b) }),
@@ -2424,7 +2435,6 @@ function albumVars(style, cc, from = root) {
         gatefold: () => { const page = tint(a, 0.27, 0.05); return { '--page': page, '--unlit': quiet(4.3, page), '--ctx': quiet(5.4, page), '--ctx-far': quiet(4.3, page) }; },
         tracklist: () => ({ '--head': tint(a, 0.4, 0.1) }),
         waveform: () => ({ '--cur': p.cur, '--ico': deeper(), '--chip': tint(b, 0.29, 0.02) }),
-        letterboard: () => ({ '--wall': tint(b, 0.24, 0.03) }),
         thermostat: () => ({ '--cold': tint(b, 0.8, 0.1), '--hot': tint(a, 0.74, 0.16), '--ember': tint(a, 0.33, 0.09) }),
       }[style];
       return { '--k0': lit(a), '--k1': lit(b), '--k2': lit(c), '--k-ink': INK_HEX, ...(more ? more() : {}) };
@@ -2541,7 +2551,7 @@ function albumColours(item) {
   const known = albumMemo.get(url);
   const kept = known && known.v === PALETTE_V ? known : null;
   if (kept) setPalette(kept, 'ready');
-  if (kept?.edge) return;   // one saved before Backlight came lacks its edges: shown at once, and the cover is read again for them
+  if (kept?.edge && kept.side) return;   // one saved before Backlight and Long exposure came lacks its edges: shown at once, and the cover is read again for them
   if (!kept) album.state = 'loading';
   const img = new Image();
   img.crossOrigin = 'anonymous';   // Spotify's image server allows it, so the pixels can be read
@@ -2555,7 +2565,7 @@ function albumColours(item) {
       const px = x.getImageData(0, 0, 48, 48).data;
       p = coverColours(px);
       if (p) p.full = paletteFromPixels(px);   // for "All from cover"
-      if (p) p.edge = coverEdges(px, p);   // for Backlight
+      if (p) Object.assign(p, { edge: coverEdges(px, p), side: edgeColours(px), foot: edgeColours(px, true) });   // for Backlight and Long exposure
     } catch { p = null; }   // a cover that cannot be read
     if (p) { p.v = PALETTE_V; rememberPalette(url, p); }
     setPalette(p || kept, p || kept ? 'ready' : 'failed');
@@ -2644,7 +2654,7 @@ function decorateTile(art, kind) {
     c.textContent = '';
     ['Sing it', 'back', 'to me'].forEach((t) => c.appendChild(span('r', t)));
   } else if (['afterglow', 'rebus', 'source', 'mixedtype', 'sleeve', 'lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'reactions', 'island', 'keycaps', 'cells', 'redstring', 'mappins', 'score', 'tuner', 'checklist', 'timeline', 'poll', 'picker', 'phonecall', 'boardingpass', 'swatches', 'dictionary', 'glide', 'widgets', 'countdown', 'storyboard', 'mixer', 'kanban', 'slides', 'ereader', 'whiteboard', 'quiz',
-      'calendar', 'cinema', 'browser', 'captcha', 'wallet', 'dashboard', 'postcard', 'piechart', 'news', 'magazine', 'clapper', 'bookstack', 'nighttrain', 'record', 'inventory', 'dialogue', 'scan', 'venn', 'pulse', 'streak', 'wordcloud', 'morse', 'daylight', 'moon', 'planets', 'nightdrive', 'flightmap', 'droneshow', 'arena', 'trailrun', 'redacted', 'departures', 'videocall', 'thermostat', 'backlight', 'gatefold', 'tracklist', 'waveform', 'letterboard'].includes(kind)) {
+      'calendar', 'cinema', 'browser', 'captcha', 'wallet', 'dashboard', 'postcard', 'piechart', 'news', 'magazine', 'clapper', 'bookstack', 'nighttrain', 'record', 'inventory', 'dialogue', 'scan', 'venn', 'pulse', 'streak', 'wordcloud', 'morse', 'daylight', 'moon', 'planets', 'nightdrive', 'flightmap', 'streetmap', 'rainradar', 'trailrun', 'redacted', 'departures', 'videocall', 'thermostat', 'backlight', 'gatefold', 'tracklist', 'waveform', 'letterboard'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));
