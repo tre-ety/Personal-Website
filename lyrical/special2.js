@@ -339,7 +339,7 @@
     }
   }
 
-  Object.assign(window.spKit, { FACES, LABELS, LATIN, fileName });   // for share.js
+  Object.assign(window.spKit, { FACES, LABELS, LATIN, fileName, faint });   // for share.js
   /* Source's lyric card: the quote, the picture and its word as they are typed, the last picture's word selected, and the number
      of each line in the margin (share.js draws the editor's bar behind it). */
   const MONO = '"Space Mono", ui-monospace, Consolas, monospace';

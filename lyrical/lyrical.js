@@ -1880,11 +1880,21 @@ const STYLES = {
               sample: ['', 'under the sky', ''] },
   thermostat: { name: 'Thermostat', group: 'Special', font: 'bricolage', layout: 'thermostat', tile: 'thermostat',
               sample: ['', 'under the sky', ''] },
+  backlight: { name: 'Backlight', group: 'Special', font: 'bricolage', layout: 'backlight', tile: 'backlight',
+              sample: ['', 'under the sky', ''] },
+  gatefold: { name: 'Gatefold', group: 'Special', font: 'instrument', layout: 'gatefold', tile: 'gatefold',
+              sample: ['', 'under the sky', ''] },
+  tracklist: { name: 'Tracklist', group: 'Special', font: 'inter', layout: 'tracklist', tile: 'tracklist',
+              sample: ['', 'under the sky', ''] },
+  waveform: { name: 'Waveform', group: 'Special', font: 'poppins', layout: 'waveform', tile: 'waveform',
+              sample: ['', 'under the sky', ''] },
+  letterboard: { name: 'Letter board', group: 'Special', font: 'oswald', layout: 'letterboard', tile: 'letterboard',
+              sample: ['', 'under the sky', ''] },
   medley:   { name: 'Medley', group: 'Special', font: 'own', layout: 'medley', tile: 'medley', mix: true },   // each line in another Special style (medley.js)
 };
 // The day each style came, for Sort by > Newest first. A new style's id goes at the top, under its day; one that is missing counts as the newest.
 const ADDED = {
-  '2027-01-02': 'nightdrive flightmap droneshow arena trailrun redacted departures videocall thermostat cinema',
+  '2027-01-02': 'backlight gatefold tracklist waveform letterboard nightdrive flightmap droneshow arena trailrun redacted departures videocall thermostat cinema',
   '2027-01-01': 'calendar browser captcha wallet dashboard postcard piechart news magazine clapper bookstack nighttrain record inventory dialogue scan venn pulse streak wordcloud morse daylight moon planets',
   '2026-12-30': 'mappins score tuner glide checklist timeline poll picker phonecall boardingpass swatches dictionary widgets countdown storyboard mixer kanban slides ereader whiteboard quiz',
   '2026-12-25': 'lockscreen voicenote suggested cursors capsules autofocus gallery shopsigns medley switches wayfinding richtext metro peek reactions island keycaps cells redstring',
@@ -2052,6 +2062,20 @@ function coverColours(px) {
   const keep = (g) => g && { L: +g.L.toFixed(3), C: +g.C.toFixed(3), h: +g.h.toFixed(3) };
   return { main: keep(main), alt: keep(alt), third: keep(third) };
 }
+/* The colour of a light behind each edge of the cover (top, right, bottom, left): that edge's own, made bright enough for a
+   lamp. An edge that is nearly black has no light to give, so there it takes one of the cover's other colours. */
+function coverEdges(px, p) {
+  const n = Math.sqrt(px.length / 4), deep = Math.round(n / 6), own = [p.main, p.alt || p.main, p.third || p.main, p.alt || p.main];
+  return ['t', 'r', 'b', 'l'].map((side, k) => {
+    let L = 0, a = 0, b = 0, c = 0;
+    for (let i = 0; i < n; i++) for (let j = 0; j < deep; j++) {
+      const [x, y] = { t: [i, j], b: [i, n - 1 - j], l: [j, i], r: [n - 1 - j, i] }[side], q = (y * n + x) * 4, lab = rgbToLab([px[q], px[q + 1], px[q + 2]]);
+      L += lab[0]; a += lab[1]; b += lab[2]; c++;
+    }
+    const C = Math.hypot(a, b) / c, g = L / c < 0.24 ? own[k] : { L: L / c, C, h: Math.atan2(b, a) };
+    return hex(lchRgb(Math.min(0.82, Math.max(0.6, g.L)), Math.min(0.19, g.C * 1.35), g.h));
+  });
+}
 /* A colour of this hue moved lighter (on a dark background) or darker (on a light one) until it has `target`
    contrast with everything in `behind`; plain light or dark if even that fails. */
 function fitTo(g, target, behind, light) {
@@ -2218,7 +2242,8 @@ function coverVars(style, p) {
     case 'calendar': case 'cinema': case 'browser': case 'captcha': case 'wallet': case 'dashboard': case 'postcard': case 'piechart': case 'news':
     case 'magazine': case 'clapper': case 'bookstack': case 'nighttrain': case 'record': case 'inventory': case 'dialogue': case 'scan':
     case 'venn': case 'pulse': case 'streak': case 'wordcloud': case 'morse': case 'daylight': case 'moon': case 'planets':
-    case 'nightdrive': case 'flightmap': case 'droneshow': case 'arena': case 'trailrun': case 'redacted': case 'departures': case 'videocall': case 'thermostat': {
+    case 'nightdrive': case 'flightmap': case 'droneshow': case 'arena': case 'trailrun': case 'redacted': case 'departures': case 'videocall': case 'thermostat':
+    case 'backlight': case 'gatefold': case 'tracklist': case 'waveform': case 'letterboard': {
       // Those of 1 and 2 Jan 2027 (special11.js to special16.js), by the same rule. A cover that is nearly white or nearly
       // black has no room left to recede into, so there a panel takes a little of the letters' colour instead.
       const lum = relLum(rgbOf(p.bg)), ends = lum > 0.6 || lum < 0.012, to = (k, c = p.fg) => `color-mix(in oklab, ${p.bg} ${k}%, ${c})`;
@@ -2258,6 +2283,11 @@ function coverVars(style, p) {
         redacted: { '--fg': '#1B1815', '--cur': '#1B1815', '--unlit': '#1B1815', '--k0': '#A3261F' },
         departures: { '--row': away(86), '--now': away(66), '--logo': away(54), '--go': p.cur },
         videocall: { '--tile': away(86), ...row('t', [64, 54, 74, 60].map(away)), ...row('f', [p.cur, p.acc2, p.cur, p.acc2]), '--on-f': p.bg, '--but': away(56) },
+        backlight: { '--g0': p.cur, '--g1': p.acc2, '--g2': p.cur, '--g3': p.fg },
+        gatefold: { '--page': away(80), '--k0': p.cur },
+        tracklist: { '--head': away(66), '--row': away(74) },
+        waveform: { '--off': to(66), '--chip': away(64) },
+        letterboard: { '--felt': away(62), '--groove': away(40), '--edge': away(72), '--wood': to(56), '--wood-2': to(70), '--wall': p.bg, '--drop': p.dark ? 'rgba(0, 0, 0, 0.75)' : 'transparent' },
         thermostat: { '--cold': to(46, p.acc2), '--hot': p.cur, '--off': to(72), '--face': away(86), '--rim': away(62), '--rim-2': away(92), '--ember': away(44) },
       }[style] };
     }
@@ -2357,7 +2387,8 @@ function albumVars(style, cc, from = root) {
     case 'calendar': case 'cinema': case 'browser': case 'captcha': case 'wallet': case 'dashboard': case 'postcard': case 'piechart': case 'news':
     case 'magazine': case 'clapper': case 'bookstack': case 'nighttrain': case 'record': case 'inventory': case 'dialogue': case 'scan':
     case 'venn': case 'pulse': case 'streak': case 'wordcloud': case 'morse': case 'daylight': case 'moon': case 'planets':
-    case 'nightdrive': case 'flightmap': case 'droneshow': case 'arena': case 'trailrun': case 'redacted': case 'departures': case 'videocall': case 'thermostat': {
+    case 'nightdrive': case 'flightmap': case 'droneshow': case 'arena': case 'trailrun': case 'redacted': case 'departures': case 'videocall': case 'thermostat':
+    case 'backlight': case 'gatefold': case 'tracklist': case 'waveform': case 'letterboard': {
       // Those of 1 and 2 Jan 2027 (special11.js to special16.js): the same, each panel that has a colour in a deep shade of the cover's
       const a = cc.main, b = cc.alt || { ...a, L: 0.9, C: a.C * 0.45 }, c = cc.third || cc.alt || { ...a, L: 0.95, C: a.C * 0.2 }, lit = (g) => hex(fitTo(g, 7, [INK], true));
       const tint = (g, L, C) => hex(lchRgb(L, Math.min(g.C, C), g.h)), under = (g, k, on, L = 1) => hex(fitTo({ ...g, L: Math.min(g.L, L) }, k, [on], false)), row = (pre, list) => Object.fromEntries(list.map((v, i) => [`--${pre}${i}`, v]));
@@ -2389,6 +2420,11 @@ function albumVars(style, cc, from = root) {
         redacted: () => ({ '--k0': under(a, 5, own('--card')), '--hi': tint(b, 0.88, 0.13) }),
         departures: () => ({ '--go': lit(b) }),
         videocall: () => ({ ...row('t', [[a, 0.28], [b, 0.27], [c, 0.27], [a, 0.31]].map(([g, L]) => tint(g, L, 0.05))), ...row('f', [a, b, c, a].map((g) => under(g, 3.4, WHITE, 0.62))) }),
+        backlight: () => ({ '--cur': p.cur, '--ico': deeper() }),
+        gatefold: () => { const page = tint(a, 0.27, 0.05); return { '--page': page, '--unlit': quiet(4.3, page), '--ctx': quiet(5.4, page), '--ctx-far': quiet(4.3, page) }; },
+        tracklist: () => ({ '--head': tint(a, 0.4, 0.1) }),
+        waveform: () => ({ '--cur': p.cur, '--ico': deeper(), '--chip': tint(b, 0.29, 0.02) }),
+        letterboard: () => ({ '--wall': tint(b, 0.24, 0.03) }),
         thermostat: () => ({ '--cold': tint(b, 0.8, 0.1), '--hot': tint(a, 0.74, 0.16), '--ember': tint(a, 0.33, 0.09) }),
       }[style];
       return { '--k0': lit(a), '--k1': lit(b), '--k2': lit(c), '--k-ink': INK_HEX, ...(more ? more() : {}) };
@@ -2503,8 +2539,10 @@ function albumColours(item) {
   album.want = url;
   if (!url) { setPalette(null, 'none'); return; }
   const known = albumMemo.get(url);
-  if (known && known.v === PALETTE_V) { setPalette(known, 'ready'); return; }
-  album.state = 'loading';
+  const kept = known && known.v === PALETTE_V ? known : null;
+  if (kept) setPalette(kept, 'ready');
+  if (kept?.edge) return;   // one saved before Backlight came lacks its edges: shown at once, and the cover is read again for them
+  if (!kept) album.state = 'loading';
   const img = new Image();
   img.crossOrigin = 'anonymous';   // Spotify's image server allows it, so the pixels can be read
   img.onload = () => {
@@ -2517,11 +2555,12 @@ function albumColours(item) {
       const px = x.getImageData(0, 0, 48, 48).data;
       p = coverColours(px);
       if (p) p.full = paletteFromPixels(px);   // for "All from cover"
+      if (p) p.edge = coverEdges(px, p);   // for Backlight
     } catch { p = null; }   // a cover that cannot be read
     if (p) { p.v = PALETTE_V; rememberPalette(url, p); }
-    setPalette(p, p ? 'ready' : 'failed');
+    setPalette(p || kept, p || kept ? 'ready' : 'failed');
   };
-  img.onerror = () => { if (album.want === url) setPalette(null, 'failed'); };
+  img.onerror = () => { if (album.want === url && !kept) setPalette(null, 'failed'); };
   img.src = url;
 }
 /* The Colours switch at the top of the Styles tab. What each choice does is behind its info button; the line under the
@@ -2605,7 +2644,7 @@ function decorateTile(art, kind) {
     c.textContent = '';
     ['Sing it', 'back', 'to me'].forEach((t) => c.appendChild(span('r', t)));
   } else if (['afterglow', 'rebus', 'source', 'mixedtype', 'sleeve', 'lockscreen', 'voicenote', 'suggested', 'cursors', 'capsules', 'autofocus', 'gallery', 'shopsigns', 'switches', 'wayfinding', 'richtext', 'metro', 'peek', 'reactions', 'island', 'keycaps', 'cells', 'redstring', 'mappins', 'score', 'tuner', 'checklist', 'timeline', 'poll', 'picker', 'phonecall', 'boardingpass', 'swatches', 'dictionary', 'glide', 'widgets', 'countdown', 'storyboard', 'mixer', 'kanban', 'slides', 'ereader', 'whiteboard', 'quiz',
-      'calendar', 'cinema', 'browser', 'captcha', 'wallet', 'dashboard', 'postcard', 'piechart', 'news', 'magazine', 'clapper', 'bookstack', 'nighttrain', 'record', 'inventory', 'dialogue', 'scan', 'venn', 'pulse', 'streak', 'wordcloud', 'morse', 'daylight', 'moon', 'planets', 'nightdrive', 'flightmap', 'droneshow', 'arena', 'trailrun', 'redacted', 'departures', 'videocall', 'thermostat'].includes(kind)) {
+      'calendar', 'cinema', 'browser', 'captcha', 'wallet', 'dashboard', 'postcard', 'piechart', 'news', 'magazine', 'clapper', 'bookstack', 'nighttrain', 'record', 'inventory', 'dialogue', 'scan', 'venn', 'pulse', 'streak', 'wordcloud', 'morse', 'daylight', 'moon', 'planets', 'nightdrive', 'flightmap', 'droneshow', 'arena', 'trailrun', 'redacted', 'departures', 'videocall', 'thermostat', 'backlight', 'gatefold', 'tracklist', 'waveform', 'letterboard'].includes(kind)) {
     c.textContent = '';
     text.split(' ').forEach((w, i) => { if (i) c.append(' '); c.appendChild(span('w', w)); });
     if (kind === 'rebus' && window.wordIcon) c.lastElementChild.before(window.wordIcon('cloud'));

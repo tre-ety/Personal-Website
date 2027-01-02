@@ -22,9 +22,10 @@
     ['special13.js?v=2', 'special13.css?v=2', 'scan venn pulse streak wordcloud morse daylight moon planets'],
     ['special15.js?v=1', 'special15.css?v=1', 'nightdrive flightmap droneshow arena trailrun'],
     ['special16.js?v=1', 'special16.css?v=1', 'redacted departures videocall thermostat'],
+    ['special17.js?v=1', 'special17.css?v=1', 'backlight gatefold tracklist waveform letterboard'],
     ['special14.js?v=4', '', 'medley'],   // the lyric cards of special11 to special13; and Medley wears them all
   ], at = (f) => '/lyrical/' + f;
-  const SHEETS = ['special4', 'special5', 'special6', 'special7', 'special8', 'special9', 'special11', 'special12', 'special13', 'special15', 'special16'].map((n) => FILES.find((f) => f[1].startsWith(n + '.'))[1]);   // in the order of their rules
+  const SHEETS = ['special4', 'special5', 'special6', 'special7', 'special8', 'special9', 'special11', 'special12', 'special13', 'special15', 'special16', 'special17'].map((n) => FILES.find((f) => f[1].startsWith(n + '.'))[1]);   // in the order of their rules
 
   if (!window.laterNow) {   // in the head
     let saved = ''; try { saved = localStorage.getItem('lyricsScreen.style') || ''; } catch { /* storage unavailable */ }
