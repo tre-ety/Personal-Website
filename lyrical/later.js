@@ -13,16 +13,18 @@
     ['special5.js?v=6', 'special5.css?v=2', 'switches wayfinding richtext metro'],
     ['special4.js?v=7', 'special4.css?v=4', 'source lockscreen voicenote suggested cursors capsules autofocus gallery shopsigns'],
     ['special6.js?v=3', 'special6.css?v=2', 'peek reactions island keycaps cells redstring'],
-    ['special7.js?v=6', 'special7.css?v=5', 'mappins'],
+    ['special7.js?v=7', 'special7.css?v=5', 'mappins'],
     ['special8.js?v=2', 'special8.css?v=1', 'score tuner'],
     ['special9.js?v=2', 'special9.css?v=1', 'checklist timeline poll picker phonecall boardingpass swatches dictionary glide widgets countdown storyboard'],
     ['special10.js?v=3', '', 'mixer kanban slides ereader whiteboard quiz'],   // their looks are in special9.css
-    ['special11.js?v=2', 'special11.css?v=2', 'calendar cinema browser captcha wallet washing dashboard postcard piechart news'],
-    ['special12.js?v=3', 'special12.css?v=3', 'magazine clapper bookstack nighttrain lighthouse record inventory dialogue stairs'],
-    ['special13.js?v=1', 'special13.css?v=1', 'scan venn pulse streak wordcloud morse daylight moon planets garden'],
-    ['special14.js?v=3', '', 'medley'],   // the lyric cards of the three before it; and Medley wears them all
+    ['special11.js?v=3', 'special11.css?v=3', 'calendar cinema browser captcha wallet dashboard postcard piechart news'],
+    ['special12.js?v=4', 'special12.css?v=4', 'magazine clapper bookstack nighttrain record inventory dialogue'],
+    ['special13.js?v=2', 'special13.css?v=2', 'scan venn pulse streak wordcloud morse daylight moon planets'],
+    ['special15.js?v=1', 'special15.css?v=1', 'nightdrive flightmap droneshow arena trailrun'],
+    ['special16.js?v=1', 'special16.css?v=1', 'redacted departures videocall thermostat'],
+    ['special14.js?v=4', '', 'medley'],   // the lyric cards of special11 to special13; and Medley wears them all
   ], at = (f) => '/lyrical/' + f;
-  const SHEETS = ['special4', 'special5', 'special6', 'special7', 'special8', 'special9', 'special11', 'special12', 'special13'].map((n) => FILES.find((f) => f[1].startsWith(n + '.'))[1]);   // in the order of their rules
+  const SHEETS = ['special4', 'special5', 'special6', 'special7', 'special8', 'special9', 'special11', 'special12', 'special13', 'special15', 'special16'].map((n) => FILES.find((f) => f[1].startsWith(n + '.'))[1]);   // in the order of their rules
 
   if (!window.laterNow) {   // in the head
     let saved = ''; try { saved = localStorage.getItem('lyricsScreen.style') || ''; } catch { /* storage unavailable */ }

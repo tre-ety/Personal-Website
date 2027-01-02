@@ -365,6 +365,11 @@ renderHooks.push(() => {
 /* ---------- F1: What's new ---------- */
 const NEWS_KEY = 'lyricsScreen.newsSeen';
 const NEWS = [   // newest first; a new release takes the next v and opens the sheet once on each device
+  { v: 38, date: '2 January 2027', items: [
+    { title: 'Five new styles that move like Map pins', text: 'Night drive: the line’s pictures are the road signs, and they light up and pass as their words are sung. Flight map: every line is a flight between two real cities. Drone show: a hundred drones fly into each picture. Arena: the line on the big screen, over a crowd with its phones up. Trail run: a run drawn over the hills, with a photo for every picture.', go: 'style', sec: 'grp-style-special' },
+    { title: 'And four more: Redacted, Departures, Video call and Thermostat', text: 'Redacted takes the black bars off the words as they are sung. Departures gives each phrase a row on the airport board. Video call gives each phrase a tile, lit while it is sung. Thermostat lights its ring with the words and warms up as the line goes on.', go: 'style', sec: 'grp-style-special' },
+    { title: 'Washing line, Garden, Stairs and Lighthouse are gone', text: 'There are 80 styles now. A screen that was using one of these four now opens in Sleeve. A style of your own made from one keeps its colours and font.', go: 'style', sec: 'grp-style-special' },
+  ] },
   { v: 37, date: '2 January 2027', items: [
     { title: 'Sort the styles', text: 'Sort by, above the styles, puts them A to Z, newest first or most used first. Your favourites stay at the top and follow the same order. Lyrical remembers the choice on this device.', go: 'style', sec: 'grp-style-special' },
   ] },

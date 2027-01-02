@@ -105,18 +105,18 @@
      by far the dearest thing to draw, and a tablet draws 60 to 120. The words and what stands in for them move at every one.
      keys: [{ at, v: [numbers], ease }], with `ease` how it gets to the next one; draw(numbers) gives the CSS. */
   const FRAME = 1000 / 24, slowly = (k) => 1 - (1 - k) ** 3;
-  function film(e, keys, draw, fx) {
-    const most = Math.floor(fx.dur / FRAME), n = (at) => clampN(Math.round(at / FRAME), 0, most), out = [];
+  function film(e, keys, draw, fx, F = FRAME) {
+    const most = Math.floor(fx.dur / F), n = (at) => clampN(Math.round(at / F), 0, most), out = [];
     keys.forEach((a, i) => {
       const b = keys[i + 1], from = n(a.at), to = b ? n(b.at) : from, parts = b && a.ease ? clampN(to - from, 1, 7) : 1;
       for (let k = 0; k < parts; k++) {
         const p = k / parts, x = Math.round(from + (to - from) * p), next = Math.round(from + (to - from) * (k + 1) / parts), w = p ? a.ease(p) : 0;
-        out.push({ at: x * FRAME, ...draw(b ? a.v.map((v, j) => v + (b.v[j] - v) * w) : a.v), easing: `steps(${Math.max(1, next - x)})` });
+        out.push({ at: x * F, ...draw(b ? a.v.map((v, j) => v + (b.v[j] - v) * w) : a.v), easing: `steps(${Math.max(1, next - x)})` });
       }
     });
     track(e, out, fx.start);
   }
-  const glide = (e, vs, draw, fx) => film(e, vs.map((v, i) => ({ at: (fx.dur * i) / (vs.length - 1), v: [v] })), draw, fx);   // over the whole line
+  const glide = (e, vs, draw, fx, F) => film(e, vs.map((v, i) => ({ at: (fx.dur * i) / (vs.length - 1), v: [v] })), draw, fx, F);   // over the whole line
   const opaque = ([o]) => ({ opacity: +o.toFixed(3) });
 
   function rowsOf(toks, S, em) {   // the rows the words ended up in: { y, l, r, b, toks }
@@ -243,6 +243,7 @@
   window.spKit.cards = { ...window.spKit.cards, ...cards };
 
   Object.assign(LAYOUTS, { mappins: buildMapPins });
+  window.spKit.seventh = { shot, isWide, film, glide, FRAME };   // the slow camera, for special15.js
   // The panel's tiles are made before this file runs: the pictures in them. c: the sample's words; w: the one a picture goes with.
   const art = (kind, fn) => document.querySelectorAll(`[data-pick-style="${kind}"] .c`).forEach((c) => { if (!c.querySelector('svg')) fn(c, c.lastElementChild); });
   art('mappins', (c, w) => {

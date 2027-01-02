@@ -10,7 +10,6 @@
    - Daylight: the line is a day: the sun goes over it from the first word to the last.
    - Moon: new as the line starts, full as it ends.
    - Planets: a phrase to each planet, going out from the sun.
-   - Garden: a flower comes up for every word. In place of Envelopes (Miguel, 1 Jan 2027, 22:07).
 
    Everything runs on the song clock, only opacity, transform and one-off changes of colour are animated, and with reduced
    motion, battery saver or untimed lyrics the finished line is shown, still. Looks, clocks and tiles in special13.css. */
@@ -296,43 +295,8 @@
     parts.forEach((p) => { show(p.on, p[0].at, fx, 200); timeline.add(p.ball, [{ transform: 'scale(0.9)' }, { transform: 'scale(1.04)', offset: 0.6 }, { transform: 'none' }], { delay: p[0].at, duration: Math.max(1, Math.min(420, fx.dur - p[0].at)), easing: 'ease-out' }, fx.start); });
   }
 
-  /* ---------- Garden ---------- */
-  const ring = (n, r, far, off = 0) => Array.from({ length: n }, (_, i) => { const a = ((i + off) / n) * Math.PI * 2; return `M${(50 + Math.cos(a) * far - r).toFixed(1)} ${(50 + Math.sin(a) * far).toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0-${2 * r} 0z`; }).join('');
-  const BLOOMS = [   // petals, then the middle
-    [ring(8, 14, 32), ring(1, 17, 0)],
-    ['M16 22Q30 26 35 42Q40 20 50 10Q60 20 65 42Q70 26 84 22Q92 84 50 90Q8 84 16 22z', ''],
-    [ring(5, 22, 25, 0.25), ring(1, 13, 0)],
-    [ring(13, 9, 38), ring(1, 26, 0)],
-    [ring(4, 25, 21, 0.5), ring(1, 11, 0)],
-  ];
-  const LEAF = 'M4 96Q2 30 96 6Q92 84 4 96z';
-  function buildGarden(view) {
-    const { cur, toks, text, rtl, fx, box, tall, short, size } = surface(view, 'garden'), g = room(tall ? 0.9 : 0.86, 1), { W, H } = g, free = g.bottom - g.top, seed = seedOf(text || songName()), foot = H * (tall ? 0.11 : 0.1), n = toks.length, way = rtl ? -1 : 1;
-    const P = clampN(free * (tall ? 0.36 : short ? 0.4 : 0.42), 60, 480), gap = Math.min((W * (tall ? 0.9 : 0.86)) / n, P * 0.46), z = clampN(gap * (tall ? 1.06 : 0.84), 14, P * 0.36), thick = clampN(z * 0.085, 2.5, 8);
-    const bed = deco('div', 'gd-w'), soil = deco('div', 'gd-g');
-    bed.style.cssText = `bottom:${px(foot)};height:${px(P)};--z:${px(z)};--t:${px(thick)}`; soil.style.cssText = `height:${px(foot)};--t:${px(thick)}`;
-    if (text) toks.forEach((t, i) => {
-      const k = (seed + i * 2 + (i >> 2)) % 5, h = (P - z * 1.15) * (0.5 + 0.5 * ((((i * 3 + seed) % 5) / 4) * 0.72 + hash(seed, i) * 0.28)), x = W / 2 + way * (i - (n - 1) / 2) * gap, plant = el('i', 'gd-p'), head = el('i', 'gd-b'), dot = el('i', 'gd-d');
-      plant.style.cssText = `left:${px(x)};height:${px(h)};--k:var(--p${k})`; dot.style.left = px(x);
-      const leaves = [0.34, 0.56].map((at, j) => { const l = el('i', 'gd-l' + ((i + j) % 2 ? ' l' : '')); l.style.bottom = (at * 100).toFixed(0) + '%'; l.append(drawing('0 0 100 100', LEAF)); return l; });
-      if (t.pic) head.append(icon(t.pic.id, 'gd-i')); else head.append(drawing('0 0 100 100', { d: BLOOMS[k][0], class: 'gd-e' }, { d: BLOOMS[k][1] || 'M0 0', class: 'gd-m' }));
-      plant.append(el('i', 'gd-s'), ...leaves, head); bed.append(plant); soil.append(dot); t.plant = { plant, head, leaves, h };
-    });
-    if (!text) cur.dataset.song = songName();
-    box.append(cur, bed, soil); write(cur, toks, false); markBacking('garden');
-    const top = (text ? H - foot - P - H * 0.02 : H - foot - P * 0.3) - g.top;
-    fillFit(cur, g.bw, Math.max(50, top * 0.94), Math.min(H * 0.12, W * (tall ? 0.096 : 0.07)) * size, 15);
-    cur.style.top = px(g.top + top / 2);
-    if (!text || !fx) return;
-    light(toks, fx);
-    toks.forEach((t) => {   // up out of the ground, then the leaves and the flower open
-      const { plant, head, leaves, h } = t.plant, ms = Math.max(1, Math.min(clampN((t.next - t.at) * 1.1, 260, 760), fx.dur - t.at)), grow = (e, from, a, b, easing = 'cubic-bezier(0.2, 0.8, 0.3, 1)') => timeline.add(e, [{ transform: from }, { transform: 'none' }], { delay: t.at + ms * a, duration: Math.max(1, ms * (b - a)), easing }, fx.start);
-      grow(plant, `translateY(${px(h + z)})`, 0, 0.72); leaves.forEach((l, j) => grow(l, 'scale(0)', 0.3 + j * 0.16, 0.8 + j * 0.16)); grow(head, 'scale(0.16)', 0.36, 1, 'cubic-bezier(0.3, 1.5, 0.5, 1)');
-    });
-  }
-
-  Object.assign(LAYOUTS, { scan: buildScan, venn: buildVenn, pulse: buildPulse, streak: buildStreak, wordcloud: buildCloud, morse: buildMorse, daylight: buildDaylight, moon: buildMoon, planets: buildPlanets, garden: buildGarden });
-  window.spKit.thirteenth = { CODE, levelOf, songCode, cloudOf, BLOOMS, LEAF };
+  Object.assign(LAYOUTS, { scan: buildScan, venn: buildVenn, pulse: buildPulse, streak: buildStreak, wordcloud: buildCloud, morse: buildMorse, daylight: buildDaylight, moon: buildMoon, planets: buildPlanets });
+  window.spKit.thirteenth = { CODE, levelOf, songCode, cloudOf };
 
   /* ---------- Pictures in the Style panel ---------- */
   const { art, pic, hold, last } = window.spKit.eleventh;
@@ -343,5 +307,4 @@
   art('wordcloud', (a) => a.prepend(hold('', ...[['rain', 14, 14, 13], ['city', 118, 10, 15], ['dance', 148, 32, 12], ['night', 8, 66, 15], ['stars', 62, 80, 12], ['heart', 124, 74, 16], ['door', 72, 12, 11], ['fire', 6, 40, 12]].map(([t, x, y, z]) => { const e = hold(''); e.dataset.t = t; e.style.cssText = `left:${x}px;top:${y}px;font-size:${z}px`; return e; }))));
   art('morse', (a) => { const s = drawing('0 0 207 26', 'M8 13h9M24 13h.01M32 13h.01M48 13h.01M56 13h9M74 13h9M100 13h9M118 13h.01M126 13h9M148 13h.01M156 13h.01M164 13h.01M180 13h9M197 13h9'); s.setAttribute('preserveAspectRatio', 'xMinYMid slice'); a.append(hold('', s)); });
   art('daylight', (a) => { const s = drawing('0 0 207 100', 'M28 84A76 66 0 0 1 140 27', 'M14 86h179'); s.append(svgEl('circle', { cx: 148, cy: 32, r: 11 })); a.prepend(hold('', s)); });
-  art('garden', (a) => { const s = drawing('0 0 207 56'), put = (x, h, k) => { const f = svgEl('g', { transform: `translate(${x - 11} ${56 - h - 11}) scale(0.22)`, style: `fill:var(--p${k})` }); f.append(svgEl('path', { d: BLOOMS[k][0] }), svgEl('path', { d: BLOOMS[k][1] || 'M0 0', class: 'm' })); s.append(svgEl('path', { d: `M${x} 56v${-h}`, class: 's' }), f); }; [[34, 30, 0], [66, 42, 1], [98, 26, 2], [130, 38, 3], [162, 20, 4]].forEach((q) => put(...q)); a.append(hold('', s)); });
 })();

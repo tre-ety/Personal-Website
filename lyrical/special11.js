@@ -8,7 +8,6 @@
    - Browser: the lines are tabs; the one being sung is the page that is open, and it loads as it is sung.
    - Picture check: "select all squares that match": the line's words are found among the squares as they are sung.
    - Wallet: every line is a card; the one being sung is at the front.
-   - Washing line: every phrase hangs on the line on something of its own, and a bird hops along with the words.
    - Dashboard: a car's instruments: the pace of the singing, how far the song has come, and the pictures as warning lights.
    - Postcard: the line written on the back of a card, its picture on the stamp, the time in the postmark.
    - Pie chart: how much of the line's time each phrase takes.
@@ -222,85 +221,6 @@
     cards.forEach((c) => timeline.add(c, [{ transform: `translateY(${px(c === main ? high : strip)})` }, { transform: 'none' }], o, fx.start));
   }
 
-  /* ---------- Washing line ---------- */
-  /* What hangs there, drawn to the size its words need: in px, from the line it is pegged to. */
-  const CLOTHS = {
-    shirt: (w, h) => { const s = Math.min(w * 0.13, h * 0.2), a = s, b = w - s, k = Math.min(w * 0.13, 60), y = Math.min(h * 0.34, w * 0.26); return `M${w / 2 - k} 0Q${w / 2} ${k * 0.95} ${w / 2 + k} 0L${b - s * 0.1} ${h * 0.03}Q${b + s * 0.2} ${h * 0.05} ${w} ${y}L${w - s * 0.95} ${y * 1.3}L${b} ${y * 1.02}V${h - 3}Q${w / 2} ${h + 4} ${a} ${h - 3}V${y * 1.02}L${s * 0.95} ${y * 1.3}L0 ${y}Q${a - s * 0.2} ${h * 0.05} ${a + s * 0.1} ${h * 0.03}z`; },
-    towel: (w, h) => `M0 0H${w}L${w - 2} ${h}H2z`,
-    sheet: (w, h) => { const n = 4, q = w / n; return `M0 0H${w}V${h - q * 0.07}${Array.from({ length: n }, () => `q${-q / 2} ${q * 0.15} ${-q} 0`).join('')}z`; },
-  };
-  const BIRD = ['M12 34C4 30 1 22 2 15L14 24C17 12 28 5 39 8C47 10 51 16 51 22L60 25L50 28C47 38 36 43 26 41C20 40 15 38 12 34z', { d: 'M17 26C24 21 33 22 38 28C32 36 22 36 17 26z', class: 'w' }, { d: 'M43 17.500a2 2 0 1 0 .01 0z', class: 'e' }, { d: 'M27 41v8M34 41v8', class: 'f' }];
-  window.spKit.wash = { CLOTHS, BIRD };   // for the lyric card (special14.js)
-  const FRAME = 1000 / 24;
-  function buildWashing(view) {
-    const { cur, toks, text, rtl, fx, box, tall, short, size } = surface(view, 'washing'), g = room(1, 1), { W, H } = g, seed = seedOf(text || songName()), way = rtl ? -1 : 1;
-    const parts = split(toks, { target: tall ? 13 : 12, max: tall ? 20 : 19, most: 4, runs: tall ? 4 : short ? 4 : 6 }), n = parts.length, rows = tall ? n : n > 4 || (n > 3 && !short) ? 2 : 1, per = Math.ceil(n / rows);
-    const A = g.bottom - g.top, R = A / rows, sag = Math.min(R * 0.07, W * 0.02), lean = (j) => (j % 2 ? -1 : 1) * Math.min(R * 0.04, W * 0.016), y0 = (j) => g.top + R * j + R * (rows > 1 ? 0.06 : 0.1) + (short ? 0 : H * 0.012), ropeY = (j, x) => { const k = x / W; return y0(j) + lean(j) * (k - 0.5) * 2 + sag * 4 * k * (1 - k); }, slope = (j, x) => (Math.atan((lean(j) * 2 + sag * 4 * (1 - (2 * x) / W)) / W) * 180) / Math.PI;
-    const scene = deco('div', 'ws-d'), art = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, focusable: 'false' }), add = (cls, d) => art.append(svgEl('path', { class: cls, d }));
-
-    /* The houses behind: roofs against the night, a few windows still lit. */
-    let roofs = '', panes = ''; const u = Math.min(W, H * 1.3) * 0.1;
-    for (let x = -u * hash(seed, 1), i = 0; x < W; i++) {
-      const wide = u * (1.1 + hash(seed, i + 10) * 1.1), high = u * (0.9 + hash(seed, i + 30) * 1.3), t = H - high, peak = hash(seed, i + 50) > 0.45 ? u * 0.5 : 0, c = x + wide * (0.2 + hash(seed, i + 70) * 0.3);
-      roofs += `M${x} ${H}V${t}${peak ? `L${x + wide / 2} ${t - peak}L${x + wide} ${t}` : `H${x + wide}`}V${H}zM${c} ${t + u * 0.1}v${-u * (peak ? 0.62 : 0.3)}h${u * 0.16}v${u * (peak ? 0.62 : 0.3)}z`;
-      for (let k = 0; k < 2; k++) if (hash(seed, i * 3 + k + 90) > 0.5) panes += `M${x + wide * (0.24 + k * 0.34)} ${t + high * (0.28 + 0.2 * hash(seed, i + k))}h${u * 0.15}v${u * 0.2}h${-u * 0.15}z`;
-      x += wide;
-    }
-    add('rf', roofs); add('pn', panes);
-    for (let j = 0; j < rows; j++) { const p = Array.from({ length: 25 }, (_, i) => { const x = W * (-0.02 + (1.04 * i) / 24); return `${x.toFixed(1)} ${ropeY(j, x).toFixed(1)}`; }); add('rp', 'M' + p.join('L')); }
-    scene.append(art); box.append(scene, cur);
-
-    /* A cloth for every phrase. All the words are one size, the largest at which each phrase fits its own. */
-    const kinds = ['shirt', 'towel', 'sheet'], gap = W * (tall ? 0.06 : 0.026), cell = (W * (tall ? 0.9 : 0.95) - gap * (per - 1)) / per, room4 = R * (rows > 1 ? 0.8 : 0.74) - sag;
-    parts.forEach((p, i) => {
-      const e = el('span', 'ws-c'), body = el('span', 'ws-t'), t = p.find((q) => q.pic), j = Math.floor(i / per), kind = kinds[(seed + i) % 3]; p.kind = kind;
-      e.style.cssText = `--c:var(--c${(seed + i) % 5});--u:var(--u${(seed + i) % 5})`;
-      if (t && !short) { p.ico = icon(t.pic.id, 'ws-i'); p.key = t; body.append(p.ico); }
-      const line = el('span', 'ws-l'); write(line, p, false); if (!text) line.dataset.song = songName();
-      body.append(line); e.append(body); if (i) cur.append(' '); cur.append(e); Object.assign(p, { e, body, line, j });
-    });
-    markBacking('washing'); whole(cur, toks, 15);
-    const wide = tall ? Math.min(cell, W * 0.8) : Math.min(cell, H * 0.62), inner = (p) => wide * (p.kind === 'shirt' ? 0.64 : 0.86);
-    parts.forEach((p) => { p.line.style.maxWidth = px(inner(p)); });
-    const z = largest((v) => { cur.style.fontSize = px(v); }, () => parts.every((p) => p.body.offsetHeight <= room4 * 0.8 && p.line.scrollWidth <= inner(p) + 1 && p.every((t) => t.el.offsetWidth <= inner(p) + 1)), Math.min(H * (tall ? 0.07 : 0.1), W * (tall ? 0.125 : 0.066)) * size, 13);
-    parts.forEach((p, i) => {
-      const count = Math.min(per, n - p.j * per), k = i % per, x0 = tall ? W / 2 + (n > 1 ? (i % 2 ? 1 : -1) * way * (W * 0.47 - wide / 2) * 0.72 : 0) : W / 2 + way * (k - (count - 1) / 2) * Math.min((wide + gap) * 1.22, count > 1 ? (W * 0.93 - wide) / (count - 1) : W), high = clampN(p.body.offsetHeight + z * (p.kind === 'shirt' ? 1.5 : 1.25), wide * (tall ? 0.42 : p.kind === 'shirt' ? 0.86 : 0.74), room4), y = ropeY(p.j, x0);
-      p.x = x0; p.w = wide; p.y = y;
-      p.e.style.cssText += `;left:${px(x0 - wide / 2)};top:${px(y)};width:${px(wide)};height:${px(high)};rotate:${slope(p.j, x0).toFixed(2)}deg`;
-      const cloth = (cls) => { const s = drawing(`0 0 ${wide.toFixed(1)} ${high.toFixed(1)}`, { d: CLOTHS[p.kind](wide, high), class: 'cl' }, ...(p.kind === 'towel' ? [{ d: `M0 ${high - wide * 0.1}H${wide}M0 ${high - wide * 0.055}H${wide}`, class: 'st' }] : p.kind === 'sheet' ? [{ d: `M0 ${wide * 0.05}H${wide}`, class: 'st' }] : [])); s.setAttribute('class', cls); return s; }, pegs = drawing(`0 0 ${wide.toFixed(1)} 40`, ...(p.kind === 'shirt' ? [0.25, 0.75] : [0.05, 0.95]).map((q) => ({ d: `M${(wide * q - 3.5).toFixed(1)} 0h7v${(H * 0.03).toFixed(1)}h-7z`, class: 'pg' })));
-      pegs.setAttribute('class', 'ws-p'); pegs.style.cssText = `height:40px;top:${px(-H * 0.012)}`; pegs.style.width = px(wide);
-      if (p.kind === 'towel') p.body.style.top = px(-wide * 0.045);   // clear of its stripes
-      p.e.prepend(cloth('ws-s')); p.e.append(pegs);
-    });
-
-    /* A bird goes along the line with the words: a hop for each, and over to the next cloth when its phrase begins. */
-    const bz = Math.min(H * 0.062, W * 0.1), bird = deco('i', 'ws-b', drawing('0 0 62 50', ...BIRD)); bird.style.cssText = `width:${px(bz * 1.24)};height:${px(bz)}`;
-    const spot = (p, k) => { const x = p.x + way * p.w * (p.length > 1 ? 0.3 * ((2 * k) / (p.length - 1) - 1) : 0); return [x, ropeY(p.j, x)]; }, put = ([x, y], up = 0) => `translate(${px(x - bz * 0.62)}, ${px(y - bz * 0.97 - up)}) scaleX(${way})`;
-    box.append(bird);
-    const end = parts[n - 1], home = spot(end, end.length - 1);
-    bird.style.transform = put(home);
-    if (!text) { parts[0].e.classList.add('off'); return; }
-    const was = fx && follows('washing', view); keep('washing', view, {});
-    if (!fx) return;
-    const hops = []; let now = [spot(parts[0], 0)[0] - way * parts[0].w * 0.2, 0]; now[1] = ropeY(0, now[0]);
-    hops.push({ at: 0, transform: put(now) });
-    parts.forEach((p, i) => {
-      p.forEach((t, k) => {
-        const to = spot(p, k), far = Math.hypot(to[0] - now[0], to[1] - now[1]), from = Math.max(hops.at(-1).at, t.at - Math.min(90, t.at / 2)), ms = Math.max(1, Math.min(k || !i ? 240 : 420, t.next - from - 10)), up = k || !i ? bz * 0.7 : Math.min(bz * 1.6, far * 0.3);
-        hops.push({ at: from, transform: put(now) }); for (let q = 1; q <= 6; q++) { const v = q / 6; hops.push({ at: from + ms * v, transform: put([now[0] + (to[0] - now[0]) * v, now[1] + (to[1] - now[1]) * v], up * 4 * v * (1 - v)) }); } now = to;
-        track(t.el, [{ at: 0, color: 'var(--unlit)', easing: 'step-end' }, { at: Math.max(1, k ? p[0].at : t.at), color: k ? 'var(--u)' : 'var(--cur)', easing: 'step-end' }, ...(k ? [{ at: Math.max(2, t.at), color: 'var(--cur)', easing: 'step-end' }] : []), { at: Math.max(fx.dur, t.at + 1), color: 'var(--cur)' }], fx.start);
-      });
-      const at = p[0].at, side = i % 2 ? -1 : 1, from = Math.round(at / FRAME) * FRAME, ms = Math.max(1, Math.min(1250, fx.dur - from)), steps = Math.max(1, Math.round(ms / FRAME));
-      // The cloth itself changes colour, in four steps: a second cloth faded in over it would be one more large layer to draw.
-      p.e.querySelectorAll('.ws-s path').forEach((q) => { const [a, b, k] = q.matches('.cl') ? ['--dry', '--c', 'fill'] : ['--dry-2', '--hem', 'stroke']; track(q, [{ at: 0, [k]: `var(${a})`, easing: 'step-end' }, { at: Math.max(1, at), [k]: `var(${a})`, easing: 'steps(4)' }, { at: Math.max(2, at + 160), [k]: `var(${b})` }], fx.start); });
-      // The breeze, at 24 pictures a second and all the cloths on the same ones: they are large and turned, the dearest thing here to draw.
-      timeline.add(p.e, Array.from({ length: steps + 1 }, (_, q) => ({ transform: `rotate(${(2.6 * side * Math.exp((-2.5 * q) / steps) * Math.sin((4 * Math.PI * q) / steps)).toFixed(2)}deg)`, easing: 'step-end' })), { delay: from, duration: ms }, fx.start);
-      if (p.ico) { turn(p.ico, 'var(--unlit)', 'var(--k0)', p.key.at, fx.start); pop(p.ico, p.key.at, p.key.next, fx, 0.8); }
-    });
-    track(bird, hops, fx.start);
-    if (was) arrive(cur, { opacity: 0, transform: `translateX(${px(way * W * 0.16)})` }, fx, 460);   // the next wash is pulled out along the line
-  }
-
   /* ---------- Dashboard ---------- */
   const LAMPS = ['lightbulb', 'key', 'drop', 'lock', 'fire', 'snowflake', 'bell', 'lightning'], SWEEP = 250;
   function gauge(cls, major, minor) {   // the ticks are one drawing, the hand a thing of its own that turns
@@ -424,7 +344,7 @@
     arrive(cur, { opacity: 0, transform: `translateY(${px(t * 0.5)})` }, fx, 240);
   }
 
-  Object.assign(LAYOUTS, { calendar: buildCalendar, cinema: buildCinema, browser: buildBrowser, captcha: buildCheck, wallet: buildWallet, washing: buildWashing, dashboard: buildDashboard, postcard: buildPostcard, piechart: buildPie, news: buildNews });
+  Object.assign(LAYOUTS, { calendar: buildCalendar, cinema: buildCinema, browser: buildBrowser, captcha: buildCheck, wallet: buildWallet, dashboard: buildDashboard, postcard: buildPostcard, piechart: buildPie, news: buildNews });
   window.spKit.eleventh = { initial, cutTo, during, arrive, slugOf, wedge, gauge, NAV, LOCK, SQUARES };
 
   /* ---------- Pictures in the Style panel ---------- */
@@ -434,7 +354,6 @@
   art('cinema', (a) => a.prepend(hold('')));
   art('browser', (a) => a.prepend(hold('', hold(''), hold(''))));
   art('captcha', (a) => a.append(hold('', ...['key', 'cloud', 'flower', 'cloud', 'door', 'cloud', 'snowflake', 'key', 'flower'].map((id) => hold(id === 'cloud' ? 'on' : '', WORD_ICONS[id] ? pic(id) : hold(''))))));
-  art('washing', (a) => a.prepend(hold('', drawing('0 0 62 50', ...BIRD))));
   art('dashboard', (a) => { const s = drawing('0 0 120 64', 'M8 58A52 52 0 0 1 15 32M22 23A52 52 0 0 1 40 10M50 7A52 52 0 0 1 70 7M80 10A52 52 0 0 1 98 23M105 32A52 52 0 0 1 112 58', 'M60 56L86 24'); s.append(svgEl('circle', { cx: 60, cy: 56, r: 6 })); a.prepend(hold('', s)); });
   art('postcard', (a) => a.append(hold('', pic('cloud'))));
   Object.assign(window.spKit.eleventh, { art, pic, hold, last });

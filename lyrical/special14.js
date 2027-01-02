@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const { hash, clampN } = window.spKit, { weak } = window.spKit.fifth, { BARS } = window.spKit.ninth;
-  const { wordsOf, put, rect, dot, strokeOf, panel, look } = window.spKit.tenth, { BIRD } = window.spKit.wash, { TOWER, ROCK, BOAT } = window.spKit.sea, { CODE, BLOOMS, LEAF, songCode } = window.spKit.thirteenth;
+  const { wordsOf, put, rect, dot, strokeOf, panel, look } = window.spKit.tenth, { CODE, songCode } = window.spKit.thirteenth;
   const TAU = Math.PI * 2, CENTRE = { align: 'center' };
   const pic = (o, other = 'music-notes') => o.st.plan.pics[0] || other, first = (o, i) => o.B.rows[i].first;
   const clip = (o, l, t, w, h, r, fn) => { const { x } = o; x.save(); o.roundRect(x, l, t, w, h, r); x.clip(); fn(x); x.restore(); };
@@ -39,12 +39,6 @@
     wallet: look([0.8, 2.4, 0.9], (o) => {
       const { p, v, area } = o, t = top(o) - 1 * p, h = o.bottom + 0.9 * p - t; [2, 1, 0].forEach((i) => rect(o, area.l, t - i * 0.62 * p, area.w, h, 0.42 * p, v('--c' + i, ['#2B3A80', '#1E5247', '#6E2A45'][i])));
       o.picture(pic(o), area.l + area.w - 0.9 * p, t + 0.8 * p, 0.86 * p, v('--k0', '#FFD37A')); o.say();
-    }),
-    washing: look([1, 1.6, 1.7], (o) => {
-      const { x, p, v, st, W } = o, c = v('--c' + (st.plan.seed % 5), '#35509E'), b = panel(o, 1.3, 1.6, c, 0.04), rope = v('--rope', '#6B7592'), y = b.t + 0.05 * p, z = 1.15 * p;
-      x.strokeStyle = v('--u' + (st.plan.seed % 5), '#BCCAF2'); x.lineWidth = 0.07 * p; x.globalAlpha = 0.5; for (const q of [0.46, 0.78]) { x.beginPath(); x.moveTo(b.l, b.b - q * p); x.lineTo(b.r, b.b - q * p); x.stroke(); } x.globalAlpha = 1;
-      line(o, [[0, y - 0.5 * p], [b.l, y], [b.r, y], [W, y - 0.5 * p]], rope, 0.08 * p); for (const l of [b.l + 0.5 * p, b.r - 0.7 * p]) rect(o, l, y - 0.22 * p, 0.2 * p, 0.66 * p, 0.05 * p, v('--peg', '#D9B98A'));
-      const l = b.r - 3.1 * p, t = y - z * 0.97; o.path(BIRD[0], l, t, z, 50, v('--bird', '#F2C14E')); o.path(BIRD[1].d, l, t, z, 50, v('--bird-2', '#C98F24')); o.path(BIRD[2].d, l, t, z, 50, v('--eye', '#2A1C05')); strokeOf(o, BIRD[3].d, l, t, z, 50, v('--bird-2', '#C98F24'), 2.4); o.say();
     }),
     dashboard: look([0, 4, 0], (o) => {
       const { p, v } = o, cx = midOf(o), r = 2.5 * p, cy = top(o) - 1 * p, a0 = Math.PI * 1.04, a1 = Math.PI * 1.96, hand = v('--hand', '#FF4D3D');
@@ -87,13 +81,6 @@
       clip(o, b.l, b.t, b.w, b.h, 0.36 * p, () => rect(o, b.l, b.b - 0.2 * p, b.w, 0.2 * p, 0, v('--stripe', '#C8503C'))); [b.l + 1.4 * p, b.l + 2.2 * p, b.r - 1.4 * p, b.r - 2.2 * p].forEach((cx) => dot(o, cx, b.b + 0.16 * p, 0.28 * p, rail)); rect(o, 0, b.b + 0.44 * p, W, 0.08 * p, 0, rail);
       for (let i = 0; i < n; i++) { const l = b.l + 0.6 * p + i * (z + gap); rect(o, l, b.t + 0.5 * p, z, 1.3 * p, 0.18 * p, k); if (st.plan.pics[i]) o.picture(st.plan.pics[i], l + z / 2, b.t + 1.2 * p, 1 * p, v('--k-ink', '#3A2606')); } o.say();
     }),
-    lighthouse: look([0, 6.2, 0], (o) => {
-      const { x, p, v, W, area } = o, sea = top(o) - 1.9 * p, foot = top(o) - 0.95 * p, h = 4.1 * p, u = h / 261, lx = area.l + 1.1 * p, ly = sea - h, k = v('--beam', '#FFDF9C'), far = W - lx - 0.3 * p, fill = { w: v('--tower', '#DDD5C4'), r: v('--band', '#B23A30'), d: v('--iron', '#2A3350'), g: v('--iron', '#2A3350'), l: k };
-      const g = x.createLinearGradient(lx, 0, lx + far, 0); g.addColorStop(0, k); g.addColorStop(1, 'transparent'); x.save(); x.globalAlpha = 0.34; x.fillStyle = g; x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx + far, ly - 0.2 * p); x.lineTo(lx + far, ly + 2 * p); x.fill(); x.restore();
-      rect(o, 0, sea, W, foot - sea, 0, v('--sea', '#12203F')); o.path(ROCK, lx - 1.35 * p, sea - 0.42 * p, 2.7 * p, 300, v('--rock', '#1C2236'));
-      for (const q of TOWER) if (fill[q.class]) o.path(q.d, lx - 60 * u, ly - 47 * u, 120 * u, 120, fill[q.class]);
-      (o.st.plan.pics.length ? o.st.plan.pics.slice(0, 2) : ['music-notes']).forEach((id, i) => { const z = 1.9 * p, l = lx + (2.7 + i * 2.7) * p, t = sea - z * 0.72 + (i % 2) * 0.2 * p; for (const [d, c] of [[BOAT.mast, v('--unlit', '#8F9AB8')], [BOAT.hull, v('--band', '#B23A30')], [BOAT.sail, v('--sail', '#F6EBD3')]]) o.path(d, l, t, z, 100, c); o.picture(id, l + z * 0.51, t + z * 0.41, z * 0.4, v('--k-ink', '#1B2136')); }); o.say();
-    }),
     record: look([0, 5.2, 0], (o) => {
       const { x, p, v, W } = o, R = Math.min(W * 0.36, 3.4 * p), cy = top(o) - 0.6 * p - R * 0.46, cx = W * 0.5; x.save(); x.beginPath(); x.rect(0, 0, W, top(o) - 0.5 * p); x.clip();
       dot(o, cx, cy, R, v('--disc', '#17171B')); for (let r = R * 0.44; r < R * 0.96; r += R * 0.045) arc(o, cx, cy, r, 0, TAU, v('--groove', '#26262C'), R * 0.008); dot(o, cx, cy, R * 0.36, v('--k0', '#FF8A5C')); o.picture(pic(o), cx, cy, R * 0.36, v('--k-ink', '#2A0E03'));
@@ -108,20 +95,6 @@
       o.picture(pic(o), midOf(o), b.t - 1.35 * p, 2.1 * p, v('--k0', '#FFD95C')); const name = fitted(o, o.spec.artist || '♪', b.w * 0.6, 0.5 * p, 700); const w = x.measureText(name).width; rect(o, b.l + 0.8 * p, b.t - 0.44 * p, w + 0.7 * p, 0.88 * p, 0.12 * p, v('--edge', '#F5F5FF')); put(o, name, b.l + 1.15 * p, b.t + 0.18 * p, 0.5 * p, 700, face);
       const l = b.r - 1.2 * p, t = b.b - 0.72 * p; x.fillStyle = v('--k0', '#FFD95C'); x.beginPath(); x.moveTo(l, t); x.lineTo(l + 0.5 * p, t); x.lineTo(l + 0.25 * p, t + 0.34 * p); x.fill(); o.say();
     }, { lead: 1.1 }),
-    stairs: look([1.1, 0, 0.5], (o) => {
-      const { x, p, v, rows, area } = o, n = rows.length, lead = o.st.look.lead * p, pad = 0.42 * p, wide = Math.max(...rows.map((r) => r.w), 0), dx = n > 1 ? clampN((area.w - wide - 2 * pad) / (n - 1), 0, 0.5 * p) : 0.4 * p;
-      if (!n) return;
-      const S = Math.max(wide + 2 * pad, area.w - dx * (n - 1)), h = 1.34 * p, d = lead - h, X = (i) => area.l + dx * i, Y = (i) => rows[i].bl - 1.02 * p, fill = (c, pts) => { x.fillStyle = c; x.beginPath(); pts.forEach(([a, b]) => x.lineTo(a, b)); x.fill(); };
-      const foot = Y(n - 1) + h, deep = (i) => (i ? Y(i) - Y(i - 1) - h : d), edge = rows.flatMap((_, i) => [[X(i) - dx, Y(i) - deep(i)], [X(i), Y(i)]]); fill(o.mix(v('--off', '#161B31'), 46, v('--bg', '#0A0C16')), [...edge, [X(n - 1), foot], [X(0) - dx, foot]]);
-      rows.forEach((r, i) => {
-        const a = X(i), t = Y(i), c = v('--s' + (i % 5), '#2F3B8C'), g = v('--h' + (i % 5), '#9DB0FF');
-        fill(o.mix(c, 74, g), [[a - dx, t - deep(i)], [a - dx + S, t - deep(i)], [a + S, t], [a, t]]); rect(o, a, t, S, h, 0, c); rect(o, a, t, S, 0.06 * p, 0, g);
-      });
-      x.fillStyle = o.cur; rows.forEach((r, i) => r.words.forEach((q) => x.fillText(q.word, q.l - r.l + X(i) + pad, r.bl)));
-      const { HEAD, SIT, faceOf } = window.spKit.cat, k = (d * 1.04) / 90, draw = (path, c, w) => { const q = new Path2D(path); if (w) { x.strokeStyle = c; x.lineWidth = w; x.stroke(q); } else { x.fillStyle = c; x.fill(q); } }, cat = v('--cat', '#FFE8C7');
-      x.save(); x.translate(X(n - 1) + S - dx * 0.5 - 112 * k, Y(n - 1) - d * 0.1 - 90 * k); x.scale(k, k); x.lineCap = 'round';
-      draw(SIT.tail, cat, 7); draw(SIT.body, cat); x.save(); x.translate(-24, 2); draw(HEAD, cat); x.restore(); draw(SIT.dark, v('--cat-2', '#DDB487'), 2.6); draw(faceOf(-24, 2).d, v('--eye', '#2A2038')); x.restore();
-    }, { lead: 2.1 }),
     scan: look([0, 5, 0], (o) => {
       const { x, p, v } = o, z = 3.7 * p, cx = midOf(o), t = top(o) - 0.9 * p - z, l = cx - z / 2, k = v('--k0', '#4FD1C5'), e = 0.34 * p, a = 0.8 * p, code = o.spec.title && o.spec.title === player.item?.name ? songCode() : null;
       for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const px = cx + sx * (z / 2 + e), py = t + z / 2 + sy * (z / 2 + e); line(o, [[px - sx * a, py], [px, py], [px, py - sy * a]], k, 0.1 * p); }
@@ -163,11 +136,6 @@
     planets: look([0, 4.3, 0], (o) => {
       const { p, v, W, st } = o, cy = top(o) - 2.3 * p, L = ['#F08A5D', '#E8CF8A', '#6FB7E9', '#B89BEF', '#7FD1A6'], ink = v('--k-ink', '#14121C'), R = 4.4 * p, sx = -R * 0.62; dot(o, sx, cy, R, v('--sun', '#F2A93B'));
       [0.4, 0.64, 0.86].forEach((q, i) => { const cx = W * q, k = (st.plan.seed + i * 2) % 5, c = v('--p' + k, L[k]), r = [1.05, 1.3, 0.86][i] * p, id = st.plan.pics[i], d = Math.hypot(cx - sx, 0), a = Math.min(0.9, (3.6 * p) / d); arc(o, sx, cy, d, -a, Math.min(a, (2 * p) / d), v('--orbit', '#232640'), 0.04 * p); if (k === 1) { o.x.strokeStyle = o.mix(c, 60, o.bg); o.x.lineWidth = 0.09 * p; o.x.beginPath(); o.x.ellipse(cx, cy, r * 1.5, r * 0.3, -0.28, 0, TAU); o.x.stroke(); } dot(o, cx, cy, r, c); if (id) o.picture(id, cx, cy, r * 1.06, ink); else clip(o, cx - r, cy - r, 2 * r, 2 * r, r, () => rect(o, cx - r, cy - r * 0.2, 2 * r, r * 0.34, 0, o.mix(ink, 16, c))); }); o.say();
-    }, CENTRE),
-    garden: look([0, 0, 4.5], (o) => {
-      const { x, p, v, W, st, area, bottom } = o, n = clampN(st.plan.toks.length, 3, 9), z = Math.min(1.3 * p, (area.w / n) * 0.9), y = bottom + 4.1 * p, stem = v('--stem', '#4C9A63'), L = ['#FFD166', '#FF7F7A', '#C6A2FF', '#FF9F5A', '#7CC6FF'];
-      for (let i = 0; i < n; i++) { const k = (st.plan.seed + i * 2 + (i >> 2)) % 5, cx = area.l + (area.w * (i + 0.5)) / n, h = (1.5 + (((i * 3 + st.plan.seed) % 5) / 4) * 1.1) * p, c = v('--p' + k, L[k]), id = st.plan.toks[i]?.pic?.id, l = cx - z / 2, t = y - h - z / 2; rect(o, cx - 0.045 * p, y - h, 0.09 * p, h, 0, stem); [0.34, 0.56].forEach((q, j) => { x.save(); x.translate(cx, y - h * q); x.scale((((i + j) % 2 ? -1 : 1) * z * 0.38) / 100, (z * 0.38) / 100); x.translate(0, -100); x.fillStyle = stem; x.fill(new Path2D(LEAF)); x.restore(); }); if (id) o.picture(id, cx, y - h, z, c); else { o.path(BLOOMS[k][0], l, t, z, 100, c); if (BLOOMS[k][1]) o.path(BLOOMS[k][1], l, t, z, 100, v('--mid', '#3A2410')); } }
-      rect(o, 0, y, W, 0.09 * p, 0, stem); o.say();
     }, CENTRE),
   };
   window.spKit.cards = { ...window.spKit.cards, ...cards };
